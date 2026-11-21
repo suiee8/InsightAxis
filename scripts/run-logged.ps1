@@ -17,7 +17,8 @@ $env:NEXT_TELEMETRY_DISABLED = "1"
 $env:npm_config_progress = "false"
 $env:npm_config_fund = "false"
 $env:npm_config_audit = "false"
-$inner = "$Command > `"$full`" 2>&1 & call echo exit=%^ERRORLEVEL%>> `"$full`""
+# Parentheses make the redirect cover every command in an && chain, not just the last one.
+$inner = "($Command) > `"$full`" 2>&1 & call echo exit=%^ERRORLEVEL%>> `"$full`""
 $p = Start-Process -WindowStyle Hidden -PassThru -FilePath "cmd.exe" -ArgumentList "/d", "/s", "/c", "`"$inner`""
 if ($Wait) {
   $p.WaitForExit()
