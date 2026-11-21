@@ -1,0 +1,44 @@
+# dependencies
+node_modules/
+.venv/
+
+# builds
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# data (local caches, DuckDB/Parquet history, SQLite ledger)
+data/
+*.duckdb
+*.duckdb.wal
+*.sqlite
+*.sqlite-journal
+
+# secrets: .env holds the master encryption secret and optional provider keys
+.env
+.env.*
+!.env.example
+
+# test / bench artifacts
+artifacts/
+playwright-report/
+test-results/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# logs
+*.log

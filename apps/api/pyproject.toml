@@ -1,0 +1,48 @@
+[project]
+name = "insightaxis-api"
+version = "0.1.0"
+description = "InsightAxis backend: history, backfill, analysis engines, agent, ledger and alerts."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "fastapi>=0.120,<1",
+  "uvicorn[standard]>=0.38,<1",
+  "pydantic>=2.12,<3",
+  "pydantic-settings>=2.11,<3",
+  "ccxt>=4.5,<5",
+  "orjson>=3.11,<4",
+  "numpy>=2.2,<3",
+  "polars>=1.30",
+  "numba>=0.62",
+  "ta-lib>=0.6,<1",
+  "duckdb>=1.4",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.4",
+  "pytest-asyncio>=1.2",
+  "httpx>=0.28,<1",
+  "ruff>=0.14",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/insightaxis_api"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "ASYNC", "S", "RUF"]
+ignore = ["S101"]
