@@ -13,12 +13,15 @@
   },
   "scripts": {
     "dev": "node scripts/dev.mjs",
-    "dev:web": "npm run dev --workspace @insightaxis/web",
-    "dev:api": "uv run --project apps/api uvicorn insightaxis_api.main:app --reload --host 127.0.0.1 --port 8000",
-    "build": "npm run build --workspace @insightaxis/indicators && npm run build --workspace @insightaxis/web",
-    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspace @insightaxis/web",
+    "start": "node scripts/stage-standalone.mjs && node apps/web/.next/standalone/apps/web/server.js",
+    "test": "npm run test --workspaces --if-present && npm run test:api",
     "test:api": "uv run --project apps/api pytest apps/api/tests -q",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "lint": "npm run lint --workspaces --if-present"
+    "lint": "npm run lint --workspaces --if-present && uv run --project apps/api ruff check apps/api",
+    "e2e": "node scripts/e2e/smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.1"
   }
 }

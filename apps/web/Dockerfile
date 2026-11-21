@@ -1,0 +1,29 @@
+# syntax=docker/dockerfile:1.7
+# InsightAxis web app. Build context: repository root (npm workspaces).
+FROM node:24-slim AS deps
+WORKDIR /repo
+ENV NEXT_TELEMETRY_DISABLED=1 npm_config_fund=false npm_config_audit=false
+COPY package.json package-lock.json ./
+COPY apps/web/package.json apps/web/
+COPY packages/indicators/package.json packages/indicators/
+RUN npm ci
+
+FROM deps AS build
+COPY apps/web apps/web
+COPY packages/indicators packages/indicators
+# NEXT_PUBLIC_* values are inlined into the browser bundle at build time. Never put secrets here.
+ARG NEXT_PUBLIC_API_URL=http://localhost:8000
+ARG NEXT_PUBLIC_BINANCE_WS_URL=wss://stream.binance.com:9443
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
+    NEXT_PUBLIC_BINANCE_WS_URL=$NEXT_PUBLIC_BINANCE_WS_URL
+RUN npm run build --workspace @insightaxis/web
+
+FROM node:24-slim AS run
+WORKDIR /app
+ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
+COPY --from=build --chown=node:node /repo/apps/web/.next/standalone ./
+COPY --from=build --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
+COPY --from=build --chown=node:node /repo/apps/web/public ./apps/web/public
+USER node
+EXPOSE 3000
+CMD ["node", "apps/web/server.js"]

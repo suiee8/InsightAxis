@@ -1,0 +1,70 @@
+# Licenses
+
+InsightAxis's own code is MIT. Every dependency below is MIT-compatible unless the
+"How it is used" column says it is kept out of the core. Versions are the ones pinned in
+`package-lock.json` and `apps/api/uv.lock` as of Phase 1.
+
+## Shipped in the app
+
+| Component | Version | License | How it is used |
+|---|---|---|---|
+| Next.js | 16.4.6 | MIT | Web framework (App Router, Turbopack) |
+| React / React DOM | 19.2.9 | MIT | UI |
+| babel-plugin-react-compiler | 1.0.0 | MIT | React Compiler (build time) |
+| Tailwind CSS | 4.3.3 | MIT | Styling utilities |
+| Zustand | 5.1.0 | MIT | Client state |
+| three.js | 0.187.0 | MIT | Ambient 3D crystals (Atlas only, never the chart) |
+| @react-three/fiber | 9.8.2 | MIT | React renderer for three.js |
+| TradingView Lightweight Charts™ | 5.2.1 | Apache-2.0 | Chart engine. NOTICE: "TradingView Lightweight Charts™ Copyright (c) 2025 TradingView, Inc. https://www.tradingview.com/". The in-chart logo is off; the attribution link is in the site footer, as the license allows. |
+| FastAPI | 0.165.0 | MIT | API |
+| Starlette | 1.10.0 | BSD-3-Clause | ASGI toolkit (via FastAPI) |
+| Uvicorn | 0.54.0 | BSD-3-Clause | ASGI server |
+| Pydantic / pydantic-settings | 2.14.4 / 2.16.3 | MIT | Schemas, validation, settings |
+| ccxt | 4.5.93 | MIT | Exchange history (REST); backend relay fallback from Phase 2 |
+| aiohttp | 3.14.5 | Apache-2.0 AND MIT | HTTP client used by ccxt |
+| orjson | 3.13.0 | MPL-2.0 AND (Apache-2.0 OR MIT) | JSON log encoding (unmodified library; MPL file-level copyleft does not reach our code) |
+| numpy | 2.5.5 | BSD-3-Clause (+ bundled permissive) | Numerics |
+| Polars | 2.1.0 | MIT | Columnar computation (Phase 2+) |
+| numba / llvmlite | 0.68.1 / 0.50.0 | BSD-2-Clause; llvmlite BSD-2-Clause AND Apache-2.0 WITH LLVM-exception | JIT for heavy loops (Phase 3+) |
+| TA-Lib (Python wrapper) | 0.8.3.post1 | BSD-2-Clause | Batch indicators, 61 CDL patterns, parity fixtures |
+| TA-Lib C library (bundled in the wheel) | 0.8.3 | BSD-3-Clause | Used through the wrapper |
+| DuckDB | 2.0.1 | MIT | OHLCV store (Phase 2) |
+| Latin Modern Roman 10 Italic | (from template) | GUST Font License (LPPL 1.3c based) | Display italics. Served unmodified as `public/fonts/lm-roman-10-italic.otf` with `GUST-FONT-LICENSE.txt` next to it. |
+
+## Development and test only (not shipped)
+
+| Component | Version | License |
+|---|---|---|
+| TypeScript | 5.9.3 | Apache-2.0 |
+| Vitest | 5.1.1 | MIT |
+| ESLint / eslint-config-next | 9.39.5 / 16.4.6 | MIT |
+| playwright-core | 1.65.1 | Apache-2.0 (drives the locally installed Edge/Chrome; no browser download) |
+| pytest, pytest-asyncio | 9.2.0, 1.5.0 | MIT, Apache-2.0 |
+| httpx2 | 2.16.2 | BSD-3-Clause |
+| Ruff | 0.17.6 | MIT |
+
+## Kept out of the core (copyleft or source-available)
+
+| Component | License | Policy |
+|---|---|---|
+| OpenBB Platform / ODP | AGPL-3.0 | Optional provider only, run as a separate local process and called over HTTP (Phase 2+). Never imported into the API. |
+| backtesting.py | AGPL-3.0 | Reference only. Not a dependency. |
+| backtrader | GPL-3.0 | Reference only. Not a dependency. |
+| freqtrade | GPL-3.0 | Reference only. Not a dependency. |
+| vectorbt (open-source edition) | Apache-2.0 **with Commons Clause** | Not OSI open source: forbids selling a product whose value derives substantially from it. Phase 7 defaults to a custom vectorized engine (Polars/numba); vectorbt would only be an optional, separately installed extra. |
+
+## Candidates under evaluation
+
+| Component | License | Status |
+|---|---|---|
+| KLineChart | Apache-2.0 | Evaluated in Phase 3 as the drawing-tool layer. |
+| Apache ECharts | Apache-2.0 | Non-time-series panels (Phase 5+). |
+| technicalindicators | MIT | Possible cross-check; the streaming engine is in-house (`packages/indicators`). |
+| TradingView Advanced Charts | Proprietary (licensed to companies for public web projects) | Optional engine behind a feature flag, off by default; requires your own license and files. |
+
+## Design template
+
+The visual design comes from the "Crystal Observatory" template supplied for this project
+(kept for reference under `docs/design/reference-template/`). The template package does not
+state a license for its code, images or meshes; confirm you hold rights to use them before
+any public deployment. Its bundled font license (GUST) is reproduced as noted above.

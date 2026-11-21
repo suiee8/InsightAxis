@@ -5,6 +5,37 @@ import type { NextConfig } from "next";
 // output tracing must include them.
 const monorepoRoot = path.join(__dirname, "..", "..");
 
+const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const binanceWs = process.env.NEXT_PUBLIC_BINANCE_WS_URL ?? "wss://stream.binance.com:9443";
+const isDev = process.env.NODE_ENV !== "production";
+
+// Browser network allowlist: our API plus the public exchange WebSockets the live feed uses.
+const connectSrc = [
+  "'self'",
+  apiUrl,
+  apiUrl.replace(/^http/, "ws"),
+  binanceWs,
+  "wss://data-stream.binance.vision",
+  ...(isDev ? ["ws://localhost:3000", "ws://127.0.0.1:3000"] : []),
+].join(" ");
+
+const securityHeaders = [
+  {
+    key: "Content-Security-Policy",
+    value: [
+      `connect-src ${connectSrc}`,
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      "frame-ancestors 'none'",
+      "worker-src 'self' blob:",
+    ].join("; "),
+  },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+];
+
 const nextConfig: NextConfig = {
   reactCompiler: true,
   cacheComponents: true,
@@ -21,6 +52,9 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
   },
 };
 
