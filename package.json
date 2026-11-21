@@ -1,0 +1,24 @@
+{
+  "name": "insightaxis",
+  "private": true,
+  "version": "0.1.0",
+  "description": "InsightAxis: real-time charting and deterministic technical-analysis platform",
+  "license": "MIT",
+  "workspaces": [
+    "apps/web",
+    "packages/indicators"
+  ],
+  "engines": {
+    "node": ">=20.9"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "npm run dev --workspace @insightaxis/web",
+    "dev:api": "uv run --project apps/api uvicorn insightaxis_api.main:app --reload --host 127.0.0.1 --port 8000",
+    "build": "npm run build --workspace @insightaxis/indicators && npm run build --workspace @insightaxis/web",
+    "test": "npm run test --workspaces --if-present",
+    "test:api": "uv run --project apps/api pytest apps/api/tests -q",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present"
+  }
+}
