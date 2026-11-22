@@ -28,6 +28,7 @@ dev = [
   "pytest-asyncio>=1.2",
   "httpx2>=2.16,<3",
   "ruff>=0.14",
+  "http-ece>=1.2.1",
 ]
 
 [build-system]
@@ -53,4 +54,10 @@ ignore = ["S101"]
 [tool.ruff.lint.per-file-ignores]
 # Long doc strings and URLs; the timeout argument is handed straight to the HTTP client, not awaited here.
 "src/insightaxis_api/ai/*" = ["E501", "ASYNC109"]
+"src/insightaxis_api/ledger/*" = ["E501"]
+"src/insightaxis_api/backtest/*" = ["E501"]
+"src/insightaxis_api/alerts/*" = ["E501", "ASYNC109"]
+"tests/test_ledger.py" = ["E501", "RUF043"]
+"tests/test_backtest.py" = ["E501", "RUF012", "RUF007"]
+"tests/test_alerts.py" = ["E501", "S105", "S106", "ASYNC109"]
 "tests/test_ai.py" = ["E501", "ASYNC109"]

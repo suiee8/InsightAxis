@@ -13,6 +13,8 @@ const MAX_STOP_ATR = 5;
 interface Pick {
   price: number;
   basis: string;
+  /** Set when the stop sits beyond an Elliott Wave invalidation level: the level itself. */
+  inv?: number;
 }
 
 /**
@@ -48,8 +50,8 @@ export function plansTool(ctx: ToolContext, c: Computed, results: ToolResult[]):
     }
     for (const cand of ewCands) {
       const inv = cand.invalidation;
-      if (long && inv.side === "below" && inv.price < price) stops.push({ price: inv.price - buf * 0.2, basis: "beyond the Elliott Wave invalidation level" });
-      if (!long && inv.side === "above" && inv.price > price) stops.push({ price: inv.price + buf * 0.2, basis: "beyond the Elliott Wave invalidation level" });
+      if (long && inv.side === "below" && inv.price < price) stops.push({ price: inv.price - buf * 0.2, inv: inv.price, basis: "beyond the Elliott Wave invalidation level" });
+      if (!long && inv.side === "above" && inv.price > price) stops.push({ price: inv.price + buf * 0.2, inv: inv.price, basis: "beyond the Elliott Wave invalidation level" });
     }
     const usable = stops
       .map((p) => ({ ...p, dist: long ? price - p.price : p.price - price }))
@@ -86,6 +88,7 @@ export function plansTool(ctx: ToolContext, c: Computed, results: ToolResult[]):
     const entry = s.add(`plan.${id}.entry`, `${side} plan entry (last price)`, price, "price");
     const stop = s.add(`plan.${id}.stop`, `${side} plan stop`, chosen.price, "price");
     s.add(`plan.${id}.risk_atr`, `${side} plan stop distance in ATR`, risk / a, "ratio");
+    const invalidation = chosen.inv !== undefined ? s.add(`plan.${id}.invalidation`, `${side} plan: Elliott Wave invalidation level`, chosen.inv, "price") : null;
     const tIds: string[] = [];
     const rIds: string[] = [];
     tg.forEach((t, i) => {
@@ -100,6 +103,7 @@ export function plansTool(ctx: ToolContext, c: Computed, results: ToolResult[]):
       valid,
       entry,
       stop,
+      invalidation,
       targets: tIds,
       rr: rIds,
       notes: [`Stop ${chosen.basis}.`, ...tg.map((t, i) => `Target ${i + 1} is ${t.basis}.`), ...(valid ? [] : ["Not valid: the first target pays less than 1R or the stop is under half an ATR."])],
@@ -108,9 +112,9 @@ export function plansTool(ctx: ToolContext, c: Computed, results: ToolResult[]):
   return { result: { tool: "trade_plans", version: AGENT_VERSION, facts: s.facts, signals: [], unavailable: [] }, plans };
 }
 
-export function planFacts(plan: Plan, byId: Map<string, Fact>): { entry: number; stop: number; targets: number[]; rr: number[] } {
+export function planFacts(plan: Plan, byId: Map<string, Fact>): { entry: number; stop: number; invalidation: number | null; targets: number[]; rr: number[] } {
   const num = (id: string): number => Number(byId.get(id)?.value);
-  return { entry: num(plan.entry), stop: num(plan.stop), targets: plan.targets.map(num), rr: plan.rr.map(num) };
+  return { entry: num(plan.entry), stop: num(plan.stop), invalidation: plan.invalidation ? num(plan.invalidation) : null, targets: plan.targets.map(num), rr: plan.rr.map(num) };
 }
 
 export type { DegreeId };

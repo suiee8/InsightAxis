@@ -12,12 +12,17 @@ type Run = { state: "idle" } | { state: "running" } | { state: "error"; message:
 
 const when = (t: number): string => new Date(t).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 
+interface Gate {
+  strong_gate: { open: boolean; reason: string };
+}
+
 export function VerdictPanel({ children }: { children?: ReactNode }) {
   const sel = useDashboard((s) => s.selected);
   const tf = useDashboard((s) => s.tf);
   const [run, setRun] = useState<Run>({ state: "idle" });
   const [providers, setProviders] = useState<number | null>(null);
   const ctl = useRef<AbortController | null>(null);
+  const [gate, setGate] = useState<Gate["strong_gate"] | null>(null);
   const key = `${sel.venue}|${sel.symbol}|${tf}`;
   const lastKey = useRef(key);
 
@@ -27,6 +32,21 @@ export function VerdictPanel({ children }: { children?: ReactNode }) {
       .then((r) => (r.ok ? r.json() : null))
       .then((j: { configured?: number } | null) => {
         if (!stop) setProviders(j?.configured ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      stop = true;
+    };
+  }, [run.state]);
+
+  // "Strong" is shown only when the ledger has proven calibration for high-confidence verdicts.
+  useEffect(() => {
+    if (run.state !== "done") return;
+    let stop = false;
+    fetch("/api/v1/ledger/calibration")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: Gate | null) => {
+        if (!stop) setGate(j?.strong_gate ?? null);
       })
       .catch(() => undefined);
     return () => {
@@ -81,7 +101,7 @@ export function VerdictPanel({ children }: { children?: ReactNode }) {
             {run.message}
           </p>
         ) : null}
-        {run.state === "done" ? <Result v={run.verdict} /> : null}
+        {run.state === "done" ? <Result v={run.verdict} gate={gate} /> : null}
       </div>
       {children}
       <div className="verdict-foot">Information only, not investment advice.</div>
@@ -121,7 +141,7 @@ const money = (x: number, facts: Verdict["facts"]): string => {
   return x.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 };
 
-function Result({ v }: { v: Verdict }) {
+function Result({ v, gate }: { v: Verdict; gate: Gate["strong_gate"] | null }) {
   const p = v.plan;
   const model = v.source === "model" && v.provider;
   return (
@@ -130,7 +150,7 @@ function Result({ v }: { v: Verdict }) {
         <div className="vd-bias" data-bias={v.bias}>
           <span className="vd-bias-word">{BIAS_LABEL[v.bias]}</span>
           <span className="vd-conf" title="Set by a rule from how many signals agree. A model never chooses it.">
-            Confidence: {v.confidence}
+            Confidence: {v.confidence === "high" && gate?.open ? "strong" : v.confidence}
           </span>
         </div>
         <div className="vd-source" data-source={v.source}>
@@ -145,6 +165,12 @@ function Result({ v }: { v: Verdict }) {
           )}
         </div>
       </div>
+
+      {v.confidence === "high" && !gate?.open ? (
+        <p className="vd-note vd-gate" role="note">
+          Strong is locked. {gate ? gate.reason : "The ledger has not been read yet"}. See Collection &gt; Verdict ledger.
+        </p>
+      ) : null}
 
       {v.flags.unmodelledStructurePossible ? (
         <div className="vd-flag" role="note">

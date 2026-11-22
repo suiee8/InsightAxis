@@ -201,7 +201,7 @@ function assemble(
     fallbackReason,
     bias: output.bias,
     confidence: confidenceFor(p, output.bias),
-    plan: plan && pf ? { side: plan.side, entry: pf.entry, stop: pf.stop, targets: pf.targets, rr: pf.rr, basis: plan.notes } : null,
+    plan: plan && pf ? { side: plan.side, entry: pf.entry, stop: pf.stop, invalidation: pf.invalidation, targets: pf.targets, rr: pf.rr, basis: plan.notes } : null,
     summary,
     reasons,
     risks,

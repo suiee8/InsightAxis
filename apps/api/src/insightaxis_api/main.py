@@ -18,9 +18,16 @@ from .ai.crypto import KeyBox, load_master_secret
 from .ai.routes import router as ai_router
 from .ai.service import AiService
 from .ai.store import AiStore
+from .alerts.dispatch import Notifier
+from .alerts.push import load_vapid
+from .alerts.routes import router as alerts_router
+from .backtest.routes import router as backtest_router
 from .clock import ClockMonitor
 from .config import Settings, get_settings
 from .history import HistoryService
+from .ledger.routes import router as ledger_router
+from .ledger.service import LedgerService
+from .ledger.store import LedgerStore
 from .logging_setup import configure_logging
 from .middleware import (
     RateLimitMiddleware,
@@ -63,10 +70,11 @@ def create_app(
         ai_store = AiStore(settings.ai_db_path)
         secret = settings.master_secret.get_secret_value() if settings.master_secret else None
         app.state.ai_store = ai_store
+        transport = ai_transport or aiohttp_transport(allow_private=settings.ai_allow_private_urls)
         app.state.ai = AiService(
             ai_store,
             KeyBox(load_master_secret(secret, settings.data_dir)),
-            ai_transport or aiohttp_transport(allow_private=settings.ai_allow_private_urls),
+            transport,
             timeout_s=settings.ai_timeout_s,
             allow_private=settings.ai_allow_private_urls,
             master_from="env" if secret else "generated",
@@ -76,6 +84,20 @@ def create_app(
                 "IA_MASTER_SECRET is not set: saved AI provider keys are encrypted with a random secret "
                 "stored in the data directory next to the database. A copied data volume exposes them."
             )
+        ledger_store = LedgerStore(settings.data_dir / "ledger.sqlite")
+        app.state.ledger = LedgerService(ledger_store, ai_store, lambda: getattr(app.state, "history", None))
+        tg = settings.telegram_bot_token.get_secret_value() if settings.telegram_bot_token else None
+        app.state.notifier = Notifier(
+            ledger_store,
+            transport,
+            load_vapid(settings.data_dir / "vapid.pem", settings.vapid_subject),
+            telegram_token=tg,
+            telegram_chat=settings.telegram_chat_id,
+            extra_push_hosts=tuple(settings.push_extra_hosts),
+        )
+        ledger_task = asyncio.create_task(
+            app.state.ledger.loop(settings.ledger_interval_s), name="ledger-resolver"
+        )
         app.state.clock.start()
         # Load exchange market lists in the background so the first search is fast.
         prewarm = asyncio.create_task(_prewarm(provs), name="prewarm-markets")
@@ -84,12 +106,14 @@ def create_app(
             yield
         finally:
             prewarm.cancel()
+            ledger_task.cancel()
             await app.state.clock.stop()
             await app.state.relay.close()
             if owned:
                 for p in provs.values():
                     await p.close()
             ai_store.close()
+            ledger_store.close()
             if store is None:
                 st.close()
             log.info("shutdown")
@@ -98,6 +122,9 @@ def create_app(
     app.state.settings = settings
     app.include_router(router)
     app.include_router(ai_router)
+    app.include_router(ledger_router)
+    app.include_router(backtest_router)
+    app.include_router(alerts_router)
 
     # The last added middleware is outermost. Effective order per request:
     # log -> CORS -> security headers -> rate limit -> gzip -> route.

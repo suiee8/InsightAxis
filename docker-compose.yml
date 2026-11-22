@@ -22,6 +22,11 @@ services:
       IA_MASTER_SECRET: ${IA_MASTER_SECRET:-}
       # Set to true to allow provider URLs on your private network (for example Ollama on another machine).
       IA_AI_ALLOW_PRIVATE_URLS: ${IA_AI_ALLOW_PRIVATE_URLS:-false}
+      # Optional Telegram alerts. The token stays on the server.
+      IA_TELEGRAM_BOT_TOKEN: ${IA_TELEGRAM_BOT_TOKEN:-}
+      IA_TELEGRAM_CHAT_ID: ${IA_TELEGRAM_CHAT_ID:-}
+      IA_VAPID_SUBJECT: ${IA_VAPID_SUBJECT:-mailto:insightaxis@example.invalid}
+      IA_LEDGER_INTERVAL_S: ${IA_LEDGER_INTERVAL_S:-300}
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
@@ -40,6 +45,8 @@ services:
     environment:
       # The web server reaches the API by service name. The browser never talks to it for AI settings.
       IA_INTERNAL_API_URL: http://api:8000
+      # How often the web server checks alert rules (seconds).
+      IA_ALERT_INTERVAL_S: ${IA_ALERT_INTERVAL_S:-30}
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:

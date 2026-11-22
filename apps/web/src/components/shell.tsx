@@ -4,12 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { setMotion, useMotion } from "@/lib/motion";
 import { Icon, Mark } from "./icons";
+import { AlertBell } from "./alerts/AlertBell";
 import { SearchButton } from "./search/CommandPalette";
 
 const NAV = [
   { href: "/", label: "Dashboard", match: (p: string) => p === "/" },
   { href: "/atlas", label: "Atlas", match: (p: string) => p.startsWith("/atlas") },
   { href: "/collection", label: "Collection", match: (p: string) => p.startsWith("/collection") },
+  { href: "/backtest", label: "Backtest", match: (p: string) => p.startsWith("/backtest") },
   { href: "/settings/ai", label: "AI models", match: (p: string) => p.startsWith("/settings") },
 ];
 
@@ -31,6 +33,7 @@ export function Mast() {
           ))}
         </nav>
         <div className="mast-actions">
+          <AlertBell />
           <SearchButton />
           <button type="button" className="motion-switch" aria-pressed={motion} onClick={() => setMotion(!motion)}>
             <span className="when-on">

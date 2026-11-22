@@ -44,6 +44,8 @@ export interface Plan {
   /** Fact ids for the numbers of the plan. */
   entry: string;
   stop: string;
+  /** Fact id of the Elliott Wave invalidation level the stop sits beyond, when there is one. */
+  invalidation: string | null;
   targets: string[];
   rr: string[];
   notes: string[];
@@ -167,7 +169,7 @@ export interface Verdict {
   bias: Bias;
   /** Chosen by rule from the evidence, not by a model. */
   confidence: "low" | "medium" | "high";
-  plan: { side: "long" | "short"; entry: number; stop: number; targets: number[]; rr: number[]; basis: string[] } | null;
+  plan: { side: "long" | "short"; entry: number; stop: number; invalidation: number | null; targets: number[]; rr: number[]; basis: string[] } | null;
   summary: string;
   reasons: string[];
   risks: string[];

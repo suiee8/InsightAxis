@@ -30,3 +30,24 @@ const ALLOWED: { re: RegExp; methods: string[] }[] = [
 export function allowedProxy(path: string, method: string): boolean {
   return ALLOWED.some((a) => a.re.test(path) && a.methods.includes(method));
 }
+
+/**
+ * What the browser may reach under /api/v1/*. The evaluator-only routes (`alerts/fired`, `alerts/rules/<id>/state`)
+ * are not here: only the web server may report a fired alert or change a rule's state.
+ */
+const ALLOWED_V1: { re: RegExp; methods: string[] }[] = [
+  { re: /^ledger$/, methods: ["GET"] },
+  { re: /^ledger\/(calibration|comparison)$/, methods: ["GET"] },
+  { re: /^ledger\/resolve$/, methods: ["POST"] },
+  { re: /^backtest\/strategies$/, methods: ["GET"] },
+  { re: /^backtest$/, methods: ["POST"] },
+  { re: /^alerts\/(status|events)$/, methods: ["GET"] },
+  { re: /^alerts\/rules$/, methods: ["GET", "POST"] },
+  { re: /^alerts\/rules\/[a-f0-9]{8,32}$/, methods: ["PATCH", "DELETE"] },
+  { re: /^alerts\/push\/(subscribe|unsubscribe)$/, methods: ["POST"] },
+  { re: /^alerts\/test$/, methods: ["POST"] },
+];
+
+export function allowedV1(path: string, method: string): boolean {
+  return ALLOWED_V1.some((a) => a.re.test(path) && a.methods.includes(method));
+}

@@ -1,4 +1,4 @@
-# Architecture (Phase 6)
+# Architecture (Phase 7)
 
 ## Repository
 
@@ -113,6 +113,15 @@ Browser ──/api/analyze──► Next server ──REST──► API (candles
 ```
 A model gets one call with the packet. It answers with JSON that refers to numbers by fact id; the renderer fills in the
 text. Model-driven tool calling exists but is off unless a provider has it enabled and its tool-calling check passed.
+
+## Ledger, backtest and alerts (Phase 7)
+The API keeps verdicts, the ledger and alert rules in SQLite (`ai.sqlite`, `ledger.sqlite` in the data directory) and resolves open verdicts against its own candle history every five minutes.
+The backtest engine is Python (numba kernel, Polars results). Alerts are evaluated in the Next server because the indicator, pattern and Elliott Wave engines are TypeScript:
+a loop started from `instrumentation.ts` reads the enabled rules, evaluates them on fresh candles and reports fires back to the API, which stores them and delivers Web Push and Telegram.
+```
+Next server (alert loop) ──GET rules, candles──► API ──fired / state──► SQLite ──► feed, Web Push, Telegram
+Browser ──/api/v1/ledger|backtest|alerts (allow-listed proxy)──► Next ──► API
+```
 
 ## Latency measurement
 

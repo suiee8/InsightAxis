@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LedgerView } from "@/components/collection/LedgerView";
 import { SavedAnalyses } from "@/components/collection/SavedAnalyses";
 import { Icon, type IconName } from "@/components/icons";
 
@@ -26,8 +27,8 @@ const SECTIONS: { id: string; title: string; icon: IconName; empty: string; body
     title: "Verdict ledger",
     icon: "list",
     empty: "The ledger is empty",
-    body: "Every verdict is recorded with its outcome (target, stop, invalidated or expired), so hit rate and calibration are measured, not claimed.",
-    phase: "Phase 7",
+    body: "",
+    phase: "Live",
   },
 ];
 
@@ -54,6 +55,8 @@ export default function CollectionPage() {
           </div>
           {s.id === "analyses" ? (
             <SavedAnalyses />
+          ) : s.id === "ledger" ? (
+            <LedgerView />
           ) : (
             <div className="empty" data-build="panel">
               <Icon name={s.icon} />

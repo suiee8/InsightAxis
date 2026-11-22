@@ -1,0 +1,17 @@
+﻿import { NextResponse } from "next/server";
+import { allowedV1 } from "@/server/guard";
+import { forward } from "@/server/proxy";
+
+type Ctx = { params: Promise<{ path: string[] }> };
+
+/** Ledger, backtest and alert routes for the pages. See `allowedV1` for the exact list. */
+async function handler(req: Request, ctx: Ctx): Promise<Response> {
+  const path = (await ctx.params).path.join("/");
+  if (!allowedV1(path, req.method)) return NextResponse.json({ detail: "Not found." }, { status: 404 });
+  return forward(req, `/api/v1/${path}`);
+}
+
+export const GET = handler;
+export const POST = handler;
+export const PATCH = handler;
+export const DELETE = handler;

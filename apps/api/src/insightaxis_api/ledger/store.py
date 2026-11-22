@@ -1,0 +1,243 @@
+"""SQLite storage for the verdict ledger, alert rules, fired alerts and push subscriptions."""
+
+from __future__ import annotations
+
+import sqlite3
+import threading
+import time
+import uuid
+from pathlib import Path
+from typing import Any
+
+import orjson
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS ledger (
+  verdict_id TEXT PRIMARY KEY,
+  created_at INTEGER NOT NULL,
+  symbol TEXT NOT NULL, venue TEXT NOT NULL, timeframe TEXT NOT NULL,
+  bias TEXT NOT NULL, confidence TEXT NOT NULL, source TEXT NOT NULL,
+  provider_label TEXT, model TEXT, packet_hash TEXT NOT NULL,
+  side TEXT, entry REAL, stop REAL, target1 REAL, rr1 REAL, invalidation REAL,
+  horizon_bars INTEGER NOT NULL,
+  status TEXT NOT NULL,            -- open | resolved | no_plan
+  outcome TEXT,                    -- tp | sl | invalidated | expired
+  exit_price REAL, exit_ts INTEGER, r REAL, ambiguous INTEGER NOT NULL DEFAULT 0,
+  bars_seen INTEGER NOT NULL DEFAULT 0,
+  checked_at INTEGER, resolved_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS ledger_status ON ledger (status, created_at);
+CREATE TABLE IF NOT EXISTS alert_rules (
+  id TEXT PRIMARY KEY,
+  label TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  venue TEXT NOT NULL, symbol TEXT NOT NULL, timeframe TEXT NOT NULL,
+  params TEXT NOT NULL,
+  state TEXT NOT NULL DEFAULT '{}',
+  repeat TEXT NOT NULL DEFAULT 'once',
+  enabled INTEGER NOT NULL DEFAULT 1,
+  created_at INTEGER NOT NULL,
+  last_fired_at INTEGER,
+  fired_count INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS alert_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  rule_id TEXT, at INTEGER NOT NULL,
+  kind TEXT NOT NULL, symbol TEXT NOT NULL, venue TEXT NOT NULL, timeframe TEXT NOT NULL,
+  title TEXT NOT NULL, body TEXT NOT NULL, price REAL,
+  delivered TEXT NOT NULL DEFAULT '{}'
+);
+CREATE TABLE IF NOT EXISTS push_subs (
+  id TEXT PRIMARY KEY,
+  endpoint TEXT NOT NULL UNIQUE,
+  p256dh TEXT NOT NULL, auth TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+"""
+
+MAX_RULES = 200
+MAX_SUBS = 20
+
+
+class LedgerStore:
+    def __init__(self, path: Path | str) -> None:
+        self.path = str(path)
+        if self.path != ":memory:":
+            Path(self.path).parent.mkdir(parents=True, exist_ok=True)
+        self._db = sqlite3.connect(self.path, check_same_thread=False)
+        self._db.row_factory = sqlite3.Row
+        self._lock = threading.Lock()
+        with self._lock:
+            self._db.executescript(SCHEMA)
+            self._db.commit()
+
+    def close(self) -> None:
+        with self._lock:
+            self._db.close()
+
+    def _all(self, q: str, args: tuple[Any, ...] = ()) -> list[sqlite3.Row]:
+        with self._lock:
+            return self._db.execute(q, args).fetchall()
+
+    def _one(self, q: str, args: tuple[Any, ...] = ()) -> sqlite3.Row | None:
+        with self._lock:
+            return self._db.execute(q, args).fetchone()
+
+    def _exec(self, q: str, args: tuple[Any, ...] = ()) -> int:
+        with self._lock:
+            cur = self._db.execute(q, args)
+            self._db.commit()
+            return cur.rowcount
+
+    # ---- ledger --------------------------------------------------------------------------------
+
+    def add_ledger(self, row: dict[str, Any]) -> None:
+        cols = list(row)
+        self._exec(
+            f"INSERT OR IGNORE INTO ledger ({','.join(cols)}) VALUES ({','.join('?' * len(cols))})",  # noqa: S608 (keys are ours)
+            tuple(row[c] for c in cols),
+        )
+
+    def ledger_rows(self, status: str | None = None, limit: int = 500) -> list[dict[str, Any]]:
+        q = "SELECT * FROM ledger"
+        args: list[Any] = []
+        if status:
+            q += " WHERE status = ?"
+            args.append(status)
+        q += " ORDER BY created_at DESC LIMIT ?"
+        args.append(limit)
+        return [dict(r) | {"ambiguous": bool(r["ambiguous"])} for r in self._all(q, tuple(args))]
+
+    def ledger_row(self, vid: str) -> dict[str, Any] | None:
+        r = self._one("SELECT * FROM ledger WHERE verdict_id = ?", (vid,))
+        return dict(r) | {"ambiguous": bool(r["ambiguous"])} if r else None
+
+    def update_ledger(self, vid: str, **ch: Any) -> None:
+        allowed = {
+            "status",
+            "outcome",
+            "exit_price",
+            "exit_ts",
+            "r",
+            "ambiguous",
+            "bars_seen",
+            "checked_at",
+            "resolved_at",
+        }
+        if not set(ch) <= allowed:
+            raise KeyError(set(ch) - allowed)
+        sets = ", ".join(f"{k} = ?" for k in ch)
+        self._exec(f"UPDATE ledger SET {sets} WHERE verdict_id = ?", (*ch.values(), vid))  # noqa: S608
+
+    # ---- alert rules ---------------------------------------------------------------------------
+
+    @staticmethod
+    def _rule(r: sqlite3.Row) -> dict[str, Any]:
+        d = dict(r)
+        d["params"] = orjson.loads(d["params"])
+        d["state"] = orjson.loads(d["state"])
+        d["enabled"] = bool(d["enabled"])
+        return d
+
+    def add_rule(self, rule: dict[str, Any]) -> dict[str, Any]:
+        n = self._one("SELECT COUNT(*) FROM alert_rules")
+        if n and n[0] >= MAX_RULES:
+            raise ValueError(f"at most {MAX_RULES} alert rules")
+        rid = uuid.uuid4().hex[:16]
+        self._exec(
+            "INSERT INTO alert_rules (id,label,kind,venue,symbol,timeframe,params,state,repeat,enabled,created_at)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                rid,
+                rule["label"],
+                rule["kind"],
+                rule["venue"],
+                rule["symbol"],
+                rule["timeframe"],
+                orjson.dumps(rule["params"]).decode(),
+                "{}",
+                rule["repeat"],
+                int(rule.get("enabled", True)),
+                int(time.time() * 1000),
+            ),
+        )
+        return self.get_rule(rid) or {}
+
+    def get_rule(self, rid: str) -> dict[str, Any] | None:
+        r = self._one("SELECT * FROM alert_rules WHERE id = ?", (rid,))
+        return self._rule(r) if r else None
+
+    def rules(self, enabled_only: bool = False) -> list[dict[str, Any]]:
+        q = (
+            "SELECT * FROM alert_rules WHERE enabled = 1 ORDER BY created_at"
+            if enabled_only
+            else "SELECT * FROM alert_rules ORDER BY created_at"
+        )
+        return [self._rule(r) for r in self._all(q)]
+
+    def update_rule(self, rid: str, **ch: Any) -> bool:
+        allowed = {"label", "params", "state", "repeat", "enabled", "last_fired_at", "fired_count"}
+        if not set(ch) <= allowed:
+            raise KeyError(set(ch) - allowed)
+        vals = []
+        for k, v in ch.items():
+            vals.append(
+                orjson.dumps(v).decode() if k in ("params", "state") else (int(v) if k == "enabled" else v)
+            )
+        sets = ", ".join(f"{k} = ?" for k in ch)
+        return self._exec(f"UPDATE alert_rules SET {sets} WHERE id = ?", (*vals, rid)) > 0  # noqa: S608
+
+    def delete_rule(self, rid: str) -> bool:
+        return self._exec("DELETE FROM alert_rules WHERE id = ?", (rid,)) > 0
+
+    # ---- alert events --------------------------------------------------------------------------
+
+    def add_event(self, e: dict[str, Any]) -> int:
+        with self._lock:
+            cur = self._db.execute(
+                "INSERT INTO alert_events (rule_id,at,kind,symbol,venue,timeframe,title,body,price) VALUES (?,?,?,?,?,?,?,?,?)",
+                (
+                    e.get("rule_id"),
+                    e["at"],
+                    e["kind"],
+                    e["symbol"],
+                    e["venue"],
+                    e["timeframe"],
+                    e["title"],
+                    e["body"],
+                    e.get("price"),
+                ),
+            )
+            self._db.execute("DELETE FROM alert_events WHERE id <= (SELECT MAX(id) FROM alert_events) - 2000")
+            self._db.commit()
+            return int(cur.lastrowid or 0)
+
+    def set_delivered(self, eid: int, delivered: dict[str, Any]) -> None:
+        self._exec(
+            "UPDATE alert_events SET delivered = ? WHERE id = ?", (orjson.dumps(delivered).decode(), eid)
+        )
+
+    def events(self, after_id: int = 0, limit: int = 100) -> list[dict[str, Any]]:
+        rows = self._all(
+            "SELECT * FROM alert_events WHERE id > ? ORDER BY id DESC LIMIT ?", (after_id, limit)
+        )
+        return [dict(r) | {"delivered": orjson.loads(r["delivered"])} for r in rows]
+
+    # ---- push subscriptions --------------------------------------------------------------------
+
+    def add_sub(self, endpoint: str, p256dh: str, auth: str) -> str:
+        n = self._one("SELECT COUNT(*) FROM push_subs")
+        if n and n[0] >= MAX_SUBS:
+            raise ValueError(f"at most {MAX_SUBS} push subscriptions")
+        sid = uuid.uuid4().hex[:16]
+        self._exec(
+            "INSERT OR REPLACE INTO push_subs (id,endpoint,p256dh,auth,created_at) VALUES (?,?,?,?,?)",
+            (sid, endpoint, p256dh, auth, int(time.time() * 1000)),
+        )
+        return sid
+
+    def subs(self) -> list[dict[str, Any]]:
+        return [dict(r) for r in self._all("SELECT * FROM push_subs")]
+
+    def delete_sub(self, endpoint: str) -> bool:
+        return self._exec("DELETE FROM push_subs WHERE endpoint = ?", (endpoint,)) > 0

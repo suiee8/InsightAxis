@@ -169,6 +169,7 @@ async def save_verdict(body: VerdictIn, request: Request) -> dict[str, str]:
     if len(orjson.dumps(v)) > 400_000:
         raise HTTPException(413, "the verdict is too large")
     request.app.state.ai_store.save_verdict(v)
+    request.app.state.ledger.add_verdict(v)
     return {"id": body.id}
 
 

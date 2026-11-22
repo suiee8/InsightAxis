@@ -48,7 +48,18 @@ class Settings(BaseSettings):
     ai_allow_private_urls: bool = False
     ai_timeout_s: float = Field(default=60.0, ge=5.0, le=300.0)
 
-    @field_validator("cors_origins", "venues", mode="before")
+    # Verdict ledger: how often open verdicts are checked against new bars.
+    ledger_interval_s: float = Field(default=300.0, ge=5.0)
+    # Alerts. Web Push needs no key from you: a VAPID identity is created in the data directory.
+    # The subject must be a mailto: or https: URL that push services can contact.
+    vapid_subject: str = "mailto:insightaxis@example.invalid"
+    # Optional Telegram delivery. Keep the token here, never in the browser.
+    telegram_bot_token: SecretStr | None = None
+    telegram_chat_id: str | None = None
+    # Extra push-service hosts (for a private push relay). Browsers' own services are always allowed.
+    push_extra_hosts: Annotated[list[str], NoDecode] = Field(default_factory=list)
+
+    @field_validator("cors_origins", "venues", "push_extra_hosts", mode="before")
     @classmethod
     def _split_csv(cls, v: object) -> object:
         """Accept comma-separated strings from the environment for list settings."""

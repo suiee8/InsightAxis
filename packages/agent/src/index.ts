@@ -9,3 +9,5 @@ export { caveatsFor, confidenceFor, NOT_ADVICE, renderText } from "./render";
 export { validate, bareNumber, placeholdersIn, PLACEHOLDER } from "./validator";
 export type { Issue, ModelOutput } from "./validator";
 export type * from "./types";
+export { evaluateAlert } from "./alerts";
+export type { AlertCtx, AlertKind, AlertRule, Evaluation, Fired } from "./alerts";

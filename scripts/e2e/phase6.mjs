@@ -18,6 +18,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const SENTINEL = `sk-E2E-SENTINEL-${Math.random().toString(16).slice(2)}${Math.random().toString(16).slice(2)}`;
 const SENTINEL2 = `sk-E2E-OTHER-${Math.random().toString(16).slice(2)}${Math.random().toString(16).slice(2)}`;
 
+const startedAt = Date.now();
 const report = { checks: [] };
 const check = (name, ok, detail = "") => {
   report.checks.push({ name, ok: Boolean(ok), detail });
@@ -348,14 +349,14 @@ try {
   check("the database and master key files exist", /ai\.sqlite/.test(lsTable) && /master\.key/.test(lsTable), lsTable.replace(/\n/g, " "));
 
   // ---- 10. every verdict records its provider and model -------------------------------------------------
-  const saved = (await (await fetch(`${BASE}/api/ai/verdicts?limit=50`)).json()).verdicts;
+  const saved = (await (await fetch(`${BASE}/api/ai/verdicts?limit=100`)).json()).verdicts.filter((v) => v.createdAt >= startedAt - 5000 && !String(v.id).startsWith("e2e-"));
   check("verdicts were saved", saved.length >= 7, `${saved.length}`);
   check("every saved verdict records its source; model verdicts carry provider + model, engine ones carry none", saved.every((v) => (v.source === "model" ? v.provider?.label && v.provider?.model : v.provider === null)));
   check("every engine-only verdict says why", saved.filter((v) => v.source === "engine").every((v) => typeof v.fallbackReason === "string" && v.fallbackReason.length > 5));
   check("every verdict has a packet hash, the engines used and the unavailable list", saved.every((v) => /^[0-9a-f]{64}$/.test(v.packetHash) && v.enginesUsed.length >= 3 && Array.isArray(v.unavailable)));
   await page.goto(`${BASE}/collection`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector(".ai-table tbody tr");
-  check("Collection lists saved analyses with who wrote them", /Mock · mock-1/.test(await page.locator(".ai-table").innerText()) && /Engine only/.test(await page.locator(".ai-table").innerText()));
+  check("Collection lists saved analyses with who wrote them", /Mock · mock-1/.test(await page.locator(".ai-table").first().innerText()) && /Engine only/.test(await page.locator(".ai-table").first().innerText()));
 
   // ---- 11. cross-site writes are refused ----------------------------------------------------------------
   const evil = { "content-type": "application/json", origin: "https://evil.example" };
