@@ -15,6 +15,8 @@ services:
         required: false
     environment:
       IA_CORS_ORIGINS: ${IA_CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      # DuckDB OHLCV store lives on the named volume, so history survives restarts.
+      IA_DATA_DIR: /data
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
@@ -28,6 +30,8 @@ services:
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
         NEXT_PUBLIC_BINANCE_WS_URL: ${NEXT_PUBLIC_BINANCE_WS_URL:-wss://stream.binance.com:9443}
+        NEXT_PUBLIC_BYBIT_WS_URL: ${NEXT_PUBLIC_BYBIT_WS_URL:-wss://stream.bybit.com}
+        NEXT_PUBLIC_RELAY_WS_URL: ${NEXT_PUBLIC_RELAY_WS_URL:-ws://localhost:8000}
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:

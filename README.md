@@ -1,14 +1,22 @@
 # InsightAxis
 
 Real-time charts for any asset, plus an analyst agent whose every number comes from a
-deterministic tool. Crypto first; stocks, forex and commodities follow. Zero cost by default:
-no paid services and no API keys are needed to run it.
+deterministic tool. Zero cost by default: no paid services and no API keys are needed to run it.
 
-**Status: Phase 1 of 8.** Working today: the InsightAxis shell (Dashboard, Atlas, Collection),
-live Binance spot candles streamed straight from the exchange into your browser, a multi-pane
-chart (price + HMA 21, volume, RSI 14, MACD 12/26/9) computed incrementally in a Web Worker,
-and a FastAPI backend serving history. See [docs/phases/phase-1.md](docs/phases/phase-1.md) for
-what is verified and what is not.
+**Status: Phase 2 of 8.** Working today:
+
+- the InsightAxis shell (Dashboard, Atlas, Collection) with universal symbol search (Ctrl/Cmd+K)
+  across Binance, Bybit, Coinbase and Yahoo Finance;
+- live crypto charts streamed straight from the exchange into your browser (Binance, Bybit), or
+  through the InsightAxis relay (Coinbase, Binance perps);
+- stocks, ETFs, FX, futures and indices from Yahoo Finance, clearly marked as delayed;
+- a multi-pane chart (price + HMA 21, volume, RSI 14, MACD 12/26/9) computed incrementally in a
+  Web Worker, with scroll-back to 100k+ bars cached locally in DuckDB;
+- reconnect with backfill, clock-skew detection and a freshness badge on every feed;
+- funding and open interest for crypto, and a market heatmap.
+
+Reports: [Phase 1](docs/phases/phase-1.md), [Phase 2](docs/phases/phase-2.md). Providers:
+[docs/providers.md](docs/providers.md).
 
 ## 5-minute quickstart
 
@@ -21,8 +29,8 @@ git clone <this repo> insightaxis && cd insightaxis
 docker compose up --build
 ```
 
-Open http://localhost:3000. The API is at http://localhost:8000/health.
-Both ports bind to 127.0.0.1 only.
+Open http://localhost:3000. The API is at http://localhost:8000/health. Both ports bind to
+127.0.0.1 only. Candle history is cached in the `ia-data` volume.
 
 ### Option B: no Docker
 
@@ -35,33 +43,43 @@ npm run dev
 ```
 
 The first run installs npm and Python dependencies, then starts the API on :8000 (auto-reload)
-and the web app on :3000. Ctrl+C stops both.
+and the web app on :3000. Ctrl+C stops both. History is cached in `./data/ohlcv.duckdb`.
 
 Production build without Docker: `npm run build && npm start`.
+
+## Using it
+
+- **Ctrl/Cmd+K** (or `/`) opens symbol search: try `ETH`, `AAPL`, `EURUSD`, `gold`, `^NSEI`.
+  Enter opens a symbol; Alt+Enter adds it to the watchlist.
+- Scroll left on the chart to load older history. Keyboard on the chart: arrows pan, `+`/`-` zoom,
+  Home returns to the live edge.
+- `?bars=100000` in the URL preloads 100k bars (the first load fetches them from the exchange;
+  later loads come from the local cache).
 
 ## Tests
 
 ```bash
-npm test                         # indicator + live-bar unit tests (Vitest) and API tests (pytest)
-IA_LIVE_TESTS=1 npm run test:api # also calls the real Binance REST API
-npm run e2e                      # browser smoke test against a running stack (uses installed Edge; IA_BROWSER=chrome for Chrome)
+npm test                         # indicators, live-bar/relay logic, API (Vitest + pytest)
+IA_LIVE_TESTS=1 npm run test:api # also calls Binance, Bybit, Coinbase and Yahoo
+npm run e2e                      # browser suite against a running stack (uses installed Edge; IA_BROWSER=chrome for Chrome)
+node scripts/e2e/bench.mjs 100000  # 100k-candle benchmark against a running stack
 ```
 
-`npm run e2e` checks that live prices come from the exchange WebSocket (not the API), that
-tick-to-pixel latency is under 100 ms, pan frame times, the Motion toggle, the Atlas 3D stage
-and the mobile layout. It writes screenshots and `report.json` to `artifacts/e2e/`.
+`npm run e2e` checks the live paths (direct, relay, delayed poll), tick-to-pixel latency,
+symbol search, scroll-back paging, a simulated network outage with backfill, clock offsets,
+the Motion toggle, the Atlas 3D stage, the heatmap and the mobile layout. It writes screenshots
+and `report.json` to `artifacts/e2e/`.
 
 ## How it fits together
 
 ```
-Browser ──wss──► Binance public WebSocket (aggTrade + kline + miniTicker)
-   │               └─ Web Worker: merges trades into the forming bar, updates indicators in O(1)
-   │                    └─ main thread: Lightweight Charts draws the update in the next frame
-   └──https──► InsightAxis API (FastAPI) ── ccxt REST ──► exchange history
+Browser Web Worker ──wss──► Binance / Bybit public WebSockets          (direct)
+        │          ──ws───► InsightAxis relay ──ccxt.pro──► Coinbase, Binance perps   (relay)
+        │                                     ──yfinance───► Yahoo Finance            (poll, delayed)
+        └──https──► InsightAxis API ── DuckDB cache ── ccxt / yfinance REST (history, backfill, search)
 ```
 
-Live prices never pass through the backend unless a venue cannot be reached from the browser;
-the backend relay is a fallback (Phase 2). Details: [docs/architecture.md](docs/architecture.md).
+Each stream uses exactly one live path. Details: [docs/architecture.md](docs/architecture.md).
 
 ## Configuration
 
@@ -80,5 +98,5 @@ classic green/red mode.
 
 ## Licenses and disclaimer
 
-See [LICENSES.md](LICENSES.md). InsightAxis is for information and research. It is not
-investment advice, and it does not place trades.
+See [LICENSES.md](LICENSES.md). Yahoo Finance data is for personal use only. InsightAxis is for
+information and research. It is not investment advice, and it does not place trades.

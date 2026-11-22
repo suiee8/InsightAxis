@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { setMotion, useMotion } from "@/lib/motion";
 import { Icon, Mark } from "./icons";
+import { SearchButton } from "./search/CommandPalette";
 
 const NAV = [
   { href: "/", label: "Dashboard", match: (p: string) => p === "/" },
@@ -29,6 +30,7 @@ export function Mast() {
           ))}
         </nav>
         <div className="mast-actions">
+          <SearchButton />
           <button type="button" className="motion-switch" aria-pressed={motion} onClick={() => setMotion(!motion)}>
             <span className="when-on">
               <Icon name="wave" />
@@ -54,6 +56,7 @@ export function Footer() {
       </span>
       <span className="footer-notes">
         <span>Market data and analysis for information only; not investment advice.</span>
+        <span>Stocks, FX, commodities and indices: Yahoo Finance via yfinance, delayed, personal use.</span>
         <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">
           Charts by TradingView Lightweight Charts™
         </a>

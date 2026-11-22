@@ -28,7 +28,10 @@ InsightAxis's own code is MIT. Every dependency below is MIT-compatible unless t
 | numba / llvmlite | 0.68.1 / 0.50.0 | BSD-2-Clause; llvmlite BSD-2-Clause AND Apache-2.0 WITH LLVM-exception | JIT for heavy loops (Phase 3+) |
 | TA-Lib (Python wrapper) | 0.8.3.post1 | BSD-2-Clause | Batch indicators, 61 CDL patterns, parity fixtures |
 | TA-Lib C library (bundled in the wheel) | 0.8.3 | BSD-3-Clause | Used through the wrapper |
-| DuckDB | 2.0.1 | MIT | OHLCV store (Phase 2) |
+| DuckDB | 2.0.1 | MIT | OHLCV store and Parquet export |
+| yfinance | 1.8.0 | Apache-2.0 | Yahoo Finance history, search and quotes. The library is Apache-2.0; **Yahoo's data is for personal use** under Yahoo's terms and is not licensed for redistribution. Charts mark it as delayed. |
+| pandas | 3.1.1 | BSD-3-Clause | Used by yfinance and for DuckDB upserts |
+| websockets | 17.4 | BSD-3-Clause | Uvicorn WebSocket support (relay) |
 | Latin Modern Roman 10 Italic | (from template) | GUST Font License (LPPL 1.3c based) | Display italics. Served unmodified as `public/fonts/lm-roman-10-italic.otf` with `GUST-FONT-LICENSE.txt` next to it. |
 
 ## Development and test only (not shipped)

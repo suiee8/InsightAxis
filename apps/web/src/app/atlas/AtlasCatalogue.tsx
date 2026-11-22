@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { ASSET_CLASSES, crystalSrc } from "@/lib/catalogue";
 
-const FILTERS = ["All", "Live", "Planned"] as const;
+const FILTERS = ["All", "Real-time", "Delayed"] as const;
 type Filter = (typeof FILTERS)[number];
 
 export function AtlasCatalogue() {
   const [filter, setFilter] = useState<Filter>("All");
-  const items = ASSET_CLASSES.filter((a) => filter === "All" || a.status === filter.toLowerCase());
+  const items = ASSET_CLASSES.filter((a) => filter === "All" || (filter === "Real-time" ? a.status === "live" : a.status === "delayed"));
   return (
     <section className="catalogue" aria-label="Asset classes">
       <div className="atlas-tools" data-build="panel">
@@ -38,8 +38,8 @@ export function AtlasCatalogue() {
                 <p>{a.kind}</p>
               </div>
             </Link>
-            <span className="card-status badge" data-state={a.status === "live" ? "live" : "planned"}>
-              {a.status === "live" ? <span className="dot" aria-hidden="true" /> : null}
+            <span className="card-status badge" data-state={a.status === "live" ? "live" : a.status === "delayed" ? "delayed" : "planned"}>
+              {a.status !== "planned" ? <span className="dot" aria-hidden="true" /> : null}
               {a.statusNote}
             </span>
           </article>

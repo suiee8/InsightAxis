@@ -36,7 +36,7 @@ export default async function AssetClassPage({ params }: PageProps<"/atlas/[slug
               <span data-sample>{a.name}</span> <em data-sample>{a.crystalName}</em>
             </h1>
             <p className="body-copy">{a.description}</p>
-            {a.status === "live" ? (
+            {a.status !== "planned" ? (
               <Link className="button primary" href="/" data-build="control">
                 <Icon name="grid" />
                 Open dashboard
@@ -51,7 +51,7 @@ export default async function AssetClassPage({ params }: PageProps<"/atlas/[slug
           <dl className="facts" data-build="panel">
             <div>
               <dt>Status</dt>
-              <dd>{a.status === "live" ? "Live" : `Planned (${a.statusNote})`}</dd>
+              <dd>{a.status === "planned" ? `Planned (${a.statusNote})` : a.statusNote}</dd>
             </div>
             <div>
               <dt>Data</dt>

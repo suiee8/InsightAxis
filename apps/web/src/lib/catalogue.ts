@@ -9,7 +9,7 @@ export interface AssetClass {
   crystal: number;
   crystalName: string;
   kind: string;
-  status: "live" | "planned";
+  status: "live" | "delayed" | "planned";
   statusNote: string;
   providers: string;
   latency: string;
@@ -25,11 +25,11 @@ export const ASSET_CLASSES: AssetClass[] = [
     crystalName: "Obsidian Spire",
     kind: "Spot markets",
     status: "live",
-    statusNote: "Live now",
-    providers: "Binance WebSocket (browser-direct) · ccxt history",
+    statusNote: "Real-time",
+    providers: "Binance and Bybit WebSockets (browser-direct); Coinbase via the relay; ccxt history",
     latency: "Real-time",
     description:
-      "Seven prisms grow from a shared base, like spot pairs around one quote asset. Live trades and klines stream straight from the exchange into your browser.",
+      "Seven prisms grow from a shared base, like spot pairs around one quote asset. Binance and Bybit stream straight into your browser; Coinbase arrives through the InsightAxis relay.",
   },
   {
     slug: "equities",
@@ -38,11 +38,11 @@ export const ASSET_CLASSES: AssetClass[] = [
     crystal: 1,
     crystalName: "Eclipse Core",
     kind: "Stocks and ETFs",
-    status: "planned",
-    statusNote: "Phase 2",
-    providers: "yfinance (free, delayed, personal use); Polygon, Alpaca, Finnhub, Twelve Data via adapters",
-    latency: "Delayed on the free provider",
-    description: "Broad planes around a single dark core. Equity data arrives with the provider layer; free quotes are delayed and will be labelled as such.",
+    status: "delayed",
+    statusNote: "Delayed",
+    providers: "Yahoo Finance via yfinance (free, delayed, personal use). Paid upgrade path: Polygon, Alpaca, Finnhub, Twelve Data",
+    latency: "Delayed; polled every 15 s; regular session only",
+    description: "Broad planes around a single dark core. Free equity data is delayed and labelled as such on every chart.",
   },
   {
     slug: "forex",
@@ -51,10 +51,10 @@ export const ASSET_CLASSES: AssetClass[] = [
     crystal: 3,
     crystalName: "Twin Vector",
     kind: "Currency pairs",
-    status: "planned",
-    statusNote: "Phase 2",
-    providers: "yfinance (delayed); Twelve Data, Finnhub, Polygon via adapters",
-    latency: "Delayed on the free provider",
+    status: "delayed",
+    statusNote: "Delayed",
+    providers: "Yahoo Finance (EURUSD=X style tickers). Paid upgrade path: Twelve Data, Finnhub, Polygon",
+    latency: "Delayed; polled every 15 s",
     description: "Two tapered prisms at slightly different angles, one per side of a pair.",
   },
   {
@@ -63,11 +63,11 @@ export const ASSET_CLASSES: AssetClass[] = [
     name: "Commodities",
     crystal: 2,
     crystalName: "Lunar Bloom",
-    kind: "Futures and spot proxies",
-    status: "planned",
-    statusNote: "Phase 2",
-    providers: "yfinance continuous futures (delayed); paid feeds via adapters",
-    latency: "Delayed on the free provider",
+    kind: "Continuous futures",
+    status: "delayed",
+    statusNote: "Delayed",
+    providers: "Yahoo Finance continuous futures (GC=F, CL=F…). Paid upgrade path via adapters",
+    latency: "Delayed; polled every 15 s",
     description: "Eleven points open around a common center: metals, energy and agriculture around one macro cycle.",
   },
   {
@@ -77,10 +77,10 @@ export const ASSET_CLASSES: AssetClass[] = [
     crystal: 4,
     crystalName: "Void Ring",
     kind: "Benchmarks",
-    status: "planned",
-    statusNote: "Phase 2",
-    providers: "yfinance (delayed); paid feeds via adapters",
-    latency: "Delayed on the free provider",
+    status: "delayed",
+    statusNote: "Delayed",
+    providers: "Yahoo Finance (^GSPC, ^NDX, ^NSEI…). Paid upgrade path via adapters",
+    latency: "Delayed; polled every 15 s",
     description: "Ten cut segments around an open center, each one a constituent of the whole.",
   },
   {
@@ -89,11 +89,11 @@ export const ASSET_CLASSES: AssetClass[] = [
     name: "Derivatives",
     crystal: 5,
     crystalName: "Drift Array",
-    kind: "Perpetuals: funding, open interest, liquidations",
-    status: "planned",
-    statusNote: "Phase 2",
-    providers: "ccxt (Binance, Bybit, OKX) public endpoints",
-    latency: "Real-time where the venue publishes it",
+    kind: "Perpetuals: funding and open interest",
+    status: "live",
+    statusNote: "Real-time",
+    providers: "Bybit perps browser-direct; Binance perps via the relay; funding and open interest via ccxt",
+    latency: "Real-time bars; funding and OI refreshed every 60 s",
     description: "Five shards along a common diagonal: price, funding, open interest, basis and liquidations.",
   },
 ];

@@ -8,9 +8,9 @@ import { useDashboard } from "@/lib/dashboard-store";
 import { useLiveQuote } from "@/lib/live-quote";
 import { getMarketClient, useMarketStore } from "@/lib/market/client";
 import { LatencyStats } from "@/lib/market/latency";
-import { TIMEFRAMES, epochNow, streamKey, type StreamRef } from "@/lib/market/types";
+import { TIMEFRAMES, epochNow, streamKey, type Instrument, type StreamRef } from "@/lib/market/types";
 import { Icon } from "../icons";
-import { FeedBadge } from "./FeedBadge";
+import { ClockSkewBadge, StreamBadge, venueLabel } from "./FeedBadge";
 
 /** Phase 1 default set: one low-lag overlay and two oscillators (+ Heikin-Ashi for the HA style). */
 const SPECS: IndicatorSpec[] = [
@@ -19,47 +19,65 @@ const SPECS: IndicatorSpec[] = [
   { kind: "macd", fast: 12, slow: 26, signal: 9 },
   { kind: "ha" },
 ];
-const HISTORY_LIMIT = 1000;
+const DEFAULT_HISTORY = 2000;
+const OLDER_PAGE = 5000;
 
 type LoadState =
-  | { key: string; phase: "ready"; source: string; delayed: boolean; bars: number }
+  | { key: string; phase: "ready"; source: string; delayed: boolean; stale: boolean; hasMore: boolean; instrument: Instrument }
   | { key: string; phase: "error"; message: string; retryInMs: number };
 
 interface Stats {
   p50: number | null;
   p95: number | null;
   n: number;
-  lastAgo: number | null;
   bars: number;
 }
 
 declare global {
   interface Window {
-    /** Read-only metrics hook for automated checks (no secrets, no market data beyond counts). */
+    /** Read-only metrics hook for automated checks (no secrets; counts and timings only). */
     __insightaxis?: {
       tickToPixel(): { p50: number | null; p95: number | null; max: number | null; n: number };
       bars(): number;
       feed(): unknown;
+      stream(): unknown;
+      loadOlder(): void;
+      /** Stream key of the last snapshot drawn on the chart. */
+      loaded(): string | null;
+      clock(): unknown;
+      counters(): Record<string, number>;
+      resetLatency(): void;
     };
   }
 }
 
+/** `?bars=N` preloads N bars of history (benchmarks); otherwise DEFAULT_HISTORY. */
+function historyBars(): number {
+  if (typeof window === "undefined") return DEFAULT_HISTORY;
+  const n = Number(new URLSearchParams(window.location.search).get("bars"));
+  return Number.isFinite(n) && n >= 50 ? Math.min(250_000, Math.floor(n)) : DEFAULT_HISTORY;
+}
+
 export function ChartPanel() {
-  const symbol = useDashboard((s) => s.symbol);
+  const selected = useDashboard((s) => s.selected);
   const tf = useDashboard((s) => s.tf);
   const style = useDashboard((s) => s.style);
   const colorMode = useDashboard((s) => s.colorMode);
   const setPrefs = useDashboard((s) => s.set);
-  const exchLag = useMarketStore((s) => s.feed?.exchToBrowserMs ?? null);
+  const { venue, symbol } = selected;
+  const ref: StreamRef = { venue, symbol, tf };
+  const key = streamKey(ref);
+  const stream = useMarketStore((s) => s.streams[key]);
+  const feeds = useMarketStore((s) => s.feeds);
   const hostRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<LightweightEngine | null>(null);
   const latency = useRef(new LatencyStats(2048));
-  const lastRecv = useRef(0);
+  const loadedKey = useRef<string | null>(null);
   const [load, setLoad] = useState<LoadState | null>(null);
-  const [stats, setStats] = useState<Stats>({ p50: null, p95: null, n: 0, lastAgo: null, bars: 0 });
-  const ref: StreamRef = { venue: "binance", symbol, tf };
-  const key = streamKey(ref);
+  const [olderBusy, setOlderBusy] = useState(false);
+  const [stats, setStats] = useState<Stats>({ p50: null, p95: null, n: 0, bars: 0 });
   const current = load?.key === key ? load : null;
+  const inst = current?.phase === "ready" ? current.instrument : null;
 
   // Engine lifecycle (one chart per panel; style and colors are applied incrementally).
   useEffect(() => {
@@ -72,7 +90,19 @@ export function ChartPanel() {
     window.__insightaxis = {
       tickToPixel: () => ({ p50: stats.percentile(0.5), p95: stats.percentile(0.95), max: stats.percentile(1), n: stats.count }),
       bars: () => engine.barCount(),
-      feed: () => useMarketStore.getState().feed,
+      feed: () => useMarketStore.getState().feeds,
+      stream: () => {
+        const { selected: sel, tf: t } = useDashboard.getState();
+        return useMarketStore.getState().streams[streamKey({ venue: sel.venue, symbol: sel.symbol, tf: t })];
+      },
+      loaded: () => loadedKey.current,
+      clock: () => useMarketStore.getState().clock,
+      counters: () => ({ ...engine.counters, ...engine.viewInfo() }),
+      resetLatency: () => stats.reset(),
+      loadOlder: () => {
+        const { selected: sel, tf: t } = useDashboard.getState();
+        getMarketClient().loadOlder(streamKey({ venue: sel.venue, symbol: sel.symbol, tf: t }), OLDER_PAGE);
+      },
     };
     return () => {
       engine.destroy();
@@ -84,28 +114,43 @@ export function ChartPanel() {
   useEffect(() => engineRef.current?.setStyle(style), [style]);
   useEffect(() => engineRef.current?.setColorMode(colorMode), [colorMode]);
 
-  // Stream lifecycle: history from the backend, live bars straight from the exchange (worker).
+  // Stream lifecycle: history from the API; live bars direct from the exchange or via the relay.
   useEffect(() => {
-    const k = streamKey({ venue: "binance", symbol, tf });
+    const k = streamKey({ venue, symbol, tf });
     const pending: number[] = [];
     let raf = 0;
-    const close = getMarketClient().open({ venue: "binance", symbol, tf }, SPECS, HISTORY_LIMIT, {
+    const client = getMarketClient();
+    const engine = engineRef.current;
+    engine?.onNearStart(() => {
+      setOlderBusy(true);
+      client.loadOlder(k, OLDER_PAGE);
+    });
+    const close = client.open({ venue, symbol, tf }, SPECS, historyBars(), {
       onSnapshot: (m) => {
-        engineRef.current?.setSnapshot({ symbol, timeframe: tf, bars: m.bars, meta: m.meta, columns: m.columns, ind: m.ind });
-        latency.current.reset();
-        setLoad({ key: k, phase: "ready", source: m.source, delayed: m.delayed, bars: m.bars.t.length });
+        engineRef.current?.setSnapshot({
+          symbol,
+          timeframe: tf,
+          bars: m.bars,
+          meta: m.meta,
+          columns: m.columns,
+          ind: m.ind,
+          prepended: m.prepended,
+          precision: m.instrument.price_precision ?? null,
+        });
+        if (m.prepended === 0) latency.current.reset();
+        loadedKey.current = k;
+        setLoad({ key: k, phase: "ready", source: m.source, delayed: m.delayed, stale: m.stale, hasMore: m.hasMore, instrument: m.instrument });
         const last = m.bars.c.at(-1);
         if (last !== undefined) useLiveQuote.getState().set(k, last);
       },
       onUpdates: (m) => {
-        const engine = engineRef.current;
-        if (!engine) return;
-        engine.applyUpdates(m.updates);
+        const eng = engineRef.current;
+        if (!eng) return;
+        const drawnNow = eng.applyUpdates(m.updates);
         const last = m.updates.at(-1);
         if (last) useLiveQuote.getState().set(k, last.bar.c);
-        // Messages buffered during the history fetch are drawn but not counted as live latency.
-        if (m.replay) return;
-        lastRecv.current = m.recvAt;
+        // Messages buffered during a history fetch are drawn but not counted as live latency.
+        if (m.replay || !drawnNow) return;
         // Tick-to-pixel: Lightweight Charts draws in the rAF it scheduled inside update();
         // this callback is registered after it, so it runs once that frame's drawing is done.
         pending.push(m.recvAt);
@@ -119,23 +164,22 @@ export function ChartPanel() {
         }
       },
       onHistoryError: (m) => setLoad({ key: k, phase: "error", message: m.message, retryInMs: m.retryInMs }),
+      onOlderDone: (m) => {
+        setOlderBusy(false);
+        setLoad((l) => (l && l.key === k && l.phase === "ready" ? { ...l, hasMore: m.hasMore } : l));
+        if (m.hasMore && (m.added === 0 || m.error)) setTimeout(() => engineRef.current?.rearmNearStart(), 5000);
+      },
     });
     return () => {
       close();
       cancelAnimationFrame(raf);
     };
-  }, [symbol, tf]);
+  }, [venue, symbol, tf]);
 
   useEffect(() => {
     const id = setInterval(() => {
       const l = latency.current;
-      setStats({
-        p50: l.percentile(0.5),
-        p95: l.percentile(0.95),
-        n: l.total,
-        lastAgo: lastRecv.current ? (epochNow() - lastRecv.current) / 1000 : null,
-        bars: engineRef.current?.barCount() ?? 0,
-      });
+      setStats({ p50: l.percentile(0.5), p95: l.percentile(0.95), n: l.total, bars: engineRef.current?.barCount() ?? 0 });
     }, 500);
     return () => clearInterval(id);
   }, []);
@@ -162,24 +206,39 @@ export function ChartPanel() {
       if (!blob) return;
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `insightaxis-${symbol.replace("/", "")}-${tf}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "")}.png`;
+      a.download = `insightaxis-${symbol.replace(/[^A-Za-z0-9]+/g, "")}-${tf}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "")}.png`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }, "image/png");
   };
 
-  const ms = (x: number | null): string => (x === null ? "—" : `${x < 10 ? x.toFixed(1) : Math.round(x)} ms`);
+  const ms = (x: number | null | undefined): string => (x === null || x === undefined ? "—" : `${x < 10 ? x.toFixed(1) : Math.round(x)} ms`);
+  const transport = stream?.transport ?? inst?.transport ?? "direct";
+  const feedId = transport === "direct" ? (venue === "bybit" ? (selected.marketType === "perp" ? "bybit-linear" : "bybit-spot") : venue) : "relay";
+  const feed = feeds[feedId];
+  const supported = inst?.timeframes;
+  const age = stream?.lastUpdateAt ? (epochNow() - stream.lastUpdateAt) / 1000 : null;
 
   return (
     <section className="panel chart-panel" aria-label={`${symbol} chart`}>
       <div className="chart-toolbar">
         <div className="tool-groups">
           <div className="filter-list" role="group" aria-label="Timeframe">
-            {TIMEFRAMES.map((t) => (
-              <button key={t} type="button" aria-pressed={t === tf} onClick={() => setPrefs({ tf: t })}>
-                {t === "1d" ? "1D" : t}
-              </button>
-            ))}
+            {TIMEFRAMES.map((t) => {
+              const off = supported ? !supported.includes(t) : false;
+              return (
+                <button
+                  key={t}
+                  type="button"
+                  aria-pressed={t === tf}
+                  disabled={off}
+                  title={off ? `${venueLabel(venue)} does not offer ${t} bars for this instrument` : undefined}
+                  onClick={() => setPrefs({ tf: t })}
+                >
+                  {t === "1d" ? "1D" : t}
+                </button>
+              );
+            })}
           </div>
           <span className="tool-sep" aria-hidden="true" />
           <div className="filter-list" role="group" aria-label="Chart style">
@@ -221,42 +280,62 @@ export function ChartPanel() {
                 <Icon name="pulse" />
                 <h3>History unavailable</h3>
                 <p>
-                  {current.message}. Retrying in {Math.round(current.retryInMs / 1000)} s. Live prices are buffered meanwhile; nothing is drawn until real history
-                  arrives.
+                  {current.message}.{" "}
+                  {current.retryInMs > 0
+                    ? `Retrying in ${Math.round(current.retryInMs / 1000)} s. Nothing is drawn until real history arrives.`
+                    : "Pick another timeframe or symbol."}
                 </p>
               </div>
             ) : (
               <div className="empty" aria-live="polite">
                 <Icon name="cube" />
                 <h3>Loading {symbol}</h3>
-                <p>History from the API, live trades from Binance.</p>
+                <p>History from the InsightAxis API, live data from {venueLabel(venue)}.</p>
               </div>
             )}
           </div>
         ) : null}
+        {olderBusy ? (
+          <span className="chart-note" aria-live="polite">
+            Loading older bars…
+          </span>
+        ) : null}
       </div>
 
       <div className="chart-status" aria-label="Feed status">
-        <FeedBadge />
+        <StreamBadge streamKey={key} venue={venue} />
+        <ClockSkewBadge venue={venue} />
         <span>
-          Live <b>Binance · browser-direct</b>
+          {venueLabel(venue)} ·{" "}
+          <b>{transport === "direct" ? "browser-direct" : transport === "relay" ? "via relay" : "polled, delayed"}</b>
         </span>
-        <span title="WebSocket message received in the browser until the frame containing it finished drawing">
-          tick→pixel <b>p50 {ms(stats.p50)}</b> · <b>p95 {ms(stats.p95)}</b> <span>({stats.n})</span>
-        </span>
-        <span title="Receipt time minus Binance event time; includes any clock offset between your machine and Binance">
-          exchange→browser <b>{ms(exchLag)}</b>
+        {transport !== "poll" ? (
+          <span title="WebSocket message received in the browser until the frame containing it finished drawing">
+            tick→pixel <b>p50 {ms(stats.p50)}</b> · <b>p95 {ms(stats.p95)}</b> <span>({stats.n})</span>
+          </span>
+        ) : null}
+        {feed ? (
+          <span
+            title={
+              transport === "direct"
+                ? "Receipt time minus exchange event time, corrected for the measured clock offset"
+                : "Relay send time to browser receipt, corrected for the measured clock offset"
+            }
+          >
+            {transport === "direct" ? "exchange→browser" : "relay→browser"} <b>{ms(feed.exchToBrowserMs)}</b>
+          </span>
+        ) : null}
+        <span>
+          last update <b>{age === null ? "—" : age < 120 ? `${age.toFixed(1)} s` : `${Math.round(age / 60)} min`}</b>
         </span>
         <span>
-          last tick <b>{stats.lastAgo === null ? "—" : `${stats.lastAgo.toFixed(1)} s`}</b>
-        </span>
-        <span>
-          bars <b>{stats.bars}</b>
+          bars <b>{stats.bars.toLocaleString("en-US")}</b>
           {current?.phase === "ready" ? (
             <>
               {" "}
               · history <b>{current.source}</b>
-              {current.delayed ? <b> (delayed)</b> : null}
+              {current.stale ? <b> (stored copy)</b> : null}
+              {current.hasMore ? null : <span> · start of history</span>}
             </>
           ) : null}
         </span>

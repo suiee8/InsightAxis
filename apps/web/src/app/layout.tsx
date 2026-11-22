@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Assembly, Starfield } from "@/components/ambient";
+import { CommandPalette } from "@/components/search/CommandPalette";
 import { Footer, Mast } from "@/components/shell";
 import { MOTION_BOOT_SCRIPT } from "@/lib/motion";
 import "./globals.css";
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div className="sr-only" id="announce" aria-live="polite" aria-atomic="true" />
         </div>
         <Assembly />
+        <CommandPalette />
       </body>
     </html>
   );
