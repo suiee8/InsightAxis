@@ -28,6 +28,24 @@ services:
       IA_MASTER_SECRET: ${IA_MASTER_SECRET:-}
       # Set to true to allow provider URLs on your private network (for example Ollama on another machine).
       IA_AI_ALLOW_PRIVATE_URLS: ${IA_AI_ALLOW_PRIVATE_URLS:-false}
+      # Optional. A provider key that is already in your shell can be added from Settings > AI models without pasting it.
+      # Only these names are read, only by the API, and the page never sees the value. Nothing here is set by InsightAxis.
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      MISTRAL_API_KEY: ${MISTRAL_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      TOGETHER_API_KEY: ${TOGETHER_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      CEREBRAS_API_KEY: ${CEREBRAS_API_KEY:-}
+      HF_TOKEN: ${HF_TOKEN:-}
+      HUGGINGFACE_API_KEY: ${HUGGINGFACE_API_KEY:-}
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      XAI_API_KEY: ${XAI_API_KEY:-}
+      FIREWORKS_API_KEY: ${FIREWORKS_API_KEY:-}
+      AZURE_OPENAI_API_KEY: ${AZURE_OPENAI_API_KEY:-}
       # Optional Telegram alerts. The token stays on the server.
       IA_TELEGRAM_BOT_TOKEN: ${IA_TELEGRAM_BOT_TOKEN:-}
       IA_TELEGRAM_CHAT_ID: ${IA_TELEGRAM_CHAT_ID:-}

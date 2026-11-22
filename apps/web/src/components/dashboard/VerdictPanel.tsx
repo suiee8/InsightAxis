@@ -1,6 +1,7 @@
 "use client";
 
 import { negativeExpectancy, NEGATIVE_EXPECTANCY } from "@/lib/replay-warning";
+import { AskPanel } from "./AskPanel";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { OVERLAY_GROUPS, positionSize, type Verdict } from "@insightaxis/agent";
@@ -309,6 +310,7 @@ function Result({ v }: { v: Verdict }) {
       ) : null}
 
       <ReplayBlock v={v} />
+      <AskPanel verdictId={v.id} />
 
       <OverlayControls />
 

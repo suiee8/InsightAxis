@@ -170,6 +170,31 @@ PRESETS: tuple[Preset, ...] = (
         notes="The model list is public; the key is needed only to chat.",
     ),
     Preset(
+        id="cerebras",
+        name="Cerebras",
+        protocol="openai",
+        base_url="https://api.cerebras.ai/v1",
+        auth="bearer",
+        models_url="https://api.cerebras.ai/v1/models",
+        models_parser="openai",
+        checks=_all("https://inference-docs.cerebras.ai/api-reference/chat-completions"),
+        notes="Model names change often; load the list after saving the key.",
+    ),
+    Preset(
+        id="huggingface",
+        name="Hugging Face Inference Providers",
+        protocol="openai",
+        base_url="https://router.huggingface.co/v1",
+        auth="bearer",
+        models_url="https://router.huggingface.co/v1/models",
+        models_parser="openai",
+        checks=_all("https://huggingface.co/docs/inference-providers/index"),
+        notes=(
+            "The key is a Hugging Face access token. A model id may end in :fastest, :cheapest or "
+            ":<provider> to choose how it is routed."
+        ),
+    ),
+    Preset(
         id="cloudflare",
         name="Cloudflare Workers AI",
         protocol="openai",
@@ -306,4 +331,26 @@ PRESETS: tuple[Preset, ...] = (
     ),
 )
 
+# GitHub Models is not a preset: GitHub retired its inference API on 2026-07-30
+# (https://github.blog/changelog/2026-07-30-github-models-is-now-retired/), so a preset could not complete a request.
+
 BY_ID: dict[str, Preset] = {p.id: p for p in PRESETS}
+
+#: The standard environment variable that holds each provider's key, for "import from environment". Only these names
+#: are ever read, and only the API process reads them; the value never goes to the browser.
+ENV_KEYS: dict[str, tuple[str, ...]] = {
+    "openai": ("OPENAI_API_KEY",),
+    "gemini": ("GEMINI_API_KEY", "GOOGLE_API_KEY"),
+    "mistral": ("MISTRAL_API_KEY",),
+    "groq": ("GROQ_API_KEY",),
+    "together": ("TOGETHER_API_KEY",),
+    "openrouter": ("OPENROUTER_API_KEY",),
+    "cerebras": ("CEREBRAS_API_KEY",),
+    "huggingface": ("HF_TOKEN", "HUGGINGFACE_API_KEY"),
+    "cloudflare": ("CLOUDFLARE_API_TOKEN",),
+    "anthropic": ("ANTHROPIC_API_KEY",),
+    "deepseek": ("DEEPSEEK_API_KEY",),
+    "xai": ("XAI_API_KEY",),
+    "fireworks": ("FIREWORKS_API_KEY",),
+    "azure": ("AZURE_OPENAI_API_KEY",),
+}

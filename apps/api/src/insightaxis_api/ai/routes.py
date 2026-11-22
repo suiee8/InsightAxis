@@ -10,10 +10,12 @@ from typing import Annotated, Any
 
 import orjson
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel, ConfigDict, Field
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 from ..security import require_token
 from .client import ProviderError
+from .limits import LimitError
 from .presets import PRESETS
 from .service import AiService, ConfigError
 
@@ -51,6 +53,12 @@ class ProviderIn(Strict):
     model: str = Field(default="", max_length=200)
     key: str | None = Field(default=None, max_length=4096)
     enabled: bool = True
+    #: Provider limits, from the provider's own terms. Empty means no limit.
+    rpm: StrictInt | None = None
+    rpd: StrictInt | None = None
+    tpd: StrictInt | None = None
+    #: A model per task ("verdict", "chat") when it should differ from ``model``.
+    task_models: dict[str, str] | None = None
 
 
 class ProviderPatch(Strict):
@@ -63,6 +71,31 @@ class ProviderPatch(Strict):
     clear_key: bool = False
     enabled: bool | None = None
     tool_calling_enabled: bool | None = None
+    rpm: StrictInt | None = None
+    rpd: StrictInt | None = None
+    tpd: StrictInt | None = None
+    task_models: dict[str, str] | None = None
+
+
+class BudgetsIn(Strict):
+    daily_requests: StrictInt | None = None
+    daily_tokens: StrictInt | None = None
+
+
+class TaskChainIn(Strict):
+    #: Provider ids in order, or null to use the provider order.
+    order: list[str] | None = Field(default=None, max_length=50)
+
+
+class TestIn(Strict):
+    #: When set, also asks a question whose answer sits in the middle of about this many tokens of text.
+    context_tokens: StrictInt | None = None
+
+
+class EnvImportIn(Strict):
+    preset: str = Field(max_length=40)
+    model: str = Field(default="", max_length=200)
+    fields: dict[str, str] = Field(default_factory=dict)
 
 
 class ChainIn(Strict):
@@ -72,6 +105,12 @@ class ChainIn(Strict):
 class CompleteIn(Strict):
     messages: list[dict[str, Any]] = Field(min_length=1, max_length=MAX_MESSAGES)
     tools: list[dict[str, Any]] | None = Field(default=None, max_length=20)
+    task: str = Field(default="verdict", max_length=20)
+
+
+class StreamIn(Strict):
+    messages: list[dict[str, Any]] = Field(min_length=1, max_length=MAX_MESSAGES)
+    task: str = Field(default="chat", max_length=20)
 
 
 def _bad(e: Exception, code: int = 422) -> HTTPException:
@@ -119,8 +158,11 @@ async def delete_provider(pid: str, svc: Svc) -> None:
 
 
 @router.post("/ai/providers/{pid}/test", dependencies=[Guard])
-async def test_provider(pid: str, svc: Svc) -> dict[str, Any]:
-    out = await svc.test(pid)
+async def test_provider(pid: str, svc: Svc, body: TestIn | None = None) -> dict[str, Any]:
+    try:
+        out = await svc.test(pid, context_tokens=body.context_tokens if body else None)
+    except ConfigError as e:
+        raise _bad(e) from None
     if out is None:
         raise HTTPException(404, "unknown provider")
     return out
@@ -149,7 +191,62 @@ async def put_chain(body: ChainIn, svc: Svc) -> dict[str, Any]:
 async def complete(body: CompleteIn, svc: Svc) -> dict[str, Any]:
     if sum(len(str(m.get("content") or "")) for m in body.messages) > MAX_CHARS:
         raise HTTPException(413, "the messages are too long")
-    return await svc.complete(body.messages, body.tools)
+    return await svc.complete(body.messages, body.tools, body.task)
+
+
+@router.post("/ai/stream", dependencies=[Guard])
+async def stream(body: StreamIn, svc: Svc) -> StreamingResponse:
+    """Server-sent events: meta, delta..., done | error. The first provider that sends text is the one used."""
+    if sum(len(str(m.get("content") or "")) for m in body.messages) > MAX_CHARS:
+        raise HTTPException(413, "the messages are too long")
+
+    async def events() -> Any:
+        async for ev in svc.stream(body.messages, body.task):
+            name = ev.pop("event")
+            yield f"event: {name}\ndata: {orjson.dumps(ev).decode()}\n\n"
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={"cache-control": "no-store", "x-accel-buffering": "no"},
+    )
+
+
+@router.get("/ai/usage")
+async def usage(svc: Svc) -> dict[str, Any]:
+    return svc.limiter.view(svc.store.list_providers())
+
+
+@router.put("/ai/budgets", dependencies=[Guard])
+async def put_budgets(body: BudgetsIn, svc: Svc) -> dict[str, Any]:
+    try:
+        svc.limiter.set_budgets(body.model_dump(exclude_unset=True))
+    except LimitError as e:
+        raise _bad(e) from None
+    return svc.limiter.view(svc.store.list_providers())
+
+
+@router.put("/ai/chains/{task}", dependencies=[Guard])
+async def put_task_chain(task: str, body: TaskChainIn, svc: Svc) -> dict[str, Any]:
+    try:
+        svc.set_task_chain(task, body.order)
+    except ConfigError as e:
+        raise _bad(e) from None
+    return svc.status()
+
+
+@router.get("/ai/env")
+async def env_status(svc: Svc) -> dict[str, Any]:
+    """Which standard key variables are set in the API's environment. Names only."""
+    return {"keys": svc.env_status()}
+
+
+@router.post("/ai/env/import", status_code=201, dependencies=[Guard])
+async def env_import(body: EnvImportIn, svc: Svc) -> dict[str, Any]:
+    try:
+        return svc.import_env(body.preset, body.model_dump(exclude={"preset"}))
+    except ConfigError as e:
+        raise _bad(e) from None
 
 
 class VerdictIn(BaseModel):

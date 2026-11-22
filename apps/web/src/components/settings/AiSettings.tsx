@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { EnvImport, PrivacyNote, TaskChains, UsagePanel } from "./AiLimits";
+import { api, type EnvKey, type StatusView, type UsageView } from "./ai-api";
 
 interface Check {
   status: "verified" | "unverified";
@@ -42,21 +44,17 @@ interface Provider {
   key_set: boolean;
   tool_calling_enabled: boolean;
   tool_calling_eligible: boolean;
-  last_test: { at: number; ok: boolean; tool_check_passed: boolean; model: string; checks: TestCheck[] } | null;
+  last_test: { at: number; ok: boolean; tool_check_passed: boolean; json_check_passed?: boolean; model: string; checks: TestCheck[] } | null;
   tested_ok: boolean;
   unverified_checks: string[];
+  rpm: number | null;
+  rpd: number | null;
+  tpd: number | null;
+  task_models: Record<string, string>;
 }
 
 const CHECK_NAME: Record<string, string> = { base_url: "base URL", auth: "auth header", models: "model list", chat: "chat endpoint" };
-const STEP_NAME: Record<string, string> = { models: "Model list", chat: "Chat answer", tools: "Tool calling", key: "Saved key" };
-
-async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/api/ai/${path}`, { ...init, headers: { "content-type": "application/json" } });
-  if (res.status === 204) return undefined as T;
-  const body = (await res.json().catch(() => ({}))) as { detail?: unknown };
-  if (!res.ok) throw new Error(typeof body.detail === "string" ? body.detail : `HTTP ${res.status}`);
-  return body as T;
-}
+const STEP_NAME: Record<string, string> = { models: "Model list", chat: "Chat answer", json: "JSON answer", tools: "Tool calling", context: "Long context", key: "Saved key" };
 
 const when = (t: number): string => new Date(t).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 
@@ -66,18 +64,26 @@ export function AiSettings() {
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [masterFrom, setMasterFrom] = useState<string | null>(null);
+  const [status, setStatus] = useState<StatusView | null>(null);
+  const [usage, setUsage] = useState<UsageView | null>(null);
+  const [envKeys, setEnvKeys] = useState<EnvKey[]>([]);
   const [editing, setEditing] = useState<string | "new" | null>(null);
 
   const reload = useCallback(async () => {
     try {
-      const [p, q, st] = await Promise.all([
+      const [p, q, st, us, ev] = await Promise.all([
         api<{ presets: Preset[] }>("presets"),
         api<{ providers: Provider[] }>("providers"),
-        api<{ master_secret: string }>("status"),
+        api<StatusView>("status"),
+        api<UsageView>("usage"),
+        api<{ keys: EnvKey[] }>("env"),
       ]);
       setPresets(p.presets);
       setProviders(q.providers);
       setMasterFrom(st.master_secret);
+      setStatus(st);
+      setUsage(us);
+      setEnvKeys(ev.keys);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load settings.");
@@ -123,6 +129,7 @@ export function AiSettings() {
       ) : null}
 
       {!loaded ? <p className="ai-sub loading-block">Loading…</p> : null}
+      {loaded ? <PrivacyNote /> : null}
       <section aria-labelledby="chain-title" className="ai-block" hidden={!loaded}>
         <div className="ai-head">
           <h2 id="chain-title">Providers, in fallback order</h2>
@@ -162,6 +169,10 @@ export function AiSettings() {
           ))}
         </ol>
       </section>
+
+      {loaded ? <UsagePanel usage={usage} onChanged={reload} /> : null}
+      {loaded ? <TaskChains status={status} providers={providers.map((p) => ({ id: p.id, label: p.label }))} onChanged={reload} /> : null}
+      {loaded ? <EnvImport keys={envKeys} onChanged={reload} /> : null}
 
       <section aria-labelledby="presets-title" className="ai-block" hidden={!loaded}>
         <h2 id="presets-title">Preset documentation check</h2>
@@ -237,7 +248,14 @@ function ProviderCard(props: {
           <h3>{p.label}</h3>
           <p className="ai-meta">
             {preset?.name ?? p.preset} · {p.model || "no model chosen"}
+            {p.task_models.chat ? ` · chat: ${p.task_models.chat}` : ""}
+            {p.task_models.verdict ? ` · verdicts: ${p.task_models.verdict}` : ""}
           </p>
+          {p.rpm || p.rpd || p.tpd ? (
+            <p className="ai-meta" data-testid="limits-line">
+              Limits: {[p.rpm ? `${p.rpm}/min` : "", p.rpd ? `${p.rpd.toLocaleString("en-US")}/day` : "", p.tpd ? `${p.tpd.toLocaleString("en-US")} tokens/day` : ""].filter(Boolean).join(", ")}
+            </p>
+          ) : null}
         </div>
         <div className="ai-badges">
           {preset && !preset.verified ? (
@@ -284,6 +302,15 @@ function ProviderCard(props: {
       <div className="ai-actions">
         <button type="button" className="ai-btn" disabled={busy !== null} onClick={() => void act("test", () => api(`providers/${p.id}/test`, { method: "POST" }))}>
           {busy === "test" ? "Testing…" : "Test connection"}
+        </button>
+        <button
+          type="button"
+          className="ai-btn"
+          disabled={busy !== null}
+          title="Hides one fact in about 6,000 tokens of text and asks for it. Uses that many tokens of your quota."
+          onClick={() => void act("context", () => api(`providers/${p.id}/test`, { method: "POST", body: JSON.stringify({ context_tokens: 6000 }) }))}
+        >
+          {busy === "context" ? "Testing…" : "Test long context"}
         </button>
         <label className="ai-check">
           <input type="checkbox" checked={p.enabled} disabled={busy !== null} onChange={(e) => void act("enable", () => patch({ enabled: e.target.checked }))} />
@@ -358,22 +385,40 @@ function ProviderForm(props: {
   const [baseUrl, setBaseUrl] = useState(ex?.base_url ?? "");
   const [fields, setFields] = useState<Record<string, string>>(ex?.fields ?? {});
   const [key, setKey] = useState("");
+  const [rpm, setRpm] = useState(ex?.rpm ? String(ex.rpm) : "");
+  const [rpd, setRpd] = useState(ex?.rpd ? String(ex.rpd) : "");
+  const [tpd, setTpd] = useState(ex?.tpd ? String(ex.tpd) : "");
+  const [chatModel, setChatModel] = useState(ex?.task_models.chat ?? "");
+  const [verdictModel, setVerdictModel] = useState(ex?.task_models.verdict ?? "");
   const [err, setErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const limit = (s: string, name: string): number | null => {
+    const t = s.trim().replace(/[,_ ]/g, "");
+    if (t === "") return null;
+    if (!/^\d+$/.test(t) || Number(t) < 1) throw new Error(`${name} must be a whole number of 1 or more, or empty for no limit.`);
+    return Number(t);
+  };
 
   const save = async (): Promise<void> => {
     setSaving(true);
     setErr(null);
     try {
+      const extra = {
+        rpm: limit(rpm, "Requests per minute"),
+        rpd: limit(rpd, "Requests per day"),
+        tpd: limit(tpd, "Tokens per day"),
+        task_models: { ...(chatModel.trim() ? { chat: chatModel.trim() } : {}), ...(verdictModel.trim() ? { verdict: verdictModel.trim() } : {}) },
+      };
       if (ex) {
-        const body: Record<string, unknown> = { label: label || undefined, model, fields: preset?.fields.length ? fields : undefined };
+        const body: Record<string, unknown> = { label: label || undefined, model, fields: preset?.fields.length ? fields : undefined, ...extra };
         if (baseUrl && baseUrl !== ex.base_url) body.base_url = baseUrl;
         if (key) body.key = key;
         await api(`providers/${ex.id}`, { method: "PATCH", body: JSON.stringify(body) });
       } else {
         await api("providers", {
           method: "POST",
-          body: JSON.stringify({ preset: presetId, label: label || undefined, model, base_url: baseUrl || undefined, fields, key: key || undefined }),
+          body: JSON.stringify({ preset: presetId, label: label || undefined, model, base_url: baseUrl || undefined, fields, key: key || undefined, ...extra }),
         });
       }
       setKey(""); // the key leaves the page state as soon as it is saved
@@ -484,6 +529,35 @@ function ProviderForm(props: {
               <small>You can load the provider&rsquo;s model list after saving, or type a name.</small>
             )}
           </label>
+          <fieldset className="ai-fieldset">
+            <legend>Other models for one task (optional)</legend>
+            <label>
+              <span>Model for verdicts</span>
+              <input value={verdictModel} onChange={(e) => setVerdictModel(e.target.value)} list={listId} placeholder={model || "same as above"} spellCheck={false} />
+              <small>Test connection checks this model. Changing it clears the test result.</small>
+            </label>
+            <label>
+              <span>Model for chat</span>
+              <input value={chatModel} onChange={(e) => setChatModel(e.target.value)} list={listId} placeholder={model || "same as above"} spellCheck={false} />
+              <small>Not tested on its own.</small>
+            </label>
+          </fieldset>
+          <fieldset className="ai-fieldset">
+            <legend>Rate limits from this provider&rsquo;s terms (optional)</legend>
+            <label>
+              <span>Requests per minute</span>
+              <input value={rpm} onChange={(e) => setRpm(e.target.value)} inputMode="numeric" placeholder="no limit" />
+            </label>
+            <label>
+              <span>Requests per day</span>
+              <input value={rpd} onChange={(e) => setRpd(e.target.value)} inputMode="numeric" placeholder="no limit" />
+            </label>
+            <label>
+              <span>Tokens per day</span>
+              <input value={tpd} onChange={(e) => setTpd(e.target.value)} inputMode="numeric" placeholder="no limit" />
+            </label>
+            <small>When a provider is at one of these, it is skipped and the next provider is tried. InsightAxis does not know your plan&rsquo;s real limits; enter them from the provider&rsquo;s page.</small>
+          </fieldset>
         </>
       ) : null}
       {err ? (

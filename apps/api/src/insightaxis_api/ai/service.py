@@ -6,15 +6,22 @@ Nothing returned from here contains it, not even a hint.
 
 from __future__ import annotations
 
+import json
 import logging
+import math
+import os
+import re
 import time
+from collections.abc import AsyncIterator, Mapping
 from typing import Any
 
 from .client import (
     ProviderError,
+    StreamTransport,
     Transport,
     UnsafeUrl,
     chat,
+    chat_stream,
     check_url,
     fill,
     list_models,
@@ -22,7 +29,8 @@ from .client import (
     valid_field,
 )
 from .crypto import KeyBox, KeyDecryptError
-from .presets import BY_ID, Preset
+from .limits import Limiter, LimitError, clean_limit, estimate_tokens
+from .presets import BY_ID, ENV_KEYS, Preset
 from .store import AiStore
 
 log = logging.getLogger("insightaxis.ai")
@@ -39,10 +47,63 @@ PING_TOOL = {
 TOOL_PROMPT = [
     {"role": "user", "content": 'Call the function ping_tool with value "x". Do not answer in text.'}
 ]
+JSON_PROMPT = [
+    {
+        "role": "user",
+        "content": 'Reply with only this JSON object and nothing else: {"ok": true, "n": 3}',
+    }
+]
+#: What a model is used for. A task can have its own model per provider and its own fallback order.
+TASKS = ("verdict", "chat")
+CONTEXT_NEEDLE = "7391-QX"
+CONTEXT_DEFAULT_TOKENS = 6000
+CONTEXT_MAX_TOKENS = 30_000
 
 
 class ConfigError(ValueError):
     """Bad input to a settings call. The message is safe to return."""
+
+
+class Blocked(Exception):
+    """A call that was not sent because a limit or budget stopped it. ``scope`` is "budget" or "provider"."""
+
+    def __init__(self, reason: str, scope: str) -> None:
+        super().__init__(reason)
+        self.scope = scope
+
+
+def _json_reply(text: str) -> tuple[bool, str]:
+    """Whether a reply is the JSON object that was asked for, and how it was wrapped."""
+    t = text.strip()
+    want = {"ok": True, "n": 3}
+    try:
+        if json.loads(t) == want:
+            return True, "plain"
+    except ValueError:
+        pass
+    m = re.search(r"```(?:json)?\s*([\s\S]*?)```", t, re.I)
+    cand = m.group(1) if m else t[t.find("{") : t.rfind("}") + 1] if "{" in t else ""
+    try:
+        if json.loads(cand) == want:
+            return True, "wrapped"
+    except ValueError:
+        pass
+    return False, ""
+
+
+def _context_prompt(tokens: int) -> list[dict[str, Any]]:
+    """About ``tokens`` tokens of varied filler with one fact in the middle."""
+    n = max(1, tokens * 4 // 60)
+    lines = [
+        f"Note {i}: the harbour log for day {i} records {i * 7 % 13} boats and light wind." for i in range(n)
+    ]
+    lines.insert(n // 2, f"The access code is {CONTEXT_NEEDLE}.")
+    return [
+        {
+            "role": "user",
+            "content": "\n".join(lines) + "\n\nWhat is the access code? Reply with the code only.",
+        }
+    ]
 
 
 def _clean_key(key: str) -> str:
@@ -62,6 +123,8 @@ class AiService:
         timeout_s: float,
         allow_private: bool,
         master_from: str = "env",
+        stream_transport: StreamTransport | None = None,
+        env: Mapping[str, str] | None = None,
     ) -> None:
         #: "env" when IA_MASTER_SECRET is set, "generated" when a random one lives in the data directory.
         self.master_from = master_from
@@ -70,6 +133,10 @@ class AiService:
         self.transport = transport
         self.timeout_s = timeout_s
         self.allow_private = allow_private
+        self.stream_transport = stream_transport
+        #: Where "import from environment" looks. Only the names in presets.ENV_KEYS are ever read.
+        self.env: Mapping[str, str] = os.environ if env is None else env
+        self.limiter = Limiter(store)
 
     # ---- views ---------------------------------------------------------------------------------
 
@@ -87,6 +154,10 @@ class AiService:
             "key_set": row["key_enc"] is not None,
             "tool_calling_enabled": row["tool_calling"],
             "tool_calling_eligible": self._tools_ok(row),
+            "rpm": row.get("rpm"),
+            "rpd": row.get("rpd"),
+            "tpd": row.get("tpd"),
+            "task_models": row.get("task_models") or {},
             "last_test": lt,
             "tested_ok": bool(lt and lt.get("ok")),
             "preset_verified": bool(preset and preset.verified),
@@ -105,6 +176,15 @@ class AiService:
             "configured": len(usable),
             "tools_eligible": len([r for r in usable if self._tools_ok(r)]),
             "chain": [{"id": r["id"], "label": r["label"], "model": r["model"]} for r in usable],
+            "chains": {
+                t: [
+                    {"id": r["id"], "label": r["label"], "model": self._model_for(r, t)}
+                    for r in self._chain_rows(t)
+                ]
+                for t in TASKS
+            },
+            "task_chains": self._saved_chains(),
+            "limits_enforced": True,
         }
 
     # ---- helpers -------------------------------------------------------------------------------
@@ -147,15 +227,38 @@ class AiService:
             return None
         return self.keybox.decrypt(row["id"], row["key_enc"])
 
-    def _usable(self, row: dict[str, Any]) -> bool:
+    @staticmethod
+    def _model_for(row: dict[str, Any], task: str) -> str:
+        """The model a task uses on this provider: its own, else the provider's default."""
+        return str((row.get("task_models") or {}).get(task) or row["model"] or "")
+
+    def _usable(self, row: dict[str, Any], task: str = "verdict") -> bool:
         p = BY_ID.get(row["preset"])
-        if not row["enabled"] or not row["model"] or p is None:
+        if not row["enabled"] or not self._model_for(row, task) or p is None:
             return False
         return not (p.key_required and row["key_enc"] is None)
 
     def _tools_ok(self, row: dict[str, Any]) -> bool:
+        """Tool calling is for the verdict task. It counts only for the model the check passed on."""
         lt = row["last_test"]
-        return bool(row["tool_calling"] and lt and lt.get("ok") and lt.get("tool_check_passed"))
+        return bool(
+            row["tool_calling"]
+            and lt
+            and lt.get("ok")
+            and lt.get("tool_check_passed")
+            and lt.get("model") == self._model_for(row, "verdict")
+        )
+
+    def _saved_chains(self) -> dict[str, list[str] | None]:
+        saved = self.store.get_setting("chains") or {}
+        return {t: saved.get(t) for t in TASKS}
+
+    def _chain_rows(self, task: str) -> list[dict[str, Any]]:
+        """Usable providers for a task: its own order when one is saved, otherwise the provider order."""
+        rows = {r["id"]: r for r in self.store.list_providers()}
+        saved = self._saved_chains().get(task)
+        ordered = [rows[i] for i in saved if i in rows] if saved is not None else list(rows.values())
+        return [r for r in ordered if self._usable(r, task)]
 
     # ---- settings ------------------------------------------------------------------------------
 
@@ -172,6 +275,7 @@ class AiService:
         pid = self.store.new_id()
         key = body.get("key")
         enc = self.keybox.encrypt(pid, _clean_key(key)) if key else None
+        extra = self._limits_and_tasks(body)
         try:
             self.store.add_provider(
                 pid,
@@ -183,10 +287,39 @@ class AiService:
                 enabled=bool(body.get("enabled", True)),
                 key_enc=enc,
             )
+            if extra:
+                self.store.update_provider(pid, **extra)
         except ValueError as e:
             raise ConfigError(str(e)) from None
         log.info("ai provider created", extra={"provider": pid, "preset": preset.id})
         return self.public(self.store.get_provider(pid) or {})
+
+    @staticmethod
+    def _limits_and_tasks(body: dict[str, Any]) -> dict[str, Any]:
+        """Validated rpm, rpd, tpd and task_models from a request body. Only keys that were sent are returned."""
+        out: dict[str, Any] = {}
+        try:
+            for k in ("rpm", "rpd", "tpd"):
+                if k in body:
+                    out[k] = clean_limit(
+                        body[k],
+                        {"rpm": "requests per minute", "rpd": "requests per day", "tpd": "tokens per day"}[k],
+                    )
+        except LimitError as e:
+            raise ConfigError(str(e)) from None
+        if "task_models" in body:
+            tm = body["task_models"] or {}
+            if not isinstance(tm, dict) or set(tm) - set(TASKS):
+                raise ConfigError(f"task_models may only name these tasks: {', '.join(TASKS)}")
+            clean: dict[str, str] = {}
+            for t, m in tm.items():
+                m = str(m or "").strip()
+                if len(m) > 200 or any(ord(c) < 32 for c in m):
+                    raise ConfigError("model name is not valid")
+                if m:
+                    clean[t] = m
+            out["task_models"] = clean
+        return out
 
     def update(self, pid: str, body: dict[str, Any]) -> dict[str, Any] | None:
         row = self.store.get_provider(pid)
@@ -218,6 +351,12 @@ class AiService:
             reset = True
         if "enabled" in body:
             ch["enabled"] = bool(body["enabled"])
+        extra = self._limits_and_tasks(body)
+        ch.update(extra)
+        if "task_models" in extra and self._model_for(
+            {**row, "task_models": extra["task_models"]}, "verdict"
+        ) != self._model_for(row, "verdict"):
+            reset = True  # the verdict model changed: the old test says nothing about it
         if reset:
             # A different key, model or address needs a new Test connection before anything is trusted.
             ch["last_test"] = None
@@ -262,16 +401,59 @@ class AiService:
         except KeyDecryptError:
             raise ProviderError("the saved key cannot be decrypted; enter it again") from None
 
-    async def test(self, pid: str) -> dict[str, Any] | None:
-        """Three checks with the user's own key: model list, a plain completion, and a tool call.
+    async def _llm(
+        self,
+        row: dict[str, Any],
+        key: str | None,
+        model: str,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]] | None,
+    ) -> dict[str, Any]:
+        """One model call through the limits. Raises Blocked, without sending anything, when a limit or budget stops it.
+
+        The request is counted before it is sent. Tokens are the provider's own counts when it sent them, otherwise
+        an estimate (4 characters per token).
+        """
+        est = estimate_tokens(messages, tools)
+        why = self.limiter.global_block(est)
+        if why:
+            raise Blocked(why, "budget")
+        why = self.limiter.provider_block(row, est)
+        if why:
+            raise Blocked(why, "provider")
+        self.limiter.reserve(row["id"])
+        try:
+            msg = await chat(
+                self.transport, BY_ID[row["preset"]], row, key, model, messages, tools, self.timeout_s
+            )
+        except (ProviderError, UnsafeUrl):
+            self.limiter.record(row["id"], tokens_in=0, tokens_out=0, estimated=False, failed=True)
+            raise
+        usage = msg.pop("usage", None)
+        if usage:
+            self.limiter.record(row["id"], tokens_in=usage["in"], tokens_out=usage["out"], estimated=False)
+        else:
+            out_chars = len(str(msg.get("content") or "")) + len(str(msg.get("tool_calls") or ""))
+            self.limiter.record(
+                row["id"], tokens_in=est, tokens_out=max(1, math.ceil(out_chars / 4)), estimated=True
+            )
+        return msg
+
+    async def test(self, pid: str, *, context_tokens: int | None = None) -> dict[str, Any] | None:
+        """Checks with the user's own key, each counted against the limits and budgets: model list, a plain completion,
+        a JSON answer, a tool call and, only when asked for, a long-context question.
 
         ``ok`` means the plain completion worked. ``tool_check_passed`` means the model returned a tool call.
-        Nothing is marked as working before this has run against the real provider.
+        ``json_check_passed`` means it returned the JSON object asked for. The model tested is the one the verdict
+        task uses. Nothing is marked as working before this has run against the real provider.
         """
         row = self.store.get_provider(pid)
         if row is None:
             return None
+        if context_tokens is not None and not 1000 <= context_tokens <= CONTEXT_MAX_TOKENS:
+            raise ConfigError(f"context_tokens must be from 1,000 to {CONTEXT_MAX_TOKENS:,}")
         preset = self._preset(row["preset"])
+        model = self._model_for(row, "verdict")
         checks: list[dict[str, Any]] = []
 
         def add(cid: str, status: str, detail: str, ms: int | None = None) -> None:
@@ -281,54 +463,84 @@ class AiService:
             key = self._decrypt_or_none(row)
         except ProviderError as e:
             return self._store_test(
-                pid, row, [{"id": "key", "status": "failed", "detail": str(e), "ms": None}], False, False
+                pid,
+                row,
+                [{"id": "key", "status": "failed", "detail": str(e), "ms": None}],
+                False,
+                False,
+                False,
             )
         secrets = [key] if key else []
         if preset.key_required and key is None:
             add("models", "skipped", "No key saved.")
             add("chat", "failed", "No key saved.")
+            add("json", "skipped", "Chat did not work.")
             add("tools", "skipped", "Chat did not work.")
-            return self._store_test(pid, row, checks, False, False)
+            return self._store_test(pid, row, checks, False, False, False)
 
         t = time.perf_counter()
         try:
             names = await list_models(self.transport, preset, row, key, self.timeout_s)
             note = f"{len(names)} models listed"
-            if row["model"] and names and row["model"] not in names:
-                note += f"; {row['model']} is not in the list"
+            if model and names and model not in names:
+                note += f"; {model} is not in the list"
             add("models", "passed", note, _ms(t))
         except (ProviderError, UnsafeUrl) as e:
             msg = redact(str(e), secrets)
             add("models", "skipped" if "no verified model-list" in msg else "failed", msg, _ms(t))
 
-        if not row["model"]:
+        if not model:
             add("chat", "failed", "Choose a model first.")
+            add("json", "skipped", "Chat did not work.")
             add("tools", "skipped", "Chat did not work.")
-            return self._store_test(pid, row, checks, False, False)
+            return self._store_test(pid, row, checks, False, False, False)
+
+        async def step(
+            cid: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None = None
+        ) -> tuple[dict[str, Any] | None, int]:
+            t0 = time.perf_counter()
+            try:
+                return await self._llm(row, key, model, messages, tools), _ms(t0)
+            except Blocked as b:
+                add(cid, "failed", f"Not sent: {b}.")
+            except (ProviderError, UnsafeUrl) as e:
+                add(cid, "failed", redact(str(e), secrets), _ms(t0))
+            return None, 0
 
         chat_ok = False
-        t = time.perf_counter()
-        try:
-            msg = await chat(self.transport, preset, row, key, row["model"], PING, None, self.timeout_s)
+        msg, ms = await step("chat", PING)
+        if msg is not None:
             chat_ok = bool(msg.get("content"))
             add(
                 "chat",
                 "passed" if chat_ok else "failed",
                 "The model answered." if chat_ok else "The answer was empty.",
-                _ms(t),
+                ms,
             )
-        except (ProviderError, UnsafeUrl) as e:
-            add("chat", "failed", redact(str(e), secrets), _ms(t))
 
+        json_ok = False
         tools_ok = False
         if not chat_ok:
+            add("json", "skipped", "Chat did not work.")
             add("tools", "skipped", "Chat did not work.")
         else:
-            t = time.perf_counter()
-            try:
-                msg = await chat(
-                    self.transport, preset, row, key, row["model"], TOOL_PROMPT, [PING_TOOL], self.timeout_s
+            msg, ms = await step("json", JSON_PROMPT)
+            if msg is not None:
+                json_ok, how = _json_reply(str(msg.get("content") or ""))
+                add(
+                    "json",
+                    "passed" if json_ok else "failed",
+                    (
+                        "The model returned the JSON object."
+                        if how == "plain"
+                        else "The model wrapped the JSON in a code fence or extra text; the verdict parser accepts that."
+                    )
+                    if json_ok
+                    else "The reply was not the JSON object that was asked for. Verdicts need JSON, so expect the validator to reject some answers.",
+                    ms,
                 )
+            msg, ms = await step("tools", TOOL_PROMPT, [PING_TOOL])
+            if msg is not None:
                 calls = msg.get("tool_calls") or []
                 tools_ok = any(c["function"]["name"] == "ping_tool" for c in calls)
                 add(
@@ -337,20 +549,38 @@ class AiService:
                     "The model called the tool."
                     if tools_ok
                     else "The model answered in text instead of calling the tool.",
-                    _ms(t),
+                    ms,
                 )
-            except (ProviderError, UnsafeUrl) as e:
-                add("tools", "failed", redact(str(e), secrets), _ms(t))
-        return self._store_test(pid, row, checks, chat_ok, tools_ok)
+            if context_tokens is not None:
+                msg, ms = await step("context", _context_prompt(context_tokens))
+                if msg is not None:
+                    found = CONTEXT_NEEDLE in str(msg.get("content") or "")
+                    add(
+                        "context",
+                        "passed" if found else "failed",
+                        f"The model found a fact placed in the middle of about {context_tokens:,} tokens of text."
+                        if found
+                        else f"The model did not find a fact placed in the middle of about {context_tokens:,} tokens of text.",
+                        ms,
+                    )
+        return self._store_test(pid, row, checks, chat_ok, tools_ok, json_ok, model)
 
     def _store_test(
-        self, pid: str, row: dict[str, Any], checks: list[dict[str, Any]], ok: bool, tools_ok: bool
+        self,
+        pid: str,
+        row: dict[str, Any],
+        checks: list[dict[str, Any]],
+        ok: bool,
+        tools_ok: bool,
+        json_ok: bool,
+        model: str | None = None,
     ) -> dict[str, Any]:
         result = {
             "at": int(time.time() * 1000),
             "ok": ok,
             "tool_check_passed": tools_ok,
-            "model": row["model"],
+            "json_check_passed": json_ok,
+            "model": model if model is not None else self._model_for(row, "verdict"),
             "checks": checks,
         }
         ch: dict[str, Any] = {"last_test": result}
@@ -360,11 +590,35 @@ class AiService:
         log.info("ai test", extra={"provider": pid, "ok": ok, "tools": tools_ok})
         return result
 
+    # ---- task chains ---------------------------------------------------------------------------
+
+    def set_task_chain(self, task: str, ids: list[str] | None) -> None:
+        """Gives a task its own provider order, or (None) returns it to the provider order."""
+        if task not in TASKS:
+            raise ConfigError(f"unknown task {task!r}")
+        saved = self.store.get_setting("chains") or {}
+        if ids is None:
+            saved.pop(task, None)
+        else:
+            have = {r["id"] for r in self.store.list_providers()}
+            if len(set(ids)) != len(ids) or not set(ids) <= have:
+                raise ConfigError("the order must list each provider once")
+            saved[task] = ids
+        self.store.set_setting("chains", saved)
+
+    # ---- completions ---------------------------------------------------------------------------
+
     async def complete(
-        self, messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None
+        self, messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None, task: str = "verdict"
     ) -> dict[str, Any]:
-        """Tries the enabled providers in order. With ``tools``, only providers whose tool calling is on and passed."""
-        rows = [r for r in self.store.list_providers() if self._usable(r)]
+        """Tries the task's providers in order. With ``tools``, only providers whose tool calling is on and passed.
+
+        A provider at its rate limit is skipped (recorded in ``attempts``). When a global budget is used up nothing is
+        sent at all (code ``budget_exhausted``).
+        """
+        if task not in TASKS:
+            return {"ok": False, "code": "bad_task", "error": f"unknown task {task!r}", "attempts": []}
+        rows = self._chain_rows(task)
         attempts: list[dict[str, Any]] = []
         if not rows:
             return {
@@ -383,15 +637,13 @@ class AiService:
                     "error": "No provider has tool calling enabled and a passed tool-calling check.",
                 }
         for row in rows:
-            preset = BY_ID[row["preset"]]
+            model = self._model_for(row, task)
             t = time.perf_counter()
-            att: dict[str, Any] = {"provider": row["label"], "model": row["model"], "ok": False}
+            att: dict[str, Any] = {"provider": row["label"], "model": model, "ok": False}
             key: str | None = None
             try:
                 key = self._key(row)
-                msg = await chat(
-                    self.transport, preset, row, key, row["model"], messages, tools, self.timeout_s
-                )
+                msg = await self._llm(row, key, model, messages, tools)
                 att.update(ok=True, ms=_ms(t))
                 attempts.append(att)
                 return {
@@ -402,21 +654,166 @@ class AiService:
                         "id": row["id"],
                         "label": row["label"],
                         "preset": row["preset"],
-                        "model": row["model"],
+                        "model": model,
                     },
                 }
+            except Blocked as b:
+                att.update(skipped=True, error=str(b))
+                attempts.append(att)
+                if b.scope == "budget":
+                    return {"ok": False, "code": "budget_exhausted", "error": str(b), "attempts": attempts}
+                continue
             except KeyDecryptError:
                 att.update(error="the saved key cannot be decrypted", ms=_ms(t))
             except (ProviderError, UnsafeUrl) as e:
                 att.update(error=redact(str(e), [key] if key else [])[:300], ms=_ms(t))
             attempts.append(att)
             log.warning("ai provider failed", extra={"provider": row["id"], "error": att["error"]})
+        if all(a.get("skipped") for a in attempts):
+            return {
+                "ok": False,
+                "code": "rate_limited",
+                "error": "Every provider in the chain is at a rate limit.",
+                "attempts": attempts,
+            }
         return {
             "ok": False,
             "code": "all_failed",
             "error": "Every provider in the chain failed.",
             "attempts": attempts,
         }
+
+    async def stream(
+        self, messages: list[dict[str, Any]], task: str = "chat"
+    ) -> AsyncIterator[dict[str, Any]]:
+        """Streams a completion as events: ``meta`` (which provider and model, after the first text arrived),
+        ``delta`` (text), then ``done`` (usage) or ``error``. A provider is replaced by the next one only before any
+        text has been sent to the caller; after that an error ends the stream."""
+        attempts: list[dict[str, Any]] = []
+
+        def fail(code: str, error: str) -> dict[str, Any]:
+            return {"event": "error", "code": code, "error": error, "attempts": attempts}
+
+        if task not in TASKS:
+            yield fail("bad_task", f"unknown task {task!r}")
+            return
+        if self.stream_transport is None:
+            yield fail("no_stream", "streaming is not available on this server")
+            return
+        rows = self._chain_rows(task)
+        if not rows:
+            yield fail("no_provider", "No AI provider is configured and enabled.")
+            return
+        est = estimate_tokens(messages)
+        for row in rows:
+            model = self._model_for(row, task)
+            att: dict[str, Any] = {"provider": row["label"], "model": model, "ok": False}
+            key: str | None = None
+            why = self.limiter.global_block(est)
+            if why:
+                att.update(skipped=True, error=why)
+                attempts.append(att)
+                yield fail("budget_exhausted", why)
+                return
+            why = self.limiter.provider_block(row, est)
+            if why:
+                att.update(skipped=True, error=why)
+                attempts.append(att)
+                continue
+            self.limiter.reserve(row["id"])
+            t = time.perf_counter()
+            sent = 0
+            usage: dict[str, int] | None = None
+            try:
+                key = self._key(row)
+                async for kind, val in chat_stream(
+                    self.stream_transport, BY_ID[row["preset"]], row, key, model, messages, self.timeout_s
+                ):
+                    if kind == "delta":
+                        if sent == 0:
+                            att.update(ok=True)
+                            attempts.append(att)
+                            yield {
+                                "event": "meta",
+                                "provider": {"id": row["id"], "label": row["label"], "model": model},
+                                "attempts": attempts,
+                            }
+                        sent += len(val)
+                        yield {"event": "delta", "text": val}
+                    elif kind == "usage":
+                        usage = val
+            except KeyDecryptError:
+                att.update(error="the saved key cannot be decrypted", ms=_ms(t))
+            except (ProviderError, UnsafeUrl) as e:
+                att.update(error=redact(str(e), [key] if key else [])[:300], ms=_ms(t))
+            else:
+                if usage:
+                    self.limiter.record(
+                        row["id"], tokens_in=usage["in"], tokens_out=usage["out"], estimated=False
+                    )
+                else:
+                    self.limiter.record(
+                        row["id"], tokens_in=est, tokens_out=max(1, math.ceil(sent / 4)), estimated=True
+                    )
+                yield {
+                    "event": "done",
+                    "usage": usage or {"in": est, "out": max(1, math.ceil(sent / 4)), "estimated": True},
+                    "ms": _ms(t),
+                }
+                return
+            # Failed. Count it; fall through to the next provider only if nothing was sent yet.
+            self.limiter.record(
+                row["id"], tokens_in=0, tokens_out=max(0, math.ceil(sent / 4)), estimated=True, failed=True
+            )
+            log.warning("ai stream failed", extra={"provider": row["id"], "error": att.get("error")})
+            if sent:
+                yield fail("stream_broken", f"The answer stopped part-way: {att.get('error')}")
+                return
+            attempts.append(att)
+        if attempts and all(a.get("skipped") for a in attempts):
+            yield fail("rate_limited", "Every provider in the chain is at a rate limit.")
+        else:
+            yield fail("all_failed", "Every provider in the chain failed.")
+
+    # ---- environment import --------------------------------------------------------------------
+
+    def env_status(self) -> list[dict[str, Any]]:
+        """Which standard key variables are set in the API's environment. Names only, never values."""
+        have = {r["preset"] for r in self.store.list_providers()}
+        out: list[dict[str, Any]] = []
+        for pid, names in ENV_KEYS.items():
+            set_names = [n for n in names if (self.env.get(n) or "").strip()]
+            out.append(
+                {
+                    "preset": pid,
+                    "name": BY_ID[pid].name,
+                    "variables": list(names),
+                    "present": set_names[0] if set_names else None,
+                    "already_added": pid in have,
+                }
+            )
+        return out
+
+    def import_env(self, preset_id: str, body: dict[str, Any]) -> dict[str, Any]:
+        """Creates a provider whose key is read from the API's environment. The key goes from the environment into
+        the encrypted store inside this process; it is never returned."""
+        if preset_id not in ENV_KEYS:
+            raise ConfigError("this preset has no standard key variable")
+        names = ENV_KEYS[preset_id]
+        var = next((n for n in names if (self.env.get(n) or "").strip()), None)
+        if var is None:
+            raise ConfigError(f"none of {', '.join(names)} is set in the API's environment")
+        preset = BY_ID[preset_id]
+        return self.create(
+            {
+                "preset": preset_id,
+                "label": f"{preset.name} (from {var})"[:60],
+                "model": body.get("model", ""),
+                "fields": body.get("fields") or {},
+                "key": (self.env.get(var) or "").strip(),
+                "enabled": True,
+            }
+        )
 
 
 def _ms(t0: float) -> int:

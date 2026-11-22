@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
 from . import __version__
-from .ai.client import Transport, aiohttp_transport
+from .ai.client import StreamTransport, Transport, aiohttp_stream_transport, aiohttp_transport
 from .ai.crypto import KeyBox, load_master_secret
 from .ai.routes import router as ai_router
 from .ai.service import AiService
@@ -55,6 +55,7 @@ def create_app(
     pro_factory: Any = None,
     clock_interval_s: float = 300.0,
     ai_transport: Transport | None = None,
+    ai_stream_transport: StreamTransport | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level)
@@ -86,6 +87,8 @@ def create_app(
             timeout_s=settings.ai_timeout_s,
             allow_private=settings.ai_allow_private_urls,
             master_from="env" if secret else "generated",
+            stream_transport=ai_stream_transport
+            or aiohttp_stream_transport(allow_private=settings.ai_allow_private_urls),
         )
         if not secret:
             log.warning(

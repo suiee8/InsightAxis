@@ -19,3 +19,5 @@ export { positionSize } from "./risk";
 export type { PositionSize } from "./risk";
 export { ENGINE_PARAMS, engineFingerprint, higherTimeframes, replayDecisions, resample, REPLAY_MTF_BARS, REPLAY_WINDOW } from "./replay";
 export type { MtfSource, ReplayDecision, ReplayInput } from "./replay";
+export { buildChatMessages, checkChatReply, PlaceholderStream, CHAT_MAX_CHARS, CHAT_MAX_TURNS, CHAT_SYSTEM, UNKNOWN_FACT } from "./chat";
+export type { ChatContext, ChatIssue, ChatTurn } from "./chat";

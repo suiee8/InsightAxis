@@ -14,11 +14,16 @@ export function sameOrigin(req: Request): boolean {
   }
 }
 
-/** What the browser may reach on the API through the settings proxy. Completions are not on the list. */
+/** What the browser may reach on the API through the settings proxy. Completions and streams are not on the list: the browser can only chat through /api/chat, which grounds every question in a saved verdict. */
 const ALLOWED: { re: RegExp; methods: string[] }[] = [
   { re: /^ai\/presets$/, methods: ["GET"] },
   { re: /^ai\/status$/, methods: ["GET"] },
   { re: /^ai\/chain$/, methods: ["PUT"] },
+  { re: /^ai\/chains\/(verdict|chat)$/, methods: ["PUT"] },
+  { re: /^ai\/usage$/, methods: ["GET"] },
+  { re: /^ai\/budgets$/, methods: ["PUT"] },
+  { re: /^ai\/env$/, methods: ["GET"] },
+  { re: /^ai\/env\/import$/, methods: ["POST"] },
   { re: /^ai\/providers$/, methods: ["GET", "POST"] },
   { re: /^ai\/providers\/[a-f0-9]{8,32}$/, methods: ["PATCH", "DELETE"] },
   { re: /^ai\/providers\/[a-f0-9]{8,32}\/test$/, methods: ["POST"] },

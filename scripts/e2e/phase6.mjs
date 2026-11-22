@@ -171,7 +171,7 @@ try {
   await page.waitForSelector(".ai-table tbody tr");
   const rows = await page.locator(".ai-table tbody tr").allInnerTexts();
   const row = (name) => rows.find((r) => r.startsWith(name)) ?? "";
-  check("settings lists 14 presets", rows.length === 14, `${rows.length}`);
+  check("settings lists 16 presets", rows.length === 16, `${rows.length}`);
   check("DeepSeek, xAI, Fireworks, Azure and Custom show unverified parts; OpenAI shows none", /unverified/.test(row("DeepSeek")) && /unverified/.test(row("xAI")) && /unverified/.test(row("Fireworks")) && /unverified/.test(row("Azure")) && /unverified/.test(row("Custom")) && !/unverified/.test(row("OpenAI")));
   const pageText = await page.locator("body").innerText();
   check("the page does not promise any preset works", /No preset is known to work until you run Test connection/.test(pageText) && !/Tested OK/.test(pageText));

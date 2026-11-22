@@ -77,6 +77,8 @@ def chat_smart(text: str = "ok") -> Callable[[dict[str, Any]], tuple[int, Any]]:
     """Answers in text, or calls the tool when one is offered."""
 
     def h(r: dict[str, Any]) -> tuple[int, Any]:
+        if "Reply with only this JSON" in str(r["json"]["messages"][-1]["content"]):
+            return 200, {"choices": [{"message": {"role": "assistant", "content": '{"ok": true, "n": 3}'}}]}
         if r["json"].get("tools"):
             call = {
                 "id": "c1",
@@ -479,12 +481,12 @@ class TestWire:
 
 
 class TestConnection:
-    def test_all_three_checks_pass(self, ai_client: TestClient) -> None:
+    def test_all_four_checks_pass(self, ai_client: TestClient) -> None:
         p = make(ai_client)
         t = ai_client.post(f"/api/v1/ai/providers/{p['id']}/test").json()
-        assert [c["id"] for c in t["checks"]] == ["models", "chat", "tools"]
-        assert [c["status"] for c in t["checks"]] == ["passed"] * 3
-        assert t["ok"] and t["tool_check_passed"] and t["model"] == "m-1"
+        assert [c["id"] for c in t["checks"]] == ["models", "chat", "json", "tools"]
+        assert [c["status"] for c in t["checks"]] == ["passed"] * 4
+        assert t["ok"] and t["tool_check_passed"] and t["json_check_passed"] and t["model"] == "m-1"
         got = ai_client.get("/api/v1/ai/providers").json()["providers"][0]
         assert got["tested_ok"] is True and got["last_test"]["at"] > 0
 
@@ -498,6 +500,7 @@ class TestConnection:
         assert {c["id"]: c["status"] for c in t["checks"]} == {
             "models": "passed",
             "chat": "failed",
+            "json": "skipped",
             "tools": "skipped",
         }
         assert ai_client.get("/api/v1/ai/providers").json()["providers"][0]["tested_ok"] is False

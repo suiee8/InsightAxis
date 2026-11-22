@@ -43,7 +43,28 @@ CREATE TABLE IF NOT EXISTS verdicts (
   body TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS verdicts_by_symbol ON verdicts (symbol, venue, created_at DESC);
+CREATE TABLE IF NOT EXISTS usage (
+  day TEXT NOT NULL,
+  provider_id TEXT NOT NULL,
+  requests INTEGER NOT NULL DEFAULT 0,
+  failures INTEGER NOT NULL DEFAULT 0,
+  tokens_in INTEGER NOT NULL DEFAULT 0,
+  tokens_out INTEGER NOT NULL DEFAULT 0,
+  tokens_estimated INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, provider_id)
+);
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
 """
+#: Columns added after the first release. Old files get them on start.
+PROVIDER_EXTRA = (
+    ("rpm", "INTEGER"),
+    ("rpd", "INTEGER"),
+    ("tpd", "INTEGER"),
+    ("task_models", "TEXT NOT NULL DEFAULT '{}'"),
+)
 
 MAX_PROVIDERS = 20
 
@@ -58,6 +79,10 @@ class AiStore:
         self._lock = threading.Lock()
         with self._lock:
             self._db.executescript(SCHEMA)
+            have = {r[1] for r in self._db.execute("PRAGMA table_info(providers)")}
+            for name, decl in PROVIDER_EXTRA:
+                if name not in have:
+                    self._db.execute(f"ALTER TABLE providers ADD COLUMN {name} {decl}")
             self._db.commit()
 
     def close(self) -> None:
@@ -70,6 +95,7 @@ class AiStore:
     def _row(r: sqlite3.Row) -> dict[str, Any]:
         d = dict(r)
         d["fields"] = orjson.loads(d["fields"])
+        d["task_models"] = orjson.loads(d.get("task_models") or "{}")
         d["last_test"] = orjson.loads(d["last_test"]) if d["last_test"] else None
         d["enabled"] = bool(d["enabled"])
         d["tool_calling"] = bool(d["tool_calling"])
@@ -124,7 +150,20 @@ class AiStore:
             self._db.commit()
 
     _COLUMNS: ClassVar[frozenset[str]] = frozenset(
-        {"label", "base_url", "model", "enabled", "tool_calling", "key_enc", "fields", "last_test"}
+        {
+            "label",
+            "base_url",
+            "model",
+            "enabled",
+            "tool_calling",
+            "key_enc",
+            "fields",
+            "last_test",
+            "rpm",
+            "rpd",
+            "tpd",
+            "task_models",
+        }
     )
 
     def update_provider(self, pid: str, **changes: Any) -> bool:
@@ -133,7 +172,7 @@ class AiStore:
         for k, v in changes.items():
             if k not in self._COLUMNS:
                 raise KeyError(k)
-            if k in ("fields", "last_test"):
+            if k in ("fields", "last_test", "task_models"):
                 v = None if v is None else orjson.dumps(v).decode()
             if k in ("enabled", "tool_calling"):
                 v = int(bool(v))
@@ -157,6 +196,49 @@ class AiStore:
             for i, pid in enumerate(ids):
                 self._db.execute("UPDATE providers SET position = ? WHERE id = ?", (i, pid))
             self._db.commit()
+
+    # ---- settings and usage --------------------------------------------------------------------
+
+    def get_setting(self, key: str) -> Any | None:
+        with self._lock:
+            r = self._db.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
+        return orjson.loads(r[0]) if r else None
+
+    def set_setting(self, key: str, value: Any) -> None:
+        with self._lock:
+            self._db.execute(
+                "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                (key, orjson.dumps(value).decode()),
+            )
+            self._db.commit()
+
+    def usage_add(
+        self,
+        day: str,
+        pid: str,
+        *,
+        requests: int = 0,
+        failures: int = 0,
+        tokens_in: int = 0,
+        tokens_out: int = 0,
+        estimated: int = 0,
+    ) -> None:
+        with self._lock:
+            self._db.execute(
+                "INSERT INTO usage (day, provider_id, requests, failures, tokens_in, tokens_out, tokens_estimated)"
+                " VALUES (?,?,?,?,?,?,?)"
+                " ON CONFLICT(day, provider_id) DO UPDATE SET requests = requests + excluded.requests,"
+                " failures = failures + excluded.failures, tokens_in = tokens_in + excluded.tokens_in,"
+                " tokens_out = tokens_out + excluded.tokens_out,"
+                " tokens_estimated = tokens_estimated + excluded.tokens_estimated",
+                (day, pid, requests, failures, tokens_in, tokens_out, estimated),
+            )
+            self._db.commit()
+
+    def usage_day(self, day: str) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self._db.execute("SELECT * FROM usage WHERE day = ?", (day,)).fetchall()
+        return [dict(r) for r in rows]
 
     # ---- verdicts ------------------------------------------------------------------------------
 
