@@ -1,4 +1,4 @@
-﻿import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runAnalysis } from "./analysis";
 import { runAlertsOnce } from "./alert-loop";
 import { apiToken, authHeaders, resetTokenCache } from "./token";
@@ -6,7 +6,18 @@ import { forward } from "./proxy";
 
 const TOKEN = "unit-test-token-0123456789abcdef";
 
+beforeEach(async () => {
+  // A developer machine may have a real data/api.token near the working directory. Look somewhere empty instead.
+  const fs = await import("node:fs");
+  const os = await import("node:os");
+  const path = await import("node:path");
+  vi.spyOn(process, "cwd").mockReturnValue(fs.mkdtempSync(path.join(os.tmpdir(), "ia-cwd-")));
+  delete process.env.IA_DATA_DIR;
+  resetTokenCache();
+});
+
 afterEach(() => {
+  vi.restoreAllMocks();
   delete process.env.IA_API_TOKEN;
   delete process.env.IA_API_TOKEN_FILE;
   resetTokenCache();
@@ -25,6 +36,26 @@ describe("access token", () => {
     expect(apiToken()).toBe(TOKEN);
     process.env.IA_API_TOKEN = "env-token-0123456789abcdef0123";
     expect(authHeaders()).toEqual({ "x-ia-token": "env-token-0123456789abcdef0123" });
+  });
+
+  it("finds data/api.token under the working directory, as the no-Docker setup writes it", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const cwd = process.cwd();
+    fs.mkdirSync(path.join(cwd, "data"));
+    fs.writeFileSync(path.join(cwd, "data", "api.token"), `${TOKEN}\n`);
+    expect(apiToken()).toBe(TOKEN);
+  });
+
+  it("finds ../../data/api.token when the server runs from apps/web", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const root = fs.mkdtempSync(path.join((await import("node:os")).tmpdir(), "ia-root-"));
+    fs.mkdirSync(path.join(root, "apps", "web"), { recursive: true });
+    fs.mkdirSync(path.join(root, "data"));
+    fs.writeFileSync(path.join(root, "data", "api.token"), `${TOKEN}\n`);
+    vi.spyOn(process, "cwd").mockReturnValue(path.join(root, "apps", "web"));
+    expect(apiToken()).toBe(TOKEN);
   });
 
   it("ignores a file that is too short", async () => {
