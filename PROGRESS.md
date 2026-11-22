@@ -66,7 +66,7 @@ When a suite is run, update its row in the same commit.
 | Browser smoke (Phases 1 and 2) | `node scripts/e2e/smoke.mjs` | `apps/web/src`, `apps/api/src` | Phase 4 commit | 25/25 |
 | Browser Phase 3 | `node scripts/e2e/phase3.mjs` | `apps/web/src` | Phase 4 commit | 32/32 |
 | Browser Phase 4 | `node scripts/e2e/phase4.mjs` | `apps/web/src`, `packages/patterns/src` | Phase 4 commit | 14/14 |
-| Docker images | `docker compose build`, then smoke | `Dockerfile*`, `docker-compose.yml`, `apps`, `packages` | Phase 2 | Images are stale (Phase 2); rebuild before release |
+| Docker images | `docker compose build`, then smoke | `Dockerfile*`, `docker-compose.yml`, `apps`, `packages` | Phase 4 commit (rebuilt; web Dockerfile now copies `packages/patterns`) | Stack healthy; smoke 25/25 against the containers |
 
 ## Phase 4 status
 

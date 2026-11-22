@@ -6,11 +6,13 @@ ENV NEXT_TELEMETRY_DISABLED=1 npm_config_fund=false npm_config_audit=false
 COPY package.json package-lock.json ./
 COPY apps/web/package.json apps/web/
 COPY packages/indicators/package.json packages/indicators/
+COPY packages/patterns/package.json packages/patterns/
 RUN npm ci
 
 FROM deps AS build
 COPY apps/web apps/web
 COPY packages/indicators packages/indicators
+COPY packages/patterns packages/patterns
 # NEXT_PUBLIC_* values are inlined into the browser bundle at build time. Never put secrets here.
 ARG NEXT_PUBLIC_API_URL=http://localhost:8000
 ARG NEXT_PUBLIC_BINANCE_WS_URL=wss://stream.binance.com:9443
