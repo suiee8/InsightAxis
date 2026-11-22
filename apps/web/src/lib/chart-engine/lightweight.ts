@@ -23,6 +23,7 @@ import {
   type Time,
   type UTCTimestamp,
 } from "lightweight-charts";
+import { applyEwEvents, type DegreeId, type EwEvent, type EwState } from "@insightaxis/ew-engine";
 import { PatternBook, type Layer, type PatternEvent } from "@insightaxis/patterns";
 import { DrawingController } from "../drawings/controller";
 import { logicalToTime, timeToLogical, type DrawingKind, type Mapper } from "../drawings/model";
@@ -83,9 +84,15 @@ export interface LightweightEngine extends ChartEngine {
   unproject(x: number, y: number): { t: number; p: number } | null;
   lastPrice(): number | null;
   timeframeMs(): number;
+  /** An indicator output on the bar `fromEnd` bars before the newest (0 = newest), for checks against other sources. */
+  indicatorAt(id: string, output: string, fromEnd: number): { t: number; v: number } | null;
   /** Structure and pattern events (from the worker). `reset` replaces everything already held. */
   setPatterns(events: readonly PatternEvent[], reset: boolean): void;
   setPatternLayers(layers: ReadonlySet<Layer>): void;
+  /** Elliott Wave state: `state` replaces everything, otherwise `events` are applied. */
+  setEw(state: EwState | null, events: readonly EwEvent[]): void;
+  setEwDegrees(degrees: ReadonlySet<DegreeId>): void;
+  readonly ewState: EwState;
   /** Called (at most once per frame) when the held events change. */
   setPatternListener(fn: (() => void) | null): void;
   readonly patternBook: PatternBook;
@@ -170,6 +177,8 @@ class LwcEngine implements LightweightEngine {
   private readonly patternPrim: PatternsPrimitive;
   private patternLayers: ReadonlySet<Layer> = new Set();
   private patternListener: (() => void) | null = null;
+  ewState: EwState = { snapshots: {}, invalidated: {} };
+  private ewShown: ReadonlySet<DegreeId> = new Set();
   private patternRaf = 0;
   private readonly host: HTMLElement;
   private readonly root: HTMLDivElement;
@@ -293,6 +302,8 @@ class LwcEngine implements LightweightEngine {
     this.patternPrim = new PatternsPrimitive({
       book: this.patternBook,
       layers: () => this.patternLayers,
+      ew: () => this.ewState,
+      ewDegrees: () => this.ewShown,
       mapper: () => this.mapper(),
       colors: () => DRAWING_PALETTES[this.mode],
       formatPrice: (p) => this.formatPrice(p),
@@ -339,6 +350,16 @@ class LwcEngine implements LightweightEngine {
     this.notifyPatterns();
   }
 
+  setEw(state: EwState | null, events: readonly EwEvent[]): void {
+    this.ewState = state ?? applyEwEvents(this.ewState, events);
+    this.notifyPatterns();
+  }
+
+  setEwDegrees(degrees: ReadonlySet<DegreeId>): void {
+    this.ewShown = degrees;
+    this.notifyPatterns();
+  }
+
   setPatternListener(fn: (() => void) | null): void {
     this.patternListener = fn;
   }
@@ -372,6 +393,13 @@ class LwcEngine implements LightweightEngine {
     const t = m?.t(x) ?? null;
     const p = m?.p(y) ?? null;
     return t === null || p === null ? null : { t, p };
+  }
+
+  indicatorAt(id: string, output: string, fromEnd: number): { t: number; v: number } | null {
+    const i = this.t.length - 1 - fromEnd;
+    const col = this.col.get(`${id}.${output}`);
+    if (i < 0 || col === undefined) return null;
+    return { t: this.t[i] as number, v: this.at(i, col) };
   }
 
   lastPrice(): number | null {
@@ -411,6 +439,7 @@ class LwcEngine implements LightweightEngine {
     this.timeframe = s.timeframe;
     this.tfMs = TF_MS[s.timeframe as Timeframe] ?? this.tfMs;
     if (s.drawingKey !== undefined) this.switchDrawings(s.drawingKey);
+    if (s.ew) this.ewState = s.ew;
     if (s.patterns) {
       this.patternBook.clear();
       this.patternBook.add(s.patterns);
@@ -772,7 +801,7 @@ class LwcEngine implements LightweightEngine {
   /** Axis format per indicator: price decimals for price-scale values, 2 decimals for bounded oscillators. */
   private formatFor(meta: IndicatorMeta) {
     if (meta.pane === "price" || meta.id.startsWith("macd")) return this.priceFormat();
-    if (meta.id === "obv") return { type: "volume" as const };
+    if (meta.id === "obv" || meta.id === "vdelta" || meta.id === "cvd") return { type: "volume" as const };
     return { type: "price" as const, precision: 2, minMove: 0.01 };
   }
 
@@ -1026,6 +1055,10 @@ class LwcEngine implements LightweightEngine {
         { name: "bandwidth", read: (i) => fmt(i, "bandwidth", (x) => `${this.twoFmt.format(x * 100)}%`) },
         { name: null, read: (i) => (this.at(i, col("squeeze")) === 1 ? "squeeze" : "") },
       ];
+    }
+    if (m.id === "vdelta" || m.id === "cvd") {
+      // Taker buy/sell split: only some feeds have it. Say so instead of leaving a blank.
+      return [{ name: null, read: (i) => fmt(i, "value", (x) => this.volFmt.format(x)).replace("—", "n/a (no buy/sell split on this feed)") }];
     }
     const f = m.id === "obv" ? (x: number) => this.volFmt.format(x) : m.pane === "price" || m.id.startsWith("macd") ? price : two;
     const shown = m.outputs.filter((o) => !LEGEND_SKIP.has(o) && m.styles[o] && m.styles[o]?.kind !== "marker");

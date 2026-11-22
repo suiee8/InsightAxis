@@ -1,4 +1,4 @@
-# Architecture (Phase 4)
+# Architecture (Phase 5)
 
 ## Repository
 
@@ -90,6 +90,13 @@ in a `PatternBook`, and draws them with `PatternsPrimitive` (lines, zones, label
 patterns). Events are tied to the closed bar where they became known and are never revised; a venue correction of the
 last closed bar rebuilds the suite and replaces the page's events. The Phase 6 `key_levels` and `market_structure`
 tools read these same events (see PROGRESS.md for the dependency gate).
+
+## Order flow and Elliott Wave (Phase 5)
+Taker-buy volume (`bv`) travels with the bar: Binance klines (raw endpoint, because ccxt drops it) -> DuckDB `candles.bv` (NULL = unknown) ->
+`/api/v1/candles` `bv` -> `Bar.bv` in the worker -> `VolumeDelta` and `Cvd` indicators. Live Binance spot bars get it from the kline `V`
+field and the aggregate-trade side. Order-book depth (`depth10@100ms`) is reduced in the worker to one imbalance reading; there is no history.
+`packages/ew-engine` runs in the worker next to `PatternSuite`: ATR-adaptive pivots at three degrees, candidate enumeration, hard rules,
+guideline scores and invalidation events. The page keeps the latest snapshot per degree and draws the best live candidate.
 
 ## Latency measurement
 

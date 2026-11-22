@@ -4,6 +4,9 @@ Single place for phase status, deferred work with owners, the dependencies of th
 and what has already been verified (so passed suites are not run again without a reason).
 Phase reports with details: `docs/phases/phase-N.md`.
 
+**Standing rule (also in `.kiro/steering/testing.md`):** tests that passed are not run again unless a file they cover changed.
+The ledger below says what passed, where, and which paths it covers.
+
 ## Phases
 
 | Phase | Scope | Status | Commits |
@@ -12,7 +15,7 @@ Phase reports with details: `docs/phases/phase-N.md`.
 | 2 | Providers, DuckDB store, search, relay, reconnect/backfill, freshness | Done | fb2f0f9, 48edd9b, 17874a2, 02a3ea9 |
 | 3 | 14 indicators, TA-Lib parity, drawing tools, KLineChart evaluation | Done | 0b1fbef, 7a9ae93; independent reference tests and ALMA fix 0fe4360 |
 | 4 | Structure and pattern engines (swings, market structure, sweeps, zones, candles, chart patterns) | Done; report `docs/phases/phase-4.md` | see git log |
-| 5 | Order-flow data (5a), Elliott Wave engine (5b) | Not started | |
+| 5 | Order-flow data (5a), Elliott Wave engine (5b) | Done; report `docs/phases/phase-5.md` | see git log |
 | 6 | Analyst agent, tools, Settings > AI Models (BYOK) | Not started, gated by the table below | |
 | 7 | Ledger and backtesting | Not started | |
 | 8 | Performance, accessibility, hardening | Not started | |
@@ -27,9 +30,9 @@ tests are in the ledger below.
 | D1 | Market structure (BOS / CHoCH) **Verified (Phase 4)** | Needs confirmed swings, which are the shared base of all structure engines | Phase 4 | OHLC only | Events carry bar, level and the swing they break; closed-bar only (no repaint); hand-computed fixtures |
 | D2 | Liquidity sweeps (and equal highs/lows) **Verified (Phase 4)** | Needs the same swings | Phase 4 | OHLC only | Event on the sweeping bar's close; wick-beyond and close-back rules tested; no lookahead |
 | D3 | Supply / demand zones **Verified (Phase 4)** | Needs swings, ATR displacement and structure breaks | Phase 4 | OHLC only | Zone, strength inputs and state (fresh, tested, mitigated) are deterministic and tested |
-| D4 | Volume delta | Needs buy and sell volume per bar, which the history path does not carry | Phase 5 (5a) | Taker buy volume per bar. Binance klines have it; Bybit and Coinbase do not | Stored in DuckDB with the bar; live bars built from trade sides; venues without it return `unavailable`, never an estimate |
-| D5 | CVD (cumulative volume delta) | Built on D4 | Phase 5 (5a) | Same as D4 | Resets at a stated anchor; equals the running sum of D4; tested against a hand-computed series |
-| D6 | Order-book imbalance | Needs a depth stream; there is no history | Phase 5 (5a) | Live depth (Binance, Bybit browser-direct) | Live-only, labelled as accumulating from page load; no value when depth is not connected |
+| D4 | Volume delta **Verified (Phase 5)** | Needs buy and sell volume per bar, which the history path does not carry | Phase 5 (5a) | Taker buy volume per bar. Binance klines have it; Bybit and Coinbase do not | Stored in DuckDB with the bar; live bars built from trade sides; venues without it return `unavailable`, never an estimate |
+| D5 | CVD (cumulative volume delta) **Verified (Phase 5)** | Built on D4 | Phase 5 (5a) | Same as D4 | Resets at a stated anchor; equals the running sum of D4; tested against a hand-computed series |
+| D6 | Order-book imbalance **Verified (Phase 5, Binance spot)** | Needs a depth stream; there is no history | Phase 5 (5a) | Live depth (Binance, Bybit browser-direct) | Live-only, labelled as accumulating from page load; no value when depth is not connected |
 
 Reason for Phase 5 for D4 to D6: they are data-layer changes (schema, providers, worker assembler),
 not chart-pattern logic, and Phase 4 stays OHLC-only so every engine is testable on fixtures.
@@ -58,15 +61,23 @@ When a suite is run, update its row in the same commit.
 
 | Suite | Command | Paths | Last verified | Result |
 | --- | --- | --- | --- | --- |
-| Indicators: unit, TA-Lib parity, independent reference | `npm test -w @insightaxis/indicators` | `packages/indicators` | 0fe4360 | 100 pass |
-| Patterns: hand-built fixtures, mirror, no-lookahead properties, TA-Lib engulfing | `npm test -w @insightaxis/patterns` | `packages/patterns`, `packages/indicators/src` | Phase 4 commit | 58 pass |
-| API | `uv run --project apps/api pytest` | `apps/api` | full suite at 17874a2; search and providers at 02a3ea9 | 84 pass; 33 pass (search, providers) |
-| Web unit | `npm test -w @insightaxis/web` | `apps/web/src`, `packages/indicators/src` | Phase 4 commit | 59 pass |
-| Web typecheck and lint | `npx tsc --noEmit`, `npx eslint` in `apps/web` (the build also type-checks) | `apps/web`, `packages` | Phase 4 commit | 0 errors, 0 problems |
-| Browser smoke (Phases 1 and 2) | `node scripts/e2e/smoke.mjs` | `apps/web/src`, `apps/api/src` | Phase 4 commit | 25/25 |
-| Browser Phase 3 | `node scripts/e2e/phase3.mjs` | `apps/web/src` | Phase 4 commit | 32/32 |
-| Browser Phase 4 | `node scripts/e2e/phase4.mjs` | `apps/web/src`, `packages/patterns/src` | Phase 4 commit | 14/14 |
-| Docker images | `docker compose build`, then smoke | `Dockerfile*`, `docker-compose.yml`, `apps`, `packages` | Phase 4 commit (rebuilt; web Dockerfile now copies `packages/patterns`) | Stack healthy; smoke 25/25 against the containers |
+| Indicators: unit, TA-Lib parity, independent reference, volume delta/CVD | `npm test -w @insightaxis/indicators` | `packages/indicators` | Phase 5 commit | 109 pass |
+| Patterns: hand-built fixtures, mirror, no-lookahead properties, TA-Lib engulfing | `npm test -w @insightaxis/patterns` | `packages/patterns`, `packages/indicators/src` | Phase 5 commit | 58 pass |
+| Elliott Wave engine: hand-worked rules, per-rule breaches, mirror, no-lookahead | `npm test -w @insightaxis/ew-engine` | `packages/ew-engine`, `packages/indicators/src` | Phase 5 commit | 36 pass |
+| API | `uv run --project apps/api pytest` | `apps/api` | Phase 5 commit | 117 pass, 5 skipped (network), 1 schema test updated and re-run; `ruff check` clean |
+| Web unit | `npm test -w @insightaxis/web` | `apps/web/src`, `packages/indicators/src` | Phase 5 commit | 73 pass |
+| Web typecheck and lint | `npx tsc --noEmit`, `npx eslint` in `apps/web` (the build also type-checks) | `apps/web`, `packages` | Phase 5 commit | 0 errors, 0 problems |
+| Browser smoke (Phases 1 and 2) | `node scripts/e2e/smoke.mjs` | `apps/web/src`, `apps/api/src` | Phase 5 commit, against Docker | 25/25 (first run 24/25: tick-to-pixel p95 106 ms on a loaded machine, n=160; rerun p95 48 ms, n=494) |
+| Browser Phase 3 | `node scripts/e2e/phase3.mjs` | `apps/web/src` | Phase 5 commit, against Docker | 32/32 |
+| Browser Phase 4 | `node scripts/e2e/phase4.mjs` | `apps/web/src`, `packages/patterns/src` | Phase 5 commit, against Docker | 14/14 |
+| Browser Phase 5 | `node scripts/e2e/phase5.mjs` | `apps/web/src`, `apps/api/src`, `packages/ew-engine/src` | Phase 5 commit, against Docker | 21/21 |
+| Docker images | `docker compose build`, then the browser suites | `Dockerfile*`, `docker-compose.yml`, `apps`, `packages` | Phase 5 commit (rebuilt; web Dockerfile copies `packages/patterns` and `packages/ew-engine`) | Stack up; all four browser suites run against the containers |
+
+## Phase 5 status
+
+D4 to D6 are verified, so the Phase 6 gate is open for `key_levels` and `market_structure` with these exceptions the tools must report as
+`unavailable`: buy/sell split on every venue except Binance spot (history also Binance perpetuals); order-book imbalance except Binance spot.
+Elliott Wave candidates are tool outputs too (`ew-engine`, version `EW_VERSION`).
 
 ## Phase 4 status
 

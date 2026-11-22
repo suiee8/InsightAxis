@@ -3,6 +3,7 @@
 import type { IndicatorSpec } from "@insightaxis/indicators";
 import { create } from "zustand";
 import { API_URL, WS_URLS } from "../config";
+import type { BookReading } from "./book";
 import {
   streamKey,
   type ClockStatus,
@@ -18,6 +19,7 @@ import {
 export type SnapshotMsg = Extract<FromWorker, { type: "snapshot" }>;
 export type UpdatesMsg = Extract<FromWorker, { type: "updates" }>;
 export type PatternsMsg = Extract<FromWorker, { type: "patterns" }>;
+export type EwMsg = Extract<FromWorker, { type: "ew" }>;
 export type HistoryErrorMsg = Extract<FromWorker, { type: "history-error" }>;
 export type OlderDoneMsg = Extract<FromWorker, { type: "older-done" }>;
 
@@ -25,11 +27,21 @@ export interface StreamHandlers {
   onSnapshot(m: SnapshotMsg): void;
   onUpdates(m: UpdatesMsg): void;
   onPatterns?(m: PatternsMsg): void;
+  onEw?(m: EwMsg): void;
   onHistoryError(m: HistoryErrorMsg): void;
   onOlderDone?(m: OlderDoneMsg): void;
 }
 
+/** Latest order-book reading per stream, with the readings of the last few minutes (live only; no history exists). */
+export interface BookState {
+  reading: BookReading;
+  at: number;
+  /** One reading per second since the page connected, newest last (at most 300). */
+  series: number[];
+}
+
 interface MarketState {
+  books: Record<string, BookState>;
   feeds: Record<string, FeedStatus>;
   streams: Record<string, StreamStatus>;
   tickers: Record<string, Ticker>;
@@ -37,7 +49,7 @@ interface MarketState {
 }
 
 /** Low-frequency market state for React (badges, watchlist). Bars never go through here. */
-export const useMarketStore = create<MarketState>(() => ({ feeds: {}, streams: {}, tickers: {}, clock: null }));
+export const useMarketStore = create<MarketState>(() => ({ books: {}, feeds: {}, streams: {}, tickers: {}, clock: null }));
 
 class MarketClient {
   private readonly worker: Worker;
@@ -85,6 +97,9 @@ class MarketClient {
       case "updates":
         this.handlers.get(m.key)?.onUpdates(m);
         break;
+      case "ew":
+        this.handlers.get(m.key)?.onEw?.(m);
+        break;
       case "patterns":
         this.handlers.get(m.key)?.onPatterns?.(m);
         break;
@@ -93,6 +108,14 @@ class MarketClient {
         break;
       case "older-done":
         this.handlers.get(m.key)?.onOlderDone?.(m);
+        break;
+      case "book":
+        useMarketStore.setState((s) => {
+          const prev = s.books[m.key];
+          const sameSecond = prev && Math.floor(prev.at / 1000) === Math.floor(m.at / 1000);
+          const series = sameSecond ? (prev?.series ?? []) : [...(prev?.series ?? []), m.reading.obi].slice(-300);
+          return { books: { ...s.books, [m.key]: { reading: m.reading, at: m.at, series } } };
+        });
         break;
       case "feed":
         useMarketStore.setState((s) => ({ feeds: { ...s.feeds, [m.status.id]: m.status } }));

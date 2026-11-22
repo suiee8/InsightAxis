@@ -39,6 +39,8 @@ export const CATALOG: readonly CatalogEntry[] = [
   e("Oscillators", "ADX 14 (+DI/−DI)", { kind: "adx", period: 14 }, "Trend strength and direction"),
   e("Oscillators", "RSI divergence", { kind: "rsidiv", rsiPeriod: 14, left: 5, right: 5, maxBars: 60 }, "Markers on confirmed bullish/bearish divergences"),
   e("Volume", "OBV", { kind: "obv" }, "On-balance volume"),
+  e("Volume", "Volume delta", { kind: "vdelta" }, "Taker buy minus taker sell volume per bar. Binance spot only; n/a elsewhere"),
+  e("Volume", "CVD (UTC session)", { kind: "cvd" }, "Running volume delta from 00:00 UTC. Binance spot only; n/a elsewhere"),
 ];
 
 export const DEFAULT_KEYS: readonly string[] = CATALOG.filter((c) => c.defaultOn).map((c) => c.key);

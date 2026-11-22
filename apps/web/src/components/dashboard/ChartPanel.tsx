@@ -1,10 +1,12 @@
 "use client";
 
 import { specsFor } from "@insightaxis/indicators";
+import type { DegreeId, EwState } from "@insightaxis/ew-engine";
 import type { Layer, PatternEvent } from "@insightaxis/patterns";
+import { topCandidate } from "@/lib/chart-engine/patterns-primitive";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { createLightweightEngine, type LightweightEngine } from "@/lib/chart-engine/lightweight";
-import { engineLayers } from "@/lib/chart-engine/patterns-layers";
+import { engineLayers, ewDegrees } from "@/lib/chart-engine/patterns-layers";
 import { CHART_STYLES } from "@/lib/chart-engine/types";
 import { useDashboard } from "@/lib/dashboard-store";
 import type { Drawing, DrawingKind } from "@/lib/drawings/model";
@@ -18,6 +20,7 @@ import { DrawingInfo } from "./DrawingInfo";
 import { DrawingRail } from "./DrawingRail";
 import { ClockSkewBadge, StreamBadge, venueLabel } from "./FeedBadge";
 import { IndicatorPicker } from "./IndicatorPicker";
+import { BookChip } from "./BookChip";
 import { PatternPicker } from "./PatternPicker";
 import { PatternList, type PatternView } from "./PatternList";
 
@@ -38,7 +41,7 @@ interface DrawView {
   tfMs: number;
   fmt(p: number): string;
 }
-const EMPTY_PATTERNS: PatternView = { counts: { swing: 0, structure: 0, sweep: 0, zone: 0, candle: 0, chart: 0 }, recent: [] };
+const EMPTY_PATTERNS: PatternView = { counts: { swing: 0, structure: 0, sweep: 0, zone: 0, candle: 0, chart: 0 }, recent: [], elliott: [] };
 const EMPTY_DRAW: DrawView = { store: null, selected: null, canUndo: false, canRedo: false, count: 0, tfMs: 60_000, fmt: (p) => String(p) };
 
 interface Stats {
@@ -63,6 +66,9 @@ declare global {
       counters(): Record<string, number>;
       resetLatency(): void;
       drawings(): unknown[];
+      ew(): { snapshots: Record<string, { index: number; candidates: { id: string; type: string; status: string; waves: string; score: number; points: { label: string; price: number }[]; rules: { id: string; kind: string; pass: boolean; value: number }[]; invalidation: { price: number; side: string } }[] }>; invalidated: Record<string, unknown> };
+      indicator(id: string, output: string, fromEnd: number): { t: number; v: number } | null;
+      book(): { reading: { obi: number; bid: number; ask: number; levels: number }; at: number; series: number[] } | null;
       /** Pattern event counts per layer and the ids held (for checks that earlier events never change). */
       patterns(): { counts: Record<string, number>; ids: string[] };
       project(t: number, p: number): { x: number; y: number } | null;
@@ -74,9 +80,11 @@ declare global {
 
 /** `?bars=N` preloads N bars of history (benchmarks); otherwise DEFAULT_HISTORY. */
 /** Counts per layer and the newest events of the layers that are switched on. */
-function summarize(book: import("@insightaxis/patterns").PatternBook, layers: ReadonlySet<Layer>): PatternView {
+function summarize(book: import("@insightaxis/patterns").PatternBook, layers: ReadonlySet<Layer>, ew: EwState, degrees: ReadonlySet<DegreeId>): PatternView {
   const list: PatternEvent[] = book.recent([...layers].filter((l) => l !== "swing"), 12);
-  return { counts: book.counts(), recent: list };
+  const counts = book.counts();
+  const elliott = (["major", "intermediate", "minor"] as const).filter((d) => degrees.has(d)).map((d) => ({ degree: d, top: topCandidate(ew, d), alternatives: ew.snapshots[d]?.candidates.length ?? 0 }));
+  return { counts, recent: list, elliott };
 }
 
 function historyBars(): number {
@@ -122,8 +130,9 @@ export function ChartPanel() {
     const engine = createLightweightEngine(host, { style: s, colorMode: c }) as LightweightEngine;
     engineRef.current = engine;
     engine.setToolListener(setTool);
-    engine.setPatternListener(() => setPatterns(summarize(engine.patternBook, engineLayers(useDashboard.getState().patternLayers))));
+    engine.setPatternListener(() => setPatterns(summarize(engine.patternBook, engineLayers(useDashboard.getState().patternLayers), engine.ewState, ewDegrees(useDashboard.getState().patternLayers))));
     engine.setPatternLayers(engineLayers(useDashboard.getState().patternLayers));
+    engine.setEwDegrees(ewDegrees(useDashboard.getState().patternLayers));
     engine.setTextPrompt((at) => new Promise((resolve) => setTextAsk({ ...at, resolve })));
     const ds = engine.drawStore;
     const offStore = ds.subscribe(() =>
@@ -151,6 +160,12 @@ export function ChartPanel() {
       counters: () => ({ ...engine.counters, ...engine.viewInfo() }),
       resetLatency: () => stats.reset(),
       drawings: () => structuredClone([...engine.drawStore.list]),
+      ew: () => structuredClone(engine.ewState),
+      indicator: (id, output, fromEnd) => engine.indicatorAt(id, output, fromEnd),
+      book: () => {
+        const { selected: sel, tf: t } = useDashboard.getState();
+        return useMarketStore.getState().books[streamKey({ venue: sel.venue, symbol: sel.symbol, tf: t })] ?? null;
+      },
       patterns: () => {
         const ids: string[] = [];
         for (const l of ["swing", "structure", "sweep", "zone", "candle", "chart"] as const) for (const e of engine.patternBook.layer(l)) ids.push(e.id);
@@ -174,7 +189,10 @@ export function ChartPanel() {
 
   useEffect(() => engineRef.current?.setStyle(style), [style]);
   useEffect(() => engineRef.current?.setColorMode(colorMode), [colorMode]);
-  useEffect(() => engineRef.current?.setPatternLayers(engineLayers(patternLayers)), [patternLayers]);
+  useEffect(() => {
+    engineRef.current?.setPatternLayers(engineLayers(patternLayers));
+    engineRef.current?.setEwDegrees(ewDegrees(patternLayers));
+  }, [patternLayers]);
 
   // Stream lifecycle: history from the API; live bars direct from the exchange or via the relay.
   useEffect(() => {
@@ -201,6 +219,7 @@ export function ChartPanel() {
           prepended: m.prepended,
           keepView: m.keepView,
           patterns: m.patterns,
+          ew: m.ew,
           drawingKey: `${venue}:${symbol}`,
           precision: m.instrument.price_precision ?? null,
         });
@@ -231,6 +250,7 @@ export function ChartPanel() {
         }
       },
       onPatterns: (m) => engineRef.current?.setPatterns(m.events, m.reset),
+      onEw: (m) => engineRef.current?.setEw(m.state, m.events),
       onHistoryError: (m) => setLoad({ key: k, phase: "error", message: m.message, retryInMs: m.retryInMs }),
       onOlderDone: (m) => {
         setOlderBusy(false);
@@ -467,6 +487,7 @@ export function ChartPanel() {
             {transport === "direct" ? "exchange→browser" : "relay→browser"} <b>{ms(feed.exchToBrowserMs)}</b>
           </span>
         ) : null}
+        {inst?.asset_class === "crypto" ? <BookChip streamKey={key} hasDepth={venue === "binance" && selected.marketType === "spot"} /> : null}
         <span>
           last update <b>{age === null ? "—" : age < 120 ? `${age.toFixed(1)} s` : `${Math.round(age / 60)} min`}</b>
         </span>

@@ -7,7 +7,8 @@
   "workspaces": [
     "apps/web",
     "packages/indicators",
-    "packages/patterns"
+    "packages/patterns",
+    "packages/ew-engine"
   ],
   "engines": {
     "node": ">=20.9"

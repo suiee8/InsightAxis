@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS candles (
   l DOUBLE NOT NULL,
   c DOUBLE NOT NULL,
   v DOUBLE NOT NULL,
+  bv DOUBLE,
   PRIMARY KEY (venue, symbol, tf, ts)
 );
 CREATE TABLE IF NOT EXISTS coverage (
@@ -49,7 +50,11 @@ CREATE TABLE IF NOT EXISTS coverage (
 
 @dataclass(frozen=True)
 class Bars:
-    """Columnar closed bars, ascending by ``ts``."""
+    """Columnar closed bars, ascending by ``ts``.
+
+    ``bv`` is the taker-buy volume in base units, for venues that report it (Binance). It is NaN where the
+    venue does not say. It is never estimated.
+    """
 
     ts: np.ndarray
     o: np.ndarray
@@ -57,21 +62,30 @@ class Bars:
     l: np.ndarray  # noqa: E741
     c: np.ndarray
     v: np.ndarray
+    bv: np.ndarray | None = None
 
     def __len__(self) -> int:
         return int(self.ts.shape[0])
 
+    def buy_volume(self) -> np.ndarray:
+        """``bv`` with NaN where unknown (always an array)."""
+        return self.bv if self.bv is not None else np.full(len(self), np.nan)
+
     @staticmethod
     def empty() -> Bars:
         z = np.empty(0, dtype=np.float64)
-        return Bars(np.empty(0, dtype=np.int64), z, z, z, z, z)
+        return Bars(np.empty(0, dtype=np.int64), z, z, z, z, z, z)
 
     @staticmethod
     def from_rows(rows: Sequence[Sequence[float]]) -> Bars:
+        """Rows are ``[ts, o, h, l, c, v]`` or ``[ts, o, h, l, c, v, buy_volume]``."""
         if not rows:
             return Bars.empty()
-        a = np.asarray(rows, dtype=np.float64)
-        return Bars(a[:, 0].astype(np.int64), a[:, 1], a[:, 2], a[:, 3], a[:, 4], a[:, 5])
+        a = np.asarray([list(r[:6]) for r in rows], dtype=np.float64)
+        bv = np.asarray(
+            [float(r[6]) if len(r) > 6 and r[6] is not None else np.nan for r in rows], dtype=np.float64
+        )
+        return Bars(a[:, 0].astype(np.int64), a[:, 1], a[:, 2], a[:, 3], a[:, 4], a[:, 5], bv)
 
 
 def merge_intervals(intervals: list[tuple[int, int]], step: int) -> list[tuple[int, int]]:
@@ -112,6 +126,21 @@ class CandleStore:
         self._con = duckdb.connect(self.path)
         self._lock = threading.Lock()
         self._con.execute(SCHEMA)
+        self._migrate()
+
+    def _migrate(self) -> None:
+        """Add the buy-volume column to a store made before it existed.
+
+        Bars stored earlier have no buy volume and their coverage says "already fetched", so they would
+        never be refetched. Binance history (the only source of buy volume) is therefore dropped once;
+        it is a cache and is fetched again on demand.
+        """
+        cols = {r[1] for r in self._con.execute("PRAGMA table_info(candles)").fetchall()}
+        if "bv" in cols:
+            return
+        self._con.execute("ALTER TABLE candles ADD COLUMN bv DOUBLE")
+        self._con.execute("DELETE FROM candles WHERE venue = 'binance'")
+        self._con.execute("DELETE FROM coverage WHERE venue = 'binance'")
 
     def _run(self, fn: Callable[[duckdb.DuckDBPyConnection], T]) -> T:
         # DuckDB 2.x refuses new work on a connection that still holds an unfinished result
@@ -131,14 +160,25 @@ class CandleStore:
     def upsert(self, venue: str, symbol: str, tf: str, bars: Bars) -> int:
         if len(bars) == 0:
             return 0
-        df = pd.DataFrame({"ts": bars.ts, "o": bars.o, "h": bars.h, "l": bars.l, "c": bars.c, "v": bars.v})
+        df = pd.DataFrame(
+            {
+                "ts": bars.ts,
+                "o": bars.o,
+                "h": bars.h,
+                "l": bars.l,
+                "c": bars.c,
+                "v": bars.v,
+                "bv": bars.buy_volume(),
+            }
+        )
         df = df.drop_duplicates("ts", keep="last")
 
         def go(con: duckdb.DuckDBPyConnection) -> int:
             con.register("incoming", df)
             try:
                 con.execute(
-                    "INSERT OR REPLACE INTO candles SELECT ?, ?, ?, ts, o, h, l, c, v FROM incoming",
+                    "INSERT OR REPLACE INTO candles SELECT ?, ?, ?, ts, o, h, l, c, v, "
+                    "CASE WHEN isnan(bv) THEN NULL ELSE bv END FROM incoming",
                     [venue, symbol, tf],
                 )
             finally:
@@ -153,11 +193,11 @@ class CandleStore:
         def go(con: duckdb.DuckDBPyConnection) -> Bars:
             where = "venue=? AND symbol=? AND tf=? AND ts BETWEEN ? AND ?"
             if limit is None:
-                q = f"SELECT ts, o, h, l, c, v FROM candles WHERE {where} ORDER BY ts"  # noqa: S608 - constant SQL
+                q = f"SELECT ts, o, h, l, c, v, bv FROM candles WHERE {where} ORDER BY ts"  # noqa: S608 - constant SQL
                 params: list[object] = [venue, symbol, tf, start, end]
             else:
                 q = (
-                    f"SELECT * FROM (SELECT ts, o, h, l, c, v FROM candles WHERE {where} "  # noqa: S608 - constant SQL
+                    f"SELECT * FROM (SELECT ts, o, h, l, c, v, bv FROM candles WHERE {where} "  # noqa: S608 - constant SQL
                     "ORDER BY ts DESC LIMIT ?) ORDER BY ts"
                 )
                 params = [venue, symbol, tf, start, end, limit]
@@ -171,6 +211,9 @@ class CandleStore:
                 np.asarray(arr["l"], dtype=np.float64),
                 np.asarray(arr["c"], dtype=np.float64),
                 np.asarray(arr["v"], dtype=np.float64),
+                np.asarray(
+                    np.ma.filled(np.ma.asarray(arr["bv"], dtype=np.float64), np.nan), dtype=np.float64
+                ),
             )
 
         return self._run(go)

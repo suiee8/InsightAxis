@@ -57,6 +57,21 @@ def tick_to_decimals(tick: float | None) -> int | None:
     return min(12, max(0, math.ceil(-math.log10(tick) - 1e-9)))
 
 
+def parse_binance_klines(raw: list[list[object]]) -> list[list[float]]:
+    """Binance kline rows -> ``[ts, o, h, l, c, v, taker_buy_base_volume]``.
+
+    Binance rows are ``[openTime, o, h, l, c, volume, closeTime, quoteVolume, trades, takerBuyBase,
+    takerBuyQuote, ignore]`` with numbers as strings. The taker-buy volume is what lets the page show
+    volume delta and CVD from real data.
+    """
+    out: list[list[float]] = []
+    for r in raw:
+        if len(r) < 10:
+            continue
+        out.append([int(r[0]), *(float(x) for x in r[1:6]), float(r[9])])  # type: ignore[call-overload, arg-type]
+    return out
+
+
 def _err(e: Exception) -> Exception:
     if isinstance(e, ccxt.BadSymbol):
         return UnknownSymbol(str(e))
@@ -174,9 +189,25 @@ class CcxtProvider:
         if tf.value not in inst.timeframes:
             raise UnsupportedTimeframe(f"{self.venue} does not offer {tf.value} candles")
 
+    async def _fetch_binance_raw(
+        self, symbol: str, tf: Timeframe, since: int | None, limit: int
+    ) -> list[list[float]]:
+        """Binance klines with the taker-buy volume (ccxt's unified OHLCV drops it)."""
+        m = self._ex.market(symbol)
+        params: dict[str, object] = {"symbol": m["id"], "interval": tf.value, "limit": min(limit, 1000)}
+        if since is not None:
+            params["startTime"] = int(since)
+        linear = bool(m.get("swap") and m.get("linear"))
+        call = self._ex.fapiPublicGetKlines if linear else self._ex.publicGetKlines
+        return parse_binance_klines(await call(params))
+
     async def _fetch(self, symbol: str, tf: Timeframe, since: int | None, limit: int) -> list[list[float]]:
         t0 = time.perf_counter()
         try:
+            if self.venue == "binance" and hasattr(self._ex, "publicGetKlines"):
+                rows = await self._fetch_binance_raw(symbol, tf, since, limit)
+                self.status.ok((time.perf_counter() - t0) * 1000)
+                return rows
             rows = await self._ex.fetch_ohlcv(symbol, tf.value, since=since, limit=limit)
         except Exception as e:
             self.status.fail(e)

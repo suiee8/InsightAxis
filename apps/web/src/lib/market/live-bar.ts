@@ -10,6 +10,8 @@ export interface Trade {
   seq: number;
   /** Trade time, epoch ms. */
   T: number;
+  /** True when the taker bought (aggressor was the buyer). Absent when the venue does not say. */
+  buy?: boolean;
 }
 
 /**
@@ -26,6 +28,8 @@ export interface Kline {
   v: number;
   x: boolean;
   cut: number | null;
+  /** Taker-buy volume of the kline (Binance `V`). Absent when the venue does not report it. */
+  bv?: number;
 }
 
 export type BarEvent =
@@ -118,7 +122,7 @@ export class LiveBarAssembler {
     if (!this.isAfterCurrent(b)) return []; // late trade for an older bucket; klines settle it
     const out = this.rollTo(b);
     if (out.at(-1)?.kind === "resync") return out;
-    this.forming = { t: b, o: tr.p, h: tr.p, l: tr.p, c: tr.p, v: tr.q, closed: false };
+    this.forming = { t: b, o: tr.p, h: tr.p, l: tr.p, c: tr.p, v: tr.q, closed: false, ...(tr.buy === undefined ? {} : { bv: tr.buy ? tr.q : 0 }) };
     this.base = null;
     this.baseCut = -1;
     this.klineCut = -1;
@@ -210,7 +214,7 @@ export class LiveBarAssembler {
     if (!this.fillGaps) return out;
     // Binance and Bybit publish buckets without trades as flat, zero-volume bars.
     for (let g = prev.t + this.tfMs; g < t; g += this.tfMs) {
-      const flat: Bar = { t: g, o: prev.c, h: prev.c, l: prev.c, c: prev.c, v: 0, closed: true };
+      const flat: Bar = { t: g, o: prev.c, h: prev.c, l: prev.c, c: prev.c, v: 0, closed: true, ...(prev.bv === undefined ? {} : { bv: 0 }) };
       this.setLastClosed(flat, false);
       out.push({ kind: "close", bar: { ...flat }, final: false });
     }
@@ -223,10 +227,15 @@ function applyTrade(bar: Bar, tr: Trade): void {
   if (tr.p < bar.l) bar.l = tr.p;
   bar.c = tr.p;
   bar.v += tr.q;
+  // Buy volume is only kept when both the bar and the trade carry it; otherwise the bar's split would be a guess.
+  if (bar.bv !== undefined) {
+    if (tr.buy === undefined) delete bar.bv;
+    else if (tr.buy) bar.bv += tr.q;
+  }
 }
 
 function klineBar(k: Kline, closed: boolean): Bar {
-  return { t: k.t, o: k.o, h: k.h, l: k.l, c: k.c, v: k.v, closed };
+  return { t: k.t, o: k.o, h: k.h, l: k.l, c: k.c, v: k.v, closed, ...(k.bv === undefined ? {} : { bv: k.bv }) };
 }
 
 function near(a: number, b: number): boolean {
@@ -234,5 +243,5 @@ function near(a: number, b: number): boolean {
 }
 
 export function sameBar(a: Bar, b: Bar): boolean {
-  return a.t === b.t && near(a.o, b.o) && near(a.h, b.h) && near(a.l, b.l) && near(a.c, b.c) && near(a.v, b.v);
+  return a.t === b.t && near(a.o, b.o) && near(a.h, b.h) && near(a.l, b.l) && near(a.c, b.c) && near(a.v, b.v) && (a.bv === undefined ? b.bv === undefined : b.bv !== undefined && near(a.bv, b.bv));
 }

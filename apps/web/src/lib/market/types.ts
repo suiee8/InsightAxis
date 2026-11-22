@@ -1,5 +1,7 @@
 import type { Bar, Column, IndicatorMeta, IndicatorSpec } from "@insightaxis/indicators";
+import type { EwEvent, EwState } from "@insightaxis/ew-engine";
 import type { PatternEvent } from "@insightaxis/patterns";
+import type { BookReading } from "./book";
 
 export type { Bar };
 
@@ -150,6 +152,15 @@ export type FromWorker =
       keepView?: boolean;
       /** Every structure and pattern event over the closed bars of this snapshot. */
       patterns: PatternEvent[];
+      /** Elliott Wave candidates (latest snapshot per degree and invalidations) for the closed bars of this snapshot. */
+      ew: EwState;
+    }
+  | {
+      type: "ew";
+      key: string;
+      /** New snapshots and invalidations from newly closed bars. With `state`, replace everything with it. */
+      events: EwEvent[];
+      state: EwState | null;
     }
   | {
       type: "patterns";
@@ -167,6 +178,7 @@ export type FromWorker =
       /** True for messages buffered while history loaded and replayed afterwards (not live latency). */
       replay: boolean;
     }
+  | { type: "book"; key: string; reading: BookReading; at: number }
   | { type: "tickers"; tickers: Ticker[] }
   | { type: "feed"; status: FeedStatus }
   | { type: "stream-status"; status: StreamStatus }

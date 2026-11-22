@@ -1,11 +1,20 @@
 "use client";
 
+import type { Candidate, DegreeId } from "@insightaxis/ew-engine";
 import type { Layer, PatternEvent } from "@insightaxis/patterns";
 import { CANDLE_LABEL, CHART_LABEL } from "@/lib/chart-engine/patterns-layers";
+
+export interface EwRow {
+  degree: DegreeId;
+  top: Candidate | null;
+  /** Candidates in the latest snapshot of this degree (before invalidations). */
+  alternatives: number;
+}
 
 export interface PatternView {
   counts: Record<Layer, number>;
   recent: PatternEvent[];
+  elliott: EwRow[];
 }
 
 const time = new Intl.DateTimeFormat(undefined, { month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
@@ -41,6 +50,13 @@ export function PatternList({ view, fmt }: { view: PatternView; fmt?: (p: number
         <span>candle patterns <b>{c.candle}</b></span>
         <span>chart patterns <b>{c.chart}</b></span>
       </div>
+      {view.elliott.length > 0 ? (
+        <div className="ew-list" data-testid="ew-list">
+          {view.elliott.map((r) => (
+            <EwCandidate key={r.degree} row={r} fmt={f} />
+          ))}
+        </div>
+      ) : null}
       {view.recent.length === 0 ? (
         <p className="pattern-empty">Nothing detected yet in the layers that are on.</p>
       ) : (
@@ -56,5 +72,54 @@ export function PatternList({ view, fmt }: { view: PatternView; fmt?: (p: number
         </ol>
       )}
     </div>
+  );
+}
+
+function EwCandidate({ row, fmt }: { row: EwRow; fmt: (p: number) => string }) {
+  const c = row.top;
+  if (!c) {
+    return (
+      <p className="pattern-empty">
+        <b>{row.degree}</b>: no labeling passes every hard rule yet.
+      </p>
+    );
+  }
+  const next = c.status === "developing" ? ` Next: wave ${c.type === "impulse" ? (c.points.length === 4 ? "4" : "5") : "C"}.` : "";
+  return (
+    <details className="ew-candidate">
+      <summary>
+        <b>{row.degree}</b>: {c.type} {c.dir === "up" ? "up" : "down"}, waves {c.waves} ({c.status}), score <b>{c.score.toFixed(2)}</b>, {row.alternatives - 1} other candidate
+        {row.alternatives - 1 === 1 ? "" : "s"}. Invalid on a close {c.invalidation.side} {fmt(c.invalidation.price)} ({c.invalidation.reason}).{next}
+      </summary>
+      <table>
+        <caption>Why: every rule the engine checked, with the number it used</caption>
+        <thead>
+          <tr>
+            <th>Rule</th>
+            <th>Kind</th>
+            <th>Value</th>
+            <th>Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          {c.rules.map((r) => (
+            <tr key={r.id}>
+              <td>{r.label}</td>
+              <td>{r.kind}</td>
+              <td>{r.value.toFixed(3)}</td>
+              <td>{r.kind === "hard" ? (r.pass ? "holds" : "fails") : `${r.score.toFixed(2)} x ${r.weight}`}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {c.targets.length > 0 ? (
+        <p>
+          Targets: {c.targets.map((t) => `${t.label} ${fmt(t.price)}`).join(" · ")}
+        </p>
+      ) : null}
+      <p>
+        Points: {c.points.map((p) => `${p.label} ${fmt(p.price)}`).join(" · ")}
+      </p>
+    </details>
   );
 }

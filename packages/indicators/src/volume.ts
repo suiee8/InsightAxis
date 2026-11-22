@@ -191,3 +191,69 @@ export class RsiDivergence implements Streaming<Bar, DivergenceValue> {
     return true;
   }
 }
+
+/**
+ * Volume delta of one bar: volume bought by takers minus volume sold by takers, `2 bv - v`.
+ * It needs the venue's taker-buy volume (`bar.bv`); without it the value is null. It is never estimated
+ * from price or candle direction.
+ */
+export class VolumeDelta implements Streaming<Bar, number> {
+  next(bar: Bar): number | null {
+    return this.calc(bar);
+  }
+
+  peek(bar: Bar): number | null {
+    return this.calc(bar);
+  }
+
+  clone(): VolumeDelta {
+    return new VolumeDelta();
+  }
+
+  private calc(bar: Bar): number | null {
+    return bar.bv === undefined || !Number.isFinite(bar.bv) ? null : 2 * bar.bv - bar.v;
+  }
+}
+
+/**
+ * Cumulative volume delta, restarted at the start of each UTC session (default one day), like session VWAP, so the
+ * number does not depend on how much history happens to be loaded. If one bar of a session has no buy/sell split,
+ * the running total is unknown from there to the end of that session: the values are null, not a partial sum.
+ */
+export class Cvd implements Streaming<Bar, number> {
+  private session = Number.NaN;
+  private sum = 0;
+  private broken = false;
+
+  constructor(readonly sessionMs = 86_400_000) {}
+
+  next(bar: Bar): number | null {
+    const r = this.step(bar);
+    this.session = r.session;
+    this.sum = r.sum;
+    this.broken = r.broken;
+    return r.broken ? null : r.sum;
+  }
+
+  peek(bar: Bar): number | null {
+    const r = this.step(bar);
+    return r.broken ? null : r.sum;
+  }
+
+  clone(): Cvd {
+    const c = new Cvd(this.sessionMs);
+    c.session = this.session;
+    c.sum = this.sum;
+    c.broken = this.broken;
+    return c;
+  }
+
+  private step(bar: Bar): { session: number; sum: number; broken: boolean } {
+    const session = Math.floor(bar.t / this.sessionMs);
+    const fresh = session !== this.session;
+    const base = fresh ? 0 : this.sum;
+    const wasBroken = fresh ? false : this.broken;
+    if (wasBroken || bar.bv === undefined || !Number.isFinite(bar.bv)) return { session, sum: base, broken: true };
+    return { session, sum: base + (2 * bar.bv - bar.v), broken: false };
+  }
+}

@@ -1,15 +1,26 @@
+import type { DegreeId } from "@insightaxis/ew-engine";
 import type { Layer } from "@insightaxis/patterns";
 
 /** What the user can switch on. Each one maps to engine layers. */
-export type PatternLayer = "structure" | "sweeps" | "zones" | "candles" | "chart";
+export type PatternLayer = "structure" | "sweeps" | "zones" | "candles" | "chart" | "ewMinor" | "ewIntermediate" | "ewMajor";
 
-export const PATTERN_LAYERS: { id: PatternLayer; label: string; hint: string; engine: Layer[] }[] = [
+export const PATTERN_LAYERS: { id: PatternLayer; label: string; hint: string; engine: Layer[]; ew?: DegreeId }[] = [
   { id: "structure", label: "Market structure", hint: "Swing labels (HH, HL, LH, LL) and BOS / CHoCH lines", engine: ["swing", "structure"] },
   { id: "sweeps", label: "Liquidity sweeps", hint: "Wicks through a swing or equal highs/lows that close back inside", engine: ["sweep"] },
   { id: "zones", label: "Supply and demand zones", hint: "Base plus impulse; fades when mitigated", engine: ["zone"] },
   { id: "candles", label: "Candlestick patterns", hint: "Hammer, engulfing, stars, soldiers and more", engine: ["candle"] },
   { id: "chart", label: "Chart patterns", hint: "Double top/bottom, head and shoulders, triangles; shown when confirmed", engine: ["chart"] },
+  { id: "ewMinor", label: "Elliott Wave, minor", hint: "Best-scoring count of 2.5 ATR swings, with its invalidation level", engine: [], ew: "minor" },
+  { id: "ewIntermediate", label: "Elliott Wave, intermediate", hint: "Best-scoring count of 5 ATR swings, with its invalidation level", engine: [], ew: "intermediate" },
+  { id: "ewMajor", label: "Elliott Wave, major", hint: "Best-scoring count of 10 ATR swings, with its invalidation level", engine: [], ew: "major" },
 ];
+
+/** Elliott Wave degrees behind a set of toggles. */
+export function ewDegrees(on: readonly PatternLayer[]): Set<DegreeId> {
+  const out = new Set<DegreeId>();
+  for (const l of PATTERN_LAYERS) if (l.ew && on.includes(l.id)) out.add(l.ew);
+  return out;
+}
 
 /** Engine layers behind a set of toggles. */
 export function engineLayers(on: readonly PatternLayer[]): Set<Layer> {

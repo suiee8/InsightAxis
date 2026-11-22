@@ -166,12 +166,14 @@ async def candles(
         "l": res.bars.l.tolist(),
         "c": res.bars.c.tolist(),
         "v": res.bars.v.tolist(),
+        "bv": [None if x != x else float(x) for x in res.bars.buy_volume().tolist()],  # NaN -> null
         "is_closed": [True] * len(ts),
     }
     if res.forming is not None:
         f = res.forming
-        for k, x in zip(("ts", "o", "h", "l", "c", "v"), f, strict=True):
+        for k, x in zip(("ts", "o", "h", "l", "c", "v"), f[:6], strict=True):
             cols[k].append(int(x) if k == "ts" else float(x))  # type: ignore[attr-defined]
+        cols["bv"].append(float(f[6]) if len(f) > 6 and f[6] is not None else None)  # type: ignore[attr-defined]
         cols["is_closed"].append(False)
     resp = CandlesResponse(
         symbol=symbol,
@@ -200,6 +202,7 @@ async def candles(
                 l=cols["l"][i],  # type: ignore[arg-type]
                 c=cols["c"][i],  # type: ignore[arg-type]
                 v=cols["v"][i],  # type: ignore[arg-type]
+                bv=cols["bv"][i],  # type: ignore[arg-type]
                 is_closed=cols["is_closed"][i],  # type: ignore[arg-type]
             )
             for i in range(len(cols["ts"]))

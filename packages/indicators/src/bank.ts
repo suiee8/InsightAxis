@@ -13,6 +13,8 @@ import {
   lagInfoSma,
   lagInfoSupertrend,
   lagInfoT3,
+  lagInfoCvd,
+  lagInfoVolumeDelta,
   lagInfoVwap,
   lagInfoZlema,
   type LagInfo,
@@ -22,7 +24,7 @@ import { Macd } from "./macd";
 import { Rsi } from "./rsi";
 import type { Bar, Streaming } from "./types";
 import { Adx, Bollinger, Keltner, Supertrend } from "./volatility";
-import { Obv, RsiDivergence, Vwap, type VwapMode } from "./volume";
+import { Cvd, Obv, RsiDivergence, VolumeDelta, Vwap, type VwapMode } from "./volume";
 
 export type IndicatorSpec =
   | { kind: "hma"; period: number }
@@ -40,6 +42,8 @@ export type IndicatorSpec =
   | { kind: "macd"; fast: number; slow: number; signal: number }
   | { kind: "adx"; period: number }
   | { kind: "obv" }
+  | { kind: "vdelta" }
+  | { kind: "cvd" }
   | { kind: "ha" };
 
 export type ColorRole = "ink" | "accent" | "muted" | "dim" | "up" | "down";
@@ -104,6 +108,10 @@ export function specId(s: IndicatorSpec): string {
       return `macd:${s.fast}:${s.slow}:${s.signal}`;
     case "obv":
       return "obv";
+    case "vdelta":
+      return "vdelta";
+    case "cvd":
+      return "cvd";
     case "ha":
       return "ha";
   }
@@ -334,6 +342,38 @@ function makePlugin(spec: IndicatorSpec): Plugin {
         },
         bar,
         (v) => [nn(v)],
+      );
+    case "vdelta":
+      return wrap(
+        new VolumeDelta(),
+        {
+          id,
+          label: "Volume delta",
+          outputs: ["value"],
+          styles: { value: { kind: "histogram", color: "ink" } },
+          pane: "own",
+          guides: [0],
+          lag: lagInfoVolumeDelta,
+          repaints: false,
+        },
+        bar,
+        single,
+      );
+    case "cvd":
+      return wrap(
+        new Cvd(),
+        {
+          id,
+          label: "CVD (UTC session)",
+          outputs: ["value"],
+          styles: { value: line("ink", { width: 2, axisValue: true }) },
+          pane: "own",
+          guides: [0],
+          lag: lagInfoCvd,
+          repaints: false,
+        },
+        bar,
+        single,
       );
     case "ha":
       return wrap(

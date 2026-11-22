@@ -8,6 +8,11 @@ export interface Bar {
   v: number;
   /** True once the exchange bucket is final. Forming bars are re-sent on every tick. */
   closed: boolean;
+  /**
+   * Volume bought by takers (market buys), in the same units as `v`. Absent when the venue does not report it.
+   * Never estimated: volume delta and CVD are unavailable without it.
+   */
+  bv?: number;
 }
 
 /**

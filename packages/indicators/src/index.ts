@@ -6,7 +6,7 @@ export { Rsi } from "./rsi";
 export { Macd, type MacdValue } from "./macd";
 export { Adx, Atr, Bollinger, Keltner, Supertrend, trueRange } from "./volatility";
 export type { AdxValue, BandValue, BollingerValue, SupertrendValue } from "./volatility";
-export { Obv, RsiDivergence, Vwap, type DivergenceValue, type VwapMode } from "./volume";
+export { Cvd, Obv, RsiDivergence, VolumeDelta, Vwap, type DivergenceValue, type VwapMode } from "./volume";
 export { HeikinAshi, type HaValue } from "./heikin-ashi";
 export * from "./lag";
 export { IndicatorBank, specId, type Column, type ColorRole, type IndicatorMeta, type IndicatorSpec, type OutputStyle } from "./bank";

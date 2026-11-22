@@ -165,8 +165,9 @@ def _append(a: Bars, b: Bars) -> Bars:
         np.concatenate([a.l, b.l]),
         np.concatenate([a.c, b.c]),
         np.concatenate([a.v, b.v]),
+        np.concatenate([a.buy_volume(), b.buy_volume()]),
     )
 
 
 def _tail(a: Bars, n: int) -> Bars:
-    return Bars(a.ts[-n:], a.o[-n:], a.h[-n:], a.l[-n:], a.c[-n:], a.v[-n:])
+    return Bars(a.ts[-n:], a.o[-n:], a.h[-n:], a.l[-n:], a.c[-n:], a.v[-n:], a.buy_volume()[-n:])

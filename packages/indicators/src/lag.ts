@@ -161,3 +161,15 @@ export const lagInfoDivergence = (right: number): LagInfo => ({
   label: `confirms +${right} bars`,
   detail: `A pivot needs ${right} bars on its right side before it exists, so a divergence is reported ${right} bars after the pivot. It does not repaint once shown.`,
 });
+
+export const lagInfoVolumeDelta: LagInfo = {
+  bars: 0,
+  label: "no lag",
+  detail: "Volume delta is bought minus sold volume of each bar. It needs the venue's buy/sell split and is never estimated.",
+};
+
+export const lagInfoCvd: LagInfo = {
+  bars: 0,
+  label: "no lag",
+  detail: "Running total of volume delta, restarted at 00:00 UTC. It needs the venue's buy/sell split on every bar of the session.",
+};

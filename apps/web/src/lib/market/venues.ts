@@ -17,6 +17,7 @@ export type Parsed =
   | { kind: "trades"; sym: string; eventTime: number; trades: Trade[] }
   | { kind: "kline"; sym: string; eventTime: number; tf: Timeframe; kline: Kline }
   | { kind: "ticker"; sym: string; eventTime: number; ticker: ParsedTicker }
+  | { kind: "book"; sym: string; eventTime: number; bids: Level[]; asks: Level[] }
   | { kind: "other" };
 
 /** A venue's socket protocol plus its payload parser and stream naming. */
@@ -26,6 +27,9 @@ export interface Protocol extends SocketProtocol {
   chartStreams(sym: string, tf: Timeframe): string[];
   tickerStream(sym: string): string;
 }
+
+/** One order-book level: price and size (base units). */
+export type Level = [price: number, size: number];
 
 const num = (s: string | undefined): number => (s === undefined ? Number.NaN : Number.parseFloat(s));
 const opt = (s: string | undefined): number | null => {
@@ -51,18 +55,26 @@ export const binance: Protocol = {
   unsubscribe: (streams, id) => chunk(streams, 50).map((p, k) => JSON.stringify({ method: "UNSUBSCRIBE", params: p, id: id + k })),
   // Binance allows 5 incoming control messages per second per connection.
   controlSpacingMs: 250,
-  chartStreams: (sym, tf) => [`${sym}@aggTrade`, `${sym}@kline_${tf}`],
+  chartStreams: (sym, tf) => [`${sym}@aggTrade`, `${sym}@kline_${tf}`, `${sym}@depth10@100ms`],
   tickerStream: (sym) => `${sym}@miniTicker`,
   parse(raw) {
-    const msg = JSON.parse(raw) as { data?: Record<string, unknown> & { e?: string } };
+    const msg = JSON.parse(raw) as { stream?: string; data?: Record<string, unknown> & { e?: string } };
     const d = msg.data;
     if (!d || typeof d !== "object") return { kind: "other" };
+    if (msg.stream?.includes("@depth")) {
+      // Partial book depth: no event type, no event time; the symbol is in the stream name.
+      const b = d as unknown as { bids?: string[][]; asks?: string[][] };
+      if (!Array.isArray(b.bids) || !Array.isArray(b.asks)) return { kind: "other" };
+      const lv = (rows: string[][]): Level[] => rows.map((r) => [num(r[0]), num(r[1])] as Level);
+      return { kind: "book", sym: msg.stream.split("@")[0] as string, eventTime: 0, bids: lv(b.bids), asks: lv(b.asks) };
+    }
     if (d.e === "aggTrade") {
-      const a = d as unknown as { E: number; s: string; p: string; q: string; l: number; T: number };
-      return { kind: "trades", sym: a.s.toLowerCase(), eventTime: a.E, trades: [{ p: num(a.p), q: num(a.q), seq: a.l, T: a.T }] };
+      // `m`: the buyer is the maker, so the taker (aggressor) sold.
+      const a = d as unknown as { E: number; s: string; p: string; q: string; l: number; T: number; m?: boolean };
+      return { kind: "trades", sym: a.s.toLowerCase(), eventTime: a.E, trades: [{ p: num(a.p), q: num(a.q), seq: a.l, T: a.T, ...(typeof a.m === "boolean" ? { buy: !a.m } : {}) }] };
     }
     if (d.e === "kline") {
-      const r = d as unknown as { E: number; s: string; k: { t: number; i: string; o: string; h: string; l: string; c: string; v: string; x: boolean; L: number } };
+      const r = d as unknown as { E: number; s: string; k: { t: number; i: string; o: string; h: string; l: string; c: string; v: string; V: string; x: boolean; L: number } };
       const k = r.k;
       const tf = BINANCE_TF[k.i];
       if (!tf) return { kind: "other" };
@@ -71,7 +83,7 @@ export const binance: Protocol = {
         sym: r.s.toLowerCase(),
         eventTime: r.E,
         tf,
-        kline: { t: k.t, o: num(k.o), h: num(k.h), l: num(k.l), c: num(k.c), v: num(k.v), x: k.x, cut: k.L },
+        kline: { t: k.t, o: num(k.o), h: num(k.h), l: num(k.l), c: num(k.c), v: num(k.v), x: k.x, cut: k.L, ...(Number.isFinite(num(k.V)) ? { bv: num(k.V) } : {}) },
       };
     }
     if (d.e === "24hrMiniTicker") {

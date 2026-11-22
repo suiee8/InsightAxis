@@ -1,4 +1,5 @@
 import type { Bar, Column, IndicatorMeta } from "@insightaxis/indicators";
+import type { EwState } from "@insightaxis/ew-engine";
 import type { PatternEvent } from "@insightaxis/patterns";
 import type { BarUpdate, SnapshotBars } from "../market/types";
 
@@ -30,6 +31,8 @@ export interface EngineSnapshot {
   drawingKey?: string;
   /** Structure and pattern events for every closed bar in this snapshot. */
   patterns?: readonly PatternEvent[];
+  /** Elliott Wave candidates for this snapshot. */
+  ew?: EwState;
 }
 
 /**

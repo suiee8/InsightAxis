@@ -29,7 +29,7 @@ def test_candles_columns_schema_closed_flags_and_instrument(client: TestClient) 
     assert body["format"] == "columns" and body["source"] == "fake:binance" and body["delayed"] is False
     assert body["instrument"]["transport"] == "direct"
     cols = body["columns"]
-    assert set(cols) == {"ts", "o", "h", "l", "c", "v", "is_closed"}
+    assert set(cols) == {"ts", "o", "h", "l", "c", "v", "bv", "is_closed"}
     assert body["count"] == len(cols["ts"]) == 6  # 5 final bars + the forming bar
     assert cols["ts"] == sorted(cols["ts"])
     assert all(b - a == MIN for a, b in zip(cols["ts"], cols["ts"][1:], strict=False))

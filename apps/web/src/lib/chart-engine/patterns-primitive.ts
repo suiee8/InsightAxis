@@ -1,3 +1,4 @@
+import type { Candidate, DegreeId, EwState } from "@insightaxis/ew-engine";
 import type { PatternBook, Layer, ChartPatternEvent, StructureEvent, SweepEvent, SwingEvent } from "@insightaxis/patterns";
 import { lineAt } from "@insightaxis/patterns";
 import type { CanvasRenderingTarget2D } from "fancy-canvas";
@@ -12,6 +13,14 @@ export interface PatternSource {
   mapper(): Mapper | null;
   colors(): DrawingPalette;
   formatPrice(p: number): string;
+  ew(): EwState;
+  ewDegrees(): ReadonlySet<DegreeId>;
+}
+
+/** The best candidate of a degree that no close has invalidated yet. */
+export function topCandidate(state: EwState, degree: DegreeId): Candidate | null {
+  const snap = state.snapshots[degree];
+  return snap?.candidates.find((c) => !state.invalidated[c.id]) ?? null;
 }
 
 const FONT = "10.5px 'SFMono-Regular', Consolas, 'Liberation Mono', monospace";
@@ -49,7 +58,7 @@ export class PatternsPrimitive implements ISeriesPrimitive<Time> {
   private draw(target: CanvasRenderingTarget2D): void {
     const layers = this.src.layers();
     const m = this.src.mapper();
-    if (!m || layers.size === 0) return;
+    if (!m || (layers.size === 0 && this.src.ewDegrees().size === 0)) return;
     const left = m.t(0);
     const right = m.t(m.width);
     if (left === null || right === null) return;
@@ -74,9 +83,54 @@ export class PatternsPrimitive implements ISeriesPrimitive<Time> {
         const list = book.between<ChartPatternEvent>("chart", t0 - back, t1);
         list.forEach((e, i) => this.chart(ctx, m, c, e, i >= list.length - 2));
       }
+      this.ew(ctx, m, c);
       if (layers.has("swing") && bars <= MAX_LABEL_BARS) for (const e of book.between<SwingEvent>("swing", t0 - m.tfMs * 10, t1)) this.swing(ctx, m, c, e);
       ctx.restore();
     });
+  }
+
+  /** Best live count per enabled degree: wave path, labels, invalidation level and (if developing) next-wave targets. */
+  private ew(ctx: Ctx, m: Mapper, c: DrawingPalette): void {
+    const shown = this.src.ewDegrees();
+    const state = this.src.ew();
+    const style: Record<DegreeId, { color: string; width: number; wrap: (s: string) => string }> = {
+      major: { color: c.accent, width: 2.4, wrap: (s) => `[${s}]` },
+      intermediate: { color: c.ink, width: 1.6, wrap: (s) => s },
+      minor: { color: c.muted, width: 1, wrap: (s) => `(${s})` },
+    };
+    for (const id of ["major", "intermediate", "minor"] as const) {
+      if (!shown.has(id)) continue;
+      const cand = topCandidate(state, id);
+      if (!cand) continue;
+      const st = style[id];
+      const px = cand.points.map((p) => ({ x: m.x(p.t), y: m.y(p.price), label: p.label }));
+      if (px.some((p) => p.x === null || p.y === null)) continue;
+      ctx.beginPath();
+      px.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x as number, p.y as number) : ctx.lineTo(p.x as number, p.y as number)));
+      ctx.strokeStyle = st.color;
+      ctx.lineWidth = st.width;
+      ctx.stroke();
+      px.forEach((p, i) => {
+        const prev = px[i - 1];
+        const next = px[i + 1];
+        const up = prev ? (p.y as number) < (prev.y as number) : next ? (p.y as number) < (next.y as number) : true;
+        label(ctx, st.wrap(p.label), (p.x as number) - 8, (p.y as number) + (up ? -11 : 11), c, st.color);
+      });
+      const lastPt = px[px.length - 1];
+      const yi = m.y(cand.invalidation.price);
+      if (lastPt && yi !== null) {
+        line(ctx, lastPt.x as number, yi, m.width, yi, c.down, 1, [6, 4]);
+        label(ctx, `${id} ${cand.type}: invalid ${cand.invalidation.side === "below" ? "below" : "above"} ${this.src.formatPrice(cand.invalidation.price)}`, Math.max(4, m.width - 250), yi + (cand.invalidation.side === "below" ? 10 : -10), c, c.down);
+      }
+      if (lastPt && cand.status === "developing") {
+        for (const t of cand.targets) {
+          const yt = m.y(t.price);
+          if (yt === null) continue;
+          line(ctx, lastPt.x as number, yt, m.width, yt, st.color, 1, [2, 4]);
+          label(ctx, `${t.label} ${this.src.formatPrice(t.price)}`, Math.max(4, m.width - 280), yt - 9, c, st.color);
+        }
+      }
+    }
   }
 
   private zones(ctx: Ctx, m: Mapper, c: DrawingPalette, t1: number): void {

@@ -3,8 +3,10 @@
 // bank. The page only receives ready-to-draw bars, indicator values and status.
 
 import { IndicatorBank, type Bar, type IndicatorSpec } from "@insightaxis/indicators";
+import { EwEngine, type EwEvent, type EwState } from "@insightaxis/ew-engine";
 import { PatternSuite, type PatternEvent } from "@insightaxis/patterns";
 import { LiveBarAssembler, type BarEvent } from "./live-bar";
+import { BOOK_LEVELS, imbalance } from "./book";
 import { applyEvents } from "./series";
 import { ManagedSocket, relayProtocol } from "./socket";
 import { PROTOCOLS, directRoute, type DirectRoute, type Parsed, type Protocol } from "./venues";
@@ -53,6 +55,7 @@ interface StreamCtx {
   route: DirectRoute | null;
   bank: IndicatorBank;
   patterns: PatternSuite;
+  ew: EwEngine;
   asm: LiveBarAssembler | null;
   bars: Bar[];
   live: boolean;
@@ -118,7 +121,7 @@ interface CandlesResponse {
   has_more: boolean;
   stale: boolean;
   instrument: Instrument;
-  columns: { ts: number[]; o: number[]; h: number[]; l: number[]; c: number[]; v: number[]; is_closed: boolean[] };
+  columns: { ts: number[]; o: number[]; h: number[]; l: number[]; c: number[]; v: number[]; bv?: (number | null)[]; is_closed: boolean[] };
 }
 
 function toBars(c: CandlesResponse["columns"]): Bar[] {
@@ -130,6 +133,8 @@ function toBars(c: CandlesResponse["columns"]): Bar[] {
     c: c.c[i] as number,
     v: c.v[i] as number,
     closed: c.is_closed[i] as boolean,
+    // Taker-buy volume only where the venue reported it (null means unknown, never zero).
+    ...(typeof c.bv?.[i] === "number" ? { bv: c.bv[i] as number } : {}),
   }));
 }
 
@@ -247,6 +252,10 @@ function onDirectMessage(p: Protocol, raw: string, recvAt: number): void {
     return; // non-JSON or unexpected frames are ignored
   }
   if (m.kind === "other") return;
+  if (m.kind === "book") {
+    onBook(p, m, recvAt);
+    return;
+  }
   const venue = venueOf(p.id);
   sockets.get(p.id)?.noteLag(m.eventTime, recvAt, clock.venueOffsetMs[venue] ?? null);
   if (m.kind === "ticker") {
@@ -280,6 +289,19 @@ function onDirectMessage(p: Protocol, raw: string, recvAt: number): void {
       events = ctx.asm.onKline(m.kline);
     }
     deliver(ctx, events, recvAt, m.eventTime, false);
+  }
+}
+
+/** Order-book depth: reduced to one imbalance reading per stream and sent at most 4 times a second. */
+const lastBookPost = new Map<string, number>();
+function onBook(p: Protocol, m: Extract<Parsed, { kind: "book" }>, recvAt: number): void {
+  const r = imbalance(m.bids, m.asks, BOOK_LEVELS);
+  if (!r) return;
+  for (const ctx of streams.values()) {
+    if (ctx.route?.protocol !== p || ctx.route.sym !== m.sym) continue;
+    if (recvAt - (lastBookPost.get(ctx.key) ?? 0) < 250) continue;
+    lastBookPost.set(ctx.key, recvAt);
+    post({ type: "book", key: ctx.key, reading: r, at: recvAt });
   }
 }
 
@@ -396,6 +418,7 @@ function deliver(ctx: StreamCtx, events: BarEvent[], recvAt: number, exchTs: num
   }
   if (!updates.length) return;
   const found = feedPatterns(ctx, updates);
+  const ewFound = feedEw(ctx, updates);
   ctx.status.lastUpdateAt = recvAt;
   if (exchTs !== null) ctx.status.dataTime = exchTs;
   if (ctx.status.state === "stale" || ctx.status.state === "reconnecting" || ctx.status.state === "loading") {
@@ -403,6 +426,21 @@ function deliver(ctx: StreamCtx, events: BarEvent[], recvAt: number, exchTs: num
   }
   post({ type: "updates", key: ctx.key, updates, recvAt, exchTs, replay });
   if (found && (found.reset || found.events.length)) post({ type: "patterns", key: ctx.key, events: found.events, reset: found.reset });
+  if (ewFound && (ewFound.state || ewFound.events.length)) post({ type: "ew", key: ctx.key, events: ewFound.events, state: ewFound.state });
+}
+
+/** Same rule as the patterns: closed bars only; a corrected last bar rebuilds the engine and replaces the page's state. */
+function feedEw(ctx: StreamCtx, updates: readonly { bar: Bar }[]): { events: EwEvent[]; state: EwState | null } | null {
+  const closed = updates.filter((u) => u.bar.closed);
+  if (!closed.length) return null;
+  if (closed.some((u) => u.bar.t <= ctx.ew.lastTime)) {
+    ctx.ew = new EwEngine();
+    ctx.ew.load(ctx.bars);
+    return { events: [], state: ctx.ew.state() };
+  }
+  const events: EwEvent[] = [];
+  for (const u of closed) events.push(...ctx.ew.next(u.bar));
+  return { events, state: null };
 }
 
 /**
@@ -427,6 +465,9 @@ function snapshot(ctx: StreamCtx, meta: { source: string; delayed: boolean; stal
   const ind = ctx.bank.load(bars);
   ctx.patterns = new PatternSuite();
   const patterns = ctx.patterns.load(bars); // closed bars only; a forming last bar is skipped
+  ctx.ew = new EwEngine();
+  ctx.ew.load(bars);
+  const ew = ctx.ew.state();
   const snap: SnapshotBars = {
     t: Float64Array.from(bars, (b) => b.t),
     o: Float64Array.from(bars, (b) => b.o),
@@ -453,6 +494,7 @@ function snapshot(ctx: StreamCtx, meta: { source: string; delayed: boolean; stal
       prepended,
       keepView,
       patterns,
+      ew,
     },
     [snap.t.buffer, snap.o.buffer, snap.h.buffer, snap.l.buffer, snap.c.buffer, snap.v.buffer, snap.closed.buffer, ...ind.map((a) => a.buffer)],
   );
@@ -601,6 +643,7 @@ function openStream(ref: StreamRef, specs: IndicatorSpec[], historyBars: number)
     route: null,
     bank: new IndicatorBank(specs),
     patterns: new PatternSuite(),
+    ew: new EwEngine(),
     asm: null,
     bars: [],
     live: false,

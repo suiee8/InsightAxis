@@ -64,7 +64,7 @@ class Settings(BaseSettings):
         return v
 
     @model_validator(mode="after")
-    def _okx_switch(self) -> "Settings":
+    def _okx_switch(self) -> Settings:
         if self.enable_okx and "okx" not in self.venues:
             self.venues = [*self.venues, "okx"]
         return self

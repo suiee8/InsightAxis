@@ -45,6 +45,8 @@ class Candle(BaseModel):
     l: float  # noqa: E741 - schema field name
     c: float
     v: float = Field(ge=0)
+    #: Taker-buy volume in base units where the venue reports it (Binance); null otherwise. Never estimated.
+    bv: float | None = None
     is_closed: bool
 
 
@@ -57,6 +59,8 @@ class CandleColumns(BaseModel):
     l: list[float]  # noqa: E741
     c: list[float]
     v: list[float]
+    #: Taker-buy volume per bar (null where the venue does not report it).
+    bv: list[float | None] | None = None
     is_closed: list[bool]
 
 
