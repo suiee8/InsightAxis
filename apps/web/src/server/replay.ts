@@ -1,0 +1,70 @@
+import { AGENT_VERSION, engineFingerprint, replayDecisions } from "@insightaxis/agent";
+import { AnalysisError, internalApi } from "./analysis";
+import { parseRequest, timeframeMs, toBars, toInstrument, type CandlesResponse, type Timeframe } from "./analysis-input";
+import { authHeaders } from "./token";
+
+export const REPLAY_MAX_BARS = 5000;
+export const REPLAY_DEFAULT_BARS = 2000;
+
+export interface ReplayRequest {
+  venue: string;
+  symbol: string;
+  timeframe: Timeframe;
+  bars: number;
+  fee_bps: number;
+  slippage_bps: number;
+}
+
+export function parseReplay(raw: unknown): ReplayRequest | string {
+  const base = parseRequest(raw);
+  if (typeof base === "string") return base;
+  const o = raw as Record<string, unknown>;
+  const num = (k: string, d: number, lo: number, hi: number): number | string => {
+    const v = o[k] ?? d;
+    return typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? v : `${k} must be a number from ${lo} to ${hi}.`;
+  };
+  const bars = num("bars", REPLAY_DEFAULT_BARS, 200, REPLAY_MAX_BARS);
+  const fee = num("fee_bps", 10, 0, 500);
+  const slip = num("slippage_bps", 2, 0, 500);
+  for (const x of [bars, fee, slip]) if (typeof x === "string") return x;
+  return { ...base, bars: Math.floor(bars as number), fee_bps: fee as number, slippage_bps: slip as number };
+}
+
+/**
+ * Replays the engine-only verdict over the market's history and asks the API to resolve and store the run.
+ * No model is called, so nothing a provider could have learned from leaks in, and nothing is spent.
+ */
+export async function runReplay(req: ReplayRequest, f: typeof fetch = fetch): Promise<unknown> {
+  const url = `${internalApi()}/api/v1/candles?venue=${encodeURIComponent(req.venue)}&symbol=${encodeURIComponent(req.symbol)}&timeframe=${req.timeframe}&limit=${req.bars}`;
+  const res = await f(url, { headers: authHeaders(), signal: AbortSignal.timeout(60_000), cache: "no-store" });
+  if (!res.ok) throw new AnalysisError(`Market data request failed: HTTP ${res.status}`, res.status === 404 || res.status === 422 ? res.status : 502);
+  const body = (await res.json()) as CandlesResponse;
+  if (!body.columns || body.stale) throw new AnalysisError("No fresh history for this market.", 503);
+  const { bars } = toBars(body.columns);
+  if (bars.length < 300) throw new AnalysisError(`Only ${bars.length} closed bars; a replay needs at least 300.`, 422);
+  const instrument = toInstrument(body, bars[bars.length - 1]?.c ?? 1);
+  const t0 = Date.now();
+  const decisions = await replayDecisions({ instrument, timeframe: req.timeframe, tfMs: timeframeMs(req.timeframe), bars });
+  const ms = Date.now() - t0;
+  const send = (): Promise<Response> =>
+    f(`${internalApi()}/api/v1/replay/runs`, {
+      method: "POST",
+      headers: { "content-type": "application/json", ...authHeaders() },
+      body: JSON.stringify({ venue: req.venue, symbol: req.symbol, timeframe: req.timeframe, fee_bps: req.fee_bps, slippage_bps: req.slippage_bps, fingerprint: engineFingerprint(), agent_version: AGENT_VERSION, decisions }),
+      signal: AbortSignal.timeout(120_000),
+    });
+  // The replay blocks the event loop for tens of seconds after the candles request, so fetch's idle timer cannot
+  // retire the pooled connection, while the API (uvicorn, 5 s keep-alive) has already closed its end. The POST then
+  // reuses the dead socket and fails with "other side closed" before the API reads it (measured: 2,000 bars of
+  // BTC/USDT 1h). Retry once on that network error; an HTTP error response is never retried.
+  let post: Response;
+  try {
+    post = await send();
+  } catch (e) {
+    if (!(e instanceof TypeError)) throw e;
+    post = await send();
+  }
+  const out = (await post.json()) as Record<string, unknown>;
+  if (!post.ok) throw new AnalysisError(typeof out.detail === "string" ? out.detail : `Replay failed: HTTP ${post.status}`, 502);
+  return { ...out, bars: bars.length, decide_ms: ms };
+}

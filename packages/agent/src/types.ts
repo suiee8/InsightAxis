@@ -1,5 +1,5 @@
 import type { Bar } from "@insightaxis/indicators";
-import type { BiasLabel, EwSummary, OverlayItem, Scenario } from "./extras";
+import type { BiasLabel, EwSummary, OverlayItem, Scenario, SetupType } from "./extras";
 
 /** Everything a number in a verdict can come from: one fact, produced by one tool, with its display text. */
 export interface Fact {
@@ -206,6 +206,14 @@ export interface Verdict {
   changeMind: string[];
   /** Chart overlay: every price is a packet fact. */
   overlay: OverlayItem[];
+  /** Setup label for statistics (fixed precedence rules). */
+  setup: SetupType;
+  /** Confirmed chart pattern in the packet, or "none". */
+  pattern: string;
+  /** Intermediate-degree Elliott Wave type, or "none". */
+  waveType: string;
+  /** Replayed statistics of this market and setup, attached by the server when a replay exists. Never sent to a model. */
+  replayStats?: unknown;
   summary: string;
   reasons: string[];
   risks: string[];

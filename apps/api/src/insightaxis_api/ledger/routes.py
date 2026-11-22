@@ -34,3 +34,17 @@ async def calibration(request: Request) -> dict[str, Any]:
 @router.get("/ledger/comparison")
 async def comparison(request: Request) -> dict[str, Any]:
     return {"min_samples": 30, "rows": request.app.state.ledger.comparison()}
+
+
+@router.get("/ledger/breakdown")
+async def ledger_breakdown(
+    request: Request, by: Annotated[str, Query(max_length=20)] = "setup"
+) -> dict[str, Any]:
+    from fastapi import HTTPException
+
+    from .stats import breakdown
+
+    try:
+        return breakdown(request.app.state.ledger.store.ledger_rows(limit=20000), by)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None

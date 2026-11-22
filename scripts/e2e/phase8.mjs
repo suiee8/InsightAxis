@@ -126,7 +126,7 @@ try {
     // The backtest result (chart, tables) too.
     await page.goto(`${BASE}/backtest`, { waitUntil: "domcontentloaded" });
     await page.waitForSelector('select option[value="ema_cross"]', { state: "attached" });
-    await page.locator("label:has(> span:text-is('Timeframe')) select").selectOption("1h");
+    await page.locator("label:has(> span:text-is('Timeframe')) select").first().selectOption("1h"); // the replay panel below has its own
     await page.getByRole("button", { name: "Run backtest" }).click();
     await page.waitForSelector(".bt-chart", { timeout: 90000 });
     await axe(page, `backtest result, ${name}`);

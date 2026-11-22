@@ -307,6 +307,8 @@ function Result({ v }: { v: Verdict }) {
         </section>
       ) : null}
 
+      <ReplayBlock v={v} />
+
       <OverlayControls />
 
       <section>
@@ -495,6 +497,73 @@ function OverlayControls() {
           </div>
         );
       })}
+    </section>
+  );
+}
+
+interface ReplayGroup {
+  n: number;
+  status: string;
+  needed?: number;
+  win_rate?: number;
+  mean_r?: number;
+}
+
+interface ReplayStats {
+  available: boolean;
+  reason?: string;
+  created_at?: number;
+  first_ts?: number;
+  last_ts?: number;
+  setup?: string | null;
+  band?: string | null;
+  engineMatches?: boolean | null;
+  out?: { overall: ReplayGroup; setup: ReplayGroup | null; band: ReplayGroup | null; trades: number };
+  in?: { overall: ReplayGroup; trades: number };
+}
+
+function RG({ g }: { g: ReplayGroup | null | undefined }) {
+  if (!g || g.n === 0) return <>no trades</>;
+  if (g.status !== "ok") return <>insufficient data (n={g.n})</>;
+  return (
+    <>
+      won {Math.round((g.win_rate ?? 0) * 100)}% of n={g.n}, mean {(g.mean_r ?? 0).toFixed(2)}R
+    </>
+  );
+}
+
+/** Replayed history of this market (out of sample), shown next to the verdict. Frequencies always carry n. */
+function ReplayBlock({ v }: { v: Verdict }) {
+  const s = v.replayStats as ReplayStats | undefined;
+  return (
+    <section className="vd-replay" aria-labelledby="vd-replay-title">
+      <h3 id="vd-replay-title">Replayed history</h3>
+      {!s || !s.available ? (
+        <p className="vd-small">
+          {s?.reason ?? "No replay yet"}. Run one in <Link href="/backtest">Backtest &gt; Replay the analyst</Link>.
+        </p>
+      ) : (
+        <>
+          <ul className="vd-small vd-replay-list">
+            <li>
+              This market, out of sample: <RG g={s.out?.overall} />
+            </li>
+            <li>
+              Setup &ldquo;{v.setup}&rdquo;: <RG g={s.out?.setup} />
+            </li>
+            <li>
+              Confidence band {s.band}: <RG g={s.out?.band} />
+            </li>
+            <li>
+              In sample, for comparison: <RG g={s.in?.overall} />
+            </li>
+          </ul>
+          <p className="vd-small">
+            Replayed engine-only verdicts, {when(s.first_ts ?? 0)} to {when(s.last_ts ?? 0)}, after fees and slippage.
+            {s.engineMatches === false ? " Made with a different engine version than this verdict." : ""}
+          </p>
+        </>
+      )}
     </section>
   );
 }

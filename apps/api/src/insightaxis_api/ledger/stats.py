@@ -67,6 +67,7 @@ def calibration(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
         "open": sum(1 for r in rows if r["status"] == "open"),
         "buckets": buckets,
         "strong_gate": strong_gate(buckets),
+        "curve": curve(rows),
     }
 
 
@@ -164,4 +165,57 @@ def comparison(rows: Sequence[dict[str, Any]], verdicts: Sequence[dict[str, Any]
                 "outcomes": summarize(rs.get((label, model), [])),
             }
         )
+    return out
+
+
+BREAKDOWNS = ("asset", "timeframe", "setup", "pattern", "wave_type", "provider", "band", "side")
+CURVE_BANDS = ((0, 20), (20, 40), (40, 60), (60, 80), (80, 101))
+
+
+def score_band(score: float | None) -> str:
+    if score is None:
+        return "unscored"
+    for lo, hi in CURVE_BANDS:
+        if lo <= score < hi:
+            return f"{lo}-{min(hi, 100)}"
+    return "80-100"
+
+
+def _key(row: dict[str, Any], by: str) -> str:
+    if by == "asset":
+        return f"{row['symbol']} · {row['venue']}"
+    if by == "provider":
+        return f"{row['provider_label']} · {row['model']}" if row.get("provider_label") else "Engine only"
+    if by == "band":
+        return score_band(row.get("confidence_score"))
+    return str(row.get(by) or "none")
+
+
+def breakdown(rows: Sequence[dict[str, Any]], by: str) -> dict[str, Any]:
+    """Resolved live verdicts grouped by one dimension. Groups under MIN_SAMPLES say "insufficient data"."""
+    if by not in BREAKDOWNS:
+        raise ValueError(f"by must be one of {BREAKDOWNS}")
+    groups: dict[str, list[float]] = defaultdict(list)
+    for r in resolved_r(rows):
+        groups[_key(r, by)].append(float(r["r"]))
+    return {
+        "by": by,
+        "min_samples": MIN_SAMPLES,
+        "groups": {k: summarize(v) for k, v in sorted(groups.items())},
+    }
+
+
+def curve(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Win rate and mean R per confidence-score band. The score is a relative weight, so this shows whether higher
+    scores win more often; it is not a check that "70" wins 70% of the time."""
+    done = resolved_r(rows)
+    out = []
+    for lo, hi in CURVE_BANDS:
+        name = f"{lo}-{min(hi, 100)}"
+        rs = [
+            float(r["r"])
+            for r in done
+            if r.get("confidence_score") is not None and lo <= float(r["confidence_score"]) < hi
+        ]
+        out.append({"band": name, **summarize(rs)})
     return out

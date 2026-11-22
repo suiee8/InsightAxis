@@ -1,0 +1,137 @@
+import { createHash } from "node:crypto";
+import type { Bar } from "@insightaxis/indicators";
+import { analyze, MIN_BARS } from "./analyze";
+import { SPECS } from "./engines";
+import { LEAN } from "./engineVerdict";
+import { AGENT_VERSION } from "./facts";
+import { MTF_MIN_BARS, MTF_ORDER } from "./mtf";
+import { ENTRY_ZONE_ATR, FALLBACK_STOP_ATR, MAX_STOP_ATR, MIN_RR1, MIN_STOP_ATR, STOP_BUFFER_ATR } from "./plans";
+import type { Instrument } from "./types";
+
+/**
+ * Replay of the engine-only verdict over history. A decision at bar k sees only bars up to and including k (and higher
+ * timeframes rebuilt from them, complete buckets only). It never calls a model. Outcomes are resolved by the API with
+ * the same rules as the live ledger, so there is one implementation of "how a plan ended".
+ */
+
+/** Bars a live verdict analyses (the API's default candle request). Replay uses the same window. */
+export const REPLAY_WINDOW = 1000;
+/** Higher-timeframe bars per row, as the live per-timeframe request. */
+export const REPLAY_MTF_BARS = 300;
+
+const MIN_PER_TF: Record<string, number> = { "1m": 1, "3m": 3, "5m": 5, "15m": 15, "30m": 30, "1h": 60, "2h": 120, "4h": 240, "6h": 360, "12h": 720, "1d": 1440 };
+
+/**
+ * Every constant that decides a verdict. Recorded with each replay run as a fingerprint: a run is only comparable with
+ * another run of the same fingerprint. Nothing here is fitted to replay results; they are the shipped defaults.
+ */
+export const ENGINE_PARAMS = {
+  agent: AGENT_VERSION,
+  indicators: SPECS,
+  lean: LEAN,
+  plan: { minStopAtr: MIN_STOP_ATR, minRr1: MIN_RR1, fallbackStopAtr: FALLBACK_STOP_ATR, stopBufferAtr: STOP_BUFFER_ATR, maxStopAtr: MAX_STOP_ATR, entryZoneAtr: ENTRY_ZONE_ATR },
+  window: REPLAY_WINDOW,
+  mtf: { order: MTF_ORDER, bars: REPLAY_MTF_BARS, minBars: MTF_MIN_BARS },
+  minBars: MIN_BARS,
+} as const;
+
+export function engineFingerprint(): string {
+  return createHash("sha256").update(JSON.stringify(ENGINE_PARAMS)).digest("hex").slice(0, 16);
+}
+
+/**
+ * Higher-timeframe bars built from lower ones. Only complete buckets are returned: a bucket must end at or before the
+ * close of the last input bar and must not start before the first input bar.
+ */
+export function resample(bars: readonly Bar[], fromMs: number, toMs: number): Bar[] {
+  if (toMs <= fromMs || toMs % fromMs !== 0 || bars.length === 0) return [];
+  const out: Bar[] = [];
+  const first = (bars[0] as Bar).t;
+  let cur: Bar | null = null;
+  for (const b of bars) {
+    const start = Math.floor(b.t / toMs) * toMs;
+    if (start < first) continue; // the bucket began before the data: incomplete
+    if (!cur || cur.t !== start) {
+      if (cur) out.push(cur);
+      cur = { t: start, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v, closed: true, ...(b.bv !== undefined ? { bv: b.bv } : {}) };
+    } else {
+      cur.h = Math.max(cur.h, b.h);
+      cur.l = Math.min(cur.l, b.l);
+      cur.c = b.c;
+      cur.v += b.v;
+      // The bucket has a taker split only if every bar in it has one.
+      if (cur.bv !== undefined && b.bv !== undefined) cur.bv += b.bv;
+      else delete cur.bv;
+    }
+  }
+  if (cur) out.push(cur);
+  const lastClose = (bars[bars.length - 1] as Bar).t + fromMs;
+  return out.filter((b) => b.t + toMs <= lastClose);
+}
+
+export interface ReplayDecision {
+  /** Open time of the decision bar. */
+  barT: number;
+  /** When the verdict "was made": the close of the decision bar. Resolution starts with the next bar. */
+  createdAt: number;
+  bias: string;
+  confidence: string;
+  confidenceScore: number;
+  setup: string;
+  pattern: string;
+  waveType: string;
+  plan: { side: "long" | "short"; entry: number; stop: number; target1: number; rr1: number; invalidation: number | null } | null;
+}
+
+export interface ReplayInput {
+  instrument: Instrument;
+  timeframe: string;
+  tfMs: number;
+  /** Closed bars, oldest first. */
+  bars: readonly Bar[];
+  /** Decide every `step` bars (1 = every bar). */
+  step?: number;
+  onProgress?: (done: number, total: number) => void;
+}
+
+/** Runs the engine-only verdict at each decision bar. Pure: the same bars always give the same decisions. */
+export async function replayDecisions(input: ReplayInput): Promise<ReplayDecision[]> {
+  const { bars, tfMs, timeframe } = input;
+  const step = Math.max(1, Math.floor(input.step ?? 1));
+  const chartMin = MIN_PER_TF[timeframe] ?? 0;
+  // Higher timeframes, rebuilt once. Complete buckets only, so slicing them by end time is the same as rebuilding.
+  const higher = MTF_ORDER.filter((tf) => (MIN_PER_TF[tf] ?? 0) > chartMin && ((MIN_PER_TF[tf] ?? 0) * 60_000) % tfMs === 0).map((tf) => {
+    const ms = (MIN_PER_TF[tf] ?? 0) * 60_000;
+    return { timeframe: tf as string, ms, bars: resample(bars, tfMs, ms) };
+  });
+  const out: ReplayDecision[] = [];
+  const startK = MIN_BARS - 1;
+  const total = Math.max(0, Math.ceil((bars.length - startK) / step));
+  let done = 0;
+  for (let k = startK; k < bars.length; k += step) {
+    const bar = bars[k] as Bar;
+    const close = bar.t + tfMs;
+    const prefix = bars.slice(Math.max(0, k - REPLAY_WINDOW + 1), k + 1);
+    const mtf = higher.map((h) => {
+      // Buckets whose end is at or before this close: all of their bars are at or before bar k.
+      let n = h.bars.length;
+      while (n > 0 && (h.bars[n - 1] as Bar).t + h.ms > close) n--;
+      return { timeframe: h.timeframe, bars: h.bars.slice(Math.max(0, n - REPLAY_MTF_BARS), n) };
+    });
+    const v = await analyze({ instrument: input.instrument, timeframe, tfMs, bars: prefix, lastPrice: bar.c, mtf, now: close, llm: null, strongGate: null });
+    out.push({
+      barT: bar.t,
+      createdAt: close,
+      bias: v.bias,
+      confidence: v.confidence,
+      confidenceScore: v.confidenceScore,
+      setup: v.setup,
+      pattern: v.pattern,
+      waveType: v.waveType,
+      plan: v.plan ? { side: v.plan.side, entry: v.plan.entry, stop: v.plan.stop, target1: v.plan.targets[0] as number, rr1: v.plan.rr[0] as number, invalidation: v.plan.invalidation } : null,
+    });
+    done++;
+    if (input.onProgress && done % 100 === 0) input.onProgress(done, total);
+  }
+  return out;
+}

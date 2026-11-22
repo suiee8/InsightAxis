@@ -1,5 +1,5 @@
 import { computeEngines, type Computed } from "./engines";
-import { biasLabelOf, changeMindOf, confidenceOf, ewSummaryOf, overlayOf, scenariosOf, UNCALIBRATED } from "./extras";
+import { biasLabelOf, changeMindOf, confidenceOf, ewSummaryOf, overlayOf, patternOf, scenariosOf, setupOf, UNCALIBRATED, waveTypeOf } from "./extras";
 import { mtfTool, type MtfRow } from "./mtf";
 import { engineOutput } from "./engineVerdict";
 import { buildPacket, hashPacket } from "./packet";
@@ -241,6 +241,9 @@ function assemble(
     ew: ewSummaryOf(byId),
     changeMind: (output.change_my_mind ?? changeMindOf(p, output.bias, plan)).map(render),
     overlay: overlayOf(p, prep.results, plan),
+    setup: setupOf(p, output.bias),
+    pattern: patternOf(p),
+    waveType: waveTypeOf(p),
     summary,
     reasons,
     risks,

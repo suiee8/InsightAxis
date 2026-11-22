@@ -192,8 +192,8 @@ try {
   check("backtest: costs reduce the result", free.metrics.total_return > apiRes.metrics.total_return);
   await page.goto(`${BASE}/backtest`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector('select option[value="ema_cross"]', { state: "attached" });
-  await page.locator("label:has(> span:text-is('Timeframe')) select").selectOption("1h");
-  await page.locator("label:has(> span:text-is('Bars of history')) input").fill("1500");
+  await page.locator("label:has(> span:text-is('Timeframe')) select").first().selectOption("1h"); // the replay panel below has its own
+  await page.locator("label:has(> span:text-is('Bars of history')) input").first().fill("1500");
   await page.getByLabel(/Walk-forward/).uncheck();
   await page.getByRole("button", { name: "Run backtest" }).click();
   await page.waitForSelector(".bt-chart", { timeout: 60000 });

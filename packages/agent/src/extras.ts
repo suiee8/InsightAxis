@@ -235,3 +235,35 @@ export function biasLabelOf(bias: Bias, level: Confidence["level"], strongOpen: 
 }
 
 export type { MtfRow };
+
+// ---- setup type (for ledger and replay breakdowns) -------------------------------------------------
+
+export type SetupType = "chart pattern breakout" | "structure reversal (CHoCH)" | "liquidity sweep" | "trend continuation" | "mixed signals" | "none";
+
+/**
+ * One label per verdict, by fixed precedence, so statistics can be grouped. Neutral and no-trade verdicts are "none".
+ * The rules read only the packet's signals and facts.
+ */
+export function setupOf(packet: Packet, bias: Bias): SetupType {
+  if (bias !== "long" && bias !== "short") return "none";
+  const want = bias === "long" ? "bull" : "bear";
+  const sig = (id: string): boolean => packet.signals.some((s) => s.id === id && s.dir === want);
+  const up = bias === "long";
+  if (sig(up ? "chart.bull" : "chart.bear")) return "chart pattern breakout";
+  const kind = String(packet.facts.find((f) => f.id === "structure.last.kind")?.value ?? "");
+  if (sig(up ? "structure.break.up" : "structure.break.down") && kind.startsWith("CHoCH")) return "structure reversal (CHoCH)";
+  if (sig(up ? "sweep.low" : "sweep.high")) return "liquidity sweep";
+  if (sig(up ? "st.up" : "st.down") && sig(up ? "structure.up" : "structure.down")) return "trend continuation";
+  return "mixed signals";
+}
+
+/** The chart pattern behind the verdict, if a confirmed one is in the packet. */
+export function patternOf(packet: Packet): string {
+  return String(packet.facts.find((f) => f.id === "chart.kind")?.value ?? "none");
+}
+
+/** The intermediate-degree wave type (impulse, zigzag, flat), else "none". */
+export function waveTypeOf(packet: Packet): string {
+  const v = packet.facts.find((f) => f.id === "ew.intermediate.type")?.value;
+  return typeof v === "string" ? (v.split(" ")[0] ?? "none") : "none";
+}

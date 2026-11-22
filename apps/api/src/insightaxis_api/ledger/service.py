@@ -65,6 +65,10 @@ class LedgerService:
             "packet_hash": v["packetHash"],
             "horizon_bars": HORIZON_BARS,
             "status": "open" if plan else "no_plan",
+            "setup": v.get("setup"),
+            "pattern": v.get("pattern"),
+            "wave_type": v.get("waveType"),
+            "confidence_score": v.get("confidenceScore"),
         }
         if plan:
             row |= plan

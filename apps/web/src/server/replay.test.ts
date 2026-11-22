@@ -1,0 +1,112 @@
+﻿import { describe, expect, it } from "vitest";
+import { engineFingerprint } from "@insightaxis/agent";
+import { runAnalysis } from "./analysis";
+import { allowedV1 } from "./guard";
+import { parseReplay, runReplay } from "./replay";
+
+const HOUR = 3_600_000;
+function columns(n: number, seed: number) {
+  let s = seed >>> 0;
+  const rnd = (): number => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
+  const p = { ts: [] as number[], o: [] as number[], h: [] as number[], l: [] as number[], c: [] as number[], v: [] as number[], bv: [] as (number | null)[], is_closed: [] as boolean[] };
+  let prev = 100;
+  for (let i = 0; i < n; i++) {
+    const c = Math.max(1, prev + Math.sin(i / 23) * 0.35 + (rnd() - 0.5) * 1.2);
+    p.ts.push(1_700_006_400_000 + i * HOUR);
+    p.o.push(prev);
+    p.h.push(Math.max(prev, c) + rnd() * 0.4);
+    p.l.push(Math.min(prev, c) - rnd() * 0.4);
+    p.c.push(c);
+    p.v.push(100);
+    p.bv.push(50);
+    p.is_closed.push(true);
+    prev = c;
+  }
+  return p;
+}
+const inst = { venue: "binance", symbol: "BTC/USDT", asset_class: "crypto", market_type: "spot", delayed: false, transport: "direct", price_precision: 2 };
+
+describe("replay request", () => {
+  it("validates bars, fees and slippage", () => {
+    expect(parseReplay({ venue: "binance", symbol: "BTC/USDT", timeframe: "1h" })).toEqual({ venue: "binance", symbol: "BTC/USDT", timeframe: "1h", bars: 2000, fee_bps: 10, slippage_bps: 2 });
+    for (const bad of [{ bars: 100 }, { bars: 9000 }, { fee_bps: -1 }, { slippage_bps: 900 }, { bars: "lots" }]) {
+      expect(typeof parseReplay({ venue: "binance", symbol: "BTC/USDT", timeframe: "1h", ...bad })).toBe("string");
+    }
+  });
+
+  it("the browser may read runs and stats, never post runs directly", () => {
+    expect(allowedV1("replay/runs", "GET")).toBe(true);
+    expect(allowedV1("replay/stats", "GET")).toBe(true);
+    expect(allowedV1("replay/runs/0123456789abcdef", "GET")).toBe(true);
+    expect(allowedV1("ledger/breakdown", "GET")).toBe(true);
+    expect(allowedV1("replay/runs", "POST")).toBe(false);
+  });
+});
+
+describe("runReplay", () => {
+  it("decides on every bar from the 120th, sends the fixed engine fingerprint, and never calls a model", async () => {
+    const calls: { path: string; body?: Record<string, unknown> }[] = [];
+    const f = (async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+      const u = new URL(String(input));
+      const body = typeof init?.body === "string" ? (JSON.parse(init.body) as Record<string, unknown>) : undefined;
+      calls.push({ path: u.pathname, ...(body ? { body } : {}) });
+      if (u.pathname === "/api/v1/candles") return new Response(JSON.stringify({ instrument: inst, delayed: false, stale: false, columns: columns(400, 3) }));
+      if (u.pathname === "/api/v1/replay/runs") return new Response(JSON.stringify({ id: "r1", trades: 3 }), { status: 201 });
+      return new Response("{}", { status: 404 });
+    }) as typeof fetch;
+    const out = (await runReplay({ venue: "binance", symbol: "BTC/USDT", timeframe: "1h", bars: 400, fee_bps: 10, slippage_bps: 2 }, f)) as Record<string, unknown>;
+    expect(calls.map((c) => c.path)).toEqual(["/api/v1/candles", "/api/v1/replay/runs"]);
+    const sent = calls[1]?.body as { decisions: unknown[]; fingerprint: string; fee_bps: number };
+    expect(sent.decisions).toHaveLength(400 - 119);
+    expect(sent.fingerprint).toBe(engineFingerprint());
+    expect(sent.fee_bps).toBe(10);
+    expect(out.id).toBe("r1");
+    expect(calls.some((c) => c.path.includes("/ai/"))).toBe(false);
+  }, 120_000);
+
+  it("retries the store request once after a dropped connection, never after an HTTP error", async () => {
+    const run = async (fail: "socket" | "http") => {
+      let posts = 0;
+      const f = (async (input: string | URL | Request): Promise<Response> => {
+        const u = new URL(String(input));
+        if (u.pathname === "/api/v1/candles") return new Response(JSON.stringify({ instrument: inst, delayed: false, stale: false, columns: columns(300, 4) }));
+        posts++;
+        if (posts === 1 && fail === "socket") throw new TypeError("fetch failed");
+        if (fail === "http") return new Response(JSON.stringify({ detail: "bad" }), { status: 422 });
+        return new Response(JSON.stringify({ id: "r2" }), { status: 201 });
+      }) as typeof fetch;
+      const out = await runReplay({ venue: "binance", symbol: "BTC/USDT", timeframe: "1h", bars: 300, fee_bps: 10, slippage_bps: 2 }, f).catch((e: Error) => e);
+      return { out, posts };
+    };
+    const a = await run("socket");
+    expect(a.posts).toBe(2);
+    expect((a.out as { id: string }).id).toBe("r2");
+    const b = await run("http");
+    expect(b.posts).toBe(1);
+    expect(b.out).toBeInstanceOf(Error);
+  }, 120_000);
+
+  it("refuses too little history", async () => {
+    const f = (async () => new Response(JSON.stringify({ instrument: inst, delayed: false, stale: false, columns: columns(150, 1) }))) as unknown as typeof fetch;
+    await expect(runReplay({ venue: "binance", symbol: "BTC/USDT", timeframe: "1h", bars: 400, fee_bps: 10, slippage_bps: 2 }, f)).rejects.toThrow(/at least 300/);
+  });
+});
+
+describe("replay stats on a verdict", () => {
+  it("are attached with whether the engine matches, and an unreadable replay is said plainly", async () => {
+    const make = (stats: unknown) =>
+      (async (input: string | URL | Request): Promise<Response> => {
+        const u = new URL(String(input));
+        if (u.pathname === "/api/v1/candles") return new Response(JSON.stringify({ instrument: inst, delayed: false, stale: false, columns: columns(300, 2) }));
+        if (u.pathname === "/api/v1/replay/stats") return stats === null ? new Response("{}", { status: 500 }) : new Response(JSON.stringify(stats));
+        return new Response(JSON.stringify({ detail: "no" }), { status: 404 });
+      }) as typeof fetch;
+    const req = { venue: "binance", symbol: "BTC/USDT", timeframe: "1h" as const };
+    const a = await runAnalysis(req, { fetch: make({ available: true, fingerprint: engineFingerprint(), out: {}, in: {} }), sample: async () => null, save: false, llm: null });
+    expect(a.replayStats).toMatchObject({ available: true, engineMatches: true });
+    const b = await runAnalysis(req, { fetch: make({ available: true, fingerprint: "0000000000000000" }), sample: async () => null, save: false, llm: null });
+    expect(b.replayStats).toMatchObject({ engineMatches: false });
+    const c = await runAnalysis(req, { fetch: make(null), sample: async () => null, save: false, llm: null });
+    expect(c.replayStats).toEqual({ available: false, reason: "replay statistics could not be read" });
+  });
+});

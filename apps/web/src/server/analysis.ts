@@ -1,5 +1,5 @@
 import type { Bar } from "@insightaxis/indicators";
-import { analyze, MTF_ORDER, type AnalyzeInput, type DerivativesInput, type LlmClient, type LlmRequest, type LlmResult, type Verdict } from "@insightaxis/agent";
+import { analyze, engineFingerprint, MTF_ORDER, type AnalyzeInput, type DerivativesInput, type LlmClient, type LlmRequest, type LlmResult, type Verdict } from "@insightaxis/agent";
 import {
   type AnalyzeRequest,
   type CandlesResponse,
@@ -131,6 +131,14 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
   }
 
   const verdict = await analyze({ instrument, timeframe: req.timeframe, tfMs: timeframeMs(req.timeframe), bars, lastPrice, mtf, strongGate, fetchers, ...(opts.now ? { now: opts.now } : {}), llm, toolCalling });
+  // Replayed history of this market and setup, for the card. Never part of the packet a model sees.
+  try {
+    const q = new URLSearchParams({ venue: req.venue, symbol: req.symbol, timeframe: req.timeframe, setup: verdict.setup, score: String(verdict.confidenceScore) });
+    const st = await getJson<Record<string, unknown>>(f, `/api/v1/replay/stats?${q}`, 8000);
+    verdict.replayStats = { ...st, engineMatches: st.available ? st.fingerprint === engineFingerprint() : null };
+  } catch {
+    verdict.replayStats = { available: false, reason: "replay statistics could not be read" };
+  }
   if (opts.save !== false) {
     try {
       await f(`${internalApi()}/api/v1/verdicts`, { method: "POST", headers: { "content-type": "application/json", ...authHeaders() }, body: JSON.stringify(verdict), signal: AbortSignal.timeout(10_000) });

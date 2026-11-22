@@ -47,6 +47,24 @@ CREATE TABLE IF NOT EXISTS alert_events (
   title TEXT NOT NULL, body TEXT NOT NULL, price REAL,
   delivered TEXT NOT NULL DEFAULT '{}'
 );
+CREATE TABLE IF NOT EXISTS replay_runs (
+  id TEXT PRIMARY KEY,
+  created_at INTEGER NOT NULL,
+  venue TEXT NOT NULL, symbol TEXT NOT NULL, timeframe TEXT NOT NULL,
+  fingerprint TEXT NOT NULL, agent_version TEXT NOT NULL,
+  fee_bps REAL NOT NULL, slippage_bps REAL NOT NULL,
+  first_ts INTEGER NOT NULL, last_ts INTEGER NOT NULL, split_ts INTEGER NOT NULL,
+  decisions INTEGER NOT NULL, trades INTEGER NOT NULL,
+  summary TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS replay_by_market ON replay_runs (venue, symbol, timeframe, created_at DESC);
+CREATE TABLE IF NOT EXISTS replay_trades (
+  run_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  segment TEXT NOT NULL,
+  body TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS replay_trades_run ON replay_trades (run_id, created_at);
 CREATE TABLE IF NOT EXISTS push_subs (
   id TEXT PRIMARY KEY,
   endpoint TEXT NOT NULL UNIQUE,
@@ -55,6 +73,9 @@ CREATE TABLE IF NOT EXISTS push_subs (
 );
 """
 
+#: Columns added after the first release; created on start when missing.
+LEDGER_EXTRA = (("setup", "TEXT"), ("pattern", "TEXT"), ("wave_type", "TEXT"), ("confidence_score", "REAL"))
+MAX_RUNS_PER_MARKET = 20
 MAX_RULES = 200
 MAX_SUBS = 20
 
@@ -69,6 +90,12 @@ class LedgerStore:
         self._lock = threading.Lock()
         with self._lock:
             self._db.executescript(SCHEMA)
+            have = {r[1] for r in self._db.execute("PRAGMA table_info(ledger)").fetchall()}
+            for name, kind in LEDGER_EXTRA:
+                if name not in have:
+                    self._db.execute(
+                        f"ALTER TABLE ledger ADD COLUMN {name} {kind}"
+                    )  # names are constants above
             self._db.commit()
 
     def close(self) -> None:
@@ -241,3 +268,75 @@ class LedgerStore:
 
     def delete_sub(self, endpoint: str) -> bool:
         return self._exec("DELETE FROM push_subs WHERE endpoint = ?", (endpoint,)) > 0
+
+    # ---- replay runs -----------------------------------------------------------------------------
+
+    def add_run(self, run: dict[str, Any], trades: list[dict[str, Any]]) -> str:
+        rid = uuid.uuid4().hex[:16]
+        with self._lock:
+            self._db.execute(
+                "INSERT INTO replay_runs (id,created_at,venue,symbol,timeframe,fingerprint,agent_version,fee_bps,slippage_bps,"
+                "first_ts,last_ts,split_ts,decisions,trades,summary) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (
+                    rid,
+                    int(time.time() * 1000),
+                    run["venue"],
+                    run["symbol"],
+                    run["timeframe"],
+                    run["fingerprint"],
+                    run["agent_version"],
+                    run["fee_bps"],
+                    run["slippage_bps"],
+                    run["first_ts"],
+                    run["last_ts"],
+                    run["split_ts"],
+                    run["decisions"],
+                    len(trades),
+                    orjson.dumps(run["summary"]).decode(),
+                ),
+            )
+            self._db.executemany(
+                "INSERT INTO replay_trades (run_id,created_at,segment,body) VALUES (?,?,?,?)",
+                [(rid, t["created_at"], t["segment"], orjson.dumps(t).decode()) for t in trades],
+            )
+            # Keep the newest runs per market.
+            old = self._db.execute(
+                "SELECT id FROM replay_runs WHERE venue=? AND symbol=? AND timeframe=? ORDER BY created_at DESC LIMIT -1 OFFSET ?",
+                (run["venue"], run["symbol"], run["timeframe"], MAX_RUNS_PER_MARKET),
+            ).fetchall()
+            for (oid,) in old:
+                self._db.execute("DELETE FROM replay_trades WHERE run_id=?", (oid,))
+                self._db.execute("DELETE FROM replay_runs WHERE id=?", (oid,))
+            self._db.commit()
+        return rid
+
+    @staticmethod
+    def _run(r: sqlite3.Row) -> dict[str, Any]:
+        d = dict(r)
+        d["summary"] = orjson.loads(d["summary"])
+        return d
+
+    def runs(
+        self, venue: str | None, symbol: str | None, timeframe: str | None, limit: int = 20
+    ) -> list[dict[str, Any]]:
+        q, args = "SELECT * FROM replay_runs", []
+        where = []
+        for col, val in (("venue", venue), ("symbol", symbol), ("timeframe", timeframe)):
+            if val:
+                where.append(f"{col} = ?")
+                args.append(val)
+        if where:
+            q += " WHERE " + " AND ".join(where)
+        q += " ORDER BY created_at DESC LIMIT ?"
+        args.append(limit)
+        return [self._run(r) for r in self._all(q, tuple(args))]
+
+    def run(self, rid: str) -> dict[str, Any] | None:
+        r = self._one("SELECT * FROM replay_runs WHERE id = ?", (rid,))
+        return self._run(r) if r else None
+
+    def run_trades(self, rid: str, limit: int = 2000) -> list[dict[str, Any]]:
+        rows = self._all(
+            "SELECT body FROM replay_trades WHERE run_id = ? ORDER BY created_at LIMIT ?", (rid, limit)
+        )
+        return [orjson.loads(r[0]) for r in rows]

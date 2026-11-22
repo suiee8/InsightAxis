@@ -37,7 +37,9 @@ export function allowedProxy(path: string, method: string): boolean {
  */
 const ALLOWED_V1: { re: RegExp; methods: string[] }[] = [
   { re: /^ledger$/, methods: ["GET"] },
-  { re: /^ledger\/(calibration|comparison)$/, methods: ["GET"] },
+  { re: /^ledger\/(calibration|comparison|breakdown)$/, methods: ["GET"] },
+  { re: /^replay\/(runs|stats)$/, methods: ["GET"] },
+  { re: /^replay\/runs\/[a-f0-9]{8,32}$/, methods: ["GET"] },
   { re: /^ledger\/resolve$/, methods: ["POST"] },
   { re: /^backtest\/strategies$/, methods: ["GET"] },
   { re: /^backtest$/, methods: ["POST"] },

@@ -25,6 +25,7 @@ from .backtest.routes import router as backtest_router
 from .clock import ClockMonitor
 from .config import Settings, get_settings
 from .history import HistoryService
+from .ledger.replay_routes import router as replay_router
 from .ledger.routes import router as ledger_router
 from .ledger.service import LedgerService
 from .ledger.store import LedgerStore
@@ -130,6 +131,7 @@ def create_app(
     app.include_router(router)
     app.include_router(ai_router)
     app.include_router(ledger_router)
+    app.include_router(replay_router)
     app.include_router(backtest_router)
     app.include_router(alerts_router)
 

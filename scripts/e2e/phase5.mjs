@@ -162,7 +162,10 @@ try {
   check("the list names the best count, its score and its invalidation level", /score\s+\d\.\d\d/.test(list) && /Invalid on a close (above|below)/.test(list), list.slice(0, 160));
   await page.locator('[data-testid="ew-list"] summary').first().click();
   const tableRows = await page.locator('[data-testid="ew-list"] details[open] tbody tr').count();
-  check("opening it shows every rule with the number used", tableRows >= 4, `${tableRows} rows`);
+  // As many rows as the shown count has rules: a developing A-B count checks only 2, a full impulse more.
+  const shownDeg = (await page.locator('[data-testid="ew-list"] summary b').first().innerText()).trim();
+  const wantRules = ew.snapshots[shownDeg]?.candidates[0]?.rules.length ?? -1;
+  check("opening it shows every rule with the number used", tableRows >= 2 && tableRows === wantRules, `${tableRows} rows, ${wantRules} rules on the ${shownDeg} count`);
   const on = await page.screenshot({ clip });
   const d = await diffRatio(off, on);
   check("the count is drawn on the chart", d > 0.001, `${(d * 100).toFixed(2)}% of pixels differ`);

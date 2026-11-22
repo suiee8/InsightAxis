@@ -48,3 +48,51 @@ Found and fixed on the way: the scale buttons' accessible names did not contain 
 - The entry zone width (a quarter ATR, at most a third of the risk) and the ATR fill-ins for TP2 and TP3 are fixed constants, not optimised.
 - Model-written verdicts were not exercised with a real provider (no keys, by your instruction). The mock-provider suite (Phase 6) still passes with the new schema.
 - The API was not changed in 9.1 and its suite was not rerun.
+
+## 9.4 Setup evidence: replay, breakdowns, calibration curve, stats on the verdict
+### What changed
+| Part | What it does | Where |
+| --- | --- | --- |
+| Setup labels | Every verdict carries a setup (chart pattern breakout, structure reversal (CHoCH), liquidity sweep, trend continuation, mixed signals; "none" when it is not long or short, in that precedence), the chart pattern and the intermediate wave type. Stored in new ledger columns (added to old ledger files on start) | `extras.ts` `setupOf`, `patternOf`, `waveTypeOf`; `ledger/store.py` |
+| Replay of the analyst | Backtest > Replay the analyst. Runs the **engine-only** verdict (never a model) on every bar from the 120th, using only the bars up to that bar: the same 1,000-bar window as a live verdict and higher timeframes rebuilt from the chart bars (complete buckets only). Each plan is resolved by the ledger's own `resolve_plan` (target 1, stop, EW invalidation or 48 bars; stop assumed when one bar touches both). One trade at a time: a plan made while a trade is open is counted as skipped. Fees and slippage are charged on both legs and taken off R. Runs are stored (20 per market) with the engine fingerprint and labelled "replayed" | `agent/src/replay.ts`, `ledger/replay.py`, `ledger/replay_routes.py`, `server/replay.ts`, `ReplayPanel.tsx` |
+| Fixed settings | The engine fingerprint is the SHA-256 (first 16 hex) of every constant the decisions use: indicator specs, the lean threshold, plan constants, window and timeframe settings, agent version. Nothing is fitted to replay results | `ENGINE_PARAMS` in `replay.ts` |
+| Out of sample | The newest 30% of the decision span (by time) is out of sample. In sample and out of sample are reported in separate sections and never pooled. A plan still open at the end is left out and said so | `ledger/replay.py` |
+| Breakdowns | Overall and by setup, chart pattern, wave type, side and confidence band (0-20 ... 80-100). Under 30 trades a group says "insufficient data (n=..., needs 30)" and shows no rate. Rates come with n and a 95% range | `ledger/replay.py`, `ReplayPanel.tsx` |
+| Ledger breakdown | Collection > Verdict ledger: live verdicts grouped by asset, timeframe, setup, chart pattern, wave type, provider and model, band or side, with the same 30-sample rule. Live and replayed results are kept apart | `GET /api/v1/ledger/breakdown`, `LedgerView.tsx` |
+| Calibration curve | Win rate per confidence band from the live ledger, with the note that it tests whether higher scores win more often, not that a score of 70 wins 70% of the time | `ledger/stats.py` `curve`, `LedgerView.tsx` |
+| Stats on the verdict | The verdict card's "Replayed history": this market out of sample, this setup, this confidence band, and in sample for comparison, each with n or "insufficient data". Says so when the stored run came from a different engine fingerprint | `server/analysis.ts`, `GET /api/v1/replay/stats`, `VerdictPanel.tsx` |
+| Access | Only the web server, with the API token, can store a run (`POST /api/v1/replay/runs`); the browser proxy allows the GET routes only. One replay runs at a time | `server/guard.ts`, `app/api/replay/route.ts` |
+
+### One real replay (measured in this commit)
+Binance BTC/USDT 1h, 2,000 bars, 1,881 decisions from 2026-09-05 11:00 to 2026-11-22 19:00 UTC, split at 2026-10-30 07:00. Costs 10 bp fee and 2 bp slippage per side. Engine `640b7e2a866769f9`. One plan open at the end, left out.
+
+| | In sample (oldest 70%) | Out of sample (newest 30%) |
+| --- | --- | --- |
+| Decisions | 1,316: 254 long, 252 short, 283 neutral, 527 no trade; 405 plans skipped (trade open) | 565 |
+| Trades | 101: 34 target, 64 stop, 3 expired (1 ambiguous) | 48: 23 target, 24 stop, 1 expired |
+| Won | 34% of n=101 (95% range 25% to 43%) | 48% of n=48 (34% to 62%) |
+| Mean R after costs | -0.57 | -0.12 |
+| Costs per trade | 0.48R | 0.33R |
+| Groups with 30+ trades | chart pattern breakout n=43 (37%, -0.51R); trend continuation n=31 (32%, -0.62R); long n=48 (29%); short n=53 (38%); band 60-80 n=53 (32%) | short n=40 (50%, -0.04R); everything else insufficient data |
+
+Read this as one market over 11 weeks. Both segments lose after costs. Costs are a third to a half of the risk per trade because 1h stops are close to the entry.
+
+### Verified in this commit (measured)
+| Check | Result |
+| --- | --- |
+| Agent suite (7 new: resampling builds complete buckets with correct OHLCV and taker split; prefix-consistent; deterministic; no lookahead (changing later bars leaves earlier decisions unchanged); each decision equals a live engine-only verdict on the same bars; no model called; fingerprint recorded) | 85 pass |
+| API suite (16 new: target on the expected bar, no overlap, costs on both legs in R, short stopped, 30% split, open-at-end left out and blocking, neutral counted not traded, bands, separate segments with "insufficient data", a run resolved on store bars and labelled replayed, stats, validation/token/origin, live breakdown and curve endpoints, the sample rule, old ledger files migrated) | 307 pass, 5 skipped (network); `ruff check` and `ruff format --check` clean |
+| Web unit (6 new: request validation, proxy allow-list (no browser POST of runs), decisions from bar 120 with the fingerprint and no model call, the store request retried once after a dropped connection and never after an HTTP error, too little history refused, stats attached with the engine match) | 111 pass; typecheck and lint clean |
+| Browser 9.4 against Docker | 32/32: replay from the Backtest page; labelled Replayed; decisions on every bar from the 120th (1,881 of 2,000); the split at 70% of the span; trade counts match outcomes; every group under 30 says insufficient data with no rate; costs positive; separate sections with n, fees, slippage and fingerprint on the page; the browser's POST of a run refused (404); stats endpoint; curve with five bands and its note; ledger breakdown by every grouping loads; the verdict card's replayed block (out of sample, in sample apart); no request to a model provider; no page errors |
+| Replay speed | 2,000 bars of BTC/USDT 1h: 36.0 s of decisions (19.1 ms each), 39.7 s wall, in the Docker web container. A first run measured 40.5 s (21.5 ms). The UI says about 20 ms per bar and 45 seconds for 2,000 |
+| Browser Phase 3, 4, 5, 6, 7, 8, 9.1, smoke | 32/32, 14/14, 21/21, 54/54, 40/40, 47/47, 31/31, 25/25 |
+
+Found and fixed on the way: the store request failed with "other side closed". The replay blocks the web server's event loop for tens of seconds, the API closes its idle keep-alive connection after 5 s, and fetch then reuses the dead socket. It now retries once on that network error. Phase 7 and 8 scripts picked the wrong "Timeframe" select once the replay panel was added; they now take the backtest form's. A Phase 5 check expected at least 4 Elliott Wave rule rows; the current BTC count is a developing A-B with 2 rules, so it now checks that the row count equals the shown count's rule count.
+
+### Not verified, limits
+- **Higher timeframes in replay come only from the fetched chart bars.** A timeframe needs 60 complete buckets, so on a 2,000-bar 1h replay 4H counts from about bar 240 and 1D only from about bar 1,440. Most in-sample decisions therefore have no 1D evidence while out-of-sample ones do, and the two segments are not made under the same conditions. Fetching each higher timeframe's own history would remove this; it is not done.
+- Order book, funding, open interest and macro inputs have no history, so replayed verdicts are made without them. Live verdicts can use them.
+- One market, one timeframe, one run. Nothing here says the engine has an edge; the numbers above say it lost after costs on this sample.
+- The 30-trade minimum and the 95% range (Wilson for win rate) are the ledger's existing rules, applied unchanged.
+- The calibration curve and the live breakdowns were checked for shape and the sample rule with an empty and a test ledger, not on a real live history (there is none yet).
+- Confidence and scenario weights stay labelled "relative weight, uncalibrated". One replay with 48 out-of-sample trades and no band above 30 is not enough to calibrate them.

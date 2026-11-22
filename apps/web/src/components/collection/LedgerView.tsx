@@ -36,6 +36,7 @@ interface Bucket {
 }
 
 interface Calibration {
+  curve: (Bucket & { band: string })[];
   min_samples: number;
   resolved: number;
   open: number;
@@ -62,6 +63,7 @@ const pct = (x: number): string => `${(x * 100).toFixed(0)}%`;
 
 function BucketCell({ b }: { b: Bucket }) {
   if (b.status !== "ok") return <>insufficient data ({b.n} of {b.needed ?? 30} resolved)</>;
+  if (b.mean_r === undefined) return <>n={b.n}</>;
   return (
     <>
       {pct(b.win_rate ?? 0)} won (95% range {pct(b.win_rate_ci?.[0] ?? 0)} to {pct(b.win_rate_ci?.[1] ?? 0)}), mean {(b.mean_r ?? 0).toFixed(2)}R, n={b.n}
@@ -83,6 +85,17 @@ export function LedgerView() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [by, setBy] = useState("setup");
+  const [groups, setGroups] = useState<Record<string, Bucket> | null>(null);
+  useEffect(() => {
+    let stop = false;
+    get<{ groups: Record<string, Bucket> }>(`/breakdown?by=${by}`)
+      .then((j) => !stop && setGroups(j.groups))
+      .catch(() => !stop && setGroups({}));
+    return () => {
+      stop = true;
+    };
+  }, [by, rows]);
 
   const load = useCallback(async () => {
     try {
@@ -157,6 +170,70 @@ export function LedgerView() {
         <p className="vd-flag" role="note" data-open={cal.strong_gate.open}>
           <strong>Strong is {cal.strong_gate.open ? "unlocked" : "locked"}.</strong> {cal.strong_gate.reason}. A verdict is only called Strong when its rule-based confidence is high and this gate is open.
         </p>
+      </section>
+
+      <section className="ai-block" aria-labelledby="curve-title">
+        <h2 id="curve-title">Calibration curve</h2>
+        <p className="ai-sub">
+          Win rate by confidence score band. The score is a relative weight, so this shows whether higher scores win more often; it does not claim that a score of 70 wins 70% of the time.
+          Bands with fewer than {cal.min_samples} resolved verdicts say &ldquo;insufficient data&rdquo;.
+        </p>
+        <ol className="cv" aria-label="Win rate by confidence score band">
+          {(cal.curve ?? []).map((b) => (
+            <li key={b.band} data-ok={b.status === "ok"}>
+              <span className="cv-band">{b.band}</span>
+              <span className="cv-bar" aria-hidden="true">
+                <span style={{ width: b.status === "ok" ? `${Math.round((b.win_rate ?? 0) * 100)}%` : "0%" }} />
+              </span>
+              <span className="cv-val">
+                <BucketCell b={b} />
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="ai-block" aria-labelledby="bd-title">
+        <h2 id="bd-title">Breakdown of live verdicts</h2>
+        <label className="ai-sub">
+          Group by{" "}
+          <select value={by} onChange={(e) => setBy(e.target.value)}>
+            <option value="asset">asset</option>
+            <option value="timeframe">timeframe</option>
+            <option value="setup">setup type</option>
+            <option value="pattern">chart pattern</option>
+            <option value="wave_type">wave type</option>
+            <option value="provider">provider and model</option>
+            <option value="band">confidence band</option>
+            <option value="side">side</option>
+          </select>
+        </label>
+        <div className="ai-table-wrap" tabIndex={0} role="region" aria-label="Breakdown of live verdicts">
+          <table className="ai-table">
+            <thead>
+              <tr>
+                <th scope="col">Group</th>
+                <th scope="col">Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              {groups && Object.keys(groups).length === 0 ? (
+                <tr>
+                  <td colSpan={2}>No resolved verdicts yet.</td>
+                </tr>
+              ) : null}
+              {Object.entries(groups ?? {}).map(([k, g]) => (
+                <tr key={k}>
+                  <th scope="row">{k}</th>
+                  <td>
+                    <BucketCell b={g} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="ai-sub">Replayed history is kept apart from these live results: see Backtest &gt; Replay the analyst.</p>
       </section>
 
       <section className="ai-block" aria-labelledby="cmp-title">

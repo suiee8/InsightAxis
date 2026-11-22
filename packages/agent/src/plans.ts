@@ -6,10 +6,10 @@ import type { Fact, Plan, ToolContext, ToolResult } from "./types";
 
 export const MIN_STOP_ATR = 0.5;
 export const MIN_RR1 = 1.0;
-const FALLBACK_STOP_ATR = 1.5;
-const STOP_BUFFER_ATR = 0.25;
-const MAX_STOP_ATR = 5;
-const ENTRY_ZONE_ATR = 0.25;
+export const FALLBACK_STOP_ATR = 1.5;
+export const STOP_BUFFER_ATR = 0.25;
+export const MAX_STOP_ATR = 5;
+export const ENTRY_ZONE_ATR = 0.25;
 
 interface Pick {
   price: number;
