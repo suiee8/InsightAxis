@@ -1,3 +1,4 @@
+import { confidenceOf } from "./extras";
 import type { Bias, Fact, Packet } from "./types";
 import { PLACEHOLDER } from "./validator";
 
@@ -21,20 +22,14 @@ export function caveatsFor(packet: Packet): string[] {
     );
   }
   out.push("Elliott Wave scores are a relative score of how well a count fits the rules and guidelines. They are not probabilities.");
+  out.push("Confidence (0 to 100) and the scenario weights are relative weights of the evidence, uncalibrated. They are not probabilities; the ledger will show measured hit rates once it has enough resolved verdicts.");
   if (packet.unavailable.length > 0) out.push(`Unavailable for this analysis: ${packet.unavailable.map((u) => u.id.replace(/_/g, " ")).join(", ")}. Nothing was inferred from them.`);
   if (packet.instrument.delayed) out.push("The price feed for this instrument is delayed.");
   out.push(NOT_ADVICE);
   return out;
 }
 
-/** Chosen by rule from the evidence. A model never sets it. */
+/** Chosen by rule from the evidence. A model never sets it. See `confidenceOf` for the 0-100 score behind it. */
 export function confidenceFor(packet: Packet, bias: Bias): "low" | "medium" | "high" {
-  if (bias === "neutral" || bias === "no_trade") return "low";
-  const { balance, count } = packet.evidence;
-  const want = bias === "long" ? balance : -balance;
-  let level = want >= 0.6 && count >= 5 ? 2 : want >= 0.3 && count >= 3 ? 1 : 0;
-  if (packet.flags.unmodelledStructurePossible) level = Math.min(level, 1);
-  const htf = packet.signals.find((s) => s.id === "htf.up" || s.id === "htf.down");
-  if (htf && (htf.dir === "bull") !== (bias === "long")) level = Math.max(0, level - 1);
-  return (["low", "medium", "high"] as const)[level] as "low" | "medium" | "high";
+  return confidenceOf(packet, bias).level;
 }

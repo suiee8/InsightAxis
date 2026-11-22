@@ -7,6 +7,8 @@ export interface ModelOutput {
   reasons: string[];
   risks: string[];
   acknowledges_unmodelled_structure?: boolean;
+  /** What would make the verdict wrong. Optional; the engine supplies a list when the model does not. */
+  change_my_mind?: string[];
 }
 
 export interface Issue {
@@ -16,7 +18,7 @@ export interface Issue {
 
 export const PLACEHOLDER = /\[\[([A-Za-z0-9_.:-]+)\]\]/g;
 
-const KEYS = new Set(["bias", "plan_id", "summary", "reasons", "risks", "acknowledges_unmodelled_structure"]);
+const KEYS = new Set(["bias", "plan_id", "summary", "reasons", "risks", "acknowledges_unmodelled_structure", "change_my_mind"]);
 const BIASES = new Set(["long", "short", "neutral", "no_trade"]);
 
 /** Words that turn a rule-fit score into a chance. */
@@ -87,8 +89,13 @@ export function validate(raw: unknown, packet: Packet, delivered?: ReadonlySet<s
     if (!Array.isArray(v) || v.some((x) => typeof x !== "string")) add(k, `${k} must be a list of strings.`);
     else if (v.length > 6) add(k, `${k} has more than 6 items.`);
   }
+  if (o.change_my_mind !== undefined) {
+    const v = o.change_my_mind;
+    if (!Array.isArray(v) || v.some((x) => typeof x !== "string")) add("change_my_mind", "change_my_mind must be a list of strings.");
+    else if (v.length > 5) add("change_my_mind", "change_my_mind has more than 5 items.");
+  }
   if (o.acknowledges_unmodelled_structure !== undefined && typeof o.acknowledges_unmodelled_structure !== "boolean") add("ack_type", "acknowledges_unmodelled_structure must be true or false.");
-  if (issues.some((i) => ["shape", "bias", "summary", "reasons", "risks", "plan_id"].includes(i.code))) return { issues, output: null };
+  if (issues.some((i) => ["shape", "bias", "summary", "reasons", "risks", "plan_id", "change_my_mind"].includes(i.code))) return { issues, output: null };
 
   const out: ModelOutput = {
     bias: bias as Bias,
@@ -97,6 +104,7 @@ export function validate(raw: unknown, packet: Packet, delivered?: ReadonlySet<s
     reasons: o.reasons as string[],
     risks: o.risks as string[],
     ...(typeof o.acknowledges_unmodelled_structure === "boolean" ? { acknowledges_unmodelled_structure: o.acknowledges_unmodelled_structure } : {}),
+    ...(Array.isArray(o.change_my_mind) ? { change_my_mind: o.change_my_mind as string[] } : {}),
   };
 
   // Bias and plan agree, and the plan is one the tools judged valid.
@@ -115,13 +123,13 @@ export function validate(raw: unknown, packet: Packet, delivered?: ReadonlySet<s
   }
 
   if (packet.flags.unmodelledStructurePossible) {
-    const said = [out.summary, ...out.reasons, ...out.risks].some((t) => /\bunmodel+ed\b|\bdiagonal\b|\btriangle\b|complex correction|does not model/i.test(t));
+    const said = [out.summary, ...out.reasons, ...out.risks, ...(out.change_my_mind ?? [])].some((t) => /\bunmodel+ed\b|\bdiagonal\b|\btriangle\b|complex correction|does not model/i.test(t));
     if (!said) add("unmodelled_text", "The packet flags an unmodelled Elliott Wave structure, but the text does not say so. Say that the structure may be a diagonal, triangle or complex correction that the engine does not model.");
   }
 
   const known = new Set(packet.facts.map((f) => f.id));
   const unavailable = packet.unavailable.map((u) => u.id);
-  const fields: [string, string][] = [["summary", out.summary], ...out.reasons.map((t, i): [string, string] => [`reasons[${i}]`, t]), ...out.risks.map((t, i): [string, string] => [`risks[${i}]`, t])];
+  const fields: [string, string][] = [["summary", out.summary], ...out.reasons.map((t, i): [string, string] => [`reasons[${i}]`, t]), ...out.risks.map((t, i): [string, string] => [`risks[${i}]`, t]), ...(out.change_my_mind ?? []).map((t, i): [string, string] => [`change_my_mind[${i}]`, t])];
   for (const [where, text] of fields) {
     for (const id of placeholdersIn(text)) {
       if (!known.has(id)) add("unknown_fact", `${where}: [[${id}]] is not a fact in the packet.`);

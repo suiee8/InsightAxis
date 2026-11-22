@@ -22,6 +22,8 @@ export function display(fmt: Fact["fmt"], value: Fact["value"], precision: numbe
       return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 }).format(value);
     case "score":
       return `relative score ${nf(2).format(value)}`;
+    case "weight":
+      return `relative weight ${nf(0).format(value)}, uncalibrated`;
     default:
       return String(value);
   }

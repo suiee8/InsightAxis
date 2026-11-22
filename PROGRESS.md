@@ -29,6 +29,7 @@ These must be done before the repository is ever made public or released. Nothin
 | 6 | Analyst agent, tools, Settings > AI Models (BYOK) | Done; report `docs/phases/phase-6.md`. No real provider was called (no keys): presets are documentation-checked only | see git log |
 | 7 | Verdict ledger, calibration, backtest, alerts | Done; report `docs/phases/phase-7.md`. Real push and Telegram delivery not verified (no push service reachable from headless Edge, no bot) | see git log |
 | 8 | Performance, accessibility, hardening | Done; report `docs/phases/phase-8.md`, security model `docs/security.md` | see git log |
+| 9 | Close the brief's gaps: 9.1 full verdict and overlay, 9.4 setup evidence (stop for review), then 9.2, 9.3, 9.5 | 9.1 done; 9.4 next. Report `docs/phases/phase-9.md` | see git log |
 
 ## Phase 8 list (owner: Phase 8, set 2026-11-22)
 | ID | Item | Acceptance |
@@ -85,20 +86,26 @@ When a suite is run, update its row in the same commit.
 | Indicators: unit, TA-Lib parity, independent reference, volume delta/CVD | `npm test -w @insightaxis/indicators` | `packages/indicators` | Phase 5 commit | 109 pass |
 | Patterns: hand-built fixtures, mirror, no-lookahead properties, TA-Lib engulfing | `npm test -w @insightaxis/patterns` | `packages/patterns`, `packages/indicators/src` | Phase 5 commit | 58 pass |
 | Elliott Wave engine: hand-worked rules, per-rule breaches, mirror, no-lookahead, unmodelled-structure hints | `npm test -w @insightaxis/ew-engine` | `packages/ew-engine`, `packages/indicators/src` | Phase 6 commit | 45 pass |
-| Agent: packet, tools, validator, engine-only verdict, orchestrator with a mock model, alert evaluator, traceability | `npm test -w @insightaxis/agent` | `packages/agent`, `packages/ew-engine/src`, `packages/patterns/src`, `packages/indicators/src` | Closing commit | 61 pass (the new traceability test ran with its file; the full suite ran in the clean clone) |
+| Agent: packet, tools, validator, engine-only verdict, orchestrator with a mock model, alert evaluator, traceability | `npm test -w @insightaxis/agent` | `packages/agent`, `packages/ew-engine/src`, `packages/patterns/src`, `packages/indicators/src` | Phase 9.1 commit | 78 pass |
 | API | `uv run --project apps/api pytest` | `apps/api` | Phase 8 commit | 291 pass, 5 skipped (network); AI tests use a mock provider only; token and body-limit tests added; `ruff check` and `ruff format --check` clean |
-| Web unit | `npm test -w @insightaxis/web` | `apps/web/src`, `packages/indicators/src`, `packages/agent/src` | Closing commit | 103 pass |
-| Web typecheck and lint | `npx tsc --noEmit`, `npx eslint` in `apps/web` (the build also type-checks) | `apps/web`, `packages` | Phase 8 commit | 0 errors, 0 problems; `next build` passes (inside the Docker build) |
-| Browser smoke (Phases 1 and 2) | `node scripts/e2e/smoke.mjs` | `apps/web/src`, `apps/api/src` | Phase 8 commit, against Docker | 25/25 (earlier first runs sometimes missed the 100 ms tick-to-pixel bar when started right after other browser jobs; the standalone latency run below is the latency record) |
-| Browser Phase 3 | `node scripts/e2e/phase3.mjs` | `apps/web/src` | Phase 8 commit, against Docker | 32/32 |
-| Browser Phase 4 | `node scripts/e2e/phase4.mjs` | `apps/web/src`, `packages/patterns/src` | Phase 8 commit, against Docker | 14/14 |
-| Browser Phase 5 | `node scripts/e2e/phase5.mjs` | `apps/web/src`, `apps/api/src`, `packages/ew-engine/src` | Phase 8 commit, against Docker | 21/21 |
-| Browser Phase 6 (mock OpenAI-compatible provider; no real provider) | `node scripts/e2e/phase6.mjs` | `apps/web/src`, `apps/api/src`, `packages/agent/src` | Phase 8 commit, against Docker | 54/54 (one run failed on a dropped connection, the rerun passed) |
-| Browser Phase 7 (ledger on real bars, backtest cross-check, alerts; mock model not needed) | `node scripts/e2e/phase7.mjs` | `apps/web/src`, `apps/api/src`, `packages/agent/src` | Phase 8 commit, against Docker | 40/40 (push delivery to a real browser not exercised: registration refused in headless Edge) |
+| Web unit | `npm test -w @insightaxis/web` | `apps/web/src`, `packages/indicators/src`, `packages/agent/src` | Phase 9.1 commit | 105 pass (103 full run, then the 2 new tests in the `src/server` run) |
+| Web typecheck and lint | `npx tsc --noEmit`, `npx eslint` in `apps/web` (the build also type-checks) | `apps/web`, `packages` | Phase 9.1 commit | 0 errors, 0 problems; `next build` passes (inside the Docker build) |
+| Browser smoke (Phases 1 and 2) | `node scripts/e2e/smoke.mjs` | `apps/web/src`, `apps/api/src` | Phase 9.1 commit, against Docker | 25/25 (earlier first runs sometimes missed the 100 ms tick-to-pixel bar when started right after other browser jobs; the standalone latency run below is the latency record) |
+| Browser Phase 3 | `node scripts/e2e/phase3.mjs` | `apps/web/src` | Phase 9.1 commit, against Docker | 32/32 |
+| Browser Phase 4 | `node scripts/e2e/phase4.mjs` | `apps/web/src`, `packages/patterns/src` | Phase 9.1 commit, against Docker | 14/14 |
+| Browser Phase 5 | `node scripts/e2e/phase5.mjs` | `apps/web/src`, `apps/api/src`, `packages/ew-engine/src` | Phase 9.1 commit, against Docker | 21/21 |
+| Browser Phase 6 (mock OpenAI-compatible provider; no real provider) | `node scripts/e2e/phase6.mjs` | `apps/web/src`, `apps/api/src`, `packages/agent/src` | Phase 9.1 commit, against Docker | 54/54 (one run failed on a dropped connection, the rerun passed) |
+| Browser Phase 7 (ledger on real bars, backtest cross-check, alerts; mock model not needed) | `node scripts/e2e/phase7.mjs` | `apps/web/src`, `apps/api/src`, `packages/agent/src` | Phase 9.1 commit, against Docker | 40/40 (push delivery to a real browser not exercised: registration refused in headless Edge) |
 | Docker images | `docker compose build`, then the browser suites | `Dockerfile*`, `docker-compose.yml`, `apps`, `packages` | Phase 8 commit (rebuilt; read-only containers, token volume, `IA_API_TOKEN`; Python comment edits after the build) | Stack up; all seven browser suites and the latency run against the containers |
-| Browser Phase 8 (access protection, axe-core on 14 page states, keyboard, touch, page performance) | `node scripts/e2e/phase8.mjs` | `apps/web/src`, `apps/api/src`, `docker-compose.yml` | Phase 8 commit, against Docker | 47/47 |
-| Standalone latency (tick-to-pixel, nothing else running) | `node scripts/e2e/latency.mjs` | `apps/web/src/lib/market`, `apps/web/src/lib/chart-engine` | Phase 8 commit, against Docker | p50 15.1 ms, p95 24.1 ms, n=404 (one run, one laptop) |
+| Browser Phase 8 (access protection, axe-core on 14 page states, keyboard, touch, page performance) | `node scripts/e2e/phase8.mjs` | `apps/web/src`, `apps/api/src`, `docker-compose.yml` | Phase 9.1 commit, against Docker | 47/47 (first 9.1 run 42/47: two a11y findings on the new controls and layout shift on Collection and AI models; fixed, rerun 47/47) |
+| Browser Phase 9.1 (full verdict, overlay toggles, position size, log/percent scale) | `node scripts/e2e/phase9-1.mjs` | `apps/web/src`, `packages/agent/src` | Phase 9.1 commit, against Docker | 31/31 |
+| Standalone latency (tick-to-pixel, nothing else running) | `node scripts/e2e/latency.mjs` | `apps/web/src/lib/market`, `apps/web/src/lib/chart-engine` | Phase 9.1 commit, against Docker | p50 15.1 ms, p95 24.1 ms, n=404 (one run, one laptop) |
 | Dependency audit | `npm audit --omit=dev`, `pip-audit` | `package-lock.json`, `apps/api/uv.lock` | Phase 8 commit | no known vulnerabilities |
+
+## Phase 9 status
+- 9.1 done: six-level bias with the Strong gate, confidence 0-100 and top factors (relative weight, uncalibrated), per-timeframe table (1D/4H/1H/15m), primary and alternate scenarios, entry zone and TP1-TP3, browser-only position size, EW alternates, "what would change my mind", chart overlay with layer/group/item switches, log and percent scale. Phase 8 a11y fixes for the new controls.
+- Next: 9.4 (ledger breakdowns, calibration curve, replay of the engine-only verdict with a 30% out-of-sample hold-out, stats in the verdict card). Stop after 9.4 for review.
+- Smoke and Phase 3 to 8 were rerun in 9.1 because the chart price series, toolbar and verdict card changed. The API suite was not rerun (no API change).
 
 ## Closing checks (2026-11-22)
 - Lighthouse on the dashboard, Motion off: desktop 99 / 100 / 100 / SEO 63; mobile performance 65 to 78 (six runs), accessibility 100, best practices 100, SEO 63 (deliberate noindex). Details and limits: `docs/acceptance.md`.

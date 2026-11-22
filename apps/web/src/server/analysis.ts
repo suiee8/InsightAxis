@@ -1,9 +1,9 @@
-import { analyze, type AnalyzeInput, type DerivativesInput, type LlmClient, type LlmRequest, type LlmResult, type Verdict } from "@insightaxis/agent";
+import type { Bar } from "@insightaxis/indicators";
+import { analyze, MTF_ORDER, type AnalyzeInput, type DerivativesInput, type LlmClient, type LlmRequest, type LlmResult, type Verdict } from "@insightaxis/agent";
 import {
   type AnalyzeRequest,
   type CandlesResponse,
   binanceStreamSymbol,
-  higherTimeframe,
   isBinanceSpot,
   MACRO_IDS,
   timeframeMs,
@@ -87,18 +87,28 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
   if (lastPrice === undefined) throw new AnalysisError("No bars for this symbol.", 404);
   const instrument = toInstrument(main, lastPrice);
 
-  const htfTf = higherTimeframe(req.timeframe);
-  let htf: AnalyzeInput["htf"];
-  if (htfTf) {
-    try {
-      const h = await getJson<CandlesResponse>(f, candlesPath(req, htfTf, 500));
-      if (h.columns && !h.stale) htf = { timeframe: htfTf, bars: toBars(h.columns).bars };
-    } catch {
-      htf = undefined; // reported as unavailable by the tool
-    }
-  }
-
-  const fetchers: NonNullable<AnalyzeInput["fetchers"]> = {
+  // Per-timeframe table (mtf_confluence): 1d, 4h, 1h, 15m. The chart timeframe reuses its own bars. A timeframe the venue
+  // does not have (Yahoo has no 4h) or that fails to load becomes an "unavailable" row, never a guess.
+  const mtf = (
+    await Promise.all(
+      MTF_ORDER.filter((tf) => tf !== req.timeframe).map(async (tf) => {
+        try {
+          const r = await getJson<CandlesResponse>(f, candlesPath(req, tf, 300), 20_000);
+          return r.columns && !r.stale ? { timeframe: tf as string, bars: toBars(r.columns).bars } : null;
+        } catch {
+          return null;
+        }
+      }),
+    )
+  ).filter((x): x is { timeframe: string; bars: Bar[] } => x !== null);
+  // The ledger's gate for "Strong". If it cannot be read, nothing is labelled Strong.
+  let strongGate: { open: boolean; reason: string } | null = null;
+  try {
+    const cal = await getJson<{ strong_gate?: { open: boolean; reason: string } }>(f, "/api/v1/ledger/calibration", 8000);
+    if (cal.strong_gate) strongGate = { open: Boolean(cal.strong_gate.open), reason: String(cal.strong_gate.reason) };
+  } catch {
+    strongGate = null;
+  }  const fetchers: NonNullable<AnalyzeInput["fetchers"]> = {
     derivatives: async () => {
       if (instrument.assetClass !== "crypto") return null;
       const d = await getJson<DerivativesInput & { available?: boolean }>(f, `/api/v1/derivatives?venue=${encodeURIComponent(req.venue)}&symbol=${encodeURIComponent(req.symbol)}`, 15_000);
@@ -120,7 +130,7 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
     }
   }
 
-  const verdict = await analyze({ instrument, timeframe: req.timeframe, tfMs: timeframeMs(req.timeframe), bars, lastPrice, htf, fetchers, ...(opts.now ? { now: opts.now } : {}), llm, toolCalling });
+  const verdict = await analyze({ instrument, timeframe: req.timeframe, tfMs: timeframeMs(req.timeframe), bars, lastPrice, mtf, strongGate, fetchers, ...(opts.now ? { now: opts.now } : {}), llm, toolCalling });
   if (opts.save !== false) {
     try {
       await f(`${internalApi()}/api/v1/verdicts`, { method: "POST", headers: { "content-type": "application/json", ...authHeaders() }, body: JSON.stringify(verdict), signal: AbortSignal.timeout(10_000) });

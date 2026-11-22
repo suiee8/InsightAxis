@@ -44,6 +44,11 @@ export function buildPacket(ctx: ToolContext, c: Computed, h: Computed | null, r
   const ev = new FactSink("evidence", ctx.instrument.precision);
   ev.add("evidence.balance", "Evidence balance (-1 all bearish, 1 all bullish)", evidence.balance, "ratio");
   ev.add("evidence.signals", "Signals counted", evidence.count, "int");
+  // Scenario weights: each side's share of the signal weight. A relative weight, uncalibrated, never a probability.
+  const tot = evidence.bull + evidence.bear;
+  const longW = tot > 0 ? Math.round((100 * evidence.bull) / tot) : 50;
+  ev.add("scenario.long.weight", "Long scenario: share of the signal weight", longW, "weight");
+  ev.add("scenario.short.weight", "Short scenario: share of the signal weight", 100 - longW, "weight");
   const facts: Fact[] = [];
   const seen = new Set<string>();
   for (const f of [...results.flatMap((r) => r.facts), ...ev.facts]) {

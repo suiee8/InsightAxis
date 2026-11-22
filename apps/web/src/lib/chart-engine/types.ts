@@ -5,6 +5,14 @@ import type { BarUpdate, SnapshotBars } from "../market/types";
 
 export type ChartStyle = "candles" | "hollow" | "heikin-ashi" | "line" | "area";
 export type ColorMode = "mono" | "classic";
+/** Price axis: linear, logarithmic, or percent change from the first visible bar. */
+export type ScaleMode = "normal" | "log" | "percent";
+
+export const SCALE_MODES: { id: ScaleMode; label: string; title: string }[] = [
+  { id: "normal", label: "Lin", title: "Linear price scale" },
+  { id: "log", label: "Log", title: "Logarithmic price scale" },
+  { id: "percent", label: "%", title: "Percent change from the first visible bar" },
+];
 
 export const CHART_STYLES: { id: ChartStyle; label: string }[] = [
   { id: "candles", label: "Candles" },
@@ -48,6 +56,7 @@ export interface ChartEngine {
   applyUpdates(updates: readonly BarUpdate[]): boolean;
   setStyle(style: ChartStyle): void;
   setColorMode(mode: ColorMode): void;
+  setScaleMode(mode: ScaleMode): void;
   /** Number of bars currently loaded. */
   barCount(): number;
   /** Called (throttled) when the user scrolls near the oldest loaded bar. */
@@ -60,6 +69,7 @@ export interface ChartEngine {
 export interface EngineInit {
   style: ChartStyle;
   colorMode: ColorMode;
+  scaleMode?: ScaleMode;
 }
 
 export type ChartEngineFactory = (host: HTMLElement, init: EngineInit) => ChartEngine;

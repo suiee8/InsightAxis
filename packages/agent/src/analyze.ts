@@ -1,9 +1,11 @@
 import { computeEngines, type Computed } from "./engines";
+import { biasLabelOf, changeMindOf, confidenceOf, ewSummaryOf, overlayOf, scenariosOf, UNCALIBRATED } from "./extras";
+import { mtfTool, type MtfRow } from "./mtf";
 import { engineOutput } from "./engineVerdict";
 import { buildPacket, hashPacket } from "./packet";
 import { plansTool, planFacts } from "./plans";
 import { buildMessages, buildToolMessages, TOOL_DEFS, TOOL_MAP, TOOL_NAMES, type ChatMessage } from "./prompt";
-import { caveatsFor, confidenceFor, renderText } from "./render";
+import { caveatsFor, renderText } from "./render";
 import {
   derivativesTool,
   elliottTool,
@@ -22,6 +24,7 @@ import type { Bar } from "@insightaxis/indicators";
 
 export const MIN_BARS = 120;
 export const MAX_TOOL_ROUNDS = 4;
+const TF_MINUTES: Record<string, number> = { "1m": 1, "3m": 3, "5m": 5, "15m": 15, "30m": 30, "1h": 60, "2h": 120, "4h": 240, "6h": 360, "12h": 720, "1d": 1440 };
 
 export type LlmResult =
   | { ok: true; message: ChatMessage; provider: ProviderRef; attempts: Attempt[] }
@@ -45,6 +48,10 @@ export interface AnalyzeInput {
   bars: readonly Bar[];
   lastPrice?: number;
   htf?: { timeframe: string; bars: readonly Bar[] } | undefined;
+  /** Bars for the per-timeframe table. When given, it replaces `htf`. */
+  mtf?: { timeframe: string; bars: readonly Bar[] }[] | undefined;
+  /** The ledger's calibration gate for "Strong". Absent or closed: no verdict is labelled Strong. */
+  strongGate?: { open: boolean; reason: string } | null;
   fetchers?: Fetchers;
   now?: number;
   /** Null or omitted: engine-only verdict. */
@@ -71,13 +78,21 @@ export async function prepare(input: AnalyzeInput): Promise<Prepared> {
     bars: input.bars,
     lastPrice: input.lastPrice ?? last.c,
     htf: input.htf,
+    mtf: input.mtf,
     fetchers: input.fetchers ?? {},
     now: input.now ?? Date.now(),
   };
   const c: Computed = computeEngines(input.bars);
   const h: Computed | null = input.htf && input.htf.bars.length >= MIN_BARS ? computeEngines(input.htf.bars) : null;
   const [flow, deriv, macro] = await Promise.all([orderFlowTool(ctx, c), derivativesTool(ctx), macroTool(ctx)]);
-  const first: ToolResult[] = [snapshotTool(ctx, c), trendMomentumTool(ctx, c), marketStructureTool(ctx, c), keyLevelsTool(ctx, c), patternsTool(ctx, c), elliottTool(ctx, c), flow, deriv, macro, higherTimeframeTool(ctx, c, h)];
+  let tf: ToolResult;
+  if (input.mtf) {
+    tf = mtfTool(ctx).result;
+    const chartMin = TF_MINUTES[input.timeframe] ?? 0;
+    const higher = (tf.data as { rows: MtfRow[] }).rows.filter((r) => (TF_MINUTES[r.timeframe] ?? 0) > chartMin);
+    if (higher.length > 0 && higher.every((r) => r.bias === "unavailable")) tf.unavailable.push({ id: "higher_timeframe", reason: "No higher timeframe had enough closed bars." });
+  } else tf = higherTimeframeTool(ctx, c, h);
+  const first: ToolResult[] = [snapshotTool(ctx, c), trendMomentumTool(ctx, c), marketStructureTool(ctx, c), keyLevelsTool(ctx, c), patternsTool(ctx, c), elliottTool(ctx, c), flow, deriv, macro, tf];
   const { result: plansResult, plans } = plansTool(ctx, c, first);
   const results = [...first, plansResult];
   const packet = buildPacket(ctx, c, h, results, plans, results.map((r) => r.tool));
@@ -188,6 +203,20 @@ function assemble(
   const summary = render(output.summary);
   const reasons = output.reasons.map(render);
   const risks = output.risks.map(render);
+  const conf = confidenceOf(p, output.bias);
+  const withFact = (text: string, facts: string[]): string => {
+    const f = facts.map((id) => byId.get(id)).find((x) => x && typeof x.value === "number");
+    return f ? `${text} (${f.display})` : text;
+  };
+  const rows = ((prep.results.find((r) => r.tool === "mtf_confluence")?.data as { rows?: MtfRow[] } | undefined)?.rows ?? []).map((r) => ({
+    timeframe: r.timeframe,
+    bias: r.bias,
+    balance: r.balance,
+    signals: r.signals,
+    chart: r.timeframe === p.instrument.timeframe,
+    ...(r.reason ? { reason: r.reason } : {}),
+  }));
+  const gate = input.strongGate ?? null;
   return {
     id: globalThis.crypto.randomUUID(),
     createdAt: input.now ?? Date.now(),
@@ -200,8 +229,18 @@ function assemble(
     attempts,
     fallbackReason,
     bias: output.bias,
-    confidence: confidenceFor(p, output.bias),
-    plan: plan && pf ? { side: plan.side, entry: pf.entry, stop: pf.stop, invalidation: pf.invalidation, targets: pf.targets, rr: pf.rr, basis: plan.notes } : null,
+    confidence: conf.level,
+    biasLabel: biasLabelOf(output.bias, conf.level, Boolean(gate?.open)),
+    confidenceScore: conf.score,
+    confidenceFactors: conf.factors.map((f) => ({ text: withFact(f.text, f.facts), dir: f.dir })),
+    confidenceCaps: conf.caps,
+    strongGate: gate,
+    timeframes: rows,
+    scenarios: scenariosOf(p, output.bias).map((s) => ({ role: s.role, side: s.side, weight: s.weight, planValid: s.planValid, weightLabel: UNCALIBRATED, text: render(s.text), invalidation: render(s.invalidation) })),
+    plan: plan && pf ? { side: plan.side, entry: pf.entry, entryZone: pf.entryZone, stop: pf.stop, invalidation: pf.invalidation, targets: pf.targets, rr: pf.rr, basis: plan.notes } : null,
+    ew: ewSummaryOf(byId),
+    changeMind: (output.change_my_mind ?? changeMindOf(p, output.bias, plan)).map(render),
+    overlay: overlayOf(p, prep.results, plan),
     summary,
     reasons,
     risks,

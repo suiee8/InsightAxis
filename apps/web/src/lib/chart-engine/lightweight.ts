@@ -6,6 +6,7 @@ import {
   HistogramSeries,
   LineSeries,
   LineStyle,
+  PriceScaleMode,
   TickMarkType,
   createChart,
   createSeriesMarkers,
@@ -33,9 +34,12 @@ import { TF_MS, type BarUpdate, type Timeframe } from "../market/types";
 import { CANDLE_LABEL } from "./patterns-layers";
 import { PatternsPrimitive } from "./patterns-primitive";
 import { CHART_CHROME, DRAWING_PALETTES, PALETTES, type Palette } from "./theme";
-import type { ChartEngine, ChartEngineFactory, ChartStyle, ColorMode, EngineInit, EngineSnapshot } from "./types";
+import type { ChartEngine, ChartEngineFactory, ChartStyle, ColorMode, EngineInit, EngineSnapshot, ScaleMode } from "./types";
+import { VerdictOverlayPrimitive, type VerdictOverlay } from "./verdict-overlay";
 
 const PANE_PRICE = 0;
+/** Our scale names to Lightweight Charts price scale modes. Percent is relative to the first visible bar. */
+const SCALE: Record<ScaleMode, PriceScaleMode> = { normal: PriceScaleMode.Normal, log: PriceScaleMode.Logarithmic, percent: PriceScaleMode.Percentage };
 const PANE_VOLUME = 1;
 const FIRST_OWN_PANE = 2;
 const INITIAL_VISIBLE_BARS = 180;
@@ -96,6 +100,12 @@ export interface LightweightEngine extends ChartEngine {
   /** Called (at most once per frame) when the held events change. */
   setPatternListener(fn: (() => void) | null): void;
   readonly patternBook: PatternBook;
+  /** The verdict overlay (null removes it). */
+  setOverlay(ov: VerdictOverlay | null): void;
+  /** Items currently drawn by the verdict overlay, for tests. */
+  overlayItems(): number;
+  /** Lightweight Charts price scale mode of the price pane (0 normal, 1 log, 2 percent), for tests. */
+  priceScaleMode(): number;
 }
 
 export const createLightweightEngine: ChartEngineFactory = (host, init) => new LwcEngine(host, init);
@@ -175,6 +185,9 @@ class LwcEngine implements LightweightEngine {
   readonly drawController: DrawingController;
   readonly patternBook = new PatternBook();
   private readonly patternPrim: PatternsPrimitive;
+  private readonly overlayPrim: VerdictOverlayPrimitive;
+  private overlay: VerdictOverlay | null = null;
+  private scaleMode: ScaleMode = "normal";
   private patternLayers: ReadonlySet<Layer> = new Set();
   private patternListener: (() => void) | null = null;
   ewState: EwState = { snapshots: {}, invalidated: {} };
@@ -309,6 +322,8 @@ class LwcEngine implements LightweightEngine {
       formatPrice: (p) => this.formatPrice(p),
     });
 
+    this.overlayPrim = new VerdictOverlayPrimitive({ overlay: () => this.overlay, mapper: () => this.mapper(), colors: () => DRAWING_PALETTES[this.mode] });
+    this.scaleMode = init.scaleMode ?? "normal";
     this.addPriceSeries();
     this.vol = this.chart.addSeries(
       HistogramSeries,
@@ -617,6 +632,25 @@ class LwcEngine implements LightweightEngine {
     this.drawPrim.redraw();
   }
 
+  setScaleMode(mode: ScaleMode): void {
+    if (mode === this.scaleMode) return;
+    this.scaleMode = mode;
+    this.chart.priceScale("right", PANE_PRICE).applyOptions({ mode: SCALE[mode] });
+  }
+
+  setOverlay(ov: VerdictOverlay | null): void {
+    this.overlay = ov;
+    this.overlayPrim.redraw();
+  }
+
+  overlayItems(): number {
+    return this.overlay?.items.length ?? 0;
+  }
+
+  priceScaleMode(): number {
+    return this.chart.priceScale("right", PANE_PRICE).options().mode;
+  }
+
   barCount(): number {
     return this.t.length;
   }
@@ -779,8 +813,9 @@ class LwcEngine implements LightweightEngine {
     if (this.style === "line") this.price = this.chart.addSeries(LineSeries, opts, PANE_PRICE);
     else if (this.style === "area") this.price = this.chart.addSeries(AreaSeries, opts, PANE_PRICE);
     else this.price = this.chart.addSeries(CandlestickSeries, opts, PANE_PRICE);
-    this.chart.priceScale("right", PANE_PRICE).applyOptions({ scaleMargins: { top: 0.08, bottom: 0.06 } });
+    this.chart.priceScale("right", PANE_PRICE).applyOptions({ scaleMargins: { top: 0.08, bottom: 0.06 }, mode: SCALE[this.scaleMode] });
     this.price.attachPrimitive(this.patternPrim);
+    this.price.attachPrimitive(this.overlayPrim);
     this.price.attachPrimitive(this.drawPrim);
     this.markers = createSeriesMarkers(this.price, []);
   }

@@ -26,7 +26,7 @@ export function SavedAnalyses() {
     };
   }, []);
   if (error) return <p className="vd-error">Could not load saved analyses ({error}).</p>;
-  if (rows === null) return <p className="ai-sub">Loading…</p>;
+  if (rows === null) return <p className="ai-sub loading-block">Loading…</p>;
   if (rows.length === 0)
     return (
       <div className="empty" data-build="panel">

@@ -1,3 +1,4 @@
+import { changeMindOf } from "./extras";
 import type { ModelOutput } from "./validator";
 import type { Bias, Packet, Signal } from "./types";
 
@@ -37,7 +38,7 @@ export function engineOutput(packet: Packet): ModelOutput {
     summary = `The evidence is mixed (balance [[evidence.balance]] from [[evidence.signals]] signals), so the engines have no directional lean.`;
   }
   if (packet.flags.unmodelledStructurePossible) summary += " The Elliott Wave structure may be a diagonal, triangle or complex correction, which the engine does not model, so treat that reading as uncertain.";
-  const out: ModelOutput = { bias, plan_id: plan ? plan.id : null, summary, reasons, risks };
+  const out: ModelOutput = { bias, plan_id: plan ? plan.id : null, summary, reasons, risks, change_my_mind: changeMindOf(packet, bias, plan) };
   if (packet.flags.unmodelledStructurePossible) out.acknowledges_unmodelled_structure = true;
   return out;
 }

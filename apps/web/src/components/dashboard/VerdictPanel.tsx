@@ -2,19 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { Verdict } from "@insightaxis/agent";
+import { OVERLAY_GROUPS, positionSize, type Verdict } from "@insightaxis/agent";
 import { useDashboard } from "@/lib/dashboard-store";
+import { overlayKey, useVerdictOverlay } from "@/lib/verdict-overlay-store";
 import { Icon } from "../icons";
-
-const BIAS_LABEL: Record<Verdict["bias"], string> = { long: "Long", short: "Short", neutral: "Neutral", no_trade: "No trade" };
 
 type Run = { state: "idle" } | { state: "running" } | { state: "error"; message: string } | { state: "done"; verdict: Verdict };
 
 const when = (t: number): string => new Date(t).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
-
-interface Gate {
-  strong_gate: { open: boolean; reason: string };
-}
+const RISK_KEY = "ia.risk.v1";
 
 export function VerdictPanel({ children }: { children?: ReactNode }) {
   const sel = useDashboard((s) => s.selected);
@@ -22,9 +18,10 @@ export function VerdictPanel({ children }: { children?: ReactNode }) {
   const [run, setRun] = useState<Run>({ state: "idle" });
   const [providers, setProviders] = useState<number | null>(null);
   const ctl = useRef<AbortController | null>(null);
-  const [gate, setGate] = useState<Gate["strong_gate"] | null>(null);
-  const key = `${sel.venue}|${sel.symbol}|${tf}`;
+  const key = overlayKey(sel.venue, sel.symbol, tf);
   const lastKey = useRef(key);
+  const showOverlay = useVerdictOverlay((s) => s.show);
+  const clearOverlay = useVerdictOverlay((s) => s.clear);
 
   useEffect(() => {
     let stop = false;
@@ -39,29 +36,15 @@ export function VerdictPanel({ children }: { children?: ReactNode }) {
     };
   }, [run.state]);
 
-  // "Strong" is shown only when the ledger has proven calibration for high-confidence verdicts.
-  useEffect(() => {
-    if (run.state !== "done") return;
-    let stop = false;
-    fetch("/api/v1/ledger/calibration")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j: Gate | null) => {
-        if (!stop) setGate(j?.strong_gate ?? null);
-      })
-      .catch(() => undefined);
-    return () => {
-      stop = true;
-    };
-  }, [run.state]);
-
-  // A verdict belongs to one symbol and timeframe. Showing it on another would be wrong.
+  // A verdict belongs to one symbol and timeframe. Showing it, or its overlay, on another would be wrong.
   useEffect(() => {
     if (lastKey.current !== key) {
       lastKey.current = key;
       ctl.current?.abort();
       setRun({ state: "idle" });
+      clearOverlay();
     }
-  }, [key]);
+  }, [key, clearOverlay]);
 
   const analyze = async (): Promise<void> => {
     ctl.current?.abort();
@@ -77,7 +60,11 @@ export function VerdictPanel({ children }: { children?: ReactNode }) {
       });
       const body = (await res.json()) as Verdict | { detail?: string };
       if (!res.ok) throw new Error((body as { detail?: string }).detail ?? `HTTP ${res.status}`);
-      if (lastKey.current === key) setRun({ state: "done", verdict: body as Verdict });
+      if (lastKey.current === key) {
+        const v = body as Verdict;
+        setRun({ state: "done", verdict: v });
+        showOverlay(key, v.overlay ?? [], v.asOf);
+      }
     } catch (e) {
       if ((e as Error).name === "AbortError") return;
       setRun({ state: "error", message: e instanceof Error ? e.message : "The analysis failed." });
@@ -101,7 +88,7 @@ export function VerdictPanel({ children }: { children?: ReactNode }) {
             {run.message}
           </p>
         ) : null}
-        {run.state === "done" ? <Result v={run.verdict} gate={gate} /> : null}
+        {run.state === "done" ? <Result v={run.verdict} /> : null}
       </div>
       {children}
       <div className="verdict-foot">Information only, not investment advice.</div>
@@ -115,8 +102,8 @@ function Idle({ providers }: { providers: number | null }) {
       <Icon name="atlas" />
       <h3>No verdict yet</h3>
       <p>
-        Analyze runs the indicator, pattern and Elliott Wave engines on this chart. Every number in the verdict comes from a tool result. &ldquo;No trade&rdquo; is a
-        valid answer.
+        Analyze runs the indicator, pattern and Elliott Wave engines on this chart and on 1D, 4H, 1H and 15m. Every number in the verdict comes from a tool result. &ldquo;No
+        trade&rdquo; is a valid answer.
       </p>
       <p className="vd-hint">
         {providers === null
@@ -135,22 +122,27 @@ function Idle({ providers }: { providers: number | null }) {
   );
 }
 
-const money = (x: number, facts: Verdict["facts"]): string => {
-  const p = facts.find((f) => f.id === "plan.long.entry" || f.id === "plan.short.entry");
-  const d = p ? (p.display.split(".")[1]?.length ?? 2) : 2;
-  return x.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
-};
+function decimals(facts: Verdict["facts"]): number {
+  const p = facts.find((f) => f.id === "price.last");
+  return p ? (p.display.split(".")[1]?.length ?? 0) : 2;
+}
 
-function Result({ v, gate }: { v: Verdict; gate: Gate["strong_gate"] | null }) {
+const BIAS_WORD: Record<string, string> = { long: "long", short: "short", neutral: "neutral", unavailable: "n/a" };
+
+function Result({ v }: { v: Verdict }) {
   const p = v.plan;
+  const d = decimals(v.facts);
+  const money = (x: number): string => x.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
   const model = v.source === "model" && v.provider;
+  const gate = v.strongGate;
   return (
     <div className="vd">
       <div className="vd-top">
         <div className="vd-bias" data-bias={v.bias}>
-          <span className="vd-bias-word">{BIAS_LABEL[v.bias]}</span>
-          <span className="vd-conf" title="Set by a rule from how many signals agree. A model never chooses it.">
-            Confidence: {v.confidence === "high" && gate?.open ? "strong" : v.confidence}
+          <span className="vd-bias-word">{v.biasLabel ?? v.bias}</span>
+          <span className="vd-conf" title="Set by a rule from how much of the evidence agrees and how many signals there are. A model never chooses it. It is not a probability.">
+            Confidence: {v.confidence} ·{" "}
+            {v.bias === "long" || v.bias === "short" ? `${v.confidenceScore}/100` : `evidence lean ${v.confidenceScore}/100 (${v.bias === "no_trade" ? "no valid plan" : "below the trade threshold"})`}
           </span>
         </div>
         <div className="vd-source" data-source={v.source}>
@@ -165,10 +157,11 @@ function Result({ v, gate }: { v: Verdict; gate: Gate["strong_gate"] | null }) {
           )}
         </div>
       </div>
+      <p className="vd-uncal">Confidence and scenario weights: relative weight of the evidence, uncalibrated. Not probabilities.</p>
 
       {v.confidence === "high" && !gate?.open ? (
         <p className="vd-note vd-gate" role="note">
-          Strong is locked. {gate ? gate.reason : "The ledger has not been read yet"}. See Collection &gt; Verdict ledger.
+          Strong is locked. {gate ? gate.reason : "The ledger could not be read"}. See Collection &gt; Verdict ledger.
         </p>
       ) : null}
 
@@ -181,34 +174,93 @@ function Result({ v, gate }: { v: Verdict; gate: Gate["strong_gate"] | null }) {
 
       <p className="vd-summary">{v.summary}</p>
 
-      {p ? (
-        <table className="vd-plan">
-          <caption>{p.side === "long" ? "Long" : "Short"} plan</caption>
-          <tbody>
-            <tr>
-              <th scope="row">Entry</th>
-              <td>{money(p.entry, v.facts)}</td>
-              <td />
-            </tr>
-            <tr>
-              <th scope="row">Stop</th>
-              <td>{money(p.stop, v.facts)}</td>
-              <td />
-            </tr>
-            {p.targets.map((t, i) => (
-              <tr key={i}>
-                <th scope="row">Target {i + 1}</th>
-                <td>{money(t, v.facts)}</td>
-                <td className="vd-rr">{(p.rr[i] ?? 0).toFixed(2)}R</td>
-              </tr>
+      {v.confidenceFactors?.length ? (
+        <section>
+          <h3>Top factors</h3>
+          <ol className="vd-factors">
+            {v.confidenceFactors.map((f, i) => (
+              <li key={i} data-dir={f.dir}>
+                {f.text}
+              </li>
             ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              <td colSpan={3}>{p.basis.join(" ")}</td>
-            </tr>
-          </tfoot>
-        </table>
+          </ol>
+          {v.confidenceCaps.length ? <p className="vd-small">{v.confidenceCaps.join("; ")}.</p> : null}
+        </section>
+      ) : null}
+
+      {v.timeframes?.length ? (
+        <section>
+          <h3>By timeframe</h3>
+          <table className="vd-tf">
+            <thead>
+              <tr>
+                <th scope="col">Timeframe</th>
+                <th scope="col">Lean</th>
+                <th scope="col">Balance</th>
+                <th scope="col">Signals</th>
+              </tr>
+            </thead>
+            <tbody>
+              {v.timeframes.map((r) => (
+                <tr key={r.timeframe} data-bias={r.bias} aria-current={r.chart ? "true" : undefined}>
+                  <th scope="row">
+                    {r.timeframe === "1d" ? "1D" : r.timeframe.toUpperCase()}
+                    {r.chart ? " (chart)" : ""}
+                  </th>
+                  <td>{r.bias === "unavailable" ? `n/a: ${r.reason ?? "no data"}` : BIAS_WORD[r.bias]}</td>
+                  <td>{r.balance === null ? "" : r.balance.toFixed(2)}</td>
+                  <td>{r.bias === "unavailable" ? "" : r.signals}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ) : null}
+
+      {v.scenarios?.length ? (
+        <section>
+          <h3>Scenarios</h3>
+          <ul className="vd-scen">
+            {v.scenarios.map((s) => (
+              <li key={s.role} data-role={s.role}>
+                <strong>
+                  {s.role === "primary" ? "Primary" : "Alternate"}: {s.side}
+                </strong>{" "}
+                <span className="vd-w" title={s.weightLabel}>
+                  weight {s.weight}/100
+                </span>
+                {s.planValid ? "" : " · no valid plan"}
+                <span className="vd-small">
+                  {s.text} Ends on: {s.invalidation}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {p ? <PlanTable v={v} money={money} /> : null}
+
+      {v.ew?.some((e) => e.primary) ? (
+        <section>
+          <h3>Elliott Wave</h3>
+          <ul className="vd-ew">
+            {v.ew
+              .filter((e) => e.primary)
+              .map((e) => (
+                <li key={e.degree}>
+                  <strong>{e.degree}</strong>: {e.primary?.type}, waves {e.primary?.waves}, {e.primary?.score}; invalid on a {e.primary?.invalidation}.
+                  {e.alternate ? (
+                    <span className="vd-small">
+                      Alternate: {e.alternate.type}, waves {e.alternate.waves}, {e.alternate.score}; invalid on a {e.alternate.invalidation}.
+                    </span>
+                  ) : (
+                    <span className="vd-small">No alternate count passes the rules.</span>
+                  )}
+                </li>
+              ))}
+          </ul>
+        </section>
       ) : null}
 
       {v.reasons.length ? (
@@ -231,6 +283,16 @@ function Result({ v, gate }: { v: Verdict; gate: Gate["strong_gate"] | null }) {
           </ul>
         </section>
       ) : null}
+      {v.changeMind?.length ? (
+        <section>
+          <h3>What would change my mind</h3>
+          <ul className="vd-mind">
+            {v.changeMind.map((r, i) => (
+              <li key={i}>{r}</li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {v.unavailable.length ? (
         <section>
@@ -244,6 +306,8 @@ function Result({ v, gate }: { v: Verdict; gate: Gate["strong_gate"] | null }) {
           </ul>
         </section>
       ) : null}
+
+      <OverlayControls />
 
       <section>
         <h3>Notes</h3>
@@ -310,5 +374,127 @@ function Result({ v, gate }: { v: Verdict; gate: Gate["strong_gate"] | null }) {
         </table>
       </details>
     </div>
+  );
+}
+
+function readRisk(): { account: string; pct: string } {
+  try {
+    const j = JSON.parse(localStorage.getItem(RISK_KEY) ?? "{}") as { account?: unknown; pct?: unknown };
+    return { account: typeof j.account === "string" ? j.account : "", pct: typeof j.pct === "string" ? j.pct : "1" };
+  } catch {
+    return { account: "", pct: "1" };
+  }
+}
+
+/** Plan table with the risk calculator. Account size and risk % stay in this browser; they are never sent anywhere. */
+function PlanTable({ v, money }: { v: Verdict; money: (x: number) => string }) {
+  const p = v.plan as NonNullable<Verdict["plan"]>;
+  const [risk, setRisk] = useState(() => (typeof window === "undefined" ? { account: "", pct: "1" } : readRisk()));
+  const save = (next: { account: string; pct: string }): void => {
+    setRisk(next);
+    try {
+      localStorage.setItem(RISK_KEY, JSON.stringify(next));
+    } catch {
+      /* this visit only */
+    }
+  };
+  const size = positionSize({ account: Number(risk.account), riskPct: Number(risk.pct), entry: p.entry, stop: p.stop });
+  const units = size ? size.units.toLocaleString("en-US", { maximumSignificantDigits: 6 }) : "";
+  return (
+    <section>
+      <table className="vd-plan">
+        <caption>{p.side === "long" ? "Long" : "Short"} plan</caption>
+        <tbody>
+          <tr>
+            <th scope="row">Entry zone</th>
+            <td>
+              {money(p.entryZone[0])} to {money(p.entryZone[1])}
+            </td>
+            <td />
+          </tr>
+          <tr>
+            <th scope="row">Entry</th>
+            <td>{money(p.entry)}</td>
+            <td />
+          </tr>
+          <tr>
+            <th scope="row">Stop</th>
+            <td>{money(p.stop)}</td>
+            <td />
+          </tr>
+          {p.targets.map((t, i) => (
+            <tr key={i}>
+              <th scope="row">TP{i + 1}</th>
+              <td>{money(t)}</td>
+              <td className="vd-rr">{(p.rr[i] ?? 0).toFixed(2)}R</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colSpan={3}>{p.basis.join(" ")} Reward to risk is measured from the entry, the worse end of the zone.</td>
+          </tr>
+        </tfoot>
+      </table>
+      <div className="vd-risk" role="group" aria-labelledby="vd-risk-title">
+        <h4 id="vd-risk-title">Position size</h4>
+        <label>
+          <span>Account</span>
+          <input inputMode="decimal" value={risk.account} onChange={(e) => save({ ...risk, account: e.target.value })} placeholder="e.g. 10000" aria-describedby="vd-risk-note" />
+        </label>
+        <label>
+          <span>Risk %</span>
+          <input inputMode="decimal" value={risk.pct} onChange={(e) => save({ ...risk, pct: e.target.value })} aria-describedby="vd-risk-note" />
+        </label>
+        <p className="vd-small" aria-live="polite">
+          {size
+            ? `${units} units, ${money(size.notional)} notional; ${money(size.riskAmount)} lost if the stop fills${size.leverage > 1 ? `; needs ${size.leverage.toFixed(1)}x leverage` : ""}.`
+            : "Enter your account size and the share of it you accept losing at the stop."}
+        </p>
+        <p className="vd-small" id="vd-risk-note">
+          Stays in this browser. Not sent to the server or to a model. Slippage and fees are not included.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function OverlayControls() {
+  const ov = useVerdictOverlay();
+  if (!ov.items.length) return null;
+  return (
+    <section className="vd-ov" aria-labelledby="vd-ov-title">
+      <h3 id="vd-ov-title">On the chart</h3>
+      <label className="ai-check">
+        <input type="checkbox" checked={ov.on} onChange={(e) => ov.setOn(e.target.checked)} data-ov="all" />
+        Show the verdict overlay
+      </label>
+      {OVERLAY_GROUPS.map((g) => {
+        const items = ov.items.filter((i) => i.group === g.id);
+        if (!items.length) return null;
+        const shown = items.filter((i) => !ov.hidden.includes(i.id)).length;
+        return (
+          <div key={g.id} className="vd-ov-group">
+            <label className="ai-check">
+              <input type="checkbox" checked={shown === items.length} disabled={!ov.on} onChange={(e) => ov.setGroup(g.id, e.target.checked)} data-ov-group={g.id} />
+              {g.label} ({shown}/{items.length})
+            </label>
+            <details>
+              <summary>Items</summary>
+              <ul>
+                {items.map((i) => (
+                  <li key={i.id}>
+                    <label className="ai-check">
+                      <input type="checkbox" checked={!ov.hidden.includes(i.id)} disabled={!ov.on} onChange={() => ov.toggleItem(i.id)} data-ov-item={i.id} />
+                      {i.label}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </div>
+        );
+      })}
+    </section>
   );
 }

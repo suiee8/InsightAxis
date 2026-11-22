@@ -4,7 +4,7 @@ import { CATALOG, DEFAULT_KEYS } from "@insightaxis/indicators";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { PATTERN_LAYERS, type PatternLayer } from "./chart-engine/patterns-layers";
-import type { ChartStyle, ColorMode } from "./chart-engine/types";
+import type { ChartStyle, ColorMode, ScaleMode } from "./chart-engine/types";
 import type { Instrument, Timeframe } from "./market/types";
 
 /** What the dashboard needs to know about a symbol before the API answers. */
@@ -44,12 +44,13 @@ interface DashboardState {
   tf: Timeframe;
   style: ChartStyle;
   colorMode: ColorMode;
+  scaleMode: ScaleMode;
   watchlist: WatchItem[];
   /** Catalog keys of the indicators shown on the chart. */
   indicators: string[];
   /** Pattern layers drawn on the chart (see PATTERN_LAYERS). Off by default. */
   patternLayers: PatternLayer[];
-  set(patch: Partial<Pick<DashboardState, "tf" | "style" | "colorMode">>): void;
+  set(patch: Partial<Pick<DashboardState, "tf" | "style" | "colorMode" | "scaleMode">>): void;
   toggleIndicator(key: string): void;
   togglePatternLayer(layer: PatternLayer): void;
   resetIndicators(): void;
@@ -72,6 +73,7 @@ export const useDashboard = create<DashboardState>()(
       tf: "1m",
       style: "candles",
       colorMode: "mono",
+      scaleMode: "normal",
       watchlist: DEFAULT_WATCHLIST,
       indicators: [...DEFAULT_KEYS],
       patternLayers: [],
@@ -97,7 +99,7 @@ export const useDashboard = create<DashboardState>()(
       version: 4,
       // Rehydrated in an effect after React hydration so server and client markup match.
       skipHydration: true,
-      partialize: (s) => ({ selected: s.selected, tf: s.tf, style: s.style, colorMode: s.colorMode, watchlist: s.watchlist, indicators: s.indicators, patternLayers: s.patternLayers }),
+      partialize: (s) => ({ selected: s.selected, tf: s.tf, style: s.style, colorMode: s.colorMode, scaleMode: s.scaleMode, watchlist: s.watchlist, indicators: s.indicators, patternLayers: s.patternLayers }),
       migrate: (persisted, version) => {
         const p = (persisted ?? {}) as Record<string, unknown>;
         if (version < 2) {

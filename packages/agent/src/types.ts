@@ -1,4 +1,5 @@
 import type { Bar } from "@insightaxis/indicators";
+import type { BiasLabel, EwSummary, OverlayItem, Scenario } from "./extras";
 
 /** Everything a number in a verdict can come from: one fact, produced by one tool, with its display text. */
 export interface Fact {
@@ -6,7 +7,8 @@ export interface Fact {
   label: string;
   value: number | string | boolean;
   /** How the value is written. "score" always renders as "relative score N". */
-  fmt: "price" | "pct" | "ratio" | "int" | "score" | "text" | "bool" | "volume";
+  /** "weight" renders as "relative weight N, uncalibrated": a share of the evidence, never a probability. */
+  fmt: "price" | "pct" | "ratio" | "int" | "score" | "text" | "bool" | "volume" | "weight";
   display: string;
   tool: string;
 }
@@ -43,6 +45,9 @@ export interface Plan {
   valid: boolean;
   /** Fact ids for the numbers of the plan. */
   entry: string;
+  /** Entry zone (low and high end), fact ids. */
+  entryLow: string;
+  entryHigh: string;
   stop: string;
   /** Fact id of the Elliott Wave invalidation level the stop sits beyond, when there is one. */
   invalidation: string | null;
@@ -131,6 +136,8 @@ export interface ToolContext {
   lastPrice: number;
   /** Closed bars of a higher timeframe, if loaded. */
   htf?: { timeframe: string; bars: readonly Bar[] } | undefined;
+  /** Closed bars per timeframe for the per-timeframe table (1d, 4h, 1h, 15m). When given, it replaces `htf`. */
+  mtf?: { timeframe: string; bars: readonly Bar[] }[] | undefined;
   fetchers: Fetchers;
   now: number;
 }
@@ -169,7 +176,36 @@ export interface Verdict {
   bias: Bias;
   /** Chosen by rule from the evidence, not by a model. */
   confidence: "low" | "medium" | "high";
-  plan: { side: "long" | "short"; entry: number; stop: number; invalidation: number | null; targets: number[]; rr: number[]; basis: string[] } | null;
+  /** Strong Long ... No Trade. "Strong" needs high confidence AND an open calibration gate. */
+  biasLabel: BiasLabel;
+  /** 0-100, relative weight of the evidence for the verdict, uncalibrated. Not a probability. */
+  confidenceScore: number;
+  /** Rendered top three signals behind the confidence. */
+  confidenceFactors: { text: string; dir: "bull" | "bear" }[];
+  /** Why the score was capped, if it was. */
+  confidenceCaps: string[];
+  /** The calibration gate for "Strong" at the time of the verdict. */
+  strongGate: { open: boolean; reason: string } | null;
+  /** Per-timeframe lean, highest first. */
+  timeframes: { timeframe: string; bias: "long" | "short" | "neutral" | "unavailable"; balance: number | null; signals: number; chart: boolean; reason?: string }[];
+  /** Primary and alternate scenario with relative weights (sum 100, uncalibrated) and rendered text. */
+  scenarios: (Omit<Scenario, "text" | "invalidation" | "weightFact"> & { text: string; invalidation: string; weightLabel: string })[];
+  plan: {
+    side: "long" | "short";
+    entry: number;
+    entryZone: [number, number];
+    stop: number;
+    invalidation: number | null;
+    targets: number[];
+    rr: number[];
+    basis: string[];
+  } | null;
+  /** Elliott Wave primary and alternate count per degree, rendered. */
+  ew: EwSummary[];
+  /** Rendered "what would change my mind". */
+  changeMind: string[];
+  /** Chart overlay: every price is a packet fact. */
+  overlay: OverlayItem[];
   summary: string;
   reasons: string[];
   risks: string[];

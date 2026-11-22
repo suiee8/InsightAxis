@@ -7,7 +7,8 @@ import { topCandidate } from "@/lib/chart-engine/patterns-primitive";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { createLightweightEngine, type LightweightEngine } from "@/lib/chart-engine/lightweight";
 import { engineLayers, ewDegrees } from "@/lib/chart-engine/patterns-layers";
-import { CHART_STYLES } from "@/lib/chart-engine/types";
+import { CHART_STYLES, SCALE_MODES } from "@/lib/chart-engine/types";
+import { overlayKey, useVerdictOverlay } from "@/lib/verdict-overlay-store";
 import { useDashboard } from "@/lib/dashboard-store";
 import type { Drawing, DrawingKind } from "@/lib/drawings/model";
 import type { DrawingStore } from "@/lib/drawings/store";
@@ -73,6 +74,8 @@ declare global {
       patterns(): { counts: Record<string, number>; ids: string[] };
       project(t: number, p: number): { x: number; y: number } | null;
       unproject(x: number, y: number): { t: number; p: number } | null;
+      overlayItems(): number;
+      priceScaleMode(): number;
       lastBar(): { t: number; c: number; h: number; l: number } | null;
     };
   }
@@ -98,6 +101,8 @@ export function ChartPanel() {
   const tf = useDashboard((s) => s.tf);
   const style = useDashboard((s) => s.style);
   const colorMode = useDashboard((s) => s.colorMode);
+  const scaleMode = useDashboard((s) => s.scaleMode);
+  const ov = useVerdictOverlay();
   const indicators = useDashboard((s) => s.indicators);
   const patternLayers = useDashboard((s) => s.patternLayers);
   const setPrefs = useDashboard((s) => s.set);
@@ -126,8 +131,8 @@ export function ChartPanel() {
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
-    const { style: s, colorMode: c } = useDashboard.getState();
-    const engine = createLightweightEngine(host, { style: s, colorMode: c }) as LightweightEngine;
+    const { style: s, colorMode: c, scaleMode: sm } = useDashboard.getState();
+    const engine = createLightweightEngine(host, { style: s, colorMode: c, scaleMode: sm }) as LightweightEngine;
     engineRef.current = engine;
     engine.setToolListener(setTool);
     engine.setPatternListener(() => setPatterns(summarize(engine.patternBook, engineLayers(useDashboard.getState().patternLayers), engine.ewState, ewDegrees(useDashboard.getState().patternLayers))));
@@ -172,6 +177,8 @@ export function ChartPanel() {
         return { counts: engine.patternBook.counts(), ids };
       },
       project: (t, p) => engine.project(t, p),
+      overlayItems: () => engine.overlayItems(),
+      priceScaleMode: () => engine.priceScaleMode(),
       unproject: (x, y) => engine.unproject(x, y),
       lastBar: () => engine.lastBar(),
       loadOlder: () => {
@@ -189,6 +196,15 @@ export function ChartPanel() {
 
   useEffect(() => engineRef.current?.setStyle(style), [style]);
   useEffect(() => engineRef.current?.setColorMode(colorMode), [colorMode]);
+  useEffect(() => engineRef.current?.setScaleMode(scaleMode), [scaleMode]);
+  // The verdict overlay is drawn only on the market and timeframe it was made for.
+  const ovKey = overlayKey(venue, symbol, tf);
+  useEffect(() => {
+    const e = engineRef.current;
+    if (!e) return;
+    if (!ov.on || ov.key !== ovKey) e.setOverlay(null);
+    else e.setOverlay({ items: ov.items.filter((i) => !ov.hidden.includes(i.id)), from: ov.from });
+  }, [ov.on, ov.key, ov.items, ov.hidden, ov.from, ovKey]);
   useEffect(() => {
     engineRef.current?.setPatternLayers(engineLayers(patternLayers));
     engineRef.current?.setEwDegrees(ewDegrees(patternLayers));
@@ -360,6 +376,14 @@ export function ChartPanel() {
             {CHART_STYLES.map((s) => (
               <button key={s.id} type="button" aria-pressed={s.id === style} onClick={() => setPrefs({ style: s.id })}>
                 {s.label}
+              </button>
+            ))}
+          </div>
+          <span className="tool-sep" aria-hidden="true" />
+          <div className="filter-list" role="group" aria-label="Price scale">
+            {SCALE_MODES.map((m) => (
+              <button key={m.id} type="button" data-scale={m.id} aria-pressed={m.id === scaleMode} onClick={() => setPrefs({ scaleMode: m.id })} title={m.title}>
+                {m.label}
               </button>
             ))}
           </div>

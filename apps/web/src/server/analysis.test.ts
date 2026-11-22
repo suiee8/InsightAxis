@@ -38,6 +38,8 @@ interface World {
   llm?: (body: { messages: { content: string }[]; tools?: unknown }) => unknown;
   stale?: boolean;
   derivatives?: unknown;
+  gate?: { open: boolean; reason: string };
+  missing?: string[];
 }
 
 function world(w: World = {}): { f: typeof fetch; calls: { url: string; method: string; body: string | undefined }[] } {
@@ -49,8 +51,10 @@ function world(w: World = {}): { f: typeof fetch; calls: { url: string; method: 
     const body = typeof init?.body === "string" ? init.body : undefined;
     calls.push({ url, method: init?.method ?? "GET", body });
     const u = new URL(url);
+    if (u.pathname === "/api/v1/ledger/calibration") return w.gate ? json({ strong_gate: w.gate }) : json({ detail: "no" }, 404);
     if (u.pathname === "/api/v1/candles") {
       const tf = u.searchParams.get("timeframe") as Timeframe;
+      if (w.missing?.includes(tf)) return json({ detail: "unsupported timeframe" }, 422);
       return json({
         instrument: { venue, symbol: "BTC/USDT", asset_class: w.assetClass ?? "crypto", market_type: w.marketType ?? "spot", delayed: false, transport: "direct", price_precision: 2 },
         delayed: false,
@@ -160,6 +164,24 @@ describe("runAnalysis", () => {
     expect(v.unavailable.map((u) => u.id)).not.toContain("derivatives");
     expect(v.unavailable.map((u) => u.id)).not.toContain("macro");
     expect(v.unavailable.map((u) => u.id)).not.toContain("higher_timeframe");
+  });
+
+  it("loads 1d, 4h, 1h and 15m for the per-timeframe table, and a missing timeframe becomes an unavailable row", async () => {
+    const w = world({ missing: ["4h"] });
+    const v = await runAnalysis({ ...req, timeframe: "1h" }, { fetch: w.f, sample: async () => null, save: false });
+    const asked = w.calls.filter((c) => c.url.includes("/api/v1/candles")).map((c) => new URL(c.url).searchParams.get("timeframe"));
+    expect(asked.sort()).toEqual(["15m", "1d", "1h", "4h"].sort());
+    expect(v.timeframes.map((r) => r.timeframe)).toEqual(["1d", "4h", "1h", "15m"]);
+    expect(v.timeframes.find((r) => r.timeframe === "4h")?.bias).toBe("unavailable");
+    expect(v.timeframes.find((r) => r.timeframe === "1h")?.chart).toBe(true);
+  });
+
+  it("copies the ledger's Strong gate onto the verdict, and treats an unreadable ledger as closed", async () => {
+    const closed = await runAnalysis(req, { fetch: world().f, sample: async () => null, save: false });
+    expect(closed.strongGate).toBeNull();
+    expect(closed.biasLabel.startsWith("Strong")).toBe(false);
+    const open = await runAnalysis(req, { fetch: world({ gate: { open: true, reason: "proven" } }).f, sample: async () => null, save: false });
+    expect(open.strongGate).toEqual({ open: true, reason: "proven" });
   });
 
   it("refuses stale data", async () => {

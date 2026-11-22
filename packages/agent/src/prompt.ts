@@ -16,7 +16,7 @@ export interface ChatMessage {
 export const SYSTEM_PROMPT = `You are the writing step of a technical-analysis tool. Software has already measured the market. You do not measure, calculate or recall anything. You choose a bias and explain it in words using only the facts in the packet.
 
 Output exactly one JSON object and nothing else:
-{"bias":"long"|"short"|"neutral"|"no_trade","plan_id":"long"|"short"|null,"summary":string,"reasons":string[],"risks":string[],"acknowledges_unmodelled_structure":boolean}
+{"bias":"long"|"short"|"neutral"|"no_trade","plan_id":"long"|"short"|null,"summary":string,"reasons":string[],"risks":string[],"change_my_mind":string[],"acknowledges_unmodelled_structure":boolean}
 
 Rules, all checked by code after you answer:
 1. Never type a number. To mention a value write its fact id in double square brackets, for example [[price.last]] or [[plan.long.stop]]. The tool replaces it with the correct text. Only ids that exist in the packet are allowed.
@@ -25,7 +25,9 @@ Rules, all checked by code after you answer:
 4. Elliott Wave scores are a relative score of how well a count fits the rules. Write "relative score" and never "score" alone. Never write probability, odds or chance.
 5. Anything listed in "unavailable" was not measured. Do not make claims about it. You may say it is unavailable.
 6. If flags.unmodelledStructurePossible is true, set acknowledges_unmodelled_structure to true and say in the summary that the structure may be a diagonal, triangle or complex correction that the engine does not model.
-7. Do not contradict the signals. Do not promise outcomes. Keep summary under 80 words, at most 5 reasons and 4 risks, one sentence each.`;
+7. Do not contradict the signals. Do not promise outcomes. Keep summary under 80 words, at most 5 reasons and 4 risks, one sentence each.
+8. change_my_mind: up to 5 short sentences on what would make this verdict wrong (for example a close beyond the stop), with fact ids for every price.
+9. The mtf.* facts are the lean of each timeframe (1d, 4h, 1h, 15m). scenario.*.weight facts are each side's share of the signal weight: a relative weight, uncalibrated. Never call them a probability or a chance.`;
 
 /** The packet as the model sees it: ids, labels and display text. Raw values stay in code. */
 export function packetForModel(p: Packet): unknown {

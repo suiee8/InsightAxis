@@ -9,6 +9,7 @@ export const MIN_RR1 = 1.0;
 const FALLBACK_STOP_ATR = 1.5;
 const STOP_BUFFER_ATR = 0.25;
 const MAX_STOP_ATR = 5;
+const ENTRY_ZONE_ATR = 0.25;
 
 interface Pick {
   price: number;
@@ -75,10 +76,10 @@ export function plansTool(ctx: ToolContext, c: Computed, results: ToolResult[]):
       .sort((x, y) => x.dist - y.dist);
     const picked: Pick[] = [];
     for (const t of ahead) if (!picked.some((p) => Math.abs(p.price - t.price) < 0.5 * a)) picked.push(t);
-    const tg = picked.slice(0, 2);
-    // Fill up with ATR multiples so every plan has two targets.
-    for (const m of [2, 3.5]) {
-      if (tg.length >= 2) break;
+    const tg = picked.slice(0, 3);
+    // Fill up with ATR multiples so every plan has three targets.
+    for (const m of [2, 3.5, 5]) {
+      if (tg.length >= 3) break;
       const px = long ? price + m * a : price - m * a;
       if (!tg.some((p) => Math.abs(p.price - px) < 0.5 * a)) tg.push({ price: px, basis: `${m} ATR from entry` });
     }
@@ -86,6 +87,12 @@ export function plansTool(ctx: ToolContext, c: Computed, results: ToolResult[]):
 
     const id = side;
     const entry = s.add(`plan.${id}.entry`, `${side} plan entry (last price)`, price, "price");
+    // Entry zone: from the last price back towards the stop by a quarter ATR, never more than a third of the risk.
+    // Reward to risk is quoted from the last price, the worse end of the zone.
+    const depth = Math.min(ENTRY_ZONE_ATR * a, risk / 3);
+    const far = long ? price - depth : price + depth;
+    const entryLow = s.add(`plan.${id}.entry_low`, `${side} plan entry zone, low end`, long ? far : price, "price");
+    const entryHigh = s.add(`plan.${id}.entry_high`, `${side} plan entry zone, high end`, long ? price : far, "price");
     const stop = s.add(`plan.${id}.stop`, `${side} plan stop`, chosen.price, "price");
     s.add(`plan.${id}.risk_atr`, `${side} plan stop distance in ATR`, risk / a, "ratio");
     const invalidation = chosen.inv !== undefined ? s.add(`plan.${id}.invalidation`, `${side} plan: Elliott Wave invalidation level`, chosen.inv, "price") : null;
@@ -102,6 +109,8 @@ export function plansTool(ctx: ToolContext, c: Computed, results: ToolResult[]):
       side,
       valid,
       entry,
+      entryLow,
+      entryHigh,
       stop,
       invalidation,
       targets: tIds,
@@ -112,9 +121,9 @@ export function plansTool(ctx: ToolContext, c: Computed, results: ToolResult[]):
   return { result: { tool: "trade_plans", version: AGENT_VERSION, facts: s.facts, signals: [], unavailable: [] }, plans };
 }
 
-export function planFacts(plan: Plan, byId: Map<string, Fact>): { entry: number; stop: number; invalidation: number | null; targets: number[]; rr: number[] } {
+export function planFacts(plan: Plan, byId: Map<string, Fact>): { entry: number; entryZone: [number, number]; stop: number; invalidation: number | null; targets: number[]; rr: number[] } {
   const num = (id: string): number => Number(byId.get(id)?.value);
-  return { entry: num(plan.entry), stop: num(plan.stop), invalidation: plan.invalidation ? num(plan.invalidation) : null, targets: plan.targets.map(num), rr: plan.rr.map(num) };
+  return { entry: num(plan.entry), entryZone: [num(plan.entryLow), num(plan.entryHigh)], stop: num(plan.stop), invalidation: plan.invalidation ? num(plan.invalidation) : null, targets: plan.targets.map(num), rr: plan.rr.map(num) };
 }
 
 export type { DegreeId };

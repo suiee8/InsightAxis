@@ -114,7 +114,7 @@ export function LedgerView() {
   };
 
   if (error) return <p className="vd-error">Could not load the ledger ({error}).</p>;
-  if (!rows || !cal || !cmp) return <p className="ai-sub">Loading…</p>;
+  if (!rows || !cal || !cmp) return <p className="ai-sub loading-block">Loading…</p>;
   return (
     <div className="ai">
       <p className="ai-sub">

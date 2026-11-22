@@ -21,6 +21,8 @@ export interface LevelsData {
 
 export interface EwData {
   top: Partial<Record<DegreeId, Candidate>>;
+  /** The second-best live count per degree. */
+  alt: Partial<Record<DegreeId, Candidate>>;
 }
 
 // ---- snapshot --------------------------------------------------------------------------------------------
@@ -249,6 +251,7 @@ export function elliottTool(ctx: ToolContext, c: Computed): ToolResult {
   const s = new FactSink("elliott_wave", ctx.instrument.precision);
   const signals: Signal[] = [];
   const top: EwData["top"] = {};
+  const top2: EwData["top"] = {};
   for (const d of DEGREES) {
     const snap = c.ew.snapshots[d];
     const cand = snap?.candidates.find((x) => !c.ew.invalidated[x.id]);
@@ -262,6 +265,16 @@ export function elliottTool(ctx: ToolContext, c: Computed): ToolResult {
     const t1 = cand.targets[0];
     if (t1) s.add(`ew.${d}.target1`, `Elliott Wave ${d}: first target (${t1.label})`, t1.price, "price");
     s.add(`ew.${d}.alternatives`, `Elliott Wave ${d}: other candidates`, Math.max(0, (snap.candidates.length ?? 1) - 1), "int");
+    // The wave points, so the chart overlay draws prices that are facts.
+    cand.points.forEach((pt, i) => s.add(`ew.${d}.pt${i}`, `Elliott Wave ${d}: point ${pt.label}`, pt.price, "price"));
+    const alt = snap.candidates.filter((x) => !c.ew.invalidated[x.id])[1];
+    if (alt) {
+      top2[d] = alt;
+      s.add(`ew.${d}.alt.type`, `Elliott Wave ${d}: alternate count`, `${alt.type} ${alt.dir}`, "text");
+      s.add(`ew.${d}.alt.waves`, `Elliott Wave ${d}: alternate count, waves known`, alt.waves, "text");
+      s.add(`ew.${d}.alt.score`, `Elliott Wave ${d}: alternate count, relative score of rule fit`, alt.score, "score");
+      s.add(`ew.${d}.alt.invalidation`, `Elliott Wave ${d}: alternate count invalidated by a close ${alt.invalidation.side}`, alt.invalidation.price, "price");
+    }
     if (d !== "minor") {
       const g = ewSignal(d, cand, sc);
       if (g) signals.push(g);
@@ -274,7 +287,7 @@ export function elliottTool(ctx: ToolContext, c: Computed): ToolResult {
     for (const r of u.reasons) reasons.push({ code: `${d}:${r.code}`, text: `${d}: ${r.text}` });
   }
   s.add("ew.unmodelled", "An unmodelled structure is possible (diagonal, triangle, complex correction, or a weak fit)", reasons.length > 0, "bool");
-  const data = { top, reasons, low: reasons.some((r) => r.code.endsWith("low-score") || r.code.endsWith("no-candidate")) };
+  const data = { top, alt: top2, reasons, low: reasons.some((r) => r.code.endsWith("low-score") || r.code.endsWith("no-candidate")) };
   return { tool: "elliott_wave", version: AGENT_VERSION, facts: s.facts, signals, unavailable: [], data };
 }
 

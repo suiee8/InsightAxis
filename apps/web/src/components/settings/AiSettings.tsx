@@ -122,7 +122,8 @@ export function AiSettings() {
         </p>
       ) : null}
 
-      <section aria-labelledby="chain-title" className="ai-block">
+      {!loaded ? <p className="ai-sub loading-block">Loading…</p> : null}
+      <section aria-labelledby="chain-title" className="ai-block" hidden={!loaded}>
         <div className="ai-head">
           <h2 id="chain-title">Providers, in fallback order</h2>
           <button type="button" className="ai-btn" onClick={() => setEditing("new")}>
@@ -162,7 +163,7 @@ export function AiSettings() {
         </ol>
       </section>
 
-      <section aria-labelledby="presets-title" className="ai-block">
+      <section aria-labelledby="presets-title" className="ai-block" hidden={!loaded}>
         <h2 id="presets-title">Preset documentation check</h2>
         <p className="ai-sub">
           Each preset&rsquo;s base URL, auth header, model-list endpoint and chat endpoint were compared with the provider&rsquo;s own documentation on{" "}
