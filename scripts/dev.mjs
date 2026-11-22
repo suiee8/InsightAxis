@@ -26,7 +26,8 @@ if (nodeMajor < 20) {
 }
 
 function run(cmd, args, label) {
-  const r = spawnSync(cmd, args, { cwd: root, stdio: "inherit", shell: isWin });
+  // uv's default 30 s download timeout is too short for the large wheels (numba, polars) on a slow connection.
+  const r = spawnSync(cmd, args, { cwd: root, stdio: "inherit", shell: isWin, env: { ...process.env, UV_HTTP_TIMEOUT: process.env.UV_HTTP_TIMEOUT ?? "300" } });
   if (r.status !== 0) {
     console.error(`[dev] ${label} failed`);
     process.exit(r.status ?? 1);
