@@ -63,6 +63,7 @@ The first build takes several minutes. When it is done, open http://localhost:30
 Stop with Ctrl+C, restart later with `docker compose up`. Remove everything with `docker compose down -v` (this also deletes cached history and saved settings).
 
 - **Only this machine can reach it.** `docker-compose.yml` publishes `127.0.0.1:8000` and `127.0.0.1:3000`, never `0.0.0.0` (a test checks this).
+- **One checkout per machine.** `docker-compose.yml` fixes the project name to `insightaxis`, so a second copy of the repository shares the first copy's containers, images and volumes, and `docker compose down -v` in either one deletes the other's data. Use a different `-p <name>` if you really want two.
 - Candle history, the database and your encrypted provider keys live in the `ia-data` volume. A random access token is shared with the web container through the `ia-secrets` volume.
 - Optional: copy `.env.example` to `.env` and set `IA_MASTER_SECRET` (a generation command is in the file) so saved keys are encrypted with a secret that is not stored next to them. Settings > AI models shows a banner until you do.
 

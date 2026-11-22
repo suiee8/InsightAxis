@@ -85,9 +85,9 @@ When a suite is run, update its row in the same commit.
 | Indicators: unit, TA-Lib parity, independent reference, volume delta/CVD | `npm test -w @insightaxis/indicators` | `packages/indicators` | Phase 5 commit | 109 pass |
 | Patterns: hand-built fixtures, mirror, no-lookahead properties, TA-Lib engulfing | `npm test -w @insightaxis/patterns` | `packages/patterns`, `packages/indicators/src` | Phase 5 commit | 58 pass |
 | Elliott Wave engine: hand-worked rules, per-rule breaches, mirror, no-lookahead, unmodelled-structure hints | `npm test -w @insightaxis/ew-engine` | `packages/ew-engine`, `packages/indicators/src` | Phase 6 commit | 45 pass |
-| Agent: packet, tools, validator, engine-only verdict, orchestrator with a mock model, alert evaluator | `npm test -w @insightaxis/agent` | `packages/agent`, `packages/ew-engine/src`, `packages/patterns/src`, `packages/indicators/src` | Phase 7 commit | 60 pass |
+| Agent: packet, tools, validator, engine-only verdict, orchestrator with a mock model, alert evaluator, traceability | `npm test -w @insightaxis/agent` | `packages/agent`, `packages/ew-engine/src`, `packages/patterns/src`, `packages/indicators/src` | Closing commit | 61 pass (the new traceability test ran with its file; the full suite ran in the clean clone) |
 | API | `uv run --project apps/api pytest` | `apps/api` | Phase 8 commit | 291 pass, 5 skipped (network); AI tests use a mock provider only; token and body-limit tests added; `ruff check` and `ruff format --check` clean |
-| Web unit | `npm test -w @insightaxis/web` | `apps/web/src`, `packages/indicators/src`, `packages/agent/src` | Phase 8 commit | 101 pass |
+| Web unit | `npm test -w @insightaxis/web` | `apps/web/src`, `packages/indicators/src`, `packages/agent/src` | Closing commit | 103 pass |
 | Web typecheck and lint | `npx tsc --noEmit`, `npx eslint` in `apps/web` (the build also type-checks) | `apps/web`, `packages` | Phase 8 commit | 0 errors, 0 problems; `next build` passes (inside the Docker build) |
 | Browser smoke (Phases 1 and 2) | `node scripts/e2e/smoke.mjs` | `apps/web/src`, `apps/api/src` | Phase 8 commit, against Docker | 25/25 (earlier first runs sometimes missed the 100 ms tick-to-pixel bar when started right after other browser jobs; the standalone latency run below is the latency record) |
 | Browser Phase 3 | `node scripts/e2e/phase3.mjs` | `apps/web/src` | Phase 8 commit, against Docker | 32/32 |
@@ -99,6 +99,14 @@ When a suite is run, update its row in the same commit.
 | Browser Phase 8 (access protection, axe-core on 14 page states, keyboard, touch, page performance) | `node scripts/e2e/phase8.mjs` | `apps/web/src`, `apps/api/src`, `docker-compose.yml` | Phase 8 commit, against Docker | 47/47 |
 | Standalone latency (tick-to-pixel, nothing else running) | `node scripts/e2e/latency.mjs` | `apps/web/src/lib/market`, `apps/web/src/lib/chart-engine` | Phase 8 commit, against Docker | p50 15.1 ms, p95 24.1 ms, n=404 (one run, one laptop) |
 | Dependency audit | `npm audit --omit=dev`, `pip-audit` | `package-lock.json`, `apps/api/uv.lock` | Phase 8 commit | no known vulnerabilities |
+
+## Closing checks (2026-11-22)
+- Lighthouse on the dashboard, Motion off: desktop 99 / 100 / 100 / SEO 63; mobile performance 65 to 78 (six runs), accessibility 100, best practices 100, SEO 63 (deliberate noindex). Details and limits: `docs/acceptance.md`.
+- Clean-clone check: no-Docker path works after fixes and `npm test` passes in the clone; the Docker path from a clean clone did not finish (network too slow, 5 KB/s to PyPI). Found and fixed: token not found without Docker, dev and start listened on all interfaces, `npm start` needs the API started separately, stray `zones.ts`, stale README status, uv download timeout.
+- Browser suites rerun after the UI changes: smoke 25/25 (one run missed the 100 ms bar right after a cold start), Phase 8 47/47. Phases 3 to 7 were not rerun: the closing changes touched the layout shell, emblem image, ambient effects and token lookup, not the chart, pattern, Elliott Wave, AI, ledger, backtest or alert code they cover.
+- Standalone latency repeated after the changes: p50 14.4 ms, p95 22.1 ms, n=475.
+- A `docker compose down -v` run in the clean clone also removed this machine's `insightaxis` volumes (same fixed project name); only test data and the candle cache were lost, and the README now warns about it.
+- Push policy from now on: push only when asked. Local commits since `a40dc5e` are not pushed.
 
 ## Phase 8 status
 Delivered the access token, request body limit, container hardening, accessibility fixes (axe-core clean on 14 page states), touch behaviour checked with real touch events, and the standalone latency run.
