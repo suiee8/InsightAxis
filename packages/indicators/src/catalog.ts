@@ -33,7 +33,7 @@ export const CATALOG: readonly CatalogEntry[] = [
   e("Overlays", "VWAP (session)", { kind: "vwap", mode: "session" }, "Volume-weighted price since 00:00 UTC"),
   e("Bands and stops", "Supertrend 10, 3", { kind: "supertrend", period: 10, mult: 3 }, "ATR stop-and-reverse line"),
   e("Bands and stops", "Bollinger 20, 2", { kind: "bollinger", period: 20, mult: 2, squeezeLookback: 120 }, "SMA ± 2σ; %B and squeeze are in the legend"),
-  e("Bands and stops", "Keltner 20, 10, 2", { kind: "keltner", emaPeriod: 20, atrPeriod: 10, mult: 2 }, "EMA ± 2 ATR"),
+  e("Bands and stops", "Keltner 20, 10, 2", { kind: "keltner", emaPeriod: 20, atrPeriod: 10, mult: 2 }, "EMA of close, plus and minus 2 ATR"),
   e("Oscillators", "RSI 14", { kind: "rsi", period: 14 }, "Wilder RSI", true),
   e("Oscillators", "MACD 12 26 9", { kind: "macd", fast: 12, slow: 26, signal: 9 }, "Line, signal and histogram", true),
   e("Oscillators", "ADX 14 (+DI/−DI)", { kind: "adx", period: 14 }, "Trend strength and direction"),

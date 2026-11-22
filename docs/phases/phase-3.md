@@ -47,6 +47,36 @@ percent, live open R from the last price, and a position size from a risk amount
   symbol, 1.5 MB budget, other symbols pruned first).
 - Drawing colors are in `theme.ts` (`DRAWING_PALETTES`); labels carry the meaning, never color alone.
 
+## Independent reference checks (added after the Phase 3 report)
+
+The first Phase 3 tests for ALMA, ZLEMA, Keltner, Supertrend and VWAP compared the code with naive
+versions written by the same author. They are now also checked against sources that author did not
+write. `packages/indicators/test/independent-reference.test.ts` (22 tests):
+
+| Indicator | Reference | Tolerance (relative to max(1, abs)) |
+| --- | --- | --- |
+| HMA 9, 21, 50 | TA-Lib 0.8.3 `HMA`; `technicalindicators` WMA composed per Hull's definition; hand-computed HMA(4) | 1e-10 |
+| ALMA 9, 10, 21 | TA-Lib 0.8.3 `ALMA`; hand-computed ALMA(3) and ALMA(4) | 1e-10 |
+| ZLEMA 5, 21, 50 | TA-Lib 0.8.3 `ZLEMA`; `technicalindicators` EMA composed; hand-computed ZLEMA(3) | 1e-9 |
+| Supertrend (10, 3) and (7, 2) | TA-Lib 0.8.3 `SUPERTREND`: line and direction on all 3000 bars, with more than 10 trend changes; hand-run Supertrend(2, 1) with two flips | 1e-9, direction exact |
+| Keltner (20, 10, 2) | `technicalindicators` `KeltnerChannels` (mid, upper, lower) from bar 300; TA-Lib `KC` band width from bar 250; hand-run Keltner(3, 2, 2) | 1e-9 |
+| Session VWAP | TA-Lib `VWAP` run per UTC day; `technicalindicators` `VWAP` run per day; hand-computed two-session fixture | 1e-10 |
+| RSI divergence | No library has it. Hand-computed RSI(2) series: bullish, bearish mirror, RSI-confirms-low (no signal), pivots too far apart, equal lows | exact signals; RSI values 1e-10 |
+
+**Disagreement found and fixed: ALMA.** The code placed the Gaussian peak at `offset x (N - 1)`. The authors'
+implementation and TA-Lib use `floor(offset x (N - 1))`: ALMA(9, 0.85) peaks at bar 6, not 6.8. Values
+differed by about 3e-4 relative. `Alma` and `almaLag` now use `almaPeak()`, and the legend's lag chip follows.
+
+**Differences that are conventions, not errors** (documented, tests compare the common part):
+- Keltner centre: ours is the EMA of the close (TradingView's default and `technicalindicators`). TA-Lib's `KC`
+  uses the EMA of the typical price. The band (nbdev x Wilder ATR) is the same in both.
+- Keltner warm-up: TA-Lib's `KC` seeds its ATR at its own first output, so it differs from a continuing ATR by
+  1.9% at bar 19 and converges at 0.9^k. `technicalindicators` counts the first bar's range as a true range,
+  which converges the same way. This is why those comparisons start at bar 250 and 300.
+- Supertrend: both bands are carried and the trend is seeded up (TA-Lib's and ta4j's form). The sign is +1 up,
+  the opposite of TradingView's `ta.supertrend`.
+- VWAP: TA-Lib's is cumulative over the bars it is given. The session reset is ours, tested by giving TA-Lib
+  one day at a time. A session that starts with zero volume has no value here; TA-Lib reports 0.
 ## Verified
 
 - Indicators: 78 tests pass (10 TA-Lib parity, 23 reference/invariant/lag, plus Phase 1 tests).

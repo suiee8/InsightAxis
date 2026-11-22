@@ -1,3 +1,4 @@
+import { almaPeak } from "./lowlag";
 /**
  * Effective lag, defined as the centroid of the filter's impulse response
  * (its group delay at zero frequency), in bars:  lag = Σ k·h[k] / Σ h[k].
@@ -18,9 +19,9 @@ export function hmaLag(period: number): number {
   return 2 * wmaLag(half) - wmaLag(period) + wmaLag(smooth);
 }
 
-/** ALMA weights are Gaussian around `offset * (period - 1)`; the centroid is exact for the truncated window. */
+/** ALMA weights are Gaussian around `floor(offset * (period - 1))`; the centroid is exact for the truncated window. */
 export function almaLag(period: number, offset: number, sigma: number): number {
-  const m = offset * (period - 1);
+  const m = almaPeak(period, offset);
   const s = period / sigma;
   let sw = 0;
   let sk = 0;
@@ -70,7 +71,7 @@ export function lagInfoAlma(period: number, offset: number, sigma: number): LagI
   return {
     bars: b,
     label: bars(b),
-    detail: `Centroid of ALMA(${period}, offset ${offset}, sigma ${sigma}): a Gaussian window peaking ${fmt((1 - offset) * (period - 1))} bars before the newest bar.`,
+    detail: `Centroid of ALMA(${period}, offset ${offset}, sigma ${sigma}): a Gaussian window peaking ${fmt(period - 1 - almaPeak(period, offset))} bars before the newest bar.`,
   };
 }
 

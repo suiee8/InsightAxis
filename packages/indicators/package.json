@@ -15,6 +15,7 @@
   },
   "devDependencies": {
     "@types/node": "^22",
+    "technicalindicators": "^3.1.0",
     "typescript": "5.9.3",
     "vitest": "5.1.1"
   }

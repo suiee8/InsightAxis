@@ -86,7 +86,7 @@ function refAtr(n: number): number[] {
 }
 
 function refAlma(n: number, offset: number, sigma: number): number[] {
-  const m = offset * (n - 1);
+  const m = Math.floor(offset * (n - 1)); // the authors' (and TA-Lib's) convention
   const s = n / sigma;
   const w = Array.from({ length: n }, (_, i) => Math.exp(-((i - m) ** 2) / (2 * s * s)));
   const norm = w.reduce((a, b) => a + b, 0);

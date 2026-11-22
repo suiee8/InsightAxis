@@ -2,6 +2,12 @@ import { Ema, Window } from "./ma";
 import { assertPeriod, type Streaming } from "./types";
 
 /**
+ * Index of the Gaussian peak inside the window: floor(offset * (N - 1)). The authors' own code and TA-Lib
+ * floor it (so ALMA(9, 0.85) peaks at 6, not 6.8); some charting packages do not.
+ */
+export const almaPeak = (period: number, offset: number): number => Math.floor(offset * (period - 1));
+
+/**
  * Arnaud Legoux moving average: a Gaussian-weighted window whose peak sits at `offset` of the
  * way through it (0.85 = near the newest bar), so it smooths with little lag. O(period) per call.
  */
@@ -18,7 +24,7 @@ export class Alma implements Streaming<number, number> {
     assertPeriod("ALMA", period);
     if (!(offset >= 0 && offset <= 1)) throw new RangeError("ALMA: offset must be in [0, 1]");
     if (!(sigma > 0)) throw new RangeError("ALMA: sigma must be > 0");
-    const m = offset * (period - 1);
+    const m = almaPeak(period, offset);
     const s = period / sigma;
     this.weights = new Float64Array(period);
     let sum = 0;

@@ -1,0 +1,71 @@
+# InsightAxis progress
+
+Single place for phase status, deferred work with owners, the dependencies of the Phase 6 tools,
+and what has already been verified (so passed suites are not run again without a reason).
+Phase reports with details: `docs/phases/phase-N.md`.
+
+## Phases
+
+| Phase | Scope | Status | Commits |
+| --- | --- | --- | --- |
+| 1 | Shell, streaming indicators, history API, browser-direct live feed | Done | 3257133, 8459f49, dd7c5ac, 0ff2079, c46dd02, 787fccd |
+| 2 | Providers, DuckDB store, search, relay, reconnect/backfill, freshness | Done | fb2f0f9, 48edd9b, 17874a2, 02a3ea9 |
+| 3 | 14 indicators, TA-Lib parity, drawing tools, KLineChart evaluation | Done | 0b1fbef, 7a9ae93; reference tests and ALMA fix: see the ledger |
+| 4 | Structure and pattern engines (swings, market structure, sweeps, zones, candles, chart patterns) | See the Phase 4 section below | |
+| 5 | Order-flow data (5a), Elliott Wave engine (5b) | Not started | |
+| 6 | Analyst agent, tools, Settings > AI Models (BYOK) | Not started, gated by the table below | |
+| 7 | Ledger and backtesting | Not started | |
+| 8 | Performance, accessibility, hardening | Not started | |
+
+## Deferred from Phase 3: owner phase and acceptance
+
+Each item has one owner phase. An item is `Verified` only when its acceptance column is met and the
+tests are in the ledger below.
+
+| ID | Item | Why it was deferred | Owner | Data it needs | Acceptance |
+| --- | --- | --- | --- | --- | --- |
+| D1 | Market structure (BOS / CHoCH) | Needs confirmed swings, which are the shared base of all structure engines | Phase 4 | OHLC only | Events carry bar, level and the swing they break; closed-bar only (no repaint); hand-computed fixtures |
+| D2 | Liquidity sweeps (and equal highs/lows) | Needs the same swings | Phase 4 | OHLC only | Event on the sweeping bar's close; wick-beyond and close-back rules tested; no lookahead |
+| D3 | Supply / demand zones | Needs swings, ATR displacement and structure breaks | Phase 4 | OHLC only | Zone, strength inputs and state (fresh, tested, mitigated) are deterministic and tested |
+| D4 | Volume delta | Needs buy and sell volume per bar, which the history path does not carry | Phase 5 (5a) | Taker buy volume per bar. Binance klines have it; Bybit and Coinbase do not | Stored in DuckDB with the bar; live bars built from trade sides; venues without it return `unavailable`, never an estimate |
+| D5 | CVD (cumulative volume delta) | Built on D4 | Phase 5 (5a) | Same as D4 | Resets at a stated anchor; equals the running sum of D4; tested against a hand-computed series |
+| D6 | Order-book imbalance | Needs a depth stream; there is no history | Phase 5 (5a) | Live depth (Binance, Bybit browser-direct) | Live-only, labelled as accumulating from page load; no value when depth is not connected |
+
+Reason for Phase 5 for D4 to D6: they are data-layer changes (schema, providers, worker assembler),
+not chart-pattern logic, and Phase 4 stays OHLC-only so every engine is testable on fixtures.
+
+## Phase 6 tool dependencies (hard gate)
+
+The agent may only report numbers that come from a deterministic tool. These tools must not be
+started until every row they depend on is `Verified` in this file.
+
+| Tool | Depends on | Consequence if an input is missing |
+| --- | --- | --- |
+| `key_levels` | D3 supply/demand zones, D2 liquidity sweeps and equal highs/lows, Phase 4 swings. Optional evidence: D4 volume delta (zone strength), D6 order-book imbalance (live context) | Levels from D2 and D3 still returned. Evidence from D4 or D6 is listed under `unavailable` with the reason |
+| `market_structure` | D1 BOS/CHoCH, D2 liquidity sweeps, Phase 4 swings. Confirmation: D4 volume delta and D5 CVD (flow versus structure) | Structure returned. Flow confirmation is listed under `unavailable` |
+
+Rules for both tools:
+- The output lists the engine ids and versions it used (`inputs`) and anything it could not use (`unavailable`).
+- Every number the LLM may quote comes from these outputs; the validator rejects any other number.
+- No tool estimates missing order-flow data. `unavailable` is a valid answer.
+- Phase 6 starts only after D1 to D6 are `Verified`; the gate is checked here before the first tool is written.
+
+## Verification ledger
+
+Rule: a suite is run again only if a file under its paths changed after the commit in `Last verified`.
+Check with `git diff --name-only <commit> -- <paths>`; empty output means the result still stands.
+When a suite is run, update its row in the same commit.
+
+| Suite | Command | Paths | Last verified | Result |
+| --- | --- | --- | --- | --- |
+| Indicators: unit, TA-Lib parity, independent reference | `npm test -w @insightaxis/indicators` | `packages/indicators` | working tree after the ALMA fix (commit below) | 100 pass |
+| API | `uv run --project apps/api pytest` | `apps/api` | full suite at 17874a2; search and providers at 02a3ea9 | 84 pass; 33 pass (search, providers) |
+| Web unit | `npm test -w @insightaxis/web` | `apps/web/src`, `packages/indicators/src` | 7a9ae93 | 59 pass |
+| Web typecheck and lint | `npx tsc --noEmit`, `npx eslint` in `apps/web` | `apps/web` | 7a9ae93 | 0 errors |
+| Browser smoke (Phases 1 and 2) | `node scripts/e2e/smoke.mjs` | `apps/web/src`, `apps/api/src` | 7a9ae93 | 25/25 |
+| Browser Phase 3 | `node scripts/e2e/phase3.mjs` | `apps/web/src` | 7a9ae93 | 32/32 |
+| Docker images | `docker compose build`, then smoke | `Dockerfile*`, `docker-compose.yml`, `apps`, `packages` | Phase 2 | Images are stale (Phase 2); rebuild before release |
+
+## Phase 4 status
+
+Filled in when the phase is reported; see `docs/phases/phase-4.md`.

@@ -1,7 +1,7 @@
 export type { Bar, Streaming } from "./types";
 export { Ema, Sma, Wma, Window } from "./ma";
 export { Hma } from "./hma";
-export { Alma, Kama, T3, Zlema } from "./lowlag";
+export { Alma, Kama, T3, Zlema, almaPeak } from "./lowlag";
 export { Rsi } from "./rsi";
 export { Macd, type MacdValue } from "./macd";
 export { Adx, Atr, Bollinger, Keltner, Supertrend, trueRange } from "./volatility";
