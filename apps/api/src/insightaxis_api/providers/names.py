@@ -38,3 +38,8 @@ _NAMES = {
 
 def crypto_name(code: str) -> str:
     return _NAMES.get(code.upper(), code.upper())
+
+
+#: Tickers of widely traded crypto assets. A query that matches one of these is read as a ticker,
+#: never as an English word (e.g. "sol", "op", "near", "link").
+KNOWN_CRYPTO: frozenset[str] = frozenset(_NAMES)

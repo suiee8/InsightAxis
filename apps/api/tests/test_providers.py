@@ -162,10 +162,10 @@ async def test_search_merges_ranks_and_reports_failures() -> None:
     c = FakeProvider("coinbase")
     c.mode = "down"
     s = SymbolSearch({"binance": a, "bybit": b, "coinbase": c})
-    res, failed = await s.search("BTC/USDT")
+    res, failed, _ = await s.search("BTC/USDT")
     assert [(i.venue, i.symbol) for i in res][:2] == [("binance", "BTC/USDT"), ("bybit", "BTC/USDT")]
     assert failed == ["coinbase"]
-    res2, _ = await s.search("btc", asset_class="equity")
+    res2, _, _ = await s.search("btc", asset_class="equity")
     assert res2 == []
 
 

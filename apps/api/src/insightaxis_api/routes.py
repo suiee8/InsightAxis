@@ -216,8 +216,13 @@ async def search(
     ] = None,
     limit: Annotated[int, Query(ge=1, le=60)] = 30,
 ) -> dict[str, Any]:
-    results, failed = await request.app.state.search.search(q, limit=limit, asset_class=asset_class)
-    return {"query": q, "results": [r.to_dict() for r in results], "unavailable_venues": failed}
+    results, failed, intent = await request.app.state.search.search(q, limit=limit, asset_class=asset_class)
+    return {
+        "query": q,
+        "intent": intent,
+        "results": [r.to_dict() for r in results],
+        "unavailable_venues": failed,
+    }
 
 
 @router.get("/api/v1/quotes", tags=["market-data"])

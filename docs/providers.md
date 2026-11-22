@@ -5,8 +5,8 @@
 | `binance` | Crypto spot, linear perps | ccxt REST | Spot: browser-direct (`stream.binance.com`). Perps: backend relay (ccxt.pro), because `fstream.binance.com` was unreachable from the build network's browser | No | Enabled |
 | `bybit` | Crypto spot, linear perps | ccxt REST | Browser-direct (`stream.bybit.com/v5/public/{spot,linear}`) | No | Enabled |
 | `coinbase` | Crypto spot (and Coinbase International perps) | ccxt REST | Backend relay (ccxt.pro trades) | No | Enabled |
-| `okx` | Crypto spot, swaps | ccxt REST | Backend relay | No | **Off by default**: REST timed out from the build network (WebSockets worked). Enable with `IA_VENUES=...,okx` |
-| `yahoo` | Stocks, ETFs, funds, FX, futures, indices | yfinance | Backend relay polling every 15 s | **Yes** | Enabled. Free, unofficial, personal use only |
+| `okx` | Crypto spot, swaps | ccxt REST | Backend relay | No | **Off by default**: REST timed out from the build network (WebSockets worked). Enable with `IA_ENABLE_OKX=true` (or list `okx` in `IA_VENUES`) |
+| `yahoo` | Stocks, ETFs, funds, FX, futures, indices | yfinance | Backend relay polling every 15 s | **Yes** | Enabled. Free, unofficial, **personal use only: never in public deployments** |
 
 All market-data calls are public and unauthenticated. No keys are needed.
 
@@ -23,6 +23,16 @@ All market-data calls are public and unauthenticated. No keys are needed.
 The two paths never run in parallel for the same stream.
 
 ## Yahoo Finance limits
+
+Yahoo data is licensed for personal use only. Do not expose a deployment that serves Yahoo data to
+other people; remove `yahoo` from `IA_VENUES` there and plug in a licensed provider.
+
+## Symbol search ranking
+
+`query_intent()` decides what the user meant. Plain words that appear in instrument names ("gold",
+"apple") rank commodities, indices and stocks first; crypto only leads when its real name equals the
+query ("bitcoin"). Tickers and pairs ("BTC", "eth", "ETHUSDT", "ETH/USDT", "AAPL", "GOLD" typed in
+capitals) keep exact matches first. The API returns the chosen `intent` with the results.
 
 - Intraday depth: 1m about 30 days, 5m-30m about 60 days, 1h about 2 years; daily bars go back decades.
 - No 4h bars (the timeframe is disabled in the UI for Yahoo instruments).

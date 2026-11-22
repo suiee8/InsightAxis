@@ -6,7 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 KNOWN_VENUES = ("binance", "bybit", "okx", "coinbase", "yahoo")
@@ -24,11 +24,13 @@ class Settings(BaseSettings):
     # Per-client token bucket for /api/*: sustained requests per minute and burst size.
     rate_limit_per_min: int = Field(default=600, ge=1)
     rate_limit_burst: int = Field(default=120, ge=1)
-    # Market-data providers to enable. OKX is off by default: its REST API timed out from the
-    # network this was built on. Add it with IA_VENUES=binance,bybit,okx,coinbase,yahoo.
+    # Market-data providers to enable.
     venues: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["binance", "bybit", "coinbase", "yahoo"]
     )
+    # OKX is off by default: its REST API timed out from the network this was built on.
+    # IA_ENABLE_OKX=true adds it to the venues above (listing "okx" in IA_VENUES also works).
+    enable_okx: bool = False
     ccxt_timeout_ms: int = Field(default=10_000, ge=1000, le=60_000)
     max_candles_per_request: int = Field(default=5000, ge=10, le=20_000)
     data_dir: Path = Path("data")
@@ -60,6 +62,12 @@ class Settings(BaseSettings):
         if bad:
             raise ValueError(f"unknown venues {bad}; choose from {list(KNOWN_VENUES)}")
         return v
+
+    @model_validator(mode="after")
+    def _okx_switch(self) -> "Settings":
+        if self.enable_okx and "okx" not in self.venues:
+            self.venues = [*self.venues, "okx"]
+        return self
 
     @property
     def db_path(self) -> Path:

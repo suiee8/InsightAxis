@@ -15,6 +15,12 @@ deterministic tool. Zero cost by default: no paid services and no API keys are n
 - reconnect with backfill, clock-skew detection and a freshness badge on every feed;
 - funding and open interest for crypto, and a market heatmap.
 
+> **Yahoo Finance data is for personal use only.** Stocks, ETFs, FX, futures and indices come from
+> Yahoo through the unofficial `yfinance` library. Yahoo does not license that data for redistribution,
+> so do **not** run InsightAxis with Yahoo enabled in a public or shared deployment. Remove `yahoo` from
+> `IA_VENUES` there and use a licensed provider instead (see [docs/providers.md](docs/providers.md)).
+> Charts keep labelling Yahoo data "Delayed" or "Market closed".
+
 Reports: [Phase 1](docs/phases/phase-1.md), [Phase 2](docs/phases/phase-2.md). Providers:
 [docs/providers.md](docs/providers.md).
 
@@ -98,5 +104,5 @@ classic green/red mode.
 
 ## Licenses and disclaimer
 
-See [LICENSES.md](LICENSES.md). Yahoo Finance data is for personal use only. InsightAxis is for
+See [LICENSES.md](LICENSES.md). Yahoo Finance data is for personal use only and must not be used in public deployments. InsightAxis is for
 information and research. It is not investment advice, and it does not place trades.
