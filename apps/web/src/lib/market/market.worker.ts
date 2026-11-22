@@ -1,19 +1,26 @@
-// Market worker: owns the browser-direct exchange WebSocket, the live-bar math
-// (kline + aggTrade merge) and the incremental indicator bank. The page only
-// receives ready-to-draw bars and indicator values.
+// Market worker. Owns every live connection (browser-direct exchange sockets and the backend
+// relay), the live-bar math, history loading/paging/backfill and the incremental indicator
+// bank. The page only receives ready-to-draw bars, indicator values and status.
 
 import { IndicatorBank, type Bar, type IndicatorSpec } from "@insightaxis/indicators";
-import { BinanceSocket, binanceStreamSymbol, parseCombined, streamsFor, tickerStream, type Parsed } from "./binance";
 import { LiveBarAssembler, type BarEvent } from "./live-bar";
+import { applyEvents } from "./series";
+import { ManagedSocket, relayProtocol } from "./socket";
+import { PROTOCOLS, directRoute, type DirectRoute, type Parsed, type Protocol } from "./venues";
 import {
   TF_MS,
+  epochNow,
+  instrumentKey,
   streamKey,
-  type BarUpdate,
+  type ClockStatus,
   type FromWorker,
+  type Instrument,
   type SnapshotBars,
   type StreamRef,
+  type StreamStatus,
   type Ticker,
   type ToWorker,
+  type WatchRef,
 } from "./types";
 
 // The app compiles with the DOM lib; the WebWorker lib cannot be mixed into the same
@@ -23,245 +30,562 @@ interface WorkerScope {
   onmessage: ((ev: MessageEvent<ToWorker>) => void) | null;
 }
 const scope = globalThis as unknown as WorkerScope;
+const post = (msg: FromWorker, transfer: Transferable[] = []): void => scope.postMessage(msg, transfer);
+
+const PAGE = 5000;
+const MAX_BARS = 250_000;
+const MAX_BUFFER = 20_000;
+const STREAM_STALE_MS = 30_000;
 
 interface Buffered {
-  parsed: Parsed;
+  ev: BarEvent[];
   recvAt: number;
+  exchTs: number | null;
 }
 
 interface StreamCtx {
   key: string;
   ref: StreamRef;
-  sym: string;
   specs: IndicatorSpec[];
-  historyLimit: number;
+  historyBars: number;
+  inst: Instrument | null;
+  route: DirectRoute | null;
   bank: IndicatorBank;
-  asm: LiveBarAssembler;
+  asm: LiveBarAssembler | null;
+  bars: Bar[];
   live: boolean;
   buffer: Buffered[];
-  maxTradeId: number;
+  maxSeq: number;
   abort: AbortController;
   retryTimer: ReturnType<typeof setTimeout> | null;
   attempt: number;
+  hasMore: boolean;
+  loadingOlder: boolean;
+  status: StreamStatus;
+  /** Latest state reported by the relay for this stream (applied once history is loaded). */
+  remoteState: StreamStatus["state"] | null;
 }
-
-const MAX_BUFFER = 20_000;
 
 let apiUrl = "http://localhost:8000";
-let socket: BinanceSocket | null = null;
+let wsUrls: Record<string, string> = {};
+const sockets = new Map<string, ManagedSocket>();
+let relay: ManagedSocket | null = null;
 const streams = new Map<string, StreamCtx>();
-let tickerSymbols: string[] = [];
-const pendingTickers = new Map<string, Ticker>();
-let tickerTimer: ReturnType<typeof setTimeout> | null = null;
+const instruments = new Map<string, Promise<Instrument>>();
+const clock: ClockStatus = { serverOffsetMs: null, rttMs: null, venueOffsetMs: {}, measuredAt: null };
 
-const post = (msg: FromWorker, transfer: Transferable[] = []): void => scope.postMessage(msg, transfer);
+// ---- HTTP ------------------------------------------------------------------------------------
 
-function desiredStreams(): Set<string> {
-  const out = new Set<string>();
-  for (const ctx of streams.values()) streamsFor(ctx.ref.symbol, ctx.ref.tf).forEach((s) => out.add(s));
-  for (const s of tickerSymbols) out.add(tickerStream(s));
-  return out;
+class HttpError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
 }
 
-function syncSocket(): void {
-  socket?.setStreams(desiredStreams());
+async function getJson<T>(path: string, params: Record<string, string>, signal?: AbortSignal): Promise<T> {
+  const q = new URLSearchParams(params);
+  const res = await fetch(`${apiUrl}${path}?${q}`, {
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
+  });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { detail?: unknown };
+    const detail = typeof body.detail === "string" ? body.detail : res.statusText;
+    throw new HttpError(res.status, `HTTP ${res.status}: ${detail}`);
+  }
+  return (await res.json()) as T;
 }
 
-// ---- history ---------------------------------------------------------------------------------
+function instrument(venue: string, symbol: string): Promise<Instrument> {
+  const k = instrumentKey(venue, symbol);
+  let p = instruments.get(k);
+  if (!p) {
+    p = getJson<Instrument>("/api/v1/instrument", { venue, symbol });
+    p.catch(() => instruments.delete(k));
+    instruments.set(k, p);
+  }
+  return p;
+}
 
 interface CandlesResponse {
   source: string;
   delayed: boolean;
   fetched_at: number;
-  columns?: { ts: number[]; o: number[]; h: number[]; l: number[]; c: number[]; v: number[]; is_closed: boolean[] };
+  has_more: boolean;
+  stale: boolean;
+  instrument: Instrument;
+  columns: { ts: number[]; o: number[]; h: number[]; l: number[]; c: number[]; v: number[]; is_closed: boolean[] };
 }
 
-async function loadHistory(ctx: StreamCtx): Promise<void> {
-  const { ref } = ctx;
-  const q = new URLSearchParams({
-    venue: ref.venue,
-    symbol: ref.symbol,
-    timeframe: ref.tf,
-    limit: String(ctx.historyLimit),
-    format: "columns",
-  });
+function toBars(c: CandlesResponse["columns"]): Bar[] {
+  return c.ts.map((t, i) => ({
+    t,
+    o: c.o[i] as number,
+    h: c.h[i] as number,
+    l: c.l[i] as number,
+    c: c.c[i] as number,
+    v: c.v[i] as number,
+    closed: c.is_closed[i] as boolean,
+  }));
+}
+
+function candles(ref: StreamRef, extra: Record<string, string>, signal: AbortSignal): Promise<CandlesResponse> {
+  return getJson<CandlesResponse>(
+    "/api/v1/candles",
+    { venue: ref.venue, symbol: ref.symbol, timeframe: ref.tf, format: "columns", ...extra },
+    signal,
+  );
+}
+
+// ---- clock -----------------------------------------------------------------------------------
+
+async function syncClock(): Promise<void> {
   try {
-    const res = await fetch(`${apiUrl}/api/v1/candles?${q}`, {
-      signal: AbortSignal.any([ctx.abort.signal, AbortSignal.timeout(15_000)]),
-    });
-    if (!res.ok) {
-      const detail = await res.json().catch(() => ({}) as { detail?: unknown });
-      throw new Error(`history HTTP ${res.status}: ${String((detail as { detail?: unknown }).detail ?? res.statusText)}`);
+    const t0 = epochNow();
+    const body = await getJson<{ server_time: number; venues: Record<string, { offset_ms: number }> }>("/api/v1/time", {});
+    const t1 = epochNow();
+    const rtt = t1 - t0;
+    if (clock.rttMs === null || rtt < clock.rttMs * 3 || clock.measuredAt === null || t1 - clock.measuredAt > 600_000) {
+      clock.serverOffsetMs = body.server_time - (t0 + t1) / 2;
+      clock.rttMs = rtt;
+      clock.measuredAt = t1;
     }
-    const body = (await res.json()) as CandlesResponse;
-    if (ctx.abort.signal.aborted || streams.get(ctx.key) !== ctx) return;
-    const cols = body.columns;
-    if (!cols) throw new Error("history response has no columns");
-    const bars: Bar[] = cols.ts.map((t, i) => ({
-      t,
-      o: cols.o[i] as number,
-      h: cols.h[i] as number,
-      l: cols.l[i] as number,
-      c: cols.c[i] as number,
-      v: cols.v[i] as number,
-      closed: cols.is_closed[i] as boolean,
-    }));
-    ctx.asm.seed(bars, ctx.maxTradeId);
-    const ind = ctx.bank.load(bars);
-    const snap: SnapshotBars = {
-      t: Float64Array.from(bars, (b) => b.t),
-      o: Float64Array.from(bars, (b) => b.o),
-      h: Float64Array.from(bars, (b) => b.h),
-      l: Float64Array.from(bars, (b) => b.l),
-      c: Float64Array.from(bars, (b) => b.c),
-      v: Float64Array.from(bars, (b) => b.v),
-      closed: Uint8Array.from(bars, (b) => (b.closed ? 1 : 0)),
-    };
-    post(
-      {
-        type: "snapshot",
-        key: ctx.key,
-        meta: [...ctx.bank.meta],
-        columns: [...ctx.bank.columns],
-        bars: snap,
-        ind,
-        source: body.source,
-        delayed: body.delayed,
-        fetchedAt: body.fetched_at,
-      },
-      [snap.t.buffer, snap.o.buffer, snap.h.buffer, snap.l.buffer, snap.c.buffer, snap.v.buffer, snap.closed.buffer, ...ind.map((a) => a.buffer)],
-    );
-    ctx.attempt = 0;
-    ctx.live = true;
-    const buffered = ctx.buffer;
-    ctx.buffer = [];
-    for (const b of buffered) handleParsed(ctx, b.parsed, b.recvAt, true);
-  } catch (e) {
-    if (ctx.abort.signal.aborted || streams.get(ctx.key) !== ctx) return;
-    const retryInMs = Math.min(30_000, 2_000 * 2 ** ctx.attempt);
-    ctx.attempt++;
-    post({ type: "history-error", key: ctx.key, message: e instanceof Error ? e.message : String(e), retryInMs });
-    ctx.retryTimer = setTimeout(() => {
-      ctx.retryTimer = null;
-      void loadHistory(ctx);
-    }, retryInMs);
-  }
-}
-
-// ---- live ------------------------------------------------------------------------------------
-
-function toUpdates(ctx: StreamCtx, events: BarEvent[]): BarUpdate[] | "resync" {
-  const out: BarUpdate[] = [];
-  for (const ev of events) {
-    switch (ev.kind) {
-      case "forming":
-        out.push({ bar: ev.bar, ind: ctx.bank.peek(ev.bar) });
-        break;
-      case "close": {
-        const ind = ev.bar.t === ctx.bank.lastCommittedTime ? ctx.bank.amend(ev.bar) : ctx.bank.commit(ev.bar);
-        out.push({ bar: ev.bar, ind });
-        break;
-      }
-      case "amend": {
-        if (ev.bar.t !== ctx.bank.lastCommittedTime) break;
-        out.push({ bar: ev.bar, ind: ctx.bank.amend(ev.bar) });
-        const f = ctx.asm.formingBar;
-        if (f) out.push({ bar: f, ind: ctx.bank.peek(f) });
-        break;
-      }
-      case "resync":
-        return "resync";
-    }
-  }
-  // Keep only the last update per bar time, preserving ascending order.
-  const byT = new Map<number, BarUpdate>();
-  for (const u of out) {
-    byT.delete(u.bar.t);
-    byT.set(u.bar.t, u);
-  }
-  return [...byT.values()].sort((a, b) => a.bar.t - b.bar.t);
-}
-
-function handleParsed(ctx: StreamCtx, p: Parsed, recvAt: number, replay = false): void {
-  let events: BarEvent[];
-  let exchTs: number;
-  if (p.kind === "trade") {
-    events = ctx.asm.onTrade(p.trade);
-    exchTs = p.eventTime;
-  } else if (p.kind === "kline") {
-    events = ctx.asm.onKline(p.kline);
-    exchTs = p.eventTime;
-  } else return;
-  if (!events.length) return;
-  const updates = toUpdates(ctx, events);
-  if (updates === "resync") {
-    restart(ctx);
-    return;
-  }
-  if (updates.length) post({ type: "updates", key: ctx.key, updates, recvAt, exchTs, replay });
-}
-
-function onSocketMessage(raw: string, recvAt: number): void {
-  let p: Parsed;
-  try {
-    p = parseCombined(raw);
+    const venueOffsetMs: Record<string, number> = {};
+    for (const [v, s] of Object.entries(body.venues)) venueOffsetMs[v] = (clock.serverOffsetMs ?? 0) + s.offset_ms;
+    clock.venueOffsetMs = venueOffsetMs;
+    // Right after an API restart the exchange probes may not have finished yet.
+    if (Object.keys(body.venues).length === 0) setTimeout(() => void syncClock(), 10_000);
+    post({ type: "clock", status: { ...clock, venueOffsetMs: { ...venueOffsetMs } } });
   } catch {
-    return; // non-JSON frames are ignored
+    /* the API may be starting; the next attempt retries */
   }
-  if (p.kind === "other") return;
-  socket?.noteLag(p.eventTime, recvAt);
-  if (p.kind === "ticker") {
-    const symbol = tickerSymbols.find((s) => binanceStreamSymbol(s) === p.sym);
-    if (symbol) pendingTickers.set(symbol, { symbol, ...p.ticker });
-    if (!tickerTimer) {
-      tickerTimer = setTimeout(() => {
-        tickerTimer = null;
-        post({ type: "tickers", tickers: [...pendingTickers.values()] });
-        pendingTickers.clear();
-      }, 250);
+}
+
+const venueOf = (protocolId: string): string => protocolId.split("-")[0] as string;
+
+// ---- sockets ---------------------------------------------------------------------------------
+
+function directSocket(p: Protocol): ManagedSocket {
+  let s = sockets.get(p.id);
+  if (!s) {
+    const base = wsUrls[venueOf(p.id)] ?? "";
+    s = new ManagedSocket(p, base, {
+      onMessage: (raw, recvAt) => onDirectMessage(p, raw, recvAt),
+      onStatus: (status) => post({ type: "feed", status }),
+      onReconnected: () => {
+        for (const ctx of streams.values()) if (ctx.route?.protocol === p) void backfill(ctx);
+      },
+    });
+    sockets.set(p.id, s);
+  }
+  return s;
+}
+
+function relaySocket(): ManagedSocket {
+  if (!relay) {
+    relay = new ManagedSocket(
+      relayProtocol,
+      wsUrls.relay ?? apiUrl.replace(/^http/, "ws"),
+      {
+        onMessage: onRelayMessage,
+        onStatus: (status) => post({ type: "feed", status }),
+        onReconnected: () => {
+          for (const ctx of streams.values()) if (!ctx.route) void backfill(ctx);
+        },
+      },
+      "relay",
+    );
+  }
+  return relay;
+}
+
+const tickerItems = new Map<string, WatchRef>();
+
+function syncSockets(): void {
+  const want = new Map<string, Set<string>>(PROTOCOLS.map((p) => [p.id, new Set<string>()]));
+  const relayKeys = new Set<string>();
+  for (const ctx of streams.values()) {
+    if (!ctx.inst) continue;
+    if (ctx.route) ctx.route.protocol.chartStreams(ctx.route.sym, ctx.ref.tf).forEach((s) => want.get(ctx.route?.protocol.id as string)?.add(s));
+    else relayKeys.add(ctx.key);
+  }
+  for (const w of tickerItems.values()) {
+    const r = directRoute(w.venue, w.symbol, w.marketType);
+    if (r && w.marketType === "spot") want.get(r.protocol.id)?.add(r.protocol.tickerStream(r.sym));
+  }
+  for (const p of PROTOCOLS) {
+    const set = want.get(p.id) as Set<string>;
+    if (set.size || sockets.has(p.id)) directSocket(p).setStreams(set);
+  }
+  if (relayKeys.size || relay) relaySocket().setStreams(relayKeys);
+}
+
+// ---- direct messages ---------------------------------------------------------------------------
+
+const pendingTickers = new Map<string, Ticker>();
+let tickerTimer: ReturnType<typeof setTimeout> | null = null;
+
+function queueTicker(t: Ticker): void {
+  pendingTickers.set(t.key, t);
+  if (tickerTimer) return;
+  tickerTimer = setTimeout(() => {
+    tickerTimer = null;
+    post({ type: "tickers", tickers: [...pendingTickers.values()] });
+    pendingTickers.clear();
+  }, 250);
+}
+
+function onDirectMessage(p: Protocol, raw: string, recvAt: number): void {
+  let m: Parsed;
+  try {
+    m = p.parse(raw);
+  } catch {
+    return; // non-JSON or unexpected frames are ignored
+  }
+  if (m.kind === "other") return;
+  const venue = venueOf(p.id);
+  sockets.get(p.id)?.noteLag(m.eventTime, recvAt, clock.venueOffsetMs[venue] ?? null);
+  if (m.kind === "ticker") {
+    for (const w of tickerItems.values()) {
+      const r = directRoute(w.venue, w.symbol, w.marketType);
+      if (r?.protocol === p && r.sym === m.sym) {
+        queueTicker({ key: instrumentKey(w.venue, w.symbol), ...m.ticker, quoteVolume: m.ticker.quoteVolume, eventTime: m.eventTime, delayed: false });
+      }
     }
     return;
   }
   for (const ctx of streams.values()) {
-    if (ctx.sym !== p.sym) continue;
-    if (p.kind === "kline" && p.interval !== ctx.ref.tf) continue;
-    if (p.kind === "trade") ctx.maxTradeId = Math.max(ctx.maxTradeId, p.trade.l);
-    if (!ctx.live) {
-      ctx.buffer.push({ parsed: p, recvAt });
-      if (ctx.buffer.length > MAX_BUFFER) ctx.buffer.splice(0, ctx.buffer.length - MAX_BUFFER);
-      continue;
+    if (ctx.route?.protocol !== p || ctx.route.sym !== m.sym || !ctx.asm) continue;
+    let events: BarEvent[] = [];
+    if (m.kind === "trades") {
+      for (const tr of m.trades) {
+        ctx.maxSeq = Math.max(ctx.maxSeq, tr.seq);
+        if (ctx.live) events.push(...ctx.asm.onTrade(tr));
+      }
+      if (!ctx.live) {
+        // Buffer raw trades as synthetic events until history is seeded.
+        bufferRaw(ctx, m, recvAt);
+        continue;
+      }
+    } else {
+      if (m.tf !== ctx.ref.tf) continue;
+      if (!ctx.live) {
+        bufferRaw(ctx, m, recvAt);
+        continue;
+      }
+      events = ctx.asm.onKline(m.kline);
     }
-    handleParsed(ctx, p, recvAt);
+    deliver(ctx, events, recvAt, m.eventTime, false);
+  }
+}
+
+// Raw messages that arrive before history are replayed through the assembler afterwards.
+const rawBuffers = new Map<string, { m: Parsed; recvAt: number }[]>();
+function bufferRaw(ctx: StreamCtx, m: Parsed, recvAt: number): void {
+  const b = rawBuffers.get(ctx.key) ?? [];
+  b.push({ m, recvAt });
+  if (b.length > MAX_BUFFER) b.splice(0, b.length - MAX_BUFFER);
+  rawBuffers.set(ctx.key, b);
+}
+
+function replayRaw(ctx: StreamCtx): void {
+  const b = rawBuffers.get(ctx.key) ?? [];
+  rawBuffers.delete(ctx.key);
+  for (const { m, recvAt } of b) {
+    if (!ctx.asm) break;
+    let events: BarEvent[] = [];
+    if (m.kind === "trades") for (const tr of m.trades) events.push(...ctx.asm.onTrade(tr));
+    else if (m.kind === "kline") events = ctx.asm.onKline(m.kline);
+    deliver(ctx, events, recvAt, m.kind === "other" ? null : m.eventTime, true);
+  }
+}
+
+// ---- relay messages ----------------------------------------------------------------------------
+
+interface RelayMsg {
+  type: string;
+  id?: string;
+  kind?: "forming" | "close" | "amend";
+  bar?: [number, number, number, number, number, number];
+  final?: boolean;
+  src_ts?: number | null;
+  srv_ts?: number;
+  state?: string;
+  transport?: "relay" | "poll";
+  delayed?: boolean;
+  detail?: string;
+  message?: string;
+  reason?: string;
+  t?: number;
+}
+
+function onRelayMessage(raw: string, recvAt: number): void {
+  let m: RelayMsg;
+  try {
+    m = JSON.parse(raw) as RelayMsg;
+  } catch {
+    return;
+  }
+  if (m.type === "pong" && m.t !== undefined && m.srv_ts !== undefined) {
+    const rtt = recvAt - m.t;
+    if (clock.rttMs === null || rtt <= clock.rttMs) {
+      clock.serverOffsetMs = m.srv_ts - (m.t + recvAt) / 2;
+      clock.rttMs = rtt;
+      clock.measuredAt = recvAt;
+    }
+    return;
+  }
+  const ctx = m.id ? streams.get(m.id) : undefined;
+  if (!ctx || ctx.route) return;
+  if (m.type === "bar" && m.bar && m.kind) {
+    const [t, o, h, l, c, v] = m.bar;
+    const bar: Bar = { t, o, h, l, c, v, closed: m.kind !== "forming" };
+    const ev: BarEvent = m.kind === "forming" ? { kind: "forming", bar } : m.kind === "amend" ? { kind: "amend", bar } : { kind: "close", bar, final: !!m.final };
+    if (m.srv_ts !== undefined) relay?.noteLag(m.srv_ts, recvAt, clock.serverOffsetMs);
+    if (!ctx.live) {
+      ctx.buffer.push({ ev: [ev], recvAt, exchTs: m.src_ts ?? null });
+      if (ctx.buffer.length > MAX_BUFFER) ctx.buffer.splice(0, ctx.buffer.length - MAX_BUFFER);
+      return;
+    }
+    deliver(ctx, [ev], recvAt, m.src_ts ?? null, false);
+  } else if (m.type === "status" && m.state) {
+    const state: StreamStatus["state"] = m.state === "closed" ? "closed" : m.state === "live" ? "live" : m.state === "reconnecting" ? "reconnecting" : m.state === "connecting" ? "loading" : "error";
+    ctx.remoteState = state;
+    // Until history is on the chart the badge says "loading", whatever the source reports.
+    setStatus(ctx, { state: ctx.live ? state : "loading", transport: m.transport ?? "relay", delayed: !!m.delayed, detail: m.detail ?? "" });
+  } else if (m.type === "error") {
+    setStatus(ctx, { state: "error", detail: m.message ?? "relay error" });
+  } else if (m.type === "resync") {
+    restart(ctx);
+  }
+}
+
+// ---- stream status -----------------------------------------------------------------------------
+
+function setStatus(ctx: StreamCtx, patch: Partial<StreamStatus>): void {
+  const next = { ...ctx.status, ...patch };
+  const changed = (Object.keys(next) as (keyof StreamStatus)[]).some((k) => k !== "lastUpdateAt" && k !== "dataTime" && next[k] !== ctx.status[k]);
+  ctx.status = next;
+  if (changed) post({ type: "stream-status", status: { ...next } });
+}
+
+setInterval(() => {
+  const now = epochNow();
+  for (const ctx of streams.values()) {
+    if (!ctx.live) continue;
+    const quiet = ctx.status.lastUpdateAt === null ? Infinity : now - ctx.status.lastUpdateAt;
+    if (ctx.status.state === "live" && ctx.status.transport !== "poll" && quiet > STREAM_STALE_MS) {
+      setStatus(ctx, { state: "stale", detail: `No update for ${Math.round(quiet / 1000)} s.` });
+    }
+    post({ type: "stream-status", status: { ...ctx.status } });
+  }
+}, 2000);
+
+// ---- delivery ----------------------------------------------------------------------------------
+
+function deliver(ctx: StreamCtx, events: BarEvent[], recvAt: number, exchTs: number | null, replay: boolean): void {
+  if (!events.length) return;
+  const updates = applyEvents(ctx.bars, ctx.bank, events);
+  if (updates === "resync") {
+    restart(ctx);
+    return;
+  }
+  if (!updates.length) return;
+  ctx.status.lastUpdateAt = recvAt;
+  if (exchTs !== null) ctx.status.dataTime = exchTs;
+  if (ctx.status.state === "stale" || ctx.status.state === "reconnecting" || ctx.status.state === "loading") {
+    setStatus(ctx, { state: "live", detail: "" });
+  }
+  post({ type: "updates", key: ctx.key, updates, recvAt, exchTs, replay });
+}
+
+function snapshot(ctx: StreamCtx, meta: { source: string; delayed: boolean; stale: boolean; fetchedAt: number }, prepended: number): void {
+  const bars = ctx.bars;
+  const ind = ctx.bank.load(bars);
+  const snap: SnapshotBars = {
+    t: Float64Array.from(bars, (b) => b.t),
+    o: Float64Array.from(bars, (b) => b.o),
+    h: Float64Array.from(bars, (b) => b.h),
+    l: Float64Array.from(bars, (b) => b.l),
+    c: Float64Array.from(bars, (b) => b.c),
+    v: Float64Array.from(bars, (b) => b.v),
+    closed: Uint8Array.from(bars, (b) => (b.closed ? 1 : 0)),
+  };
+  post(
+    {
+      type: "snapshot",
+      key: ctx.key,
+      meta: [...ctx.bank.meta],
+      columns: [...ctx.bank.columns],
+      bars: snap,
+      ind,
+      instrument: ctx.inst as Instrument,
+      source: meta.source,
+      delayed: meta.delayed,
+      hasMore: ctx.hasMore,
+      stale: meta.stale,
+      fetchedAt: meta.fetchedAt,
+      prepended,
+    },
+    [snap.t.buffer, snap.o.buffer, snap.h.buffer, snap.l.buffer, snap.c.buffer, snap.v.buffer, snap.closed.buffer, ...ind.map((a) => a.buffer)],
+  );
+}
+
+const lastMeta: Record<string, { source: string; delayed: boolean; stale: boolean; fetchedAt: number }> = {};
+
+async function loadHistory(ctx: StreamCtx): Promise<void> {
+  try {
+    if (!ctx.inst) {
+      ctx.inst = await instrument(ctx.ref.venue, ctx.ref.symbol);
+      if (streams.get(ctx.key) !== ctx) return;
+      ctx.route = directRoute(ctx.ref.venue, ctx.ref.symbol, ctx.inst.market_type);
+      ctx.asm = ctx.route ? new LiveBarAssembler(TF_MS[ctx.ref.tf], { fillGaps: ctx.route.fillGaps }) : null;
+      setStatus(ctx, { transport: ctx.inst.transport, delayed: ctx.inst.delayed });
+      if (!ctx.inst.timeframes.includes(ctx.ref.tf)) {
+        throw new HttpError(422, `${ctx.inst.name} has no ${ctx.ref.tf} bars on ${ctx.ref.venue}`);
+      }
+      syncSockets(); // subscribe first so nothing is missed while history loads
+    }
+    const body = await candles(ctx.ref, { limit: String(Math.min(PAGE, ctx.historyBars)) }, ctx.abort.signal);
+    if (ctx.abort.signal.aborted || streams.get(ctx.key) !== ctx) return;
+    let bars = toBars(body.columns);
+    ctx.hasMore = body.has_more;
+    // Deep history: page backwards until the requested bar count is reached.
+    while (bars.length < ctx.historyBars && ctx.hasMore && bars.length) {
+      const need = Math.min(PAGE, ctx.historyBars - bars.length);
+      const older = await candles(ctx.ref, { limit: String(need), end: String((bars[0] as Bar).t - 1) }, ctx.abort.signal);
+      if (ctx.abort.signal.aborted || streams.get(ctx.key) !== ctx) return;
+      const ob = toBars(older.columns).filter((b) => b.t < (bars[0] as Bar).t);
+      ctx.hasMore = older.has_more && ob.length > 0;
+      if (!ob.length) break;
+      bars = [...ob, ...bars];
+    }
+    ctx.bars = bars;
+    ctx.asm?.seed(bars, ctx.maxSeq);
+    const meta = { source: body.source, delayed: body.delayed, stale: body.stale, fetchedAt: body.fetched_at };
+    lastMeta[ctx.key] = meta;
+    snapshot(ctx, meta, 0);
+    ctx.attempt = 0;
+    ctx.live = true;
+    setStatus(ctx, {
+      state: body.stale ? "stale" : ctx.remoteState === "closed" ? "closed" : "live",
+      detail: body.stale ? "Upstream unavailable; showing stored history." : ctx.status.detail,
+    });
+    ctx.status.lastUpdateAt = epochNow();
+    if (ctx.route) replayRaw(ctx);
+    else {
+      const buffered = ctx.buffer;
+      ctx.buffer = [];
+      for (const b of buffered) deliver(ctx, b.ev, b.recvAt, b.exchTs, true);
+    }
+  } catch (e) {
+    if (ctx.abort.signal.aborted || streams.get(ctx.key) !== ctx) return;
+    const message = e instanceof Error ? e.message : String(e);
+    const permanent = e instanceof HttpError && (e.status === 404 || e.status === 422);
+    const retryInMs = permanent ? 0 : Math.min(30_000, 2_000 * 2 ** ctx.attempt);
+    ctx.attempt++;
+    setStatus(ctx, { state: "error", detail: message });
+    post({ type: "history-error", key: ctx.key, message, retryInMs });
+    if (!permanent) {
+      ctx.retryTimer = setTimeout(() => {
+        ctx.retryTimer = null;
+        void loadHistory(ctx);
+      }, retryInMs);
+    }
+  }
+}
+
+/** After a reconnect: fetch everything since the last committed bar and merge it in. */
+async function backfill(ctx: StreamCtx): Promise<void> {
+  if (!ctx.live || !ctx.bars.length) return;
+  ctx.live = false;
+  setStatus(ctx, { state: "reconnecting", detail: "Reconnected; backfilling missed bars." });
+  try {
+    const since = Math.max(ctx.bank.lastCommittedTime, (ctx.bars[0] as Bar).t);
+    const body = await candles(ctx.ref, { since: String(since), limit: String(PAGE) }, ctx.abort.signal);
+    if (streams.get(ctx.key) !== ctx) return;
+    const rows = toBars(body.columns);
+    const events: BarEvent[] = rows.map((b) => (b.closed ? { kind: "close", bar: b, final: true } : { kind: "forming", bar: b }));
+    ctx.live = true;
+    deliver(ctx, events, epochNow(), null, true);
+    if (ctx.asm) {
+      ctx.asm.seed(ctx.bars.slice(-3), ctx.maxSeq);
+      replayRaw(ctx);
+    } else {
+      const buffered = ctx.buffer;
+      ctx.buffer = [];
+      for (const b of buffered) deliver(ctx, b.ev, b.recvAt, b.exchTs, true);
+    }
+    setStatus(ctx, { state: "live", detail: `Backfilled ${rows.length} bar${rows.length === 1 ? "" : "s"} after reconnect.` });
+  } catch (e) {
+    if (streams.get(ctx.key) !== ctx) return;
+    // Too much missed (413) or the API failed: reload from scratch.
+    void e;
+    restart(ctx);
+  }
+}
+
+async function loadOlder(ctx: StreamCtx, n: number): Promise<void> {
+  if (ctx.loadingOlder || !ctx.hasMore || !ctx.bars.length || !ctx.live) {
+    post({ type: "older-done", key: ctx.key, added: 0, hasMore: ctx.hasMore });
+    return;
+  }
+  ctx.loadingOlder = true;
+  try {
+    const first = (ctx.bars[0] as Bar).t;
+    const limit = Math.min(PAGE, n, MAX_BARS - ctx.bars.length);
+    const body = await candles(ctx.ref, { limit: String(limit), end: String(first - 1) }, ctx.abort.signal);
+    if (streams.get(ctx.key) !== ctx) return;
+    const older = toBars(body.columns).filter((b) => b.t < (ctx.bars[0] as Bar).t);
+    ctx.hasMore = body.has_more && older.length > 0 && ctx.bars.length + older.length < MAX_BARS;
+    if (older.length) {
+      ctx.bars = [...older, ...ctx.bars];
+      // Prepending changes indicator warm-up, so the bank is recomputed once (O(N), off-tick).
+      snapshot(ctx, lastMeta[ctx.key] ?? { source: body.source, delayed: body.delayed, stale: body.stale, fetchedAt: body.fetched_at }, older.length);
+    }
+    post({ type: "older-done", key: ctx.key, added: older.length, hasMore: ctx.hasMore });
+  } catch (e) {
+    post({ type: "older-done", key: ctx.key, added: 0, hasMore: ctx.hasMore, error: e instanceof Error ? e.message : String(e) });
+  } finally {
+    ctx.loadingOlder = false;
   }
 }
 
 // ---- stream lifecycle ------------------------------------------------------------------------
 
-function openStream(ref: StreamRef, specs: IndicatorSpec[], historyLimit: number): void {
+function openStream(ref: StreamRef, specs: IndicatorSpec[], historyBars: number): void {
   const key = streamKey(ref);
   closeStream(key);
   const ctx: StreamCtx = {
     key,
     ref,
-    sym: binanceStreamSymbol(ref.symbol),
     specs,
-    historyLimit,
+    historyBars: Math.max(50, Math.min(MAX_BARS, historyBars)),
+    inst: null,
+    route: null,
     bank: new IndicatorBank(specs),
-    asm: new LiveBarAssembler(TF_MS[ref.tf]),
+    asm: null,
+    bars: [],
     live: false,
     buffer: [],
-    maxTradeId: -1,
+    maxSeq: -1,
     abort: new AbortController(),
     retryTimer: null,
     attempt: 0,
+    hasMore: true,
+    loadingOlder: false,
+    status: { key, transport: "direct", state: "loading", delayed: false, lastUpdateAt: null, dataTime: null, detail: "" },
+    remoteState: null,
   };
   streams.set(key, ctx);
-  syncSocket(); // subscribe first so nothing is missed while history loads
+  post({ type: "stream-status", status: { ...ctx.status } });
   void loadHistory(ctx);
 }
 
 function restart(ctx: StreamCtx): void {
-  openStream(ctx.ref, ctx.specs, ctx.historyLimit);
+  openStream(ctx.ref, ctx.specs, Math.max(ctx.historyBars, Math.min(ctx.bars.length, MAX_BARS)));
 }
 
 function closeStream(key: string): void {
@@ -270,29 +594,78 @@ function closeStream(key: string): void {
   ctx.abort.abort();
   if (ctx.retryTimer) clearTimeout(ctx.retryTimer);
   streams.delete(key);
-  syncSocket();
+  rawBuffers.delete(key);
+  delete lastMeta[key];
+  syncSockets();
 }
+
+// ---- watchlist quotes --------------------------------------------------------------------------
+
+let quoteTimer: ReturnType<typeof setInterval> | null = null;
+
+async function pollQuotes(): Promise<void> {
+  const ids = [...tickerItems.values()]
+    .filter((w) => !(directRoute(w.venue, w.symbol, w.marketType) && w.marketType === "spot"))
+    .map((w) => instrumentKey(w.venue, w.symbol));
+  if (!ids.length) return;
+  try {
+    const body = await getJson<{ quotes: Record<string, { last: number; ref: number | null; high: number | null; low: number | null; volume_quote: number | null; ts: number; delayed: boolean }> }>(
+      "/api/v1/quotes",
+      { ids: ids.join(",") },
+    );
+    post({
+      type: "tickers",
+      tickers: Object.entries(body.quotes).map(([key, q]) => ({
+        key,
+        last: q.last,
+        ref: q.ref,
+        high: q.high,
+        low: q.low,
+        quoteVolume: q.volume_quote,
+        eventTime: q.ts,
+        delayed: q.delayed,
+      })),
+    });
+  } catch {
+    /* quotes are best-effort; the next poll retries */
+  }
+}
+
+function setTickers(items: WatchRef[]): void {
+  tickerItems.clear();
+  for (const w of items) tickerItems.set(instrumentKey(w.venue, w.symbol), w);
+  syncSockets();
+  void pollQuotes();
+  if (!quoteTimer) quoteTimer = setInterval(() => void pollQuotes(), 15_000);
+}
+
+// Network changes: workers receive online/offline events too.
+const allSockets = (): ManagedSocket[] => [...sockets.values(), ...(relay ? [relay] : [])];
+globalThis.addEventListener?.("offline", () => allSockets().forEach((s) => s.markOffline()));
+globalThis.addEventListener?.("online", () => allSockets().forEach((s) => s.kick()));
 
 scope.onmessage = (ev: MessageEvent<ToWorker>) => {
   const m = ev.data;
   switch (m.type) {
     case "configure":
       apiUrl = m.apiUrl;
-      socket = new BinanceSocket(m.binanceWsUrl, {
-        onMessage: onSocketMessage,
-        onStatus: (status) => post({ type: "feed", status }),
-      });
-      syncSocket();
+      wsUrls = m.wsUrls;
+      void syncClock();
+      setInterval(() => void syncClock(), 300_000);
       break;
     case "open":
-      openStream(m.ref, m.specs, m.historyLimit);
+      openStream(m.ref, m.specs, m.historyBars);
       break;
     case "close":
       closeStream(m.key);
       break;
+    case "load-older": {
+      const ctx = streams.get(m.key);
+      if (ctx) void loadOlder(ctx, m.bars);
+      break;
+    }
     case "tickers":
-      tickerSymbols = [...m.symbols];
-      syncSocket();
+      setTickers(m.items);
       break;
   }
 };

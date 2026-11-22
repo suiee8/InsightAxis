@@ -1,140 +1,58 @@
-import type { Kline, Trade } from "./live-bar";
-import { epochNow, type FeedState, type FeedStatus, type Ticker, type Timeframe } from "./types";
-
-/** "BTC/USDT" -> "btcusdt" (Binance stream naming). */
-export const binanceStreamSymbol = (symbol: string): string => symbol.replace("/", "").toLowerCase();
-
-export const streamsFor = (symbol: string, tf: Timeframe): string[] => {
-  const s = binanceStreamSymbol(symbol);
-  return [`${s}@aggTrade`, `${s}@kline_${tf}`];
-};
-
-export const tickerStream = (symbol: string): string => `${binanceStreamSymbol(symbol)}@miniTicker`;
-
-// ---- payload parsing (Binance sends numbers as strings) -------------------------------------
-
-interface RawAggTrade {
-  e: "aggTrade";
-  E: number;
-  s: string;
-  p: string;
-  q: string;
-  f: number;
-  l: number;
-  T: number;
-}
-interface RawKline {
-  e: "kline";
-  E: number;
-  s: string;
-  k: { t: number; i: string; o: string; h: string; l: string; c: string; v: string; x: boolean; L: number };
-}
-interface RawMiniTicker {
-  e: "24hrMiniTicker";
-  E: number;
-  s: string;
-  c: string;
-  o: string;
-  h: string;
-  l: string;
-  v: string;
-  q: string;
-}
-
-export type Parsed =
-  | { kind: "trade"; sym: string; eventTime: number; trade: Trade }
-  | { kind: "kline"; sym: string; eventTime: number; interval: string; kline: Kline }
-  | { kind: "ticker"; sym: string; eventTime: number; ticker: Omit<Ticker, "symbol"> }
-  | { kind: "other" };
-
-const num = (s: string): number => Number.parseFloat(s);
-
-export function parseCombined(raw: string): Parsed {
-  const msg = JSON.parse(raw) as { stream?: string; data?: { e?: string } };
-  const d = msg.data;
-  if (!d || typeof d !== "object") return { kind: "other" };
-  switch (d.e) {
-    case "aggTrade": {
-      const a = d as RawAggTrade;
-      return {
-        kind: "trade",
-        sym: a.s.toLowerCase(),
-        eventTime: a.E,
-        trade: { p: num(a.p), q: num(a.q), f: a.f, l: a.l, T: a.T },
-      };
-    }
-    case "kline": {
-      const k = (d as RawKline).k;
-      return {
-        kind: "kline",
-        sym: (d as RawKline).s.toLowerCase(),
-        eventTime: (d as RawKline).E,
-        interval: k.i,
-        kline: { t: k.t, o: num(k.o), h: num(k.h), l: num(k.l), c: num(k.c), v: num(k.v), x: k.x, L: k.L },
-      };
-    }
-    case "24hrMiniTicker": {
-      const t = d as RawMiniTicker;
-      return {
-        kind: "ticker",
-        sym: t.s.toLowerCase(),
-        eventTime: t.E,
-        ticker: {
-          last: num(t.c),
-          open: num(t.o),
-          high: num(t.h),
-          low: num(t.l),
-          baseVolume: num(t.v),
-          quoteVolume: num(t.q),
-          eventTime: t.E,
-        },
-      };
-    }
-    default:
-      return { kind: "other" };
-  }
-}
-
-// ---- connection ------------------------------------------------------------------------------
+import { epochNow, type FeedState, type FeedStatus, type Transport } from "./types";
 
 export interface SocketHandlers {
   onMessage(data: string, recvAt: number): void;
   onStatus(status: FeedStatus): void;
+  /** Called after a reconnect (not the first connect) once the socket is open again. */
+  onReconnected?(): void;
+}
+
+export interface SocketProtocol {
+  id: string;
+  url(base: string, streams: string[]): string;
+  streamsInUrl: boolean;
+  subscribe(streams: string[], id: number): string[];
+  unsubscribe(streams: string[], id: number): string[];
+  heartbeat?: { everyMs: number; message: string | (() => string) };
+  controlSpacingMs: number;
 }
 
 const STALE_AFTER_MS = 6_000;
-const RECONNECT_AFTER_SILENCE_MS = 20_000;
+const RECONNECT_AFTER_SILENCE_MS = 25_000;
 const BACKOFF_BASE_MS = 500;
 const BACKOFF_MAX_MS = 30_000;
 const STABLE_AFTER_MS = 30_000;
-/** Binance allows 5 incoming control messages per second per connection. */
-const CONTROL_SPACING_MS = 250;
 
 /**
- * One combined-stream connection to Binance's public market-data WebSocket.
- * Reconnects with exponential backoff and full jitter; resubscribes on reconnect;
- * flags the feed stale after a silence and forces a reconnect after a longer one.
+ * One WebSocket connection with a set of desired streams. Reconnects with exponential backoff
+ * and full jitter, resubscribes on reconnect, sends the venue's heartbeat, flags the feed
+ * stale after a silence and forces a reconnect after a longer one.
  */
-export class BinanceSocket {
+export class ManagedSocket {
   private ws: WebSocket | null = null;
   private wanted = new Set<string>();
   private active = new Set<string>();
   private attempt = 0;
+  private everConnected = false;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private watchdog: ReturnType<typeof setInterval> | null = null;
+  private heartbeat: ReturnType<typeof setInterval> | null = null;
   private controlQueue: string[] = [];
   private controlTimer: ReturnType<typeof setTimeout> | null = null;
   private nextId = 1;
   private lagSamples: number[] = [];
+  private lagOffset = 0;
   private status: FeedStatus;
 
   constructor(
+    private readonly protocol: SocketProtocol,
     private readonly baseUrl: string,
     private readonly handlers: SocketHandlers,
+    transport: Transport | "relay" = "direct",
   ) {
     this.status = {
-      venue: "binance",
-      transport: "direct",
+      id: protocol.id,
+      transport,
       state: "idle",
       url: baseUrl,
       lastMessageAt: null,
@@ -145,30 +63,66 @@ export class BinanceSocket {
     };
   }
 
+  get isOpen(): boolean {
+    return this.ws?.readyState === WebSocket.OPEN;
+  }
+
   setStreams(streams: Iterable<string>): void {
     this.wanted = new Set(streams);
     if (this.wanted.size === 0) {
-      this.shutdown("idle");
+      this.shutdown();
       return;
     }
     if (!this.ws && !this.reconnectTimer) {
       this.connect();
       return;
     }
-    if (this.ws?.readyState === WebSocket.OPEN) this.syncSubscriptions();
+    if (this.isOpen) this.syncSubscriptions();
   }
 
-  /** Record exchange-event-to-receipt lag (includes any clock offset between the two machines). */
-  noteLag(eventTime: number, recvAt: number): void {
-    this.lagSamples.push(recvAt - eventTime);
+  /** The network came back: reconnect now instead of waiting for the backoff or the watchdog. */
+  kick(): void {
+    if (this.wanted.size === 0) return;
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+      this.connect();
+    } else if (this.ws && this.status.state !== "live") {
+      // Possibly a half-open socket after the outage; replace it.
+      this.status.lastError = "network changed";
+      this.ws.close(4001, "network changed");
+    }
+  }
+
+  /** The browser reports no network: show it, and let the next kick() reconnect. */
+  markOffline(): void {
+    if (this.wanted.size === 0) return;
+    this.status.lastError = "browser is offline";
+    this.setState("offline");
+  }
+
+  /** Send an application message (relay protocol). Dropped if the socket is not open. */
+  send(msg: string): boolean {
+    if (!this.isOpen) return false;
+    this.ws?.send(msg);
+    return true;
+  }
+
+  /**
+   * Record event-to-receipt lag. `offsetMs` is the source clock minus the browser clock,
+   * so the corrected lag is recv - event + offset.
+   */
+  noteLag(eventTime: number, recvAt: number, offsetMs: number | null): void {
+    this.lagOffset = offsetMs ?? 0;
+    this.lagSamples.push(recvAt - eventTime + this.lagOffset);
     if (this.lagSamples.length > 200) this.lagSamples.splice(0, this.lagSamples.length - 200);
   }
 
   private connect(): void {
     this.clearTimers();
     const initial = [...this.wanted];
-    const url = `${this.baseUrl}/stream?streams=${initial.join("/")}`;
-    this.setState(this.status.reconnects > 0 ? "reconnecting" : "connecting");
+    const url = this.protocol.url(this.baseUrl, initial);
+    this.setState(this.everConnected ? "reconnecting" : "connecting");
     let ws: WebSocket;
     try {
       ws = new WebSocket(url);
@@ -179,12 +133,17 @@ export class BinanceSocket {
     }
     this.ws = ws;
     ws.onopen = () => {
-      this.active = new Set(initial);
+      this.active = this.protocol.streamsInUrl ? new Set(initial) : new Set();
       this.status.connectedAt = epochNow();
       this.status.lastMessageAt = epochNow();
+      const reconnected = this.everConnected;
+      this.everConnected = true;
       this.setState("live");
       this.syncSubscriptions();
       this.watchdog = setInterval(() => this.checkSilence(), 1000);
+      const hb = this.protocol.heartbeat;
+      if (hb) this.heartbeat = setInterval(() => this.send(typeof hb.message === "function" ? hb.message() : hb.message), hb.everyMs);
+      if (reconnected) this.handlers.onReconnected?.();
     };
     ws.onmessage = (ev: MessageEvent<string>) => {
       const recvAt = epochNow();
@@ -194,7 +153,7 @@ export class BinanceSocket {
       this.handlers.onMessage(ev.data, recvAt);
     };
     ws.onerror = () => {
-      this.status.lastError = "WebSocket error (see browser console for details)";
+      this.status.lastError = "WebSocket error";
     };
     ws.onclose = (ev) => {
       if (this.ws !== ws) return;
@@ -209,30 +168,35 @@ export class BinanceSocket {
   private syncSubscriptions(): void {
     const add = [...this.wanted].filter((s) => !this.active.has(s));
     const remove = [...this.active].filter((s) => !this.wanted.has(s));
-    if (remove.length) this.queueControl("UNSUBSCRIBE", remove);
-    if (add.length) this.queueControl("SUBSCRIBE", add);
+    if (remove.length) this.protocol.unsubscribe(remove, this.bump(remove.length)).forEach((m) => this.queueControl(m));
+    if (add.length) this.protocol.subscribe(add, this.bump(add.length)).forEach((m) => this.queueControl(m));
     remove.forEach((s) => this.active.delete(s));
     add.forEach((s) => this.active.add(s));
   }
 
-  private queueControl(method: "SUBSCRIBE" | "UNSUBSCRIBE", params: string[]): void {
-    this.controlQueue.push(JSON.stringify({ method, params, id: this.nextId++ }));
+  private bump(n: number): number {
+    const id = this.nextId;
+    this.nextId += n;
+    return id;
+  }
+
+  private queueControl(msg: string): void {
+    this.controlQueue.push(msg);
     this.pumpControl();
   }
 
   private pumpControl(): void {
     if (this.controlTimer || !this.controlQueue.length) return;
     const msg = this.controlQueue.shift() as string;
-    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(msg);
+    this.send(msg);
     this.controlTimer = setTimeout(() => {
       this.controlTimer = null;
       this.pumpControl();
-    }, CONTROL_SPACING_MS);
+    }, this.protocol.controlSpacingMs);
   }
 
   private checkSilence(): void {
-    const last = this.status.lastMessageAt ?? 0;
-    const quiet = epochNow() - last;
+    const quiet = epochNow() - (this.status.lastMessageAt ?? 0);
     if (quiet > RECONNECT_AFTER_SILENCE_MS) {
       this.status.lastError = `no data for ${Math.round(quiet / 1000)} s`;
       this.ws?.close(4000, "silence");
@@ -255,20 +219,22 @@ export class BinanceSocket {
     }, delay);
   }
 
-  private shutdown(state: FeedState): void {
+  private shutdown(): void {
     this.clearTimers();
     const ws = this.ws;
     this.ws = null;
     this.active.clear();
     ws?.close(1000, "no subscriptions");
-    this.setState(state);
+    this.setState("idle");
   }
 
   private clearTimers(): void {
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
     if (this.watchdog) clearInterval(this.watchdog);
+    if (this.heartbeat) clearInterval(this.heartbeat);
     this.reconnectTimer = null;
     this.watchdog = null;
+    this.heartbeat = null;
   }
 
   private setState(state: FeedState): void {
@@ -282,3 +248,21 @@ export class BinanceSocket {
     this.handlers.onStatus({ ...this.status });
   }
 }
+
+// ---- relay protocol (backend WebSocket fan-out) ----------------------------------------------
+
+/** Relay "streams" are stream keys; subscribe messages carry the parsed ref. */
+export const relayProtocol: SocketProtocol = {
+  id: "relay",
+  url: (base) => `${base}/ws/v1/live`,
+  streamsInUrl: false,
+  subscribe: (keys) =>
+    keys.map((k) => {
+      const [venue, ...rest] = k.split(":");
+      const tf = rest.pop();
+      return JSON.stringify({ op: "subscribe", venue, symbol: rest.join(":"), tf });
+    }),
+  unsubscribe: (keys) => keys.map((id) => JSON.stringify({ op: "unsubscribe", id })),
+  heartbeat: { everyMs: 15_000, message: () => JSON.stringify({ op: "ping", t: epochNow() }) },
+  controlSpacingMs: 20,
+};

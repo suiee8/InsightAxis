@@ -1,17 +1,22 @@
 import type { Bar } from "./types";
 
-/** One Binance aggregate trade (only the fields the assembler needs). */
+/**
+ * One trade. `seq` orders trades within a venue and is compared with a kline's `cut`:
+ * Binance uses the aggregate trade's last trade id, Bybit uses the trade time.
+ */
 export interface Trade {
   p: number;
   q: number;
-  /** First and last underlying trade id covered by this aggregate. */
-  f: number;
-  l: number;
+  seq: number;
   /** Trade time, epoch ms. */
   T: number;
 }
 
-/** One Binance kline update. `L` is the last trade id included (-1 when the bucket has no trades). */
+/**
+ * One kline update. `cut` is the newest trade `seq` the kline already includes (Binance:
+ * last trade id `L`; Bybit: last match time). `null` when the venue does not say, in which
+ * case non-final klines are ignored and only the final one is used to confirm or amend.
+ */
 export interface Kline {
   t: number;
   o: number;
@@ -20,7 +25,7 @@ export interface Kline {
   c: number;
   v: number;
   x: boolean;
-  L: number;
+  cut: number | null;
 }
 
 export type BarEvent =
@@ -35,29 +40,32 @@ const MAX_GAP_BARS = 300;
 /**
  * Builds the forming bar from two exchange streams:
  *
- * - aggTrades arrive in real time and move close/high/low/volume immediately;
- * - klines arrive about every 2 s and are authoritative up to their last trade id `L`.
+ * - trades arrive in real time and move close/high/low/volume immediately;
+ * - klines (about every 1-2 s) are authoritative up to their `cut`.
  *
- * forming = latest kline (the "base") + every trade in the bucket with id > base cut.
+ * forming = latest kline (the "base") + every trade in the bucket with seq > cut.
  * Trades the kline already covers are dropped, so volume is never double counted.
  * When the first trade of a new bucket arrives the previous bar is closed
- * provisionally; the kline with `x = true` then confirms it or emits an `amend`.
+ * provisionally; the final kline then confirms it or emits an `amend`.
  */
 export class LiveBarAssembler {
   readonly tfMs: number;
+  /** False for venues that omit empty buckets (no synthetic flat bars). */
+  readonly fillGaps: boolean;
   private forming: Bar | null = null;
-  private base: Bar | null = null;
-  /** Trades with id <= baseCut are already included in `base`. */
+  /** Trades with seq <= baseCut are already included in the forming bar's base. */
   private baseCut = -1;
-  /** Trades with id <= klineCut are covered by the latest kline and can be discarded. */
+  /** Trades with seq <= klineCut are covered by the latest kline and can be discarded. */
   private klineCut = -1;
   /** Trades in the forming bucket newer than the latest kline. */
   private trades: Trade[] = [];
+  private base: Bar | null = null;
   private lastClosed: Bar | null = null;
   private lastClosedFinal = false;
 
-  constructor(tfMs: number) {
+  constructor(tfMs: number, opts: { fillGaps?: boolean } = {}) {
     this.tfMs = tfMs;
+    this.fillGaps = opts.fillGaps ?? true;
   }
 
   get formingBar(): Bar | null {
@@ -73,11 +81,10 @@ export class LiveBarAssembler {
   }
 
   /**
-   * Seed from REST history (ascending; the last bar may be forming).
-   * `cutTradeId` is the highest trade id received before the history response,
-   * an estimate of what the REST snapshot already contains.
+   * Seed from REST history (ascending; the last bar may be forming). `cutSeq` is the highest
+   * trade seq received before the history response, an estimate of what the snapshot holds.
    */
-  seed(bars: readonly Bar[], cutTradeId: number): void {
+  seed(bars: readonly Bar[], cutSeq: number): void {
     this.forming = null;
     this.base = null;
     this.baseCut = -1;
@@ -90,7 +97,8 @@ export class LiveBarAssembler {
     if (!last.closed) {
       this.forming = { ...last };
       this.base = { ...last };
-      this.baseCut = cutTradeId;
+      // Buffered trades up to cutSeq are kept (not applied): a later kline may cover fewer.
+      this.baseCut = cutSeq;
       const prev = bars.at(-2);
       if (prev) this.setLastClosed(prev, true);
     } else {
@@ -101,9 +109,9 @@ export class LiveBarAssembler {
   onTrade(tr: Trade): BarEvent[] {
     const b = this.bucket(tr.T);
     if (this.forming && b === this.forming.t) {
-      if (tr.l <= this.klineCut) return [];
+      if (tr.seq <= this.klineCut) return [];
       this.trades.push(tr);
-      if (tr.l <= this.baseCut) return [];
+      if (tr.seq <= this.baseCut) return [];
       applyTrade(this.forming, tr);
       return [{ kind: "forming", bar: { ...this.forming } }];
     }
@@ -122,7 +130,8 @@ export class LiveBarAssembler {
   onKline(k: Kline): BarEvent[] {
     if (this.forming && k.t === this.forming.t) {
       if (k.x) return [this.finalize(k)];
-      this.rebase(k);
+      if (k.cut === null) return [];
+      this.rebase(k, k.cut);
       return [{ kind: "forming", bar: { ...(this.forming as Bar) } }];
     }
     if (this.lastClosed && k.t === this.lastClosed.t && (!this.forming || k.t < this.forming.t)) {
@@ -133,6 +142,7 @@ export class LiveBarAssembler {
       return changed ? [{ kind: "amend", bar: { ...fin } }] : [];
     }
     if (!this.isAfterCurrent(k.t)) return [];
+    if (!k.x && k.cut === null) return []; // cannot merge it with trades; wait for trades or the final kline
     const out = this.rollTo(k.t);
     if (out.at(-1)?.kind === "resync") return out;
     this.forming = klineBar(k, false);
@@ -142,8 +152,8 @@ export class LiveBarAssembler {
       return out;
     }
     this.base = klineBar(k, false);
-    this.baseCut = k.L;
-    this.klineCut = k.L;
+    this.baseCut = k.cut as number;
+    this.klineCut = k.cut as number;
     out.push({ kind: "forming", bar: { ...this.forming } });
     return out;
   }
@@ -169,11 +179,11 @@ export class LiveBarAssembler {
     return { kind: "close", bar: { ...fin }, final: true };
   }
 
-  private rebase(k: Kline): void {
+  private rebase(k: Kline, cut: number): void {
     this.base = klineBar(k, false);
-    this.baseCut = k.L;
-    this.klineCut = k.L;
-    this.trades = this.trades.filter((t) => t.l > k.L);
+    this.baseCut = cut;
+    this.klineCut = cut;
+    this.trades = this.trades.filter((t) => t.seq > cut);
     const f = { ...this.base };
     for (const t of this.trades) applyTrade(f, t);
     this.forming = f;
@@ -197,7 +207,8 @@ export class LiveBarAssembler {
       out.push({ kind: "resync", reason: `${missing} buckets missing` });
       return out;
     }
-    // Binance publishes buckets without trades as flat, zero-volume bars.
+    if (!this.fillGaps) return out;
+    // Binance and Bybit publish buckets without trades as flat, zero-volume bars.
     for (let g = prev.t + this.tfMs; g < t; g += this.tfMs) {
       const flat: Bar = { t: g, o: prev.c, h: prev.c, l: prev.c, c: prev.c, v: 0, closed: true };
       this.setLastClosed(flat, false);
@@ -222,6 +233,6 @@ function near(a: number, b: number): boolean {
   return Math.abs(a - b) <= 1e-12 * Math.max(1, Math.abs(a), Math.abs(b));
 }
 
-function sameBar(a: Bar, b: Bar): boolean {
+export function sameBar(a: Bar, b: Bar): boolean {
   return a.t === b.t && near(a.o, b.o) && near(a.h, b.h) && near(a.l, b.l) && near(a.c, b.c) && near(a.v, b.v);
 }

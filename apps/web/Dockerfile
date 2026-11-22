@@ -14,8 +14,12 @@ COPY packages/indicators packages/indicators
 # NEXT_PUBLIC_* values are inlined into the browser bundle at build time. Never put secrets here.
 ARG NEXT_PUBLIC_API_URL=http://localhost:8000
 ARG NEXT_PUBLIC_BINANCE_WS_URL=wss://stream.binance.com:9443
+ARG NEXT_PUBLIC_BYBIT_WS_URL=wss://stream.bybit.com
+ARG NEXT_PUBLIC_RELAY_WS_URL=ws://localhost:8000
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
-    NEXT_PUBLIC_BINANCE_WS_URL=$NEXT_PUBLIC_BINANCE_WS_URL
+    NEXT_PUBLIC_BINANCE_WS_URL=$NEXT_PUBLIC_BINANCE_WS_URL \
+    NEXT_PUBLIC_BYBIT_WS_URL=$NEXT_PUBLIC_BYBIT_WS_URL \
+    NEXT_PUBLIC_RELAY_WS_URL=$NEXT_PUBLIC_RELAY_WS_URL
 RUN npm run build --workspace @insightaxis/web
 
 FROM node:24-slim AS run

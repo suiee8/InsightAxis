@@ -19,6 +19,10 @@ export interface EngineSnapshot {
   meta: IndicatorMeta[];
   columns: Column[];
   ind: Float64Array[];
+  /** Bars added at the start since the previous snapshot; the view stays where it was. */
+  prepended?: number;
+  /** Price decimals from the instrument; inferred from the data when absent. */
+  precision?: number | null;
 }
 
 /**
@@ -30,11 +34,14 @@ export interface ChartEngine {
   readonly id: string;
   setSnapshot(snapshot: EngineSnapshot): void;
   /** Ordered live updates. A bar with an existing time replaces it; newer bars append. */
-  applyUpdates(updates: readonly BarUpdate[]): void;
+  /** Returns false when updates were deferred (very wide windows batch to one draw per second). */
+  applyUpdates(updates: readonly BarUpdate[]): boolean;
   setStyle(style: ChartStyle): void;
   setColorMode(mode: ColorMode): void;
   /** Number of bars currently loaded. */
   barCount(): number;
+  /** Called (throttled) when the user scrolls near the oldest loaded bar. */
+  onNearStart(cb: () => void): void;
   lastBar(): Bar | null;
   screenshot(): HTMLCanvasElement;
   destroy(): void;

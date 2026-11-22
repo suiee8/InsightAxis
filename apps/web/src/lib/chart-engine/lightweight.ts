@@ -13,6 +13,7 @@ import {
   type IChartApi,
   type ISeriesApi,
   type LineSeriesPartialOptions,
+  type LogicalRange,
   type MouseEventParams,
   type SeriesType,
   type Time,
@@ -25,11 +26,35 @@ import type { ChartEngine, ChartEngineFactory, ChartStyle, ColorMode, EngineInit
 const PANE = { price: 0, volume: 1, rsi: 2, macd: 3 } as const;
 const STRETCH = [0.6, 0.12, 0.14, 0.14];
 const INITIAL_VISIBLE_BARS = 180;
+/**
+ * Lightweight Charts rebuilds a series' full point list on every data change (O(N) per
+ * series per tick), so the chart only receives a window of bars around the view. The full
+ * history stays in this adapter's mirror arrays and the window follows panning and zooming.
+ */
+const MIN_WINDOW_MARGIN = 600;
+const MAX_WINDOW_MARGIN = 20_000;
+const INITIAL_WINDOW = 3_000;
+/** Windows larger than this (zoomed far out) get live updates batched to one draw per second. */
+const BATCH_ABOVE = 20_000;
+const BATCH_MS = 1_000;
+
+/** Diagnostics: bars on screen, bars handed to the chart, raw logical range, bar spacing. */
+export interface ViewInfo {
+  visible: number;
+  window: number;
+  rawFrom: number;
+  rawTo: number;
+  barSpacing: number;
+}
 
 type KeyAction = "left" | "right" | "zoomIn" | "zoomOut" | "reset";
 
 export interface LightweightEngine extends ChartEngine {
   keyboard(action: KeyAction): void;
+  rearmNearStart(): void;
+  viewInfo(): ViewInfo;
+  /** Call counters for diagnostics (full data loads vs incremental updates). */
+  counters: Record<string, number>;
 }
 
 export const createLightweightEngine: ChartEngineFactory = (host, init) => new LwcEngine(host, init);
@@ -85,6 +110,7 @@ interface LegendRow {
 
 class LwcEngine implements LightweightEngine {
   readonly id = "lightweight-charts";
+  readonly counters: Record<string, number> = { snapshot: 0, fullData: 0, priceData: 0, updates: 0, rewindow: 0 };
   private readonly host: HTMLElement;
   private readonly root: HTMLDivElement;
   private readonly legendLayer: HTMLDivElement;
@@ -115,6 +141,15 @@ class LwcEngine implements LightweightEngine {
   private timeframe = "";
 
   private hover: number | null = null;
+  /** Mirror indices of the bars currently handed to the chart (inclusive). */
+  private winA = 0;
+  private winB = -1;
+  private rewindowTimer: ReturnType<typeof setTimeout> | null = null;
+  private batchTimer: ReturnType<typeof setTimeout> | null = null;
+  private pending = new Set<number>();
+  private windowLock = false;
+  private nearStart: (() => void) | null = null;
+  private nearStartArmed = false;
   private legendRaf = 0;
   private readonly legends: Record<"price" | "volume" | "rsi" | "macd", LegendRow>;
   private readonly ro: ResizeObserver;
@@ -155,7 +190,9 @@ class LwcEngine implements LightweightEngine {
         secondsVisible: false,
         rightOffset: 8,
         barSpacing: 7,
-        enableConflation: true,
+        // Let users zoom out to the whole history; conflation merges sub-pixel bars when drawing.
+        minBarSpacing: 0.005,
+        enableConflation: false,
         tickMarkFormatter: tickMark,
       },
       localization: { timeFormatter: (t: Time) => FULL_TIME.format(new Date((t as number) * 1000)) },
@@ -206,6 +243,7 @@ class LwcEngine implements LightweightEngine {
       macd: this.legendRow(),
     };
     this.chart.subscribeCrosshairMove(this.onCrosshair);
+    this.chart.timeScale().subscribeVisibleLogicalRangeChange(this.onRange);
     this.ro = new ResizeObserver(() => this.positionLegends());
     this.ro.observe(host);
     host.addEventListener("pointerup", this.onPointerUp);
@@ -213,7 +251,34 @@ class LwcEngine implements LightweightEngine {
 
   // ---- public API ------------------------------------------------------------------------
 
+  onNearStart(cb: () => void): void {
+    this.nearStart = cb;
+  }
+
+  /** Bars currently on screen and bars handed to the chart (diagnostics). */
+  viewInfo(): ViewInfo {
+    const v = this.visibleMirror();
+    const from = v ? Math.max(0, v.from) : 0;
+    const to = v ? Math.min(this.t.length - 1, v.to) : -1;
+    const r = this.chart.timeScale().getVisibleLogicalRange();
+    return {
+      visible: Math.max(0, Math.round(to - from + 1)),
+      window: this.winB - this.winA + 1,
+      rawFrom: r ? Math.round(r.from) : NaN,
+      rawTo: r ? Math.round(r.to) : NaN,
+      barSpacing: this.chart.timeScale().options().barSpacing,
+    };
+  }
+
+  /** Allow another near-start request (after a failed or empty page load). */
+  rearmNearStart(): void {
+    this.nearStartArmed = true;
+  }
+
   setSnapshot(s: EngineSnapshot): void {
+    this.counters.snapshot = (this.counters.snapshot ?? 0) + 1;
+    const prepended = s.prepended ?? 0;
+    const keepRange = prepended > 0 ? this.visibleMirror() : null;
     this.symbol = s.symbol;
     this.timeframe = s.timeframe;
     this.meta = s.meta;
@@ -226,36 +291,128 @@ class LwcEngine implements LightweightEngine {
     this.c = Array.from(s.bars.c);
     this.v = Array.from(s.bars.v);
     this.ind = s.ind.map((a) => Array.from(a));
-    this.precision = Math.max(inferPrecision(this.c), inferPrecision(this.o));
+    const inferred = Math.max(inferPrecision(this.c), inferPrecision(this.o));
+    this.precision = Math.min(10, s.precision ?? inferred);
     this.priceFmt = new Intl.NumberFormat("en-US", {
       minimumFractionDigits: this.precision,
       maximumFractionDigits: this.precision,
     });
     this.applyPriceFormat();
-    this.setAllData();
-    this.buildLegendLabels();
     const n = this.t.length;
-    if (n > 0) this.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - INITIAL_VISIBLE_BARS), to: n + 6 });
+    if (keepRange) {
+      // Older bars were added in front: keep the same bars on screen.
+      const vis = { from: keepRange.from + prepended, to: keepRange.to + prepended };
+      const [a, b] = this.plan(vis);
+      this.setWindow(a, b, vis);
+    } else {
+      const vis = n > 0 ? { from: Math.max(0, n - INITIAL_VISIBLE_BARS), to: n + 6 } : null;
+      this.setWindow(Math.max(0, n - INITIAL_WINDOW), n - 1, vis);
+    }
+    this.buildLegendLabels();
+    this.nearStartArmed = true;
     this.hover = null;
     this.scheduleLegend();
     requestAnimationFrame(() => this.positionLegends());
   }
 
-  applyUpdates(updates: readonly BarUpdate[]): void {
+  applyUpdates(updates: readonly BarUpdate[]): boolean {
+    this.counters.updates = (this.counters.updates ?? 0) + updates.length;
+    const batch = this.winB - this.winA + 1 > BATCH_ABOVE;
     for (const u of updates) {
+      const following = this.winB === this.t.length - 1;
       const i = this.upsert(u);
       if (i < 0) continue;
-      const historical = i < this.t.length - 1;
-      const time = ts(this.t[i] as number);
-      this.price?.update(this.pricePoint(i, time), historical);
-      this.vol.update(this.volPoint(i, time), historical);
-      if (this.hma) this.hma.update(this.linePoint(i, time, "hma"), historical);
-      this.rsi.update(this.linePoint(i, time, "rsi"), historical);
-      this.macdLine.update(this.linePoint(i, time, "macd", "macd"), historical);
-      this.macdSignal.update(this.linePoint(i, time, "macd", "signal"), historical);
-      this.macdHist.update(this.histPoint(i, time), historical);
+      if (following && i === this.winB + 1) this.winB = i; // a new bar at the live edge
+      if (i < this.winA || i > this.winB) continue; // outside the drawn window: mirror only
+      if (batch) this.pending.add(i);
+      else this.pushPoint(i);
+    }
+    if (batch && this.pending.size && !this.batchTimer) {
+      this.batchTimer = setTimeout(() => {
+        this.batchTimer = null;
+        const idx = [...this.pending].sort((x, y) => x - y);
+        this.pending.clear();
+        for (const i of idx) if (i >= this.winA && i <= this.winB) this.pushPoint(i);
+      }, BATCH_MS);
     }
     if (this.hover === null) this.scheduleLegend();
+    return !batch;
+  }
+
+  private pushPoint(i: number): void {
+    const historical = i < this.winB;
+    const time = ts(this.t[i] as number);
+    this.price?.update(this.pricePoint(i, time), historical);
+    this.vol.update(this.volPoint(i, time), historical);
+    if (this.hma) this.hma.update(this.linePoint(i, time, "hma"), historical);
+    this.rsi.update(this.linePoint(i, time, "rsi"), historical);
+    this.macdLine.update(this.linePoint(i, time, "macd", "macd"), historical);
+    this.macdSignal.update(this.linePoint(i, time, "macd", "signal"), historical);
+    this.macdHist.update(this.histPoint(i, time), historical);
+  }
+
+  /** Visible range in mirror indices (null before data). */
+  private visibleMirror(): { from: number; to: number } | null {
+    const r = this.chart.timeScale().getVisibleLogicalRange();
+    return r ? { from: r.from + this.winA, to: r.to + this.winA } : null;
+  }
+
+  private margin(span: number): number {
+    return Math.min(MAX_WINDOW_MARGIN, Math.max(MIN_WINDOW_MARGIN, span * 2));
+  }
+
+  /** Window that covers the visible range plus a margin on each side. */
+  private plan(vis: { from: number; to: number }): [number, number] {
+    const n = this.t.length;
+    // Zoomed far out: hand over everything once instead of growing the window step by step.
+    if (vis.to - vis.from > 5_000) return [0, n - 1];
+    const m = this.margin(Math.max(1, vis.to - vis.from));
+    const a = Math.max(0, Math.floor(vis.from - m));
+    let b = Math.min(n - 1, Math.ceil(vis.to + m));
+    if (b >= n - 1 - m / 2) b = n - 1; // close to the live edge: follow it
+    return [a, b];
+  }
+
+  /** Hand bars [a, b] to the chart and keep `vis` (mirror indices) on screen. */
+  private setWindow(a: number, b: number, vis: { from: number; to: number } | null): void {
+    this.counters.rewindow = (this.counters.rewindow ?? 0) + 1;
+    this.winA = a;
+    this.winB = b;
+    this.pending.clear();
+    const scale = this.chart.timeScale();
+    // Conflation (merging sub-pixel bars) keeps very wide windows at 60 fps, but in 5.2.1 it
+    // also makes setVisibleLogicalRange a no-op. So: switch it off, load the window, place
+    // the view, then switch it on again only for wide windows.
+    scale.applyOptions({ enableConflation: false });
+    this.setAllData();
+    if (vis) scale.setVisibleLogicalRange({ from: vis.from - a, to: vis.to - a });
+    if (b - a + 1 > BATCH_ABOVE) {
+      this.windowLock = true;
+      requestAnimationFrame(() => {
+        scale.applyOptions({ enableConflation: true });
+        this.windowLock = false;
+      });
+    }
+  }
+
+  /** After panning/zooming: move the window when the view nears its edges, or shrink it. */
+  private checkWindow(): void {
+    this.rewindowTimer = null;
+    if (this.windowLock) {
+      this.rewindowTimer = setTimeout(() => this.checkWindow(), 60);
+      return;
+    }
+    const vis = this.visibleMirror();
+    const n = this.t.length;
+    if (!vis || n === 0) return;
+    const span = Math.max(1, vis.to - vis.from);
+    const keep = this.margin(span) / 2;
+    const leftOk = this.winA === 0 || vis.from - keep >= this.winA;
+    const rightOk = this.winB === n - 1 || vis.to + keep <= this.winB;
+    const tooBig = this.winB - this.winA + 1 > Math.max(INITIAL_WINDOW, span + 4 * this.margin(span));
+    if (leftOk && rightOk && !tooBig) return;
+    const [a, b] = this.plan(vis);
+    if (a !== this.winA || b !== this.winB) this.setWindow(a, b, vis);
   }
 
   setStyle(style: ChartStyle): void {
@@ -273,6 +430,7 @@ class LwcEngine implements LightweightEngine {
   }
 
   setColorMode(mode: ColorMode): void {
+    if (this.pal === PALETTES[mode]) return;
     this.pal = PALETTES[mode];
     this.price?.applyOptions(this.priceOptions());
     this.hma?.applyOptions({ color: this.pal.accent });
@@ -310,18 +468,24 @@ class LwcEngine implements LightweightEngine {
       case "zoomOut":
         scale.applyOptions({ barSpacing: Math.max(0.5, opts.barSpacing / 1.25) });
         break;
-      case "reset":
+      case "reset": {
+        const n = this.t.length;
         scale.applyOptions({ barSpacing: 7 });
-        scale.scrollToRealTime();
+        // Back to the live edge with the default window and view.
+        this.setWindow(Math.max(0, n - INITIAL_WINDOW), n - 1, { from: Math.max(0, n - INITIAL_VISIBLE_BARS), to: n + 6 });
         break;
+      }
     }
   }
 
   destroy(): void {
     cancelAnimationFrame(this.legendRaf);
+    if (this.rewindowTimer) clearTimeout(this.rewindowTimer);
+    if (this.batchTimer) clearTimeout(this.batchTimer);
     this.ro.disconnect();
     this.host.removeEventListener("pointerup", this.onPointerUp);
     this.chart.unsubscribeCrosshairMove(this.onCrosshair);
+    this.chart.timeScale().unsubscribeVisibleLogicalRangeChange(this.onRange);
     this.chart.remove();
     this.root.remove();
     this.legendLayer.remove();
@@ -452,33 +616,39 @@ class LwcEngine implements LightweightEngine {
   }
 
   private setPriceData(): void {
-    const n = this.t.length;
-    const price = new Array(n);
-    const hma = new Array(n);
-    for (let i = 0; i < n; i++) {
+    this.counters.priceData = (this.counters.priceData ?? 0) + 1;
+    const a = this.winA;
+    const m = Math.max(0, this.winB - a + 1);
+    const price = new Array(m);
+    const hma = new Array(m);
+    for (let k = 0; k < m; k++) {
+      const i = a + k;
       const time = ts(this.t[i] as number);
-      price[i] = this.pricePoint(i, time);
-      hma[i] = this.linePoint(i, time, "hma");
+      price[k] = this.pricePoint(i, time);
+      hma[k] = this.linePoint(i, time, "hma");
     }
     this.price?.setData(price);
     this.hma?.setData(hma);
   }
 
   private setAllData(): void {
+    this.counters.fullData = (this.counters.fullData ?? 0) + 1;
     this.setPriceData();
-    const n = this.t.length;
-    const vol = new Array(n);
-    const rsi = new Array(n);
-    const ml = new Array(n);
-    const ms = new Array(n);
-    const mh = new Array(n);
-    for (let i = 0; i < n; i++) {
+    const a = this.winA;
+    const m = Math.max(0, this.winB - a + 1);
+    const vol = new Array(m);
+    const rsi = new Array(m);
+    const ml = new Array(m);
+    const ms = new Array(m);
+    const mh = new Array(m);
+    for (let k = 0; k < m; k++) {
+      const i = a + k;
       const time = ts(this.t[i] as number);
-      vol[i] = this.volPoint(i, time);
-      rsi[i] = this.linePoint(i, time, "rsi");
-      ml[i] = this.linePoint(i, time, "macd", "macd");
-      ms[i] = this.linePoint(i, time, "macd", "signal");
-      mh[i] = this.histPoint(i, time);
+      vol[k] = this.volPoint(i, time);
+      rsi[k] = this.linePoint(i, time, "rsi");
+      ml[k] = this.linePoint(i, time, "macd", "macd");
+      ms[k] = this.linePoint(i, time, "macd", "signal");
+      mh[k] = this.histPoint(i, time);
     }
     this.vol.setData(vol);
     this.rsi.setData(rsi);
@@ -537,6 +707,19 @@ class LwcEngine implements LightweightEngine {
       this.hover = i < this.t.length ? i : null;
     }
     this.scheduleLegend();
+  };
+
+  /** Ask for older history once per snapshot when fewer than 40 bars remain to the left. */
+  private onRange = (r: LogicalRange | null): void => {
+    if (!r || this.t.length === 0) return;
+    if (!this.rewindowTimer) this.rewindowTimer = setTimeout(() => this.checkWindow(), 60);
+    if (!this.nearStartArmed) return;
+    // Page in older history only while browsing (zoomed in). Zoomed all the way out, every
+    // page would land at the left edge again and keep loading.
+    if (r.from + this.winA < 40 && r.to - r.from < 5_000) {
+      this.nearStartArmed = false;
+      this.nearStart?.();
+    }
   };
 
   private onPointerUp = (): void => {

@@ -15,42 +15,88 @@ export const TF_MS: Record<Timeframe, number> = {
   "1d": 1440 * MIN,
 };
 
-export type Venue = "binance";
+/** How live bars reach the chart. */
+export type Transport = "direct" | "relay" | "poll";
+
+/** Instrument metadata as served by the API (`/api/v1/instrument`, search, candles). */
+export interface Instrument {
+  venue: string;
+  symbol: string;
+  name: string;
+  asset_class: "crypto" | "equity" | "etf" | "fund" | "forex" | "commodity" | "index" | "other";
+  market_type: "spot" | "perp" | "future" | "cash";
+  base: string;
+  quote: string;
+  exchange: string;
+  delayed: boolean;
+  transport: Transport;
+  timeframes: string[];
+  price_precision?: number | null;
+  currency?: string | null;
+  timezone?: string | null;
+}
 
 export interface StreamRef {
-  venue: Venue;
-  /** Unified symbol, e.g. "BTC/USDT". */
+  venue: string;
+  /** Unified symbol, e.g. "BTC/USDT", "BTC/USDT:USDT", "AAPL", "EURUSD=X". */
   symbol: string;
   tf: Timeframe;
 }
 
 export const streamKey = (r: StreamRef): string => `${r.venue}:${r.symbol}:${r.tf}`;
+export const instrumentKey = (venue: string, symbol: string): string => `${venue}:${symbol}`;
 
+/** State of one connection (an exchange socket or the backend relay). */
 export type FeedState = "idle" | "connecting" | "live" | "stale" | "reconnecting" | "offline";
 
 export interface FeedStatus {
-  venue: Venue;
-  /** "direct": browser to exchange WebSocket. "relay": backend fan-out fallback (Phase 2). */
-  transport: "direct" | "relay";
+  /** "binance", "bybit-spot", "bybit-linear" or "relay". */
+  id: string;
+  transport: Transport | "relay";
   state: FeedState;
   url: string;
   lastMessageAt: number | null;
   connectedAt: number | null;
   reconnects: number;
   lastError: string | null;
-  /** Receipt time minus exchange event time, median of recent messages (includes clock offset). */
+  /** Receipt time minus exchange event time, median of recent messages, clock-corrected when known. */
   exchToBrowserMs: number | null;
 }
 
+/** Freshness of one charted stream: what the badge shows. */
+export interface StreamStatus {
+  key: string;
+  transport: Transport;
+  /** live: updating. stale: no update for a while. closed: market closed. error: failing. */
+  state: "loading" | "live" | "stale" | "closed" | "reconnecting" | "error";
+  delayed: boolean;
+  /** Last time a bar update for this stream reached the browser. */
+  lastUpdateAt: number | null;
+  /** Exchange/event timestamp of the newest data, when the source provides one. */
+  dataTime: number | null;
+  detail: string;
+}
+
+export interface ClockStatus {
+  /** API server clock minus browser clock, ms. */
+  serverOffsetMs: number | null;
+  rttMs: number | null;
+  /** Exchange clock minus browser clock, per venue, ms. */
+  venueOffsetMs: Record<string, number>;
+  measuredAt: number | null;
+}
+
 export interface Ticker {
-  symbol: string;
+  /** instrumentKey(venue, symbol) */
+  key: string;
   last: number;
-  open: number;
-  high: number;
-  low: number;
-  baseVolume: number;
-  quoteVolume: number;
+  /** Change reference: 24 h ago (crypto) or previous close (securities). */
+  ref: number | null;
+  high: number | null;
+  low: number | null;
+  quoteVolume: number | null;
   eventTime: number;
+  delayed: boolean;
 }
 
 export interface BarUpdate {
@@ -69,11 +115,18 @@ export interface SnapshotBars {
   closed: Uint8Array;
 }
 
+export interface WatchRef {
+  venue: string;
+  symbol: string;
+  marketType: Instrument["market_type"];
+}
+
 export type ToWorker =
-  | { type: "configure"; apiUrl: string; binanceWsUrl: string }
-  | { type: "open"; ref: StreamRef; specs: IndicatorSpec[]; historyLimit: number }
+  | { type: "configure"; apiUrl: string; wsUrls: Record<string, string> }
+  | { type: "open"; ref: StreamRef; specs: IndicatorSpec[]; historyBars: number }
   | { type: "close"; key: string }
-  | { type: "tickers"; symbols: string[] };
+  | { type: "load-older"; key: string; bars: number }
+  | { type: "tickers"; items: WatchRef[] };
 
 export type FromWorker =
   | {
@@ -83,21 +136,29 @@ export type FromWorker =
       columns: Column[];
       bars: SnapshotBars;
       ind: Float64Array[];
+      instrument: Instrument;
       source: string;
       delayed: boolean;
+      hasMore: boolean;
+      stale: boolean;
       fetchedAt: number;
+      /** Bars added at the start since the previous snapshot (0 for a fresh load). */
+      prepended: number;
     }
   | {
       type: "updates";
       key: string;
       updates: BarUpdate[];
       recvAt: number;
-      exchTs: number;
+      exchTs: number | null;
       /** True for messages buffered while history loaded and replayed afterwards (not live latency). */
       replay: boolean;
     }
   | { type: "tickers"; tickers: Ticker[] }
   | { type: "feed"; status: FeedStatus }
+  | { type: "stream-status"; status: StreamStatus }
+  | { type: "clock"; status: ClockStatus }
+  | { type: "older-done"; key: string; added: number; hasMore: boolean; error?: string }
   | { type: "history-error"; key: string; message: string; retryInMs: number };
 
 /** Epoch milliseconds with sub-ms precision; comparable between the worker and the page. */

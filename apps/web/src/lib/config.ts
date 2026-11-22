@@ -1,8 +1,11 @@
 /** Public runtime configuration. Nothing secret belongs here: these values ship to the browser. */
-export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/+$/, "");
+const strip = (u: string): string => u.replace(/\/+$/, "");
 
-/** Binance public market-data WebSocket base (browser-direct live feed). */
-export const BINANCE_WS_URL = (process.env.NEXT_PUBLIC_BINANCE_WS_URL ?? "wss://stream.binance.com:9443").replace(
-  /\/+$/,
-  "",
-);
+export const API_URL = strip(process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000");
+
+/** WebSocket bases: public exchange market-data endpoints plus the backend relay. */
+export const WS_URLS: Record<string, string> = {
+  binance: strip(process.env.NEXT_PUBLIC_BINANCE_WS_URL ?? "wss://stream.binance.com:9443"),
+  bybit: strip(process.env.NEXT_PUBLIC_BYBIT_WS_URL ?? "wss://stream.bybit.com"),
+  relay: strip(process.env.NEXT_PUBLIC_RELAY_WS_URL ?? API_URL.replace(/^http/, "ws")),
+};
