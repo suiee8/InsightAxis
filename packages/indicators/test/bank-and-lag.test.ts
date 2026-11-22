@@ -72,6 +72,7 @@ describe("IndicatorBank", () => {
       "macd:12:26:9.macd",
       "macd:12:26:9.signal",
       "macd:12:26:9.hist",
+      "macd:12:26:9.slope",
       "ha.o",
       "ha.h",
       "ha.l",

@@ -5,6 +5,8 @@ export interface MacdValue {
   macd: number;
   signal: number | null;
   hist: number | null;
+  /** Change of the histogram from the previous closed bar (momentum acceleration). */
+  slope: number | null;
 }
 
 /**
@@ -21,6 +23,7 @@ export class Macd implements Streaming<number, MacdValue> {
   private fastEma: Ema | null = null;
   private slowEma: Ema | null = null;
   private signal: Ema;
+  private prevHist = Number.NaN;
 
   constructor(fast = 12, slow = 26, signal = 9) {
     assertPeriod("MACD fast", fast, 2);
@@ -46,7 +49,9 @@ export class Macd implements Streaming<number, MacdValue> {
       m = (this.fastEma.next(x) as number) - (this.slowEma.next(x) as number);
     }
     const s = this.signal.next(m);
-    return { macd: m, signal: s, hist: s === null ? null : m - s };
+    const out = this.out(m, s);
+    if (out.hist !== null) this.prevHist = out.hist;
+    return out;
   }
 
   peek(x: number): MacdValue | null {
@@ -58,8 +63,7 @@ export class Macd implements Streaming<number, MacdValue> {
     } else {
       m = (this.fastEma.peek(x) as number) - (this.slowEma.peek(x) as number);
     }
-    const s = this.signal.peek(m);
-    return { macd: m, signal: s, hist: s === null ? null : m - s };
+    return this.out(m, this.signal.peek(m));
   }
 
   clone(): Macd {
@@ -68,7 +72,13 @@ export class Macd implements Streaming<number, MacdValue> {
     c.fastEma = this.fastEma?.clone() ?? null;
     c.slowEma = this.slowEma?.clone() ?? null;
     c.signal = this.signal.clone();
+    c.prevHist = this.prevHist;
     return c;
+  }
+
+  private out(m: number, s: number | null): MacdValue {
+    const hist = s === null ? null : m - s;
+    return { macd: m, signal: s, hist, slope: hist === null || Number.isNaN(this.prevHist) ? null : hist - this.prevHist };
   }
 }
 

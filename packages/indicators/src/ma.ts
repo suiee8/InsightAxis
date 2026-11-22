@@ -61,6 +61,63 @@ export class Ema implements Streaming<number, number> {
 }
 
 /**
+ * Simple moving average (TA-Lib SMA). Running sum with an exact re-sum every 1024 commits so
+ * floating-point drift stays bounded on 100k+ bar histories.
+ */
+export class Sma implements Streaming<number, number> {
+  readonly period: number;
+  private readonly buf: Float64Array;
+  private idx = 0;
+  private count = 0;
+  private sum = 0;
+  private sinceExact = 0;
+
+  constructor(period: number) {
+    assertPeriod("SMA", period);
+    this.period = period;
+    this.buf = new Float64Array(period);
+  }
+
+  next(x: number): number | null {
+    const n = this.period;
+    if (this.count < n) {
+      this.buf[this.idx] = x;
+      this.idx = (this.idx + 1) % n;
+      this.count++;
+      this.sum += x;
+      return this.count === n ? this.sum / n : null;
+    }
+    this.sum += x - (this.buf[this.idx] as number);
+    this.buf[this.idx] = x;
+    this.idx = (this.idx + 1) % n;
+    if (++this.sinceExact >= 1024) {
+      let s = 0;
+      for (let i = 0; i < n; i++) s += this.buf[i] as number;
+      this.sum = s;
+      this.sinceExact = 0;
+    }
+    return this.sum / n;
+  }
+
+  peek(x: number): number | null {
+    const n = this.period;
+    if (this.count + 1 < n) return null;
+    if (this.count < n) return (this.sum + x) / n;
+    return (this.sum - (this.buf[this.idx] as number) + x) / n;
+  }
+
+  clone(): Sma {
+    const s = new Sma(this.period);
+    s.buf.set(this.buf);
+    s.idx = this.idx;
+    s.count = this.count;
+    s.sum = this.sum;
+    s.sinceExact = this.sinceExact;
+    return s;
+  }
+}
+
+/**
  * Linearly weighted moving average, TA-Lib compatible (weights 1..n, newest = n).
  * Running sums give O(1) next/peek; sums are re-derived from the window every
  * 1024 commits so floating-point drift stays bounded on 100k+ bar histories.
@@ -133,5 +190,35 @@ export class Wma implements Streaming<number, number> {
     this.sum = sum;
     this.wsum = wsum;
     this.sinceExact = 0;
+  }
+}
+
+/** Fixed-size window of the most recent inputs, oldest first on read. Shared by the filters below. */
+export class Window {
+  private readonly buf: Float64Array;
+  private idx = 0;
+  count = 0;
+
+  constructor(readonly size: number) {
+    this.buf = new Float64Array(size);
+  }
+
+  push(x: number): void {
+    this.buf[this.idx] = x;
+    this.idx = (this.idx + 1) % this.size;
+    if (this.count < this.size) this.count++;
+  }
+
+  /** k = 0 is the newest value, k = size - 1 the oldest (when full). */
+  back(k: number): number {
+    return this.buf[(this.idx - 1 - k + this.size * 2) % this.size] as number;
+  }
+
+  clone(): Window {
+    const w = new Window(this.size);
+    w.buf.set(this.buf);
+    w.idx = this.idx;
+    w.count = this.count;
+    return w;
   }
 }
