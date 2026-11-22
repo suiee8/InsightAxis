@@ -1,5 +1,6 @@
 "use client";
 
+import { CATALOG, DEFAULT_KEYS } from "@insightaxis/indicators";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { ChartStyle, ColorMode } from "./chart-engine/types";
@@ -43,7 +44,11 @@ interface DashboardState {
   style: ChartStyle;
   colorMode: ColorMode;
   watchlist: WatchItem[];
+  /** Catalog keys of the indicators shown on the chart. */
+  indicators: string[];
   set(patch: Partial<Pick<DashboardState, "tf" | "style" | "colorMode">>): void;
+  toggleIndicator(key: string): void;
+  resetIndicators(): void;
   select(item: WatchItem): void;
   addToWatchlist(item: WatchItem): void;
   removeFromWatchlist(key: string): void;
@@ -51,6 +56,8 @@ interface DashboardState {
 }
 
 const MAX_WATCH = 40;
+export const MAX_INDICATORS = 10;
+const KNOWN = new Set(CATALOG.map((c) => c.key));
 
 /** UI preferences only (no secrets, no market data). */
 export const useDashboard = create<DashboardState>()(
@@ -61,7 +68,15 @@ export const useDashboard = create<DashboardState>()(
       style: "candles",
       colorMode: "mono",
       watchlist: DEFAULT_WATCHLIST,
+      indicators: [...DEFAULT_KEYS],
       set: (patch) => set(patch),
+      toggleIndicator: (key) =>
+        set((s) => {
+          if (!KNOWN.has(key)) return s;
+          if (s.indicators.includes(key)) return { indicators: s.indicators.filter((k) => k !== key) };
+          return s.indicators.length >= MAX_INDICATORS ? s : { indicators: [...s.indicators, key] };
+        }),
+      resetIndicators: () => set({ indicators: [...DEFAULT_KEYS] }),
       // Yahoo has no 4h bars; fall back to 1h rather than showing an error.
       select: (item) => set((s) => ({ selected: item, tf: item.venue === "yahoo" && s.tf === "4h" ? "1h" : s.tf })),
       addToWatchlist: (item) =>
@@ -71,10 +86,10 @@ export const useDashboard = create<DashboardState>()(
     }),
     {
       name: "ia.dashboard.v1",
-      version: 2,
+      version: 3,
       // Rehydrated in an effect after React hydration so server and client markup match.
       skipHydration: true,
-      partialize: (s) => ({ selected: s.selected, tf: s.tf, style: s.style, colorMode: s.colorMode, watchlist: s.watchlist }),
+      partialize: (s) => ({ selected: s.selected, tf: s.tf, style: s.style, colorMode: s.colorMode, watchlist: s.watchlist, indicators: s.indicators }),
       migrate: (persisted, version) => {
         const p = (persisted ?? {}) as Record<string, unknown>;
         if (version < 2) {
@@ -89,7 +104,9 @@ export const useDashboard = create<DashboardState>()(
             watchlist: DEFAULT_WATCHLIST,
           };
         }
-        return p;
+        if (version < 3 || !Array.isArray(p.indicators)) return { ...p, indicators: [...DEFAULT_KEYS] };
+        // Drop keys that no longer exist in the catalog.
+        return { ...p, indicators: (p.indicators as unknown[]).filter((k): k is string => typeof k === "string" && KNOWN.has(k)) };
       },
     },
   ),

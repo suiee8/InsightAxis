@@ -1,4 +1,4 @@
-# Architecture (Phase 2)
+# Architecture (Phase 3)
 
 ## Repository
 
@@ -68,6 +68,19 @@ behaviors drive this design:
   are batched to one draw per second;
 - with conflation enabled, `setVisibleLogicalRange` has no effect. Conflation is therefore off
   while a window is placed and re-enabled only for wide windows.
+
+## Indicators and drawings (Phase 3)
+`IndicatorBank` takes a list of specs (`catalog.ts` maps the picker to specs) and exposes, per
+indicator, `IndicatorMeta`: outputs, how each is drawn (line, histogram, marker, hidden), pane
+(price, own, none), value range, guides and the lag description. The adapter is generic over that
+metadata: it creates one series per drawn output, one pane per oscillator, markers for marker
+outputs and one legend row per indicator. The worker accepts `set-specs` to rebuild the bank over
+stored bars without reloading history.
+
+Drawings are `(time, price)` anchors held in `DrawingStore` (undo/redo snapshots) and drawn by one
+primitive attached to the price series. `DrawingController` handles pointer and keyboard input in
+the capture phase. Time to x uses a fractional bar index (`timeToLogical`), so drawings work in the
+future and in the unloaded past. See `docs/phases/phase-3.md`.
 
 ## Latency measurement
 

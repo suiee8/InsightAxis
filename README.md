@@ -3,15 +3,19 @@
 Real-time charts for any asset, plus an analyst agent whose every number comes from a
 deterministic tool. Zero cost by default: no paid services and no API keys are needed to run it.
 
-**Status: Phase 2 of 8.** Working today:
+**Status: Phase 3 of 8.** Working today:
 
 - the InsightAxis shell (Dashboard, Atlas, Collection) with universal symbol search (Ctrl/Cmd+K)
   across Binance, Bybit, Coinbase and Yahoo Finance;
 - live crypto charts streamed straight from the exchange into your browser (Binance, Bybit), or
   through the InsightAxis relay (Coinbase, Binance perps);
 - stocks, ETFs, FX, futures and indices from Yahoo Finance, clearly marked as delayed;
-- a multi-pane chart (price + HMA 21, volume, RSI 14, MACD 12/26/9) computed incrementally in a
-  Web Worker, with scroll-back to 100k+ bars cached locally in DuckDB;
+- a multi-pane chart (default: price + HMA 21, volume, RSI 14, MACD 12/26/9) computed incrementally in
+  a Web Worker, with scroll-back to 100k+ bars cached locally in DuckDB;
+- 14 selectable indicators (HMA, ALMA, KAMA, ZLEMA, T3, VWAP, Supertrend, Bollinger, Keltner, RSI,
+  MACD, ADX, RSI divergence, OBV), each with a visible lag chip and TA-Lib parity tests;
+- 12 drawing tools (trend, ray, lines, channel, Fib, rectangle, measure, long/short position, text)
+  saved per symbol in your browser, with undo/redo;
 - reconnect with backfill, clock-skew detection and a freshness badge on every feed;
 - funding and open interest for crypto, and a market heatmap.
 
@@ -21,7 +25,7 @@ deterministic tool. Zero cost by default: no paid services and no API keys are n
 > `IA_VENUES` there and use a licensed provider instead (see [docs/providers.md](docs/providers.md)).
 > Charts keep labelling Yahoo data "Delayed" or "Market closed".
 
-Reports: [Phase 1](docs/phases/phase-1.md), [Phase 2](docs/phases/phase-2.md). Providers:
+Reports: [Phase 1](docs/phases/phase-1.md), [Phase 2](docs/phases/phase-2.md), [Phase 3](docs/phases/phase-3.md). Providers:
 [docs/providers.md](docs/providers.md).
 
 ## 5-minute quickstart

@@ -23,6 +23,10 @@ export interface EngineSnapshot {
   prepended?: number;
   /** Price decimals from the instrument; inferred from the data when absent. */
   precision?: number | null;
+  /** Keep the bars on screen (indicator set changed; same bars). */
+  keepView?: boolean;
+  /** Instrument key for drawings (enue:symbol); drawings follow it across timeframes. */
+  drawingKey?: string;
 }
 
 /**

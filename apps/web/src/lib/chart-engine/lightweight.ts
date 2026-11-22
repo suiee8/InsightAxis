@@ -1,4 +1,4 @@
-import type { Bar, IndicatorMeta } from "@insightaxis/indicators";
+import type { Bar, ColorRole, IndicatorMeta, OutputStyle } from "@insightaxis/indicators";
 import {
   AreaSeries,
   CandlestickSeries,
@@ -8,23 +8,32 @@ import {
   LineStyle,
   TickMarkType,
   createChart,
+  createSeriesMarkers,
   type AreaSeriesPartialOptions,
   type CandlestickSeriesPartialOptions,
   type IChartApi,
   type ISeriesApi,
+  type ISeriesMarkersPluginApi,
   type LineSeriesPartialOptions,
+  type Logical,
   type LogicalRange,
   type MouseEventParams,
+  type SeriesMarker,
   type SeriesType,
   type Time,
   type UTCTimestamp,
 } from "lightweight-charts";
-import type { BarUpdate } from "../market/types";
-import { CHART_CHROME, PALETTES, type Palette } from "./theme";
+import { DrawingController } from "../drawings/controller";
+import { logicalToTime, timeToLogical, type DrawingKind, type Mapper } from "../drawings/model";
+import { DrawingsPrimitive } from "../drawings/primitive";
+import { DrawingStore, loadDrawings, saveDrawings } from "../drawings/store";
+import { TF_MS, type BarUpdate, type Timeframe } from "../market/types";
+import { CHART_CHROME, DRAWING_PALETTES, PALETTES, type Palette } from "./theme";
 import type { ChartEngine, ChartEngineFactory, ChartStyle, ColorMode, EngineInit, EngineSnapshot } from "./types";
 
-const PANE = { price: 0, volume: 1, rsi: 2, macd: 3 } as const;
-const STRETCH = [0.6, 0.12, 0.14, 0.14];
+const PANE_PRICE = 0;
+const PANE_VOLUME = 1;
+const FIRST_OWN_PANE = 2;
 const INITIAL_VISIBLE_BARS = 180;
 /**
  * Lightweight Charts rebuilds a series' full point list on every data change (O(N) per
@@ -37,6 +46,9 @@ const INITIAL_WINDOW = 3_000;
 /** Windows larger than this (zoomed far out) get live updates batched to one draw per second. */
 const BATCH_ABOVE = 20_000;
 const BATCH_MS = 1_000;
+const MAX_MARKERS = 400;
+/** Outputs that feed other outputs or markers and are not worth a legend entry. */
+const LEGEND_SKIP = new Set(["slope", "pivotBack", "signal"]);
 
 /** Diagnostics: bars on screen, bars handed to the chart, raw logical range, bar spacing. */
 export interface ViewInfo {
@@ -55,6 +67,19 @@ export interface LightweightEngine extends ChartEngine {
   viewInfo(): ViewInfo;
   /** Call counters for diagnostics (full data loads vs incremental updates). */
   counters: Record<string, number>;
+  /** Drawings of the current instrument. */
+  readonly drawStore: DrawingStore;
+  readonly drawController: DrawingController;
+  /** Called when the text tool needs a label; resolve to null to cancel. */
+  setTextPrompt(fn: ((at: { x: number; y: number }) => Promise<string | null>) | null): void;
+  /** Called when the active drawing tool changes (including when a drawing is finished). */
+  setToolListener(fn: ((tool: DrawingKind | null) => void) | null): void;
+  formatPrice(p: number): string;
+  /** (time, price) <-> pixel inside the plot, for tests and tools. Null when off the scales. */
+  project(t: number, p: number): { x: number; y: number } | null;
+  unproject(x: number, y: number): { t: number; p: number } | null;
+  lastPrice(): number | null;
+  timeframeMs(): number;
 }
 
 export const createLightweightEngine: ChartEngineFactory = (host, init) => new LwcEngine(host, init);
@@ -103,27 +128,51 @@ function tickMark(time: Time, type: TickMarkType): string {
   }
 }
 
-interface LegendRow {
-  el: HTMLDivElement;
-  values: HTMLSpanElement;
+/** One drawn output of an indicator: its chart series and the mirror column it reads. */
+interface OutSeries {
+  name: string;
+  kind: "line" | "histogram";
+  series: ISeriesApi<"Line"> | ISeriesApi<"Histogram">;
+  col: number;
+}
+
+interface LegendPart {
+  /** Shown before the value when an indicator has several values. */
+  name: string | null;
+  read(i: number): string;
+}
+
+interface IndRuntime {
+  meta: IndicatorMeta;
+  /** Pane index (0 for overlays). */
+  pane: number;
+  outs: OutSeries[];
+  parts: LegendPart[];
+  values: HTMLSpanElement | null;
+  markerCol: number;
 }
 
 class LwcEngine implements LightweightEngine {
   readonly id = "lightweight-charts";
   readonly counters: Record<string, number> = { snapshot: 0, fullData: 0, priceData: 0, updates: 0, rewindow: 0 };
+  readonly drawStore = new DrawingStore();
+  readonly drawController: DrawingController;
   private readonly host: HTMLElement;
   private readonly root: HTMLDivElement;
   private readonly legendLayer: HTMLDivElement;
   private readonly chart: IChartApi;
   private style: ChartStyle;
+  private mode: ColorMode;
   private pal: Palette;
   private price: ISeriesApi<SeriesType> | null = null;
-  private hma: ISeriesApi<"Line"> | null = null;
+  private markers: ISeriesMarkersPluginApi<Time> | null = null;
   private readonly vol: ISeriesApi<"Histogram">;
-  private readonly rsi: ISeriesApi<"Line">;
-  private readonly macdHist: ISeriesApi<"Histogram">;
-  private readonly macdLine: ISeriesApi<"Line">;
-  private readonly macdSignal: ISeriesApi<"Line">;
+  private readonly drawPrim: DrawingsPrimitive;
+  private textPrompt: ((at: { x: number; y: number }) => Promise<string | null>) | null = null;
+  private toolListener: ((tool: DrawingKind | null) => void) | null = null;
+  private drawKey: string | null = null;
+  private drawLoading = false;
+  private saveTimer: ReturnType<typeof setTimeout> | null = null;
 
   // Data mirror (needed to restyle without refetching and for the legend).
   private t: number[] = [];
@@ -134,11 +183,16 @@ class LwcEngine implements LightweightEngine {
   private v: number[] = [];
   private ind: number[][] = [];
   private col = new Map<string, number>();
-  private colMemo = new Map<string, number>();
-  private meta: IndicatorMeta[] = [];
+  private ha = { o: -1, h: -1, l: -1, c: -1 };
+  private inds: IndRuntime[] = [];
+  private indSig = "";
+  private priceLegend: HTMLSpanElement | null = null;
+  private volLegend: HTMLSpanElement | null = null;
+  private stacks: HTMLDivElement[] = [];
   private precision = 2;
   private symbol = "";
   private timeframe = "";
+  private tfMs = TF_MS["1m"];
 
   private hover: number | null = null;
   /** Mirror indices of the bars currently handed to the chart (inclusive). */
@@ -151,7 +205,6 @@ class LwcEngine implements LightweightEngine {
   private nearStart: (() => void) | null = null;
   private nearStartArmed = false;
   private legendRaf = 0;
-  private readonly legends: Record<"price" | "volume" | "rsi" | "macd", LegendRow>;
   private readonly ro: ResizeObserver;
   private priceFmt = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   private readonly volFmt = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 });
@@ -160,6 +213,7 @@ class LwcEngine implements LightweightEngine {
   constructor(host: HTMLElement, init: EngineInit) {
     this.host = host;
     this.style = init.style;
+    this.mode = init.colorMode;
     this.pal = PALETTES[init.colorMode];
     this.root = document.createElement("div");
     this.root.className = "chart-canvas";
@@ -199,49 +253,40 @@ class LwcEngine implements LightweightEngine {
       kineticScroll: { touch: true, mouse: false },
     });
 
+    // Drawings: one primitive on the price series, one controller on the host.
+    this.drawPrim = new DrawingsPrimitive({
+      store: this.drawStore,
+      mapper: () => this.mapper(),
+      draft: () => {
+        const c = this.drawController;
+        return c.draft ? { kind: c.draft.kind, pts: c.draft.pts, cursor: c.cursor } : null;
+      },
+      hover: () => this.drawController.hover,
+      last: () => this.lastPrice(),
+      colors: () => DRAWING_PALETTES[this.mode],
+      formatPrice: (p) => this.formatPrice(p),
+      formatTime: (t) => FULL_TIME.format(new Date(t)),
+    });
+    this.drawController = new DrawingController(this.drawStore, {
+      el: host,
+      origin: () => this.root,
+      mapper: () => this.mapper(),
+      askText: (at) => (this.textPrompt ? this.textPrompt(at) : Promise.resolve(null)),
+      redraw: () => this.drawPrim.redraw(),
+      onToolChange: (t) => this.toolListener?.(t),
+    });
+    this.drawStore.subscribe(() => this.scheduleSave());
+
     this.addPriceSeries();
     this.vol = this.chart.addSeries(
       HistogramSeries,
       { priceFormat: { type: "volume" }, priceLineVisible: false, lastValueVisible: false },
-      PANE.volume,
+      PANE_VOLUME,
     );
-    this.rsi = this.chart.addSeries(
-      LineSeries,
-      {
-        ...this.lineBase(this.pal.line),
-        priceFormat: { type: "price", precision: 2, minMove: 0.01 },
-        autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }),
-      },
-      PANE.rsi,
-    );
-    for (const [price, style] of [
-      [70, LineStyle.Dashed],
-      [50, LineStyle.Dotted],
-      [30, LineStyle.Dashed],
-    ] as const) {
-      this.rsi.createPriceLine({ price, color: CHART_CHROME.guide, lineWidth: 1, lineStyle: style, axisLabelVisible: false, title: "" });
-    }
-    this.macdHist = this.chart.addSeries(
-      HistogramSeries,
-      { priceLineVisible: false, lastValueVisible: false },
-      PANE.macd,
-    );
-    this.macdLine = this.chart.addSeries(LineSeries, { ...this.lineBase(this.pal.line), lastValueVisible: false }, PANE.macd);
-    this.macdSignal = this.chart.addSeries(LineSeries, { ...this.lineBase(this.pal.accent), lastValueVisible: false }, PANE.macd);
+    this.chart.priceScale("right", PANE_VOLUME).applyOptions({ scaleMargins: { top: 0.12, bottom: 0 } });
+    this.chart.panes().forEach((p) => p.setPreserveEmptyPane(true));
+    this.applyStretch(0);
 
-    const panes = this.chart.panes();
-    panes.forEach((p, i) => {
-      p.setPreserveEmptyPane(true);
-      p.setStretchFactor(STRETCH[i] ?? 0.1);
-    });
-    this.chart.priceScale("right", PANE.volume).applyOptions({ scaleMargins: { top: 0.12, bottom: 0 } });
-
-    this.legends = {
-      price: this.legendRow(),
-      volume: this.legendRow(),
-      rsi: this.legendRow(),
-      macd: this.legendRow(),
-    };
     this.chart.subscribeCrosshairMove(this.onCrosshair);
     this.chart.timeScale().subscribeVisibleLogicalRangeChange(this.onRange);
     this.ro = new ResizeObserver(() => this.positionLegends());
@@ -253,6 +298,41 @@ class LwcEngine implements LightweightEngine {
 
   onNearStart(cb: () => void): void {
     this.nearStart = cb;
+  }
+
+  setTextPrompt(fn: ((at: { x: number; y: number }) => Promise<string | null>) | null): void {
+    this.textPrompt = fn;
+  }
+
+  setToolListener(fn: ((tool: DrawingKind | null) => void) | null): void {
+    this.toolListener = fn;
+  }
+
+  formatPrice(p: number): string {
+    return this.priceFmt.format(p);
+  }
+
+  project(t: number, p: number): { x: number; y: number } | null {
+    const m = this.mapper();
+    const x = m?.x(t) ?? null;
+    const y = m?.y(p) ?? null;
+    return x === null || y === null ? null : { x, y };
+  }
+
+  unproject(x: number, y: number): { t: number; p: number } | null {
+    const m = this.mapper();
+    const t = m?.t(x) ?? null;
+    const p = m?.p(y) ?? null;
+    return t === null || p === null ? null : { t, p };
+  }
+
+  lastPrice(): number | null {
+    const n = this.c.length;
+    return n ? (this.c[n - 1] as number) : null;
+  }
+
+  timeframeMs(): number {
+    return this.tfMs;
   }
 
   /** Bars currently on screen and bars handed to the chart (diagnostics). */
@@ -278,12 +358,18 @@ class LwcEngine implements LightweightEngine {
   setSnapshot(s: EngineSnapshot): void {
     this.counters.snapshot = (this.counters.snapshot ?? 0) + 1;
     const prepended = s.prepended ?? 0;
-    const keepRange = prepended > 0 ? this.visibleMirror() : null;
+    const keepRange = prepended > 0 || s.keepView ? this.visibleMirror() : null;
     this.symbol = s.symbol;
     this.timeframe = s.timeframe;
-    this.meta = s.meta;
+    this.tfMs = TF_MS[s.timeframe as Timeframe] ?? this.tfMs;
+    if (s.drawingKey !== undefined) this.switchDrawings(s.drawingKey);
     this.col = new Map(s.columns.map((c, i) => [`${c.indicator}.${c.output}`, i]));
-    this.colMemo.clear();
+    this.ha = {
+      o: this.col.get("ha.o") ?? -1,
+      h: this.col.get("ha.h") ?? -1,
+      l: this.col.get("ha.l") ?? -1,
+      c: this.col.get("ha.c") ?? -1,
+    };
     this.t = Array.from(s.bars.t);
     this.o = Array.from(s.bars.o);
     this.h = Array.from(s.bars.h);
@@ -297,10 +383,11 @@ class LwcEngine implements LightweightEngine {
       minimumFractionDigits: this.precision,
       maximumFractionDigits: this.precision,
     });
+    this.buildIndicators(s.meta);
     this.applyPriceFormat();
     const n = this.t.length;
     if (keepRange) {
-      // Older bars were added in front: keep the same bars on screen.
+      // Older bars were added in front (or indicators changed): keep the same bars on screen.
       const vis = { from: keepRange.from + prepended, to: keepRange.to + prepended };
       const [a, b] = this.plan(vis);
       this.setWindow(a, b, vis);
@@ -308,7 +395,6 @@ class LwcEngine implements LightweightEngine {
       const vis = n > 0 ? { from: Math.max(0, n - INITIAL_VISIBLE_BARS), to: n + 6 } : null;
       this.setWindow(Math.max(0, n - INITIAL_WINDOW), n - 1, vis);
     }
-    this.buildLegendLabels();
     this.nearStartArmed = true;
     this.hover = null;
     this.scheduleLegend();
@@ -344,11 +430,15 @@ class LwcEngine implements LightweightEngine {
     const time = ts(this.t[i] as number);
     this.price?.update(this.pricePoint(i, time), historical);
     this.vol.update(this.volPoint(i, time), historical);
-    if (this.hma) this.hma.update(this.linePoint(i, time, "hma"), historical);
-    this.rsi.update(this.linePoint(i, time, "rsi"), historical);
-    this.macdLine.update(this.linePoint(i, time, "macd", "macd"), historical);
-    this.macdSignal.update(this.linePoint(i, time, "macd", "signal"), historical);
-    this.macdHist.update(this.histPoint(i, time), historical);
+    let signal = false;
+    for (const r of this.inds) {
+      for (const o of r.outs) {
+        if (o.kind === "histogram") (o.series as ISeriesApi<"Histogram">).update(this.histPoint(i, time, o.col), historical);
+        else (o.series as ISeriesApi<"Line">).update(this.linePoint(i, time, o.col), historical);
+      }
+      if (r.markerCol >= 0 && this.at(i, r.markerCol) !== 0 && Number.isFinite(this.at(i, r.markerCol))) signal = true;
+    }
+    if (signal) this.rebuildMarkers();
   }
 
   /** Visible range in mirror indices (null before data). */
@@ -419,23 +509,30 @@ class LwcEngine implements LightweightEngine {
     if (style === this.style) return;
     const range = this.chart.timeScale().getVisibleLogicalRange();
     this.style = style;
-    if (this.price) this.chart.removeSeries(this.price);
-    if (this.hma) this.chart.removeSeries(this.hma);
+    if (this.price) this.chart.removeSeries(this.price); // detaches the drawings primitive and markers
     this.price = null;
-    this.hma = null;
+    this.markers = null;
     this.addPriceSeries();
     this.applyPriceFormat();
     this.setPriceData();
+    this.rebuildMarkers();
     if (range) this.chart.timeScale().setVisibleLogicalRange(range);
   }
 
   setColorMode(mode: ColorMode): void {
     if (this.pal === PALETTES[mode]) return;
+    this.mode = mode;
     this.pal = PALETTES[mode];
     this.price?.applyOptions(this.priceOptions());
-    this.hma?.applyOptions({ color: this.pal.accent });
-    this.macdSignal.applyOptions({ color: this.pal.accent });
+    for (const r of this.inds) {
+      for (const o of r.outs) {
+        const st = r.meta.styles[o.name];
+        if (st && o.kind === "line") o.series.applyOptions({ color: this.roleColor(st.color) });
+      }
+    }
     this.setAllData();
+    this.buildLegends(); // swatches follow the palette
+    this.drawPrim.redraw();
   }
 
   barCount(): number {
@@ -482,6 +579,8 @@ class LwcEngine implements LightweightEngine {
     cancelAnimationFrame(this.legendRaf);
     if (this.rewindowTimer) clearTimeout(this.rewindowTimer);
     if (this.batchTimer) clearTimeout(this.batchTimer);
+    this.flushSave();
+    this.drawController.destroy();
     this.ro.disconnect();
     this.host.removeEventListener("pointerup", this.onPointerUp);
     this.chart.unsubscribeCrosshairMove(this.onCrosshair);
@@ -491,10 +590,88 @@ class LwcEngine implements LightweightEngine {
     this.legendLayer.remove();
   }
 
+  // ---- drawings ----------------------------------------------------------------------------
+
+  /** Chart coordinates for the drawings layer: time <-> bar index (fractional) <-> pixel. */
+  private mapper(): Mapper | null {
+    if (!this.price || this.t.length === 0) return null;
+    const scale = this.chart.timeScale();
+    const price = this.price;
+    const size = this.chart.paneSize(PANE_PRICE);
+    const a = this.winA;
+    return {
+      width: size.width,
+      height: size.height,
+      tfMs: this.tfMs,
+      x: (t) => {
+        const x = scale.logicalToCoordinate((timeToLogical(this.t, this.tfMs, t) - a) as Logical);
+        return x === null ? null : (x as number);
+      },
+      y: (p) => {
+        const y = price.priceToCoordinate(p);
+        return y === null ? null : (y as number);
+      },
+      t: (x) => {
+        const l = scale.coordinateToLogical(x);
+        return l === null ? null : logicalToTime(this.t, this.tfMs, (l as number) + a);
+      },
+      p: (y) => {
+        const p = price.coordinateToPrice(y);
+        return p === null ? null : (p as number);
+      },
+    };
+  }
+
+  /** Save the current instrument's drawings and load the new one's. */
+  private switchDrawings(key: string): void {
+    if (key === this.drawKey) return;
+    this.flushSave();
+    this.drawKey = key;
+    this.drawController.setTool(null);
+    this.drawLoading = true;
+    this.drawStore.load(this.storage() ? loadDrawings(this.storage() as Storage, key) : []);
+    this.drawLoading = false;
+  }
+
+  private storage(): Storage | null {
+    try {
+      return window.localStorage;
+    } catch {
+      return null;
+    }
+  }
+
+  private scheduleSave(): void {
+    if (this.drawLoading || this.drawKey === null) return;
+    if (this.saveTimer) clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => this.flushSave(), 400);
+  }
+
+  private flushSave(): void {
+    if (!this.saveTimer) return;
+    clearTimeout(this.saveTimer);
+    this.saveTimer = null;
+    const s = this.storage();
+    if (s && this.drawKey !== null) saveDrawings(s, this.drawKey, this.drawStore.list);
+  }
+
   // ---- series construction -------------------------------------------------------------
 
-  private lineBase(color: string): LineSeriesPartialOptions {
-    return { color, lineWidth: 1, priceLineVisible: false, crosshairMarkerVisible: false, lastValueVisible: true };
+  private roleColor(role: ColorRole): string {
+    switch (role) {
+      case "ink":
+        return this.pal.line;
+      case "accent":
+        return this.pal.accent;
+      case "muted":
+        return "rgba(233, 238, 246, 0.5)";
+      case "dim":
+        return "rgba(233, 238, 246, 0.3)";
+      case "up":
+        return this.pal.lineUp;
+      case "down":
+        return this.pal.lineDown;
+    }
   }
 
   private priceOptions(): CandlestickSeriesPartialOptions & LineSeriesPartialOptions & AreaSeriesPartialOptions {
@@ -516,20 +693,112 @@ class LwcEngine implements LightweightEngine {
   private addPriceSeries(): void {
     const common = { priceLineVisible: true, priceLineColor: "rgba(169, 200, 245, 0.55)", lastValueVisible: true };
     const opts = { ...common, ...this.priceOptions() };
-    if (this.style === "line") this.price = this.chart.addSeries(LineSeries, opts, PANE.price);
-    else if (this.style === "area") this.price = this.chart.addSeries(AreaSeries, opts, PANE.price);
-    else this.price = this.chart.addSeries(CandlestickSeries, opts, PANE.price);
-    this.chart.priceScale("right", PANE.price).applyOptions({ scaleMargins: { top: 0.08, bottom: 0.06 } });
-    this.hma = this.chart.addSeries(LineSeries, { ...this.lineBase(this.pal.accent), lineWidth: 2 }, PANE.price);
+    if (this.style === "line") this.price = this.chart.addSeries(LineSeries, opts, PANE_PRICE);
+    else if (this.style === "area") this.price = this.chart.addSeries(AreaSeries, opts, PANE_PRICE);
+    else this.price = this.chart.addSeries(CandlestickSeries, opts, PANE_PRICE);
+    this.chart.priceScale("right", PANE_PRICE).applyOptions({ scaleMargins: { top: 0.08, bottom: 0.06 } });
+    this.price.attachPrimitive(this.drawPrim);
+    this.markers = createSeriesMarkers(this.price, []);
+  }
+
+  private priceFormat() {
+    return { type: "price" as const, precision: this.precision, minMove: 10 ** -this.precision };
   }
 
   private applyPriceFormat(): void {
-    const priceFormat = { type: "price" as const, precision: this.precision, minMove: 10 ** -this.precision };
+    const priceFormat = this.priceFormat();
     this.price?.applyOptions({ priceFormat });
-    this.hma?.applyOptions({ priceFormat });
-    this.macdLine.applyOptions({ priceFormat });
-    this.macdSignal.applyOptions({ priceFormat });
-    this.macdHist.applyOptions({ priceFormat });
+    for (const r of this.inds) {
+      const f = this.formatFor(r.meta);
+      for (const o of r.outs) o.series.applyOptions({ priceFormat: f });
+    }
+  }
+
+  /** Axis format per indicator: price decimals for price-scale values, 2 decimals for bounded oscillators. */
+  private formatFor(meta: IndicatorMeta) {
+    if (meta.pane === "price" || meta.id.startsWith("macd")) return this.priceFormat();
+    if (meta.id === "obv") return { type: "volume" as const };
+    return { type: "price" as const, precision: 2, minMove: 0.01 };
+  }
+
+  private applyStretch(ownPanes: number): void {
+    const panes = this.chart.panes();
+    panes.forEach((p, i) => {
+      if (i === PANE_PRICE) p.setStretchFactor(0.6);
+      else if (i === PANE_VOLUME) p.setStretchFactor(0.12);
+      else p.setStretchFactor(0.14);
+    });
+    void ownPanes;
+  }
+
+  /** Create or replace indicator series when the set of indicators changed. */
+  private buildIndicators(meta: readonly IndicatorMeta[]): void {
+    const sig = meta.map((m) => m.id).join("|");
+    if (sig === this.indSig && this.inds.length === meta.length) {
+      // Same indicators (new data only): refresh metadata and column indices.
+      this.inds.forEach((r, k) => {
+        r.meta = meta[k] as IndicatorMeta;
+        for (const o of r.outs) o.col = this.col.get(`${r.meta.id}.${o.name}`) ?? -1;
+        r.markerCol = r.meta.styles.signal?.kind === "marker" ? (this.col.get(`${r.meta.id}.signal`) ?? -1) : -1;
+      });
+      this.buildLegends();
+      return;
+    }
+    this.indSig = sig;
+    for (const r of this.inds) for (const o of r.outs) this.chart.removeSeries(o.series);
+    this.inds = [];
+    let nextPane = FIRST_OWN_PANE;
+    for (const m of meta) {
+      const pane = m.pane === "price" ? PANE_PRICE : m.pane === "own" ? nextPane++ : -1;
+      const r: IndRuntime = { meta: m, pane: Math.max(0, pane), outs: [], parts: [], values: null, markerCol: -1 };
+      const fmt = this.formatFor(m);
+      let guideHost: ISeriesApi<"Line"> | ISeriesApi<"Histogram"> | null = null;
+      for (const name of m.outputs) {
+        const st: OutputStyle | undefined = m.styles[name];
+        const col = this.col.get(`${m.id}.${name}`) ?? -1;
+        if (!st || st.kind === "hidden" || col < 0) continue;
+        if (st.kind === "marker") {
+          r.markerCol = col;
+          continue;
+        }
+        if (pane < 0) continue;
+        const bounds = m.range ? { priceRange: { minValue: m.range.min, maxValue: m.range.max } } : null;
+        const common = {
+          priceFormat: fmt,
+          priceLineVisible: false,
+          lastValueVisible: !!st.axisValue,
+          ...(bounds ? { autoscaleInfoProvider: () => bounds } : {}),
+        };
+        if (st.kind === "histogram") {
+          const series = this.chart.addSeries(HistogramSeries, common, pane);
+          r.outs.push({ name, kind: "histogram", series, col });
+          guideHost ??= series;
+        } else {
+          const series = this.chart.addSeries(
+            LineSeries,
+            {
+              ...common,
+              color: this.roleColor(st.color),
+              lineWidth: st.width ?? 1,
+              lineStyle: st.dash === "dashed" ? LineStyle.Dashed : st.dash === "dotted" ? LineStyle.Dotted : LineStyle.Solid,
+              crosshairMarkerVisible: false,
+            },
+            pane,
+          );
+          r.outs.push({ name, kind: "line", series, col });
+          guideHost ??= series;
+        }
+      }
+      if (guideHost && m.pane === "own") {
+        for (const g of m.guides ?? []) {
+          guideHost.createPriceLine({ price: g, color: CHART_CHROME.guide, lineWidth: 1, lineStyle: g === 50 ? LineStyle.Dotted : LineStyle.Dashed, axisLabelVisible: false, title: "" });
+        }
+      }
+      r.parts = this.legendParts(m);
+      this.inds.push(r);
+    }
+    this.applyStretch(nextPane - FIRST_OWN_PANE);
+    this.buildLegends();
   }
 
   // ---- data ------------------------------------------------------------------------------
@@ -564,33 +833,14 @@ class LwcEngine implements LightweightEngine {
     return i;
   }
 
-  /** Column index for "<prefix>:<params>.<output>" (or "ha.<output>"), resolved once per snapshot. */
-  private colIndex(prefix: string, output: string): number {
-    const memo = `${prefix}|${output}`;
-    const hit = this.colMemo.get(memo);
-    if (hit !== undefined) return hit;
-    let found = -1;
-    for (const [key, k] of this.col) {
-      const id = key.slice(0, key.lastIndexOf("."));
-      const out = key.slice(key.lastIndexOf(".") + 1);
-      if (out === output && (id === prefix || id.startsWith(`${prefix}:`))) {
-        found = k;
-        break;
-      }
-    }
-    this.colMemo.set(memo, found);
-    return found;
-  }
-
-  private value(i: number, prefix: string, output = "value"): number {
-    const k = this.colIndex(prefix, output);
-    return k < 0 ? Number.NaN : (this.ind[k]?.[i] ?? Number.NaN);
+  private at(i: number, col: number): number {
+    return col < 0 ? Number.NaN : (this.ind[col]?.[i] ?? Number.NaN);
   }
 
   private pricePoint(i: number, time: UTCTimestamp) {
     if (this.style === "line" || this.style === "area") return { time, value: this.c[i] as number };
     if (this.style === "heikin-ashi") {
-      return { time, open: this.value(i, "ha", "o"), high: this.value(i, "ha", "h"), low: this.value(i, "ha", "l"), close: this.value(i, "ha", "c") };
+      return { time, open: this.at(i, this.ha.o), high: this.at(i, this.ha.h), low: this.at(i, this.ha.l), close: this.at(i, this.ha.c) };
     }
     return { time, open: this.o[i] as number, high: this.h[i] as number, low: this.l[i] as number, close: this.c[i] as number };
   }
@@ -600,16 +850,16 @@ class LwcEngine implements LightweightEngine {
     return { time, value: this.v[i] as number, color: up ? this.pal.volUp : this.pal.volDown };
   }
 
-  private linePoint(i: number, time: UTCTimestamp, prefix: string, output = "value") {
-    const x = this.value(i, prefix, output);
+  private linePoint(i: number, time: UTCTimestamp, col: number) {
+    const x = this.at(i, col);
     return Number.isFinite(x) ? { time, value: x } : { time };
   }
 
   /** Histogram shaded by sign and slope: strong when expanding, faint when contracting. */
-  private histPoint(i: number, time: UTCTimestamp) {
-    const x = this.value(i, "macd", "hist");
+  private histPoint(i: number, time: UTCTimestamp, col: number) {
+    const x = this.at(i, col);
     if (!Number.isFinite(x)) return { time };
-    const prev = i > 0 ? this.value(i - 1, "macd", "hist") : Number.NaN;
+    const prev = i > 0 ? this.at(i - 1, col) : Number.NaN;
     const expanding = !Number.isFinite(prev) || Math.abs(x) >= Math.abs(prev);
     const base = x >= 0 ? this.pal.histUp : this.pal.histDown;
     return { time, value: x, color: expanding ? base : base.replace(/[\d.]+\)$/, "0.25)") };
@@ -620,15 +870,11 @@ class LwcEngine implements LightweightEngine {
     const a = this.winA;
     const m = Math.max(0, this.winB - a + 1);
     const price = new Array(m);
-    const hma = new Array(m);
     for (let k = 0; k < m; k++) {
       const i = a + k;
-      const time = ts(this.t[i] as number);
-      price[k] = this.pricePoint(i, time);
-      hma[k] = this.linePoint(i, time, "hma");
+      price[k] = this.pricePoint(i, ts(this.t[i] as number));
     }
     this.price?.setData(price);
-    this.hma?.setData(hma);
   }
 
   private setAllData(): void {
@@ -637,66 +883,135 @@ class LwcEngine implements LightweightEngine {
     const a = this.winA;
     const m = Math.max(0, this.winB - a + 1);
     const vol = new Array(m);
-    const rsi = new Array(m);
-    const ml = new Array(m);
-    const ms = new Array(m);
-    const mh = new Array(m);
     for (let k = 0; k < m; k++) {
       const i = a + k;
-      const time = ts(this.t[i] as number);
-      vol[k] = this.volPoint(i, time);
-      rsi[k] = this.linePoint(i, time, "rsi");
-      ml[k] = this.linePoint(i, time, "macd", "macd");
-      ms[k] = this.linePoint(i, time, "macd", "signal");
-      mh[k] = this.histPoint(i, time);
+      vol[k] = this.volPoint(i, ts(this.t[i] as number));
     }
     this.vol.setData(vol);
-    this.rsi.setData(rsi);
-    this.macdLine.setData(ml);
-    this.macdSignal.setData(ms);
-    this.macdHist.setData(mh);
+    for (const r of this.inds) {
+      for (const o of r.outs) {
+        const data = new Array(m);
+        if (o.kind === "histogram") for (let k = 0; k < m; k++) data[k] = this.histPoint(a + k, ts(this.t[a + k] as number), o.col);
+        else for (let k = 0; k < m; k++) data[k] = this.linePoint(a + k, ts(this.t[a + k] as number), o.col);
+        o.series.setData(data);
+      }
+    }
+    this.rebuildMarkers();
+  }
+
+  /** Arrows for marker outputs (RSI divergence). A marker sits on the bar that confirmed the signal. */
+  private rebuildMarkers(): void {
+    if (!this.markers) return;
+    const out: SeriesMarker<Time>[] = [];
+    for (const r of this.inds) {
+      if (r.markerCol < 0) continue;
+      const col = this.ind[r.markerCol];
+      if (!col) continue;
+      for (let i = this.winA; i <= this.winB; i++) {
+        const sgn = col[i];
+        if (sgn !== 1 && sgn !== -1) continue;
+        out.push({
+          time: ts(this.t[i] as number),
+          position: sgn === 1 ? "belowBar" : "aboveBar",
+          shape: sgn === 1 ? "arrowUp" : "arrowDown",
+          color: sgn === 1 ? this.pal.lineUp : this.pal.lineDown,
+          text: sgn === 1 ? "Bull div" : "Bear div",
+        });
+      }
+    }
+    out.sort((x, y) => (x.time as number) - (y.time as number));
+    this.markers.setMarkers(out.length > MAX_MARKERS ? out.slice(-MAX_MARKERS) : out);
   }
 
   // ---- legend ----------------------------------------------------------------------------
 
-  private legendRow(): LegendRow {
-    const el = document.createElement("div");
-    el.className = "legend";
-    const values = document.createElement("span");
-    values.className = "vals";
-    el.append(values);
-    this.legendLayer.append(el);
-    return { el, values };
+  /** What the legend shows for an indicator at a bar. */
+  private legendParts(m: IndicatorMeta): LegendPart[] {
+    const col = (o: string): number => this.col.get(`${m.id}.${o}`) ?? -1;
+    const fmt = (i: number, o: string, f: (x: number) => string): string => {
+      const x = this.at(i, col(o));
+      return Number.isFinite(x) ? f(x) : "—";
+    };
+    const price = (x: number): string => this.priceFmt.format(x);
+    const two = (x: number): string => this.twoFmt.format(x);
+    if (m.id.startsWith("supertrend")) {
+      return [
+        {
+          name: null,
+          read: (i) => {
+            const up = this.at(i, col("up"));
+            const down = this.at(i, col("down"));
+            if (Number.isFinite(up)) return `up ${price(up)}`;
+            if (Number.isFinite(down)) return `down ${price(down)}`;
+            return "—";
+          },
+        },
+      ];
+    }
+    if (m.id.startsWith("bollinger")) {
+      return [
+        { name: "mid", read: (i) => fmt(i, "mid", price) },
+        { name: "upper", read: (i) => fmt(i, "upper", price) },
+        { name: "lower", read: (i) => fmt(i, "lower", price) },
+        { name: "%B", read: (i) => fmt(i, "pctB", two) },
+        { name: "bandwidth", read: (i) => fmt(i, "bandwidth", (x) => `${this.twoFmt.format(x * 100)}%`) },
+        { name: null, read: (i) => (this.at(i, col("squeeze")) === 1 ? "squeeze" : "") },
+      ];
+    }
+    const f = m.id === "obv" ? (x: number) => this.volFmt.format(x) : m.pane === "price" || m.id.startsWith("macd") ? price : two;
+    const shown = m.outputs.filter((o) => !LEGEND_SKIP.has(o) && m.styles[o] && m.styles[o]?.kind !== "marker");
+    return shown.map((o) => ({ name: shown.length > 1 ? o : null, read: (i: number) => fmt(i, o, f) }));
   }
 
-  private buildLegendLabels(): void {
-    const label = (row: LegendRow, parts: (string | Node)[]): void => {
-      row.el.replaceChildren(...parts, row.values);
+  /** Rebuild the legend DOM: one stack per pane, one row per indicator. */
+  private buildLegends(): void {
+    this.legendLayer.replaceChildren();
+    this.stacks = [];
+    const stack = (pane: number): HTMLDivElement => {
+      let s = this.stacks[pane];
+      if (!s) {
+        s = document.createElement("div");
+        s.className = "legend-pane";
+        this.legendLayer.append(s);
+        this.stacks[pane] = s;
+      }
+      return s;
     };
-    const chip = (m: IndicatorMeta | undefined): Node[] => {
-      if (!m?.lag) return [];
-      const s = document.createElement("span");
-      s.className = "lag";
-      s.textContent = m.lag.label;
-      s.title = `${m.lag.detail} Closed-bar values never repaint; only the forming bar updates.`;
-      return [s];
+    const row = (pane: number, parts: (string | Node)[]): HTMLSpanElement => {
+      const el = document.createElement("div");
+      el.className = "legend";
+      const values = document.createElement("span");
+      values.className = "vals";
+      el.append(...parts, values);
+      stack(pane).append(el);
+      return values;
     };
-    const swatch = (color: string, text: string): Node => {
-      const w = document.createElement("span");
-      const sw = document.createElement("span");
-      sw.className = "swatch";
-      sw.style.background = color;
-      w.append(sw, text);
-      return w;
-    };
-    const find = (p: string) => this.meta.find((m) => m.id.startsWith(`${p}:`));
-    const hma = find("hma");
-    const rsi = find("rsi");
-    const macd = find("macd");
-    label(this.legends.price, [`${this.symbol} · ${this.timeframe}`, ...(hma ? [swatch(this.pal.accent, hma.label), ...chip(hma)] : [])]);
-    label(this.legends.volume, ["Volume"]);
-    label(this.legends.rsi, rsi ? [swatch(this.pal.line, rsi.label), ...chip(rsi)] : []);
-    label(this.legends.macd, macd ? [swatch(this.pal.accent, macd.label), ...chip(macd)] : []);
+    this.priceLegend = row(PANE_PRICE, [`${this.symbol} · ${this.timeframe}`]);
+    this.volLegend = row(PANE_VOLUME, ["Volume"]);
+    for (const r of this.inds) {
+      if (r.meta.pane === "none") continue;
+      const label = document.createElement("span");
+      label.className = "ind-label";
+      for (const o of r.outs) {
+        const st = r.meta.styles[o.name];
+        if (!st || st.kind === "marker") continue;
+        const sw = document.createElement("span");
+        sw.className = "swatch";
+        sw.style.background = this.roleColor(st.color);
+        label.append(sw);
+      }
+      label.append(r.meta.label);
+      const parts: (string | Node)[] = [label];
+      if (r.meta.lag) {
+        const chip = document.createElement("span");
+        chip.className = "lag";
+        chip.textContent = r.meta.lag.label;
+        chip.title = `${r.meta.lag.detail} Closed-bar values never repaint; only the forming bar updates.`;
+        parts.push(chip);
+      }
+      r.values = row(r.pane, parts);
+    }
+    this.positionLegends();
   }
 
   private onCrosshair = (p: MouseEventParams<Time>): void => {
@@ -742,22 +1057,29 @@ class LwcEngine implements LightweightEngine {
     const o = this.o[i] as number;
     const c = this.c[i] as number;
     const chg = o ? ((c - o) / o) * 100 : 0;
-    this.legends.price.values.textContent =
-      `O ${f(o, p)}  H ${f(this.h[i] as number, p)}  L ${f(this.l[i] as number, p)}  C ${f(c, p)}  ${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%` +
-      (this.hma ? `   HMA ${f(this.value(i, "hma"), p)}` : "");
-    this.legends.volume.values.textContent = f(this.v[i] as number, this.volFmt);
-    this.legends.rsi.values.textContent = f(this.value(i, "rsi"), this.twoFmt);
-    this.legends.macd.values.textContent = `${f(this.value(i, "macd", "macd"), p)}  ${f(this.value(i, "macd", "signal"), p)}  ${f(this.value(i, "macd", "hist"), p)}`;
+    if (this.priceLegend) {
+      this.priceLegend.textContent = `O ${f(o, p)}  H ${f(this.h[i] as number, p)}  L ${f(this.l[i] as number, p)}  C ${f(c, p)}  ${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%`;
+    }
+    if (this.volLegend) this.volLegend.textContent = f(this.v[i] as number, this.volFmt);
+    for (const r of this.inds) {
+      if (!r.values) continue;
+      r.values.textContent = r.parts
+        .map((part) => {
+          const v = part.read(i);
+          return v === "" ? "" : part.name ? `${part.name} ${v}` : v;
+        })
+        .filter((s) => s !== "")
+        .join("  ");
+    }
   }
 
   private positionLegends(): void {
     const base = this.root.getBoundingClientRect();
-    const rows = [this.legends.price, this.legends.volume, this.legends.rsi, this.legends.macd];
     this.chart.panes().forEach((pane, k) => {
       const el = pane.getHTMLElement();
-      const row = rows[k];
-      if (!el || !row) return;
-      row.el.style.top = `${el.getBoundingClientRect().top - base.top + 6}px`;
+      const s = this.stacks[k];
+      if (!el || !s) return;
+      s.style.top = `${el.getBoundingClientRect().top - base.top + 6}px`;
     });
   }
 }

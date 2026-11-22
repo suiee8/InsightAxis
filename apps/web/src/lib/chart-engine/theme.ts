@@ -19,6 +19,9 @@ export interface Palette {
   line: string;
   accent: string;
   areaTop: string;
+  /** Indicator lines that mean up/down (Supertrend, +DI/-DI). Visible on black, unlike candle bodies. */
+  lineUp: string;
+  lineDown: string;
 }
 
 export const PALETTES: Record<ColorMode, Palette> = {
@@ -36,6 +39,8 @@ export const PALETTES: Record<ColorMode, Palette> = {
     line: "#e9eef6",
     accent: "#a9c8f5",
     areaTop: "rgba(233, 238, 246, 0.16)",
+    lineUp: "#e9eef6",
+    lineDown: "#8d95a2",
   },
   classic: {
     up: "#26a69a",
@@ -51,6 +56,8 @@ export const PALETTES: Record<ColorMode, Palette> = {
     line: "#e9eef6",
     accent: "#a9c8f5",
     areaTop: "rgba(38, 166, 154, 0.18)",
+    lineUp: "#26a69a",
+    lineDown: "#ef5350",
   },
 };
 
@@ -63,4 +70,45 @@ export const CHART_CHROME = {
   crosshairLabel: "#1b1e23",
   guide: "rgba(255, 255, 255, 0.22)",
   font: "'SFMono-Regular', Consolas, 'Liberation Mono', monospace",
+};
+
+/** Colors for drawings. Meaning is also carried by text labels, never by color alone. */
+export interface DrawingPalette {
+  ink: string;
+  muted: string;
+  accent: string;
+  up: string;
+  down: string;
+  fill: string;
+  fillUp: string;
+  fillDown: string;
+  labelBg: string;
+  labelText: string;
+}
+
+export const DRAWING_PALETTES: Record<ColorMode, DrawingPalette> = {
+  mono: {
+    ink: "#e9eef6",
+    muted: "rgba(233, 238, 246, 0.55)",
+    accent: "#a9c8f5",
+    up: "#a9c8f5",
+    down: "#d9a6a6",
+    fill: "rgba(169, 200, 245, 0.08)",
+    fillUp: "rgba(169, 200, 245, 0.14)",
+    fillDown: "rgba(217, 166, 166, 0.14)",
+    labelBg: "rgba(0, 0, 0, 0.78)",
+    labelText: "rgba(255, 255, 255, 0.88)",
+  },
+  classic: {
+    ink: "#e9eef6",
+    muted: "rgba(233, 238, 246, 0.55)",
+    accent: "#a9c8f5",
+    up: "#26a69a",
+    down: "#ef5350",
+    fill: "rgba(169, 200, 245, 0.08)",
+    fillUp: "rgba(38, 166, 154, 0.16)",
+    fillDown: "rgba(239, 83, 80, 0.16)",
+    labelBg: "rgba(0, 0, 0, 0.78)",
+    labelText: "rgba(255, 255, 255, 0.88)",
+  },
 };

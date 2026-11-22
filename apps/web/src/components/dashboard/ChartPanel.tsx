@@ -1,30 +1,40 @@
 "use client";
 
-import type { IndicatorSpec } from "@insightaxis/indicators";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { specsFor } from "@insightaxis/indicators";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { createLightweightEngine, type LightweightEngine } from "@/lib/chart-engine/lightweight";
 import { CHART_STYLES } from "@/lib/chart-engine/types";
 import { useDashboard } from "@/lib/dashboard-store";
+import type { Drawing, DrawingKind } from "@/lib/drawings/model";
+import type { DrawingStore } from "@/lib/drawings/store";
 import { useLiveQuote } from "@/lib/live-quote";
 import { getMarketClient, useMarketStore } from "@/lib/market/client";
 import { LatencyStats } from "@/lib/market/latency";
 import { TIMEFRAMES, epochNow, streamKey, type Instrument, type StreamRef } from "@/lib/market/types";
 import { Icon } from "../icons";
+import { DrawingInfo } from "./DrawingInfo";
+import { DrawingRail } from "./DrawingRail";
 import { ClockSkewBadge, StreamBadge, venueLabel } from "./FeedBadge";
+import { IndicatorPicker } from "./IndicatorPicker";
 
-/** Phase 1 default set: one low-lag overlay and two oscillators (+ Heikin-Ashi for the HA style). */
-const SPECS: IndicatorSpec[] = [
-  { kind: "hma", period: 21 },
-  { kind: "rsi", period: 14 },
-  { kind: "macd", fast: 12, slow: 26, signal: 9 },
-  { kind: "ha" },
-];
 const DEFAULT_HISTORY = 2000;
 const OLDER_PAGE = 5000;
 
 type LoadState =
   | { key: string; phase: "ready"; source: string; delayed: boolean; stale: boolean; hasMore: boolean; instrument: Instrument }
   | { key: string; phase: "error"; message: string; retryInMs: number };
+
+/** What the React side needs from the drawing store, captured in a callback (never read from refs during render). */
+interface DrawView {
+  store: DrawingStore | null;
+  selected: Drawing | null;
+  canUndo: boolean;
+  canRedo: boolean;
+  count: number;
+  tfMs: number;
+  fmt(p: number): string;
+}
+const EMPTY_DRAW: DrawView = { store: null, selected: null, canUndo: false, canRedo: false, count: 0, tfMs: 60_000, fmt: (p) => String(p) };
 
 interface Stats {
   p50: number | null;
@@ -47,6 +57,10 @@ declare global {
       clock(): unknown;
       counters(): Record<string, number>;
       resetLatency(): void;
+      drawings(): unknown[];
+      project(t: number, p: number): { x: number; y: number } | null;
+      unproject(x: number, y: number): { t: number; p: number } | null;
+      lastBar(): { t: number; c: number; h: number; l: number } | null;
     };
   }
 }
@@ -63,6 +77,7 @@ export function ChartPanel() {
   const tf = useDashboard((s) => s.tf);
   const style = useDashboard((s) => s.style);
   const colorMode = useDashboard((s) => s.colorMode);
+  const indicators = useDashboard((s) => s.indicators);
   const setPrefs = useDashboard((s) => s.set);
   const { venue, symbol } = selected;
   const ref: StreamRef = { venue, symbol, tf };
@@ -75,6 +90,11 @@ export function ChartPanel() {
   const loadedKey = useRef<string | null>(null);
   const [load, setLoad] = useState<LoadState | null>(null);
   const [olderBusy, setOlderBusy] = useState(false);
+  const [tool, setTool] = useState<DrawingKind | null>(null);
+  const [draw, setDraw] = useState<DrawView>(EMPTY_DRAW);
+  const [textAsk, setTextAsk] = useState<{ x: number; y: number; resolve(v: string | null): void } | null>(null);
+  const openedWith = useRef<string>("");
+  const live = useLiveQuote((s) => (s.key === key ? s.last : null));
   const [stats, setStats] = useState<Stats>({ p50: null, p95: null, n: 0, bars: 0 });
   const current = load?.key === key ? load : null;
   const inst = current?.phase === "ready" ? current.instrument : null;
@@ -86,6 +106,20 @@ export function ChartPanel() {
     const { style: s, colorMode: c } = useDashboard.getState();
     const engine = createLightweightEngine(host, { style: s, colorMode: c }) as LightweightEngine;
     engineRef.current = engine;
+    engine.setToolListener(setTool);
+    engine.setTextPrompt((at) => new Promise((resolve) => setTextAsk({ ...at, resolve })));
+    const ds = engine.drawStore;
+    const offStore = ds.subscribe(() =>
+      setDraw({
+        store: ds,
+        selected: ds.selected ? (ds.get(ds.selected) ?? null) : null,
+        canUndo: ds.canUndo,
+        canRedo: ds.canRedo,
+        count: ds.list.length,
+        tfMs: engine.timeframeMs(),
+        fmt: (p) => engine.formatPrice(p),
+      }),
+    );
     const stats = latency.current;
     window.__insightaxis = {
       tickToPixel: () => ({ p50: stats.percentile(0.5), p95: stats.percentile(0.95), max: stats.percentile(1), n: stats.count }),
@@ -99,12 +133,17 @@ export function ChartPanel() {
       clock: () => useMarketStore.getState().clock,
       counters: () => ({ ...engine.counters, ...engine.viewInfo() }),
       resetLatency: () => stats.reset(),
+      drawings: () => structuredClone([...engine.drawStore.list]),
+      project: (t, p) => engine.project(t, p),
+      unproject: (x, y) => engine.unproject(x, y),
+      lastBar: () => engine.lastBar(),
       loadOlder: () => {
         const { selected: sel, tf: t } = useDashboard.getState();
         getMarketClient().loadOlder(streamKey({ venue: sel.venue, symbol: sel.symbol, tf: t }), OLDER_PAGE);
       },
     };
     return () => {
+      offStore();
       engine.destroy();
       engineRef.current = null;
       delete window.__insightaxis;
@@ -125,7 +164,9 @@ export function ChartPanel() {
       setOlderBusy(true);
       client.loadOlder(k, OLDER_PAGE);
     });
-    const close = client.open({ venue, symbol, tf }, SPECS, historyBars(), {
+    const specKeys = useDashboard.getState().indicators;
+    openedWith.current = specKeys.join("|");
+    const close = client.open({ venue, symbol, tf }, specsFor(specKeys), historyBars(), {
       onSnapshot: (m) => {
         engineRef.current?.setSnapshot({
           symbol,
@@ -135,6 +176,8 @@ export function ChartPanel() {
           columns: m.columns,
           ind: m.ind,
           prepended: m.prepended,
+          keepView: m.keepView,
+          drawingKey: `${venue}:${symbol}`,
           precision: m.instrument.price_precision ?? null,
         });
         if (m.prepended === 0) latency.current.reset();
@@ -176,6 +219,14 @@ export function ChartPanel() {
     };
   }, [venue, symbol, tf]);
 
+  // Indicator picker: recompute indicators in the worker without reloading history.
+  useEffect(() => {
+    const sig = indicators.join("|");
+    if (sig === openedWith.current) return;
+    openedWith.current = sig;
+    getMarketClient().setSpecs(key, specsFor(indicators));
+  }, [indicators, key]);
+
   useEffect(() => {
     const id = setInterval(() => {
       const l = latency.current;
@@ -184,7 +235,26 @@ export function ChartPanel() {
     return () => clearInterval(id);
   }, []);
 
+  const { store, selected: selectedDrawing } = draw;
+
+  const chooseTool = (t: DrawingKind | null): void => {
+    engineRef.current?.drawController.setTool(t);
+    hostRef.current?.focus({ preventScroll: true });
+  };
+
+  const submitText = (e: FormEvent<HTMLFormElement>): void => {
+    e.preventDefault();
+    const value = String(new FormData(e.currentTarget).get("label") ?? "");
+    textAsk?.resolve(value);
+    setTextAsk(null);
+    hostRef.current?.focus({ preventScroll: true });
+  };
+
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>): void => {
+    if (engineRef.current?.drawController.handleKey(e.nativeEvent)) {
+      e.preventDefault();
+      return;
+    }
     const map: Record<string, Parameters<LightweightEngine["keyboard"]>[0]> = {
       ArrowLeft: "left",
       ArrowRight: "right",
@@ -250,6 +320,7 @@ export function ChartPanel() {
           </div>
         </div>
         <div className="tool-groups">
+          <IndicatorPicker />
           <div className="filter-list" role="group" aria-label="Candle colors">
             <button type="button" aria-pressed={colorMode === "mono"} onClick={() => setPrefs({ colorMode: "mono" })} title="Luminous white up, graphite down">
               Mono
@@ -264,42 +335,85 @@ export function ChartPanel() {
         </div>
       </div>
 
-      <div
-        className="chart-host"
-        ref={hostRef}
-        tabIndex={0}
-        role="group"
-        aria-roledescription="interactive chart"
-        aria-label={`${symbol} ${tf} price chart with volume, HMA 21, RSI 14 and MACD 12 26 9. Arrow keys pan, plus and minus zoom, Home returns to the latest bar.`}
-        onKeyDown={onKeyDown}
-      >
-        {current?.phase !== "ready" ? (
-          <div className="chart-overlay">
-            {current?.phase === "error" ? (
-              <div className="empty" role="alert">
-                <Icon name="pulse" />
-                <h3>History unavailable</h3>
-                <p>
-                  {current.message}.{" "}
-                  {current.retryInMs > 0
-                    ? `Retrying in ${Math.round(current.retryInMs / 1000)} s. Nothing is drawn until real history arrives.`
-                    : "Pick another timeframe or symbol."}
-                </p>
+      {selectedDrawing ? (
+        <DrawingInfo
+          key={selectedDrawing.id}
+          drawing={selectedDrawing}
+          last={live}
+          tfMs={draw.tfMs}
+          fmt={draw.fmt}
+          onRemove={() => store?.remove(selectedDrawing.id)}
+        />
+      ) : null}
+
+      <div className="chart-body">
+        <DrawingRail
+          tool={tool}
+          onTool={chooseTool}
+          canUndo={draw.canUndo}
+          canRedo={draw.canRedo}
+          count={draw.count}
+          onUndo={() => store?.undo()}
+          onRedo={() => store?.redo()}
+          onClear={() => store?.clear()}
+        />
+        <div className="chart-stage">
+          <div
+            className="chart-host"
+            ref={hostRef}
+            tabIndex={0}
+            role="group"
+            aria-roledescription="interactive chart"
+            aria-label={`${symbol} ${tf} price chart with volume and ${indicators.length} indicator${indicators.length === 1 ? "" : "s"}. Arrow keys pan, plus and minus zoom, Home returns to the latest bar. Escape cancels a drawing, Delete removes the selected one.`}
+            onKeyDown={onKeyDown}
+          >
+            {current?.phase !== "ready" ? (
+              <div className="chart-overlay">
+                {current?.phase === "error" ? (
+                  <div className="empty" role="alert">
+                    <Icon name="pulse" />
+                    <h3>History unavailable</h3>
+                    <p>
+                      {current.message}.{" "}
+                      {current.retryInMs > 0
+                        ? `Retrying in ${Math.round(current.retryInMs / 1000)} s. Nothing is drawn until real history arrives.`
+                        : "Pick another timeframe or symbol."}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="empty" aria-live="polite">
+                    <Icon name="cube" />
+                    <h3>Loading {symbol}</h3>
+                    <p>History from the InsightAxis API, live data from {venueLabel(venue)}.</p>
+                  </div>
+                )}
               </div>
-            ) : (
-              <div className="empty" aria-live="polite">
-                <Icon name="cube" />
-                <h3>Loading {symbol}</h3>
-                <p>History from the InsightAxis API, live data from {venueLabel(venue)}.</p>
-              </div>
-            )}
+            ) : null}
+            {olderBusy ? (
+              <span className="chart-note" aria-live="polite">
+                Loading older bars…
+              </span>
+            ) : null}
           </div>
-        ) : null}
-        {olderBusy ? (
-          <span className="chart-note" aria-live="polite">
-            Loading older bars…
-          </span>
-        ) : null}
+          {textAsk ? (
+            <form className="draw-prompt" style={{ left: Math.max(4, textAsk.x), top: Math.max(4, textAsk.y - 14) }} onSubmit={submitText}>
+              <input
+                name="label"
+                autoFocus
+                maxLength={200}
+                placeholder="Label"
+                aria-label="Drawing label"
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    textAsk.resolve(null);
+                    setTextAsk(null);
+                  }
+                }}
+              />
+              <button type="submit">Add</button>
+            </form>
+          ) : null}
+        </div>
       </div>
 
       <div className="chart-status" aria-label="Feed status">

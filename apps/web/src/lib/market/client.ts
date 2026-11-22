@@ -59,6 +59,10 @@ class MarketClient {
     };
   }
 
+  setSpecs(key: string, specs: IndicatorSpec[]): void {
+    this.send({ type: "set-specs", key, specs });
+  }
+
   loadOlder(key: string, bars: number): void {
     this.send({ type: "load-older", key, bars });
   }

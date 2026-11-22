@@ -13,6 +13,7 @@ InsightAxis's own code is MIT. Every dependency below is MIT-compatible unless t
 | babel-plugin-react-compiler | 1.0.0 | MIT | React Compiler (build time) |
 | Tailwind CSS | 4.3.3 | MIT | Styling utilities |
 | Zustand | 5.1.0 | MIT | Client state |
+| fancy-canvas | 2.1.0 | MIT | Canvas types used by the drawing primitive (already a dependency of Lightweight Charts) |
 | three.js | 0.187.0 | MIT | Ambient 3D crystals (Atlas only, never the chart) |
 | @react-three/fiber | 9.8.2 | MIT | React renderer for three.js |
 | TradingView Lightweight Charts™ | 5.2.1 | Apache-2.0 | Chart engine. NOTICE: "TradingView Lightweight Charts™ Copyright (c) 2025 TradingView, Inc. https://www.tradingview.com/". The in-chart logo is off; the attribution link is in the site footer, as the license allows. |

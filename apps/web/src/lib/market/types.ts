@@ -126,6 +126,7 @@ export type ToWorker =
   | { type: "open"; ref: StreamRef; specs: IndicatorSpec[]; historyBars: number }
   | { type: "close"; key: string }
   | { type: "load-older"; key: string; bars: number }
+  | { type: "set-specs"; key: string; specs: IndicatorSpec[] }
   | { type: "tickers"; items: WatchRef[] };
 
 export type FromWorker =
@@ -144,6 +145,8 @@ export type FromWorker =
       fetchedAt: number;
       /** Bars added at the start since the previous snapshot (0 for a fresh load). */
       prepended: number;
+      /** True when only the indicator set changed: the chart keeps the bars on screen. */
+      keepView?: boolean;
     }
   | {
       type: "updates";

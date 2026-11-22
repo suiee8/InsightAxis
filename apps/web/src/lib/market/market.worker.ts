@@ -401,7 +401,7 @@ function deliver(ctx: StreamCtx, events: BarEvent[], recvAt: number, exchTs: num
   post({ type: "updates", key: ctx.key, updates, recvAt, exchTs, replay });
 }
 
-function snapshot(ctx: StreamCtx, meta: { source: string; delayed: boolean; stale: boolean; fetchedAt: number }, prepended: number): void {
+function snapshot(ctx: StreamCtx, meta: { source: string; delayed: boolean; stale: boolean; fetchedAt: number }, prepended: number, keepView = false): void {
   const bars = ctx.bars;
   const ind = ctx.bank.load(bars);
   const snap: SnapshotBars = {
@@ -428,6 +428,7 @@ function snapshot(ctx: StreamCtx, meta: { source: string; delayed: boolean; stal
       stale: meta.stale,
       fetchedAt: meta.fetchedAt,
       prepended,
+      keepView,
     },
     [snap.t.buffer, snap.o.buffer, snap.h.buffer, snap.l.buffer, snap.c.buffer, snap.v.buffer, snap.closed.buffer, ...ind.map((a) => a.buffer)],
   );
@@ -525,6 +526,15 @@ async function backfill(ctx: StreamCtx): Promise<void> {
     void e;
     restart(ctx);
   }
+}
+
+/** Change the indicator set on a loaded stream: recompute the bank over the stored bars and resend. */
+function setSpecs(ctx: StreamCtx, specs: IndicatorSpec[]): void {
+  ctx.specs = specs;
+  ctx.bank = new IndicatorBank(specs);
+  if (!ctx.live || !ctx.bars.length) return; // applied when history arrives
+  const meta = lastMeta[ctx.key];
+  if (meta) snapshot(ctx, meta, 0, true);
 }
 
 async function loadOlder(ctx: StreamCtx, n: number): Promise<void> {
@@ -662,6 +672,11 @@ scope.onmessage = (ev: MessageEvent<ToWorker>) => {
     case "load-older": {
       const ctx = streams.get(m.key);
       if (ctx) void loadOlder(ctx, m.bars);
+      break;
+    }
+    case "set-specs": {
+      const ctx = streams.get(m.key);
+      if (ctx) setSpecs(ctx, m.specs);
       break;
     }
     case "tickers":
