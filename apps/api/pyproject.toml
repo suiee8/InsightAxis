@@ -17,6 +17,7 @@ dependencies = [
   "numba>=0.62",
   "ta-lib>=0.6,<1",
   "duckdb>=1.4",
+  "yfinance>=1.8,<2",
 ]
 
 [dependency-groups]

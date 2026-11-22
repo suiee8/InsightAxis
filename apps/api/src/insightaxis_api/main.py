@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Any
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
 from . import __version__
+from .clock import ClockMonitor
 from .config import Settings, get_settings
+from .history import HistoryService
 from .logging_setup import configure_logging
 from .middleware import (
     RateLimitMiddleware,
@@ -19,14 +23,22 @@ from .middleware import (
     SecurityHeadersMiddleware,
     TokenBucketLimiter,
 )
-from .providers import CcxtHistoryProvider, HistoryProvider
+from .providers import Provider, build_providers
+from .relay import RelayHub
 from .routes import router
+from .search import SymbolSearch
+from .store import CandleStore
 
 log = logging.getLogger("insightaxis")
 
 
 def create_app(
-    settings: Settings | None = None, providers: dict[str, HistoryProvider] | None = None
+    settings: Settings | None = None,
+    providers: dict[str, Provider] | None = None,
+    *,
+    store: CandleStore | None = None,
+    pro_factory: Any = None,
+    clock_interval_s: float = 300.0,
 ) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level)
@@ -34,25 +46,32 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         owned = providers is None
-        app.state.providers = (
-            {v: CcxtHistoryProvider(v, timeout_ms=settings.ccxt_timeout_ms) for v in settings.venues}
-            if owned
-            else providers
-        )
-        log.info("startup", extra={"version": __version__, "venues": list(app.state.providers)})
+        provs = build_providers(settings.venues, timeout_ms=settings.ccxt_timeout_ms) if owned else providers
+        st = store or CandleStore(settings.db_path)
+        app.state.providers = provs
+        app.state.store = st
+        app.state.history = HistoryService(st, provs)
+        app.state.search = SymbolSearch(provs)
+        app.state.clock = ClockMonitor(provs, interval_s=clock_interval_s)
+        app.state.relay = RelayHub(provs, settings, pro_factory=pro_factory)
+        app.state.clock.start()
+        # Load exchange market lists in the background so the first search is fast.
+        prewarm = asyncio.create_task(_prewarm(provs), name="prewarm-markets")
+        log.info("startup", extra={"version": __version__, "venues": list(provs), "store": st.path})
         try:
             yield
         finally:
+            prewarm.cancel()
+            await app.state.clock.stop()
+            await app.state.relay.close()
             if owned:
-                for p in app.state.providers.values():
+                for p in provs.values():
                     await p.close()
+            if store is None:
+                st.close()
             log.info("shutdown")
 
-    app = FastAPI(
-        title="InsightAxis API",
-        version=__version__,
-        lifespan=lifespan,
-    )
+    app = FastAPI(title="InsightAxis API", version=__version__, lifespan=lifespan)
     app.state.settings = settings
     app.include_router(router)
 
@@ -75,6 +94,19 @@ def create_app(
     )
     app.add_middleware(RequestLogMiddleware)
     return app
+
+
+async def _prewarm(providers: dict[str, Provider]) -> None:
+    async def one(venue: str, p: Provider) -> None:
+        loader = getattr(p, "_markets", None)
+        if loader is None:
+            return
+        try:
+            await loader()
+        except Exception as e:
+            log.warning("market prewarm failed", extra={"venue": venue, "error": str(e)[:160]})
+
+    await asyncio.gather(*(one(v, p) for v, p in providers.items()))
 
 
 app = create_app()

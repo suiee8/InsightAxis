@@ -1,0 +1,367 @@
+"""ccxt provider: crypto history (REST), search over exchange markets, quotes, derivatives context."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import math
+import time
+from typing import Any
+
+import ccxt
+import ccxt.async_support as ccxt_async
+
+from ..timeframes import Timeframe
+from .base import (
+    Instrument,
+    ProviderStatus,
+    Quote,
+    Transport,
+    UnknownSymbol,
+    UnsupportedTimeframe,
+    UpstreamRateLimited,
+    UpstreamUnavailable,
+    now_ms,
+)
+from .names import crypto_name
+
+log = logging.getLogger(__name__)
+
+#: Market types loaded per venue. Options and inverse markets are skipped (not charted, and
+#: some of their endpoints are slow or region-blocked).
+MARKET_TYPES: dict[str, list[str]] = {
+    "binance": ["spot", "linear"],
+    "bybit": ["spot", "linear"],
+    "okx": ["spot", "swap"],
+    "coinbase": ["spot"],
+}
+
+#: How live bars reach the browser, per venue and market type. "direct" venues have a
+#: browser adapter in the web worker; the rest go through the backend relay (ccxt.pro).
+TRANSPORT: dict[tuple[str, str], Transport] = {
+    ("binance", "spot"): "direct",
+    ("binance", "perp"): "relay",  # fstream.binance.com is not reachable from every browser region
+    ("bybit", "spot"): "direct",
+    ("bybit", "perp"): "direct",
+}
+
+PREFERRED_QUOTES = ("USDT", "USD", "USDC", "FDUSD", "EUR", "BTC")
+MAX_PAGES = 120
+
+
+def tick_to_decimals(tick: float | None) -> int | None:
+    if not tick or tick <= 0:
+        return None
+    if tick >= 1:
+        return 0
+    return min(12, max(0, math.ceil(-math.log10(tick) - 1e-9)))
+
+
+def _err(e: Exception) -> Exception:
+    if isinstance(e, ccxt.BadSymbol):
+        return UnknownSymbol(str(e))
+    if isinstance(e, (ccxt.RateLimitExceeded, ccxt.DDoSProtection)):
+        return UpstreamRateLimited(str(e))
+    return UpstreamUnavailable(str(e))
+
+
+class CcxtProvider:
+    asset_classes = ("crypto",)
+    settle_ms = 2_000
+
+    def __init__(self, venue: str, *, timeout_ms: int, exchange: Any | None = None) -> None:
+        if exchange is None:
+            cls = getattr(ccxt_async, venue, None)
+            if cls is None:
+                raise ValueError(f"ccxt has no exchange named {venue!r}")
+            exchange = cls({"enableRateLimit": True, "timeout": timeout_ms})
+            # Narrow the market types loaded where the venue exposes that option as a dict
+            # (coinbase uses a string here, so it is left alone).
+            fm = exchange.options.get("fetchMarkets")
+            if isinstance(fm, dict) and venue in MARKET_TYPES:
+                fm["types"] = MARKET_TYPES[venue]
+        self._ex = exchange
+        self.venue = venue
+        self.source = f"ccxt:{venue}"
+        self.status = ProviderStatus()
+        self._lock = asyncio.Lock()
+        self._markets_at = 0.0
+        self._instruments: dict[str, Instrument] = {}
+        self._page = self._page_limit()
+
+    # ---- markets --------------------------------------------------------------------------
+
+    def _page_limit(self) -> int:
+        feats = getattr(self._ex, "features", None) or {}
+        lim = (feats.get("spot") or {}).get("fetchOHLCV", {}) or {}
+        return int(lim.get("limit") or 300)
+
+    async def _markets(self) -> dict[str, Instrument]:
+        if self._instruments and time.monotonic() - self._markets_at < 6 * 3600:
+            return self._instruments
+        async with self._lock:
+            if self._instruments and time.monotonic() - self._markets_at < 6 * 3600:
+                return self._instruments
+            t0 = time.perf_counter()
+            try:
+                markets = await self._ex.load_markets(reload=bool(self._instruments))
+            except Exception as e:
+                self.status.fail(e)
+                if self._instruments:  # keep serving the stale list
+                    return self._instruments
+                raise _err(e) from e
+            self.status.ok((time.perf_counter() - t0) * 1000)
+            self._instruments = self._to_instruments(markets)
+            self._markets_at = time.monotonic()
+            log.info("markets loaded", extra={"venue": self.venue, "count": len(self._instruments)})
+            return self._instruments
+
+    def _to_instruments(self, markets: dict[str, dict[str, Any]]) -> dict[str, Instrument]:
+        tfs = tuple(t.value for t in Timeframe if t.value in (self._ex.timeframes or {}))
+        out: dict[str, Instrument] = {}
+        for sym, m in markets.items():
+            if m.get("active") is False:
+                continue
+            if m.get("spot"):
+                mtype = "spot"
+            elif m.get("swap") and m.get("linear"):
+                mtype = "perp"
+            else:
+                continue
+            prec = (m.get("precision") or {}).get("price")
+            decimals = tick_to_decimals(float(prec)) if prec is not None else None
+            out[sym] = Instrument(
+                venue=self.venue,
+                symbol=sym,
+                name=crypto_name(m["base"]) + (" perpetual" if mtype == "perp" else ""),
+                asset_class="crypto",
+                market_type=mtype,  # type: ignore[arg-type]
+                base=m["base"],
+                quote=m["quote"],
+                exchange=self.venue,
+                delayed=False,
+                transport=TRANSPORT.get((self.venue, mtype), "relay"),
+                timeframes=tfs,
+                price_precision=decimals,
+                currency=m["quote"],
+            )
+        return out
+
+    async def instrument(self, symbol: str) -> Instrument:
+        inst = (await self._markets()).get(symbol)
+        if inst is None:
+            raise UnknownSymbol(f"{symbol} is not an active spot or linear-perpetual market on {self.venue}")
+        return inst
+
+    async def search(self, query: str, limit: int) -> list[Instrument]:
+        q = query.strip().upper().replace("-", "/")
+        if not q:
+            return []
+        insts = (await self._markets()).values()
+        scored: list[tuple[float, Instrument]] = []
+        compact = q.replace("/", "")
+        for i in insts:
+            s = _score(i, q, compact)
+            if s > 0:
+                scored.append((s, i))
+        scored.sort(key=lambda x: (-x[0], x[1].symbol))
+        return [i for _, i in scored[:limit]]
+
+    # ---- candles ----------------------------------------------------------------------------
+
+    async def _check(self, symbol: str, tf: Timeframe) -> None:
+        inst = await self.instrument(symbol)
+        if tf.value not in inst.timeframes:
+            raise UnsupportedTimeframe(f"{self.venue} does not offer {tf.value} candles")
+
+    async def _fetch(self, symbol: str, tf: Timeframe, since: int | None, limit: int) -> list[list[float]]:
+        t0 = time.perf_counter()
+        try:
+            rows = await self._ex.fetch_ohlcv(symbol, tf.value, since=since, limit=limit)
+        except Exception as e:
+            self.status.fail(e)
+            log.warning(
+                "ohlcv fetch failed", extra={"venue": self.venue, "symbol": symbol, "error": str(e)[:200]}
+            )
+            raise _err(e) from e
+        self.status.ok((time.perf_counter() - t0) * 1000)
+        return [r[:6] for r in rows if len(r) >= 6 and all(x is not None for x in r[:6])]
+
+    async def fetch_range(self, symbol: str, tf: Timeframe, start: int, end: int) -> list[list[float]]:
+        await self._check(symbol, tf)
+        out: list[list[float]] = []
+        since = start
+        for _ in range(MAX_PAGES):
+            rows = await self._fetch(symbol, tf, since, self._page)
+            rows = [r for r in rows if r[0] >= since]
+            if not rows:
+                break
+            out.extend(r for r in rows if r[0] <= end)
+            last = int(rows[-1][0])
+            if last >= end or len(rows) < max(2, self._page // 4):
+                break
+            since = last + tf.ms
+        return out
+
+    async def fetch_latest(self, symbol: str, tf: Timeframe, n: int) -> list[list[float]]:
+        await self._check(symbol, tf)
+        return await self._fetch(symbol, tf, None, min(n, self._page))
+
+    def earliest(self, symbol: str, tf: Timeframe, now: int) -> int | None:
+        return None
+
+    def session_factor(self, symbol: str) -> float:
+        return 1.0
+
+    # ---- quotes, time, derivatives ----------------------------------------------------------
+
+    async def quotes(self, symbols: list[str]) -> dict[str, Quote]:
+        if not symbols:
+            return {}
+        markets = await self._markets()
+        wanted = [s for s in symbols if s in markets]
+        if not wanted:
+            return {}
+        t0 = time.perf_counter()
+        try:
+            if self._ex.has.get("fetchTickers"):
+                raw = await self._ex.fetch_tickers(wanted)
+            else:
+                raw = {s: await self._ex.fetch_ticker(s) for s in wanted}
+        except Exception as e:
+            self.status.fail(e)
+            raise _err(e) from e
+        self.status.ok((time.perf_counter() - t0) * 1000)
+        out: dict[str, Quote] = {}
+        for s, t in raw.items():
+            last = t.get("last") or t.get("close")
+            if last is None:
+                continue
+            ref = t.get("open")
+            if ref is None and t.get("percentage") is not None:
+                ref = float(last) / (1 + float(t["percentage"]) / 100)
+            out[s] = Quote(
+                venue=self.venue,
+                symbol=s,
+                last=float(last),
+                ref=float(ref) if ref else None,
+                high=_f(t.get("high")),
+                low=_f(t.get("low")),
+                volume_quote=_f(t.get("quoteVolume")),
+                ts=int(t.get("timestamp") or now_ms()),
+                delayed=False,
+            )
+        return out
+
+    async def top(self, quote: str = "USDT", n: int = 30) -> list[Quote]:
+        """Most-traded spot markets in ``quote`` by 24 h quote volume (one tickers call, cached 30 s)."""
+        cached = getattr(self, "_top_cache", None)
+        if cached and time.monotonic() - cached[0] < 30 and cached[1] == (quote, n):
+            return cached[2]
+        markets = await self._markets()
+        t0 = time.perf_counter()
+        try:
+            raw = (
+                await self._ex.fetch_tickers(params={"type": "spot"})
+                if self.venue == "bybit"
+                else await self._ex.fetch_tickers()
+            )
+        except Exception as e:
+            self.status.fail(e)
+            raise _err(e) from e
+        self.status.ok((time.perf_counter() - t0) * 1000)
+        stable = {"USDC", "FDUSD", "TUSD", "USDP", "DAI", "EUR", "USDE", "BUSD"}
+        rows = []
+        for s, t in raw.items():
+            inst = markets.get(s)
+            if not inst or inst.market_type != "spot" or inst.quote != quote or inst.base in stable:
+                continue
+            if t.get("last") is None or not t.get("quoteVolume"):
+                continue
+            rows.append(
+                Quote(
+                    venue=self.venue,
+                    symbol=s,
+                    last=float(t["last"]),
+                    ref=_f(t.get("open")),
+                    high=_f(t.get("high")),
+                    low=_f(t.get("low")),
+                    volume_quote=_f(t.get("quoteVolume")),
+                    ts=int(t.get("timestamp") or now_ms()),
+                    delayed=False,
+                )
+            )
+        rows.sort(key=lambda q: -(q.volume_quote or 0))
+        out = rows[:n]
+        self._top_cache = (time.monotonic(), (quote, n), out)
+        return out
+
+    async def server_time(self) -> int | None:
+        if not self._ex.has.get("fetchTime"):
+            return None
+        return int(await self._ex.fetch_time())
+
+    async def derivatives(self, symbol: str) -> dict[str, Any] | None:
+        """Funding and open interest for a linear perpetual; ``None`` if the venue has none."""
+        markets = await self._markets()
+        inst = markets.get(symbol)
+        perp = symbol if inst and inst.market_type == "perp" else None
+        if perp is None and inst is not None:
+            cand = f"{inst.base}/{inst.quote}:{inst.quote}"
+            perp = cand if cand in markets else None
+        if perp is None:
+            return None
+        out: dict[str, Any] = {"venue": self.venue, "symbol": perp, "fetched_at": now_ms()}
+        try:
+            fr = await self._ex.fetch_funding_rate(perp)
+            out["funding_rate"] = _f(fr.get("fundingRate"))
+            out["next_funding_time"] = fr.get("fundingTimestamp") or fr.get("nextFundingTimestamp")
+            out["mark_price"] = _f(fr.get("markPrice"))
+            out["index_price"] = _f(fr.get("indexPrice"))
+            interval = fr.get("interval")
+            out["funding_interval"] = interval
+        except Exception as e:  # report partial context rather than failing the whole call
+            out["funding_error"] = f"{type(e).__name__}: {str(e)[:160]}"
+        if self._ex.has.get("fetchOpenInterest"):
+            try:
+                oi = await self._ex.fetch_open_interest(perp)
+                out["open_interest"] = _f(oi.get("openInterestAmount"))
+                out["open_interest_value"] = _f(oi.get("openInterestValue"))
+                out["open_interest_ts"] = oi.get("timestamp")
+            except Exception as e:
+                out["open_interest_error"] = f"{type(e).__name__}: {str(e)[:160]}"
+        return out
+
+    async def close(self) -> None:
+        await self._ex.close()
+
+
+def _f(x: Any) -> float | None:
+    try:
+        return None if x is None else float(x)
+    except (TypeError, ValueError):
+        return None
+
+
+def _score(i: Instrument, q: str, compact: str) -> float:
+    sym = i.symbol.split(":")[0]
+    pair = sym.replace("/", "")
+    if i.symbol == q or sym == q:
+        s = 100.0
+    elif pair == compact:
+        s = 95.0
+    elif i.base == q:
+        s = 80.0
+    elif i.base.startswith(q):
+        s = 60.0 - (len(i.base) - len(q))
+    elif pair.startswith(compact):
+        s = 50.0
+    elif q in i.name.upper():
+        s = 30.0
+    else:
+        return 0.0
+    if i.quote in PREFERRED_QUOTES:
+        s += 8 - PREFERRED_QUOTES.index(i.quote)
+    if i.market_type == "spot":
+        s += 1
+    return s

@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Annotated
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+KNOWN_VENUES = ("binance", "bybit", "okx", "coinbase", "yahoo")
 
 
 class Settings(BaseSettings):
@@ -19,12 +22,21 @@ class Settings(BaseSettings):
         default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]
     )
     # Per-client token bucket for /api/*: sustained requests per minute and burst size.
-    rate_limit_per_min: int = Field(default=240, ge=1)
-    rate_limit_burst: int = Field(default=60, ge=1)
-    # Venues the history provider may call. Phase 1 ships Binance spot.
-    venues: Annotated[list[str], NoDecode] = Field(default_factory=lambda: ["binance"])
+    rate_limit_per_min: int = Field(default=600, ge=1)
+    rate_limit_burst: int = Field(default=120, ge=1)
+    # Market-data providers to enable. OKX is off by default: its REST API timed out from the
+    # network this was built on. Add it with IA_VENUES=binance,bybit,okx,coinbase,yahoo.
+    venues: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["binance", "bybit", "coinbase", "yahoo"]
+    )
     ccxt_timeout_ms: int = Field(default=10_000, ge=1000, le=60_000)
-    max_candles_per_request: int = Field(default=1000, ge=10, le=5000)
+    max_candles_per_request: int = Field(default=5000, ge=10, le=20_000)
+    data_dir: Path = Path("data")
+    # Backend relay (fallback live feed for venues the browser cannot reach).
+    relay_max_clients: int = Field(default=50, ge=1)
+    relay_max_streams_per_client: int = Field(default=24, ge=1)
+    relay_poll_seconds: float = Field(default=15.0, ge=2.0)
+    relay_linger_seconds: float = Field(default=30.0, ge=0.0)
 
     @field_validator("cors_origins", "venues", mode="before")
     @classmethod
@@ -40,6 +52,18 @@ class Settings(BaseSettings):
         if any("*" in o for o in v):
             raise ValueError("IA_CORS_ORIGINS must list exact origins; wildcards are not allowed")
         return v
+
+    @field_validator("venues")
+    @classmethod
+    def _known_venues(cls, v: list[str]) -> list[str]:
+        bad = [x for x in v if x not in KNOWN_VENUES]
+        if bad:
+            raise ValueError(f"unknown venues {bad}; choose from {list(KNOWN_VENUES)}")
+        return v
+
+    @property
+    def db_path(self) -> Path:
+        return self.data_dir / "ohlcv.duckdb"
 
 
 @lru_cache(maxsize=1)

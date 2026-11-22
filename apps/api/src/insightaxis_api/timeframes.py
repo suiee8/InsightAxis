@@ -45,6 +45,11 @@ def bucket_start(ts_ms: int, tf: Timeframe) -> int:
     return ts_ms - (ts_ms % tf.ms)
 
 
-def is_closed(open_ts_ms: int, tf: Timeframe, now_ms: int) -> bool:
-    """A bar is closed once its whole interval is in the past."""
-    return open_ts_ms + tf.ms <= now_ms
+def is_closed(open_ts_ms: int, tf: Timeframe, now_ms: int, settle_ms: int = 0) -> bool:
+    """A bar is final once its interval is over and the provider's settle time has passed."""
+    return open_ts_ms + tf.ms + settle_ms <= now_ms
+
+
+def last_closed_open(tf: Timeframe, now_ms: int, settle_ms: int = 0) -> int:
+    """Open time of the newest bar that ``is_closed`` at ``now_ms``."""
+    return bucket_start(now_ms - settle_ms, tf) - tf.ms

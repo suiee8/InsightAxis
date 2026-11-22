@@ -1,53 +1,139 @@
-"""HTTP routes: health and candle history."""
+"""HTTP and WebSocket routes."""
 
 from __future__ import annotations
 
+import asyncio
 import time
-from typing import Annotated, Literal
+from collections.abc import Awaitable
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, HTTPException, Query, Request, WebSocket
 
 from . import __version__
-from .models import CandleColumns, CandlesResponse, Symbol, Venue
-from .providers import HistoryProvider, UnknownSymbol, UpstreamRateLimited, UpstreamUnavailable, now_ms
+from .clock import SKEW_WARN_MS
+from .history import HistoryService
+from .models import (
+    Candle,
+    CandleColumns,
+    CandlesResponse,
+    InstrumentOut,
+    Symbol,
+    Venue,
+    check_symbol,
+    check_venue,
+)
+from .providers import (
+    Provider,
+    ProviderError,
+    UnknownSymbol,
+    UnsupportedTimeframe,
+    UpstreamRateLimited,
+    UpstreamUnavailable,
+    now_ms,
+)
 from .timeframes import Timeframe
 
 router = APIRouter()
 _STARTED = time.monotonic()
 
+#: Global heatmap universe (Yahoo): benchmarks, FX, commodities and large caps.
+GLOBAL_UNIVERSE: list[tuple[str, str]] = [
+    ("^GSPC", "S&P 500"),
+    ("^NDX", "Nasdaq 100"),
+    ("^DJI", "Dow Jones"),
+    ("^RUT", "Russell 2000"),
+    ("^STOXX50E", "Euro Stoxx 50"),
+    ("^FTSE", "FTSE 100"),
+    ("^N225", "Nikkei 225"),
+    ("^NSEI", "Nifty 50"),
+    ("EURUSD=X", "EUR/USD"),
+    ("USDJPY=X", "USD/JPY"),
+    ("GBPUSD=X", "GBP/USD"),
+    ("USDINR=X", "USD/INR"),
+    ("GC=F", "Gold"),
+    ("SI=F", "Silver"),
+    ("CL=F", "Crude oil"),
+    ("NG=F", "Natural gas"),
+    ("HG=F", "Copper"),
+    ("AAPL", "Apple"),
+    ("MSFT", "Microsoft"),
+    ("NVDA", "NVIDIA"),
+    ("AMZN", "Amazon"),
+    ("GOOGL", "Alphabet"),
+    ("META", "Meta"),
+    ("TSLA", "Tesla"),
+]
 
-def get_providers(request: Request) -> dict[str, HistoryProvider]:
-    providers: dict[str, HistoryProvider] = request.app.state.providers
-    return providers
+
+def _providers(request: Request) -> dict[str, Provider]:
+    return request.app.state.providers  # type: ignore[no-any-return]
+
+
+def _provider(request: Request, venue: str) -> Provider:
+    p = _providers(request).get(venue)
+    if p is None:
+        raise HTTPException(404, f"venue {venue!r} is not enabled")
+    return p
+
+
+async def _guard[T](aw: Awaitable[T], what: str) -> T:
+    """Map provider failures to HTTP errors. Never substitutes made-up data."""
+    try:
+        return await aw
+    except UnknownSymbol as e:
+        raise HTTPException(404, str(e)[:200]) from e
+    except UnsupportedTimeframe as e:
+        raise HTTPException(422, str(e)[:200]) from e
+    except UpstreamRateLimited as e:
+        raise HTTPException(503, f"{what}: upstream rate limit; retry shortly") from e
+    except (UpstreamUnavailable, ProviderError) as e:
+        raise HTTPException(503, f"{what}: upstream unavailable") from e
+    except TimeoutError as e:
+        raise HTTPException(504, f"{what}: upstream timed out") from e
 
 
 @router.get("/health", tags=["ops"])
-async def health(
-    providers: Annotated[dict[str, HistoryProvider], Depends(get_providers)],
-) -> dict[str, object]:
+async def health(request: Request) -> dict[str, Any]:
+    providers = _providers(request)
+    clock = request.app.state.clock
     feeds = {
-        venue: {
+        v: {
             "source": p.source,
-            "delayed": p.delayed,
-            "state": p.status.state,
-            "last_ok_at": p.status.last_ok_at,
-            "last_error_at": p.status.last_error_at,
-            "last_error": p.status.last_error,
-            "last_latency_ms": p.status.last_latency_ms,
-            "calls": p.status.calls,
-            "errors": p.status.errors,
+            **p.status.to_dict(),
+            "clock": (s.to_dict() if (s := clock.samples.get(v)) else None),
         }
-        for venue, p in providers.items()
+        for v, p in providers.items()
     }
-    degraded = any(f["state"] == "error" for f in feeds.values())
+    skewed = [v for v, s in clock.samples.items() if abs(s.offset_ms) > SKEW_WARN_MS]
+    degraded = any(f["state"] == "error" for f in feeds.values()) or bool(skewed)
+    store = request.app.state.store
     return {
         "status": "degraded" if degraded else "ok",
         "version": __version__,
         "server_time": now_ms(),
         "uptime_s": round(time.monotonic() - _STARTED, 1),
-        "history_providers": feeds,
-        "live_prices": "browser-direct (exchange WebSocket); backend relay is a fallback",
+        "providers": feeds,
+        "clock_skewed_venues": skewed,
+        "store": {"path": store.path, "candles": await asyncio.to_thread(store.count)},
+        "relay": request.app.state.relay.stats(),
+        "live_prices": "browser-direct where supported; backend relay otherwise",
     }
+
+
+@router.get("/api/v1/time", tags=["ops"])
+async def server_time(request: Request) -> dict[str, Any]:
+    """Server clock plus each exchange's measured offset (exchange minus server, ms)."""
+    clock = request.app.state.clock
+    return {"server_time": now_ms(), "venues": {v: s.to_dict() for v, s in clock.samples.items()}}
+
+
+@router.get("/api/v1/instrument", tags=["market-data"])
+async def instrument(
+    request: Request, venue: Annotated[Venue, Query()], symbol: Annotated[Symbol, Query()]
+) -> InstrumentOut:
+    p = _provider(request, venue)
+    inst = await _guard(p.instrument(symbol), "instrument")
+    return InstrumentOut(**inst.to_dict())
 
 
 @router.get(
@@ -55,47 +141,163 @@ async def health(
 )
 async def candles(
     request: Request,
-    providers: Annotated[dict[str, HistoryProvider], Depends(get_providers)],
-    symbol: Annotated[Symbol, Query(description="BASE/QUOTE, e.g. BTC/USDT")],
+    symbol: Annotated[Symbol, Query(description="e.g. BTC/USDT, BTC/USDT:USDT, AAPL, EURUSD=X")],
     timeframe: Annotated[Timeframe, Query()],
     venue: Annotated[Venue, Query()] = "binance",
-    limit: Annotated[int, Query(ge=1, le=5000)] = 500,
-    since: Annotated[int | None, Query(ge=0, description="Earliest bar open time, epoch ms")] = None,
+    limit: Annotated[int, Query(ge=1, le=20_000)] = 1000,
+    end: Annotated[int | None, Query(ge=0, description="Page backwards: bars with ts <= end")] = None,
+    since: Annotated[int | None, Query(ge=0, description="Backfill: bars with ts >= since")] = None,
     format: Annotated[Literal["columns", "rows"], Query()] = "columns",
 ) -> CandlesResponse:
-    provider = providers.get(venue)
-    if provider is None:
-        raise HTTPException(404, f"venue {venue!r} is not enabled")
+    if end is not None and since is not None:
+        raise HTTPException(422, "use either end (paging back) or since (backfill), not both")
+    _provider(request, venue)
     limit = min(limit, request.app.state.settings.max_candles_per_request)
-    try:
-        rows = await provider.fetch_candles(symbol, timeframe, since=since, limit=limit)
-    except UnknownSymbol as e:
-        raise HTTPException(404, f"unknown symbol {symbol} on {venue}") from e
-    except UpstreamRateLimited as e:
-        raise HTTPException(503, f"{venue} rate-limited the history request; retry shortly") from e
-    except UpstreamUnavailable as e:
-        raise HTTPException(503, f"{venue} history is unavailable right now") from e
+    history: HistoryService = request.app.state.history
+    res = await _guard(history.get(venue, symbol, timeframe, limit=limit, end=end, since=since), "history")
+    if since is not None and len(res.bars) > 5 * limit:
+        raise HTTPException(413, "backfill range too large; reload history instead")
 
+    ts = [int(x) for x in res.bars.ts]
+    cols = {
+        "ts": ts,
+        "o": res.bars.o.tolist(),
+        "h": res.bars.h.tolist(),
+        "l": res.bars.l.tolist(),
+        "c": res.bars.c.tolist(),
+        "v": res.bars.v.tolist(),
+        "is_closed": [True] * len(ts),
+    }
+    if res.forming is not None:
+        f = res.forming
+        for k, x in zip(("ts", "o", "h", "l", "c", "v"), f, strict=True):
+            cols[k].append(int(x) if k == "ts" else float(x))  # type: ignore[attr-defined]
+        cols["is_closed"].append(False)
     resp = CandlesResponse(
         symbol=symbol,
         venue=venue,
         timeframe=timeframe,
-        source=provider.source,
-        delayed=provider.delayed,
-        fetched_at=now_ms(),
+        source=_provider(request, venue).source,
+        delayed=res.instrument.delayed,
+        fetched_at=res.fetched_at,
+        has_more=res.has_more,
+        stale=res.stale,
+        instrument=InstrumentOut(**res.instrument.to_dict()),
         format=format,
-        count=len(rows),
+        count=len(cols["ts"]),
     )
-    if format == "rows":
-        resp.rows = rows
+    if format == "columns":
+        resp.columns = CandleColumns(**cols)  # type: ignore[arg-type]
     else:
-        resp.columns = CandleColumns(
-            ts=[r.ts for r in rows],
-            o=[r.o for r in rows],
-            h=[r.h for r in rows],
-            l=[r.l for r in rows],
-            c=[r.c for r in rows],
-            v=[r.v for r in rows],
-            is_closed=[r.is_closed for r in rows],
-        )
+        resp.rows = [
+            Candle(
+                symbol=symbol,
+                venue=venue,
+                timeframe=timeframe,
+                ts=cols["ts"][i],  # type: ignore[arg-type]
+                o=cols["o"][i],  # type: ignore[arg-type]
+                h=cols["h"][i],  # type: ignore[arg-type]
+                l=cols["l"][i],  # type: ignore[arg-type]
+                c=cols["c"][i],  # type: ignore[arg-type]
+                v=cols["v"][i],  # type: ignore[arg-type]
+                is_closed=cols["is_closed"][i],  # type: ignore[arg-type]
+            )
+            for i in range(len(cols["ts"]))
+        ]
     return resp
+
+
+@router.get("/api/v1/symbols/search", tags=["market-data"])
+async def search(
+    request: Request,
+    q: Annotated[str, Query(min_length=1, max_length=40, pattern=r"^[\w\s./:=^&-]+$")],
+    asset_class: Annotated[
+        Literal["crypto", "equity", "etf", "fund", "forex", "commodity", "index"] | None, Query()
+    ] = None,
+    limit: Annotated[int, Query(ge=1, le=60)] = 30,
+) -> dict[str, Any]:
+    results, failed = await request.app.state.search.search(q, limit=limit, asset_class=asset_class)
+    return {"query": q, "results": [r.to_dict() for r in results], "unavailable_venues": failed}
+
+
+@router.get("/api/v1/quotes", tags=["market-data"])
+async def quotes(
+    request: Request,
+    ids: Annotated[str, Query(max_length=2000, description="Comma-separated venue:symbol, e.g. yahoo:AAPL")],
+) -> dict[str, Any]:
+    by_venue: dict[str, list[str]] = {}
+    for item in ids.split(","):
+        venue, _, symbol = item.strip().partition(":")
+        if not symbol:
+            raise HTTPException(422, f"bad id {item!r}; expected venue:symbol")
+        try:
+            check_venue(venue)
+            check_symbol(symbol)
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from e
+        by_venue.setdefault(venue, []).append(symbol)
+    if sum(len(v) for v in by_venue.values()) > 60:
+        raise HTTPException(422, "at most 60 ids per request")
+    providers = _providers(request)
+
+    async def one(venue: str, syms: list[str]) -> tuple[str, dict[str, Any] | str]:
+        p = providers.get(venue)
+        if p is None:
+            return venue, "venue not enabled"
+        try:
+            qs = await asyncio.wait_for(p.quotes(syms), 15)
+            return venue, {s: q.to_dict() for s, q in qs.items()}
+        except Exception as e:
+            return venue, f"{type(e).__name__}"
+
+    results = await asyncio.gather(*(one(v, s) for v, s in by_venue.items()))
+    out: dict[str, Any] = {}
+    errors: dict[str, str] = {}
+    for venue, r in results:
+        if isinstance(r, str):
+            errors[venue] = r
+        else:
+            for s, q in r.items():
+                out[f"{venue}:{s}"] = q
+    return {"quotes": out, "errors": errors, "fetched_at": now_ms()}
+
+
+@router.get("/api/v1/derivatives", tags=["market-data"])
+async def derivatives(
+    request: Request, venue: Annotated[Venue, Query()], symbol: Annotated[Symbol, Query()]
+) -> dict[str, Any]:
+    p = _provider(request, venue)
+    fn = getattr(p, "derivatives", None)
+    if fn is None:
+        return {"available": False, "reason": f"{venue} has no derivatives data"}
+    data = await _guard(fn(symbol), "derivatives")
+    if data is None:
+        return {"available": False, "reason": f"no linear perpetual for {symbol} on {venue}"}
+    return {"available": True, **data}
+
+
+@router.get("/api/v1/heatmap", tags=["market-data"])
+async def heatmap(
+    request: Request, universe: Annotated[Literal["crypto", "global"], Query()] = "crypto"
+) -> dict[str, Any]:
+    providers = _providers(request)
+    if universe == "crypto":
+        p = providers.get("binance")
+        if p is None or not hasattr(p, "top"):
+            raise HTTPException(404, "binance is not enabled")
+        rows = await _guard(p.top("USDT", 30), "heatmap")  # type: ignore[attr-defined]
+        tiles = [{**q.to_dict(), "name": q.symbol.split("/")[0]} for q in rows]
+        return {"universe": universe, "delayed": False, "tiles": tiles, "fetched_at": now_ms()}
+    p = providers.get("yahoo")
+    if p is None:
+        raise HTTPException(404, "yahoo is not enabled")
+    qs = await _guard(p.quotes([s for s, _ in GLOBAL_UNIVERSE]), "heatmap")
+    names = dict(GLOBAL_UNIVERSE)
+    tiles = [{**qs[s].to_dict(), "name": names[s]} for s, _ in GLOBAL_UNIVERSE if s in qs]
+    missing = [s for s, _ in GLOBAL_UNIVERSE if s not in qs]
+    return {"universe": universe, "delayed": True, "tiles": tiles, "missing": missing, "fetched_at": now_ms()}
+
+
+@router.websocket("/ws/v1/live")
+async def live(ws: WebSocket) -> None:
+    await ws.app.state.relay.serve(ws)
