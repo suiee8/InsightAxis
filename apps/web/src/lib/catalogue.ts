@@ -99,3 +99,5 @@ export const ASSET_CLASSES: AssetClass[] = [
 ];
 
 export const crystalSrc = (i: number): string => `/crystals/form-${String(i + 1).padStart(2, "0")}.webp`;
+/** 160 px copy for small uses (the dashboard emblem), made by scripts/make-thumbs.mjs. */
+export const crystalThumb = (i: number): string => `/crystals/form-${String(i + 1).padStart(2, "0")}-sm.webp`;

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Assembly, Starfield } from "@/components/ambient";
+import { AmbientLayer } from "@/components/AmbientLayer";
 import { CommandPalette } from "@/components/search/CommandPalette";
 import { Footer, Mast } from "@/components/shell";
 import { MOTION_BOOT_SCRIPT } from "@/lib/motion";
@@ -33,7 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a className="skip" href="#main">
           Skip to content
         </a>
-        <Starfield />
+        <AmbientLayer part="starfield" />
         <div className="shell">
           <Mast />
           <main id="main" tabIndex={-1}>
@@ -42,7 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Footer />
           <div className="sr-only" id="announce" aria-live="polite" aria-atomic="true" />
         </div>
-        <Assembly />
+        <AmbientLayer part="assembly" />
         <CommandPalette />
       </body>
     </html>

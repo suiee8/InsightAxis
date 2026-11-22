@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { crystalSrc } from "@/lib/catalogue";
+import { crystalThumb } from "@/lib/catalogue";
 import { API_URL } from "@/lib/config";
 import { useDashboard, watchKey, type WatchItem } from "@/lib/dashboard-store";
 import { useLiveQuote } from "@/lib/live-quote";
@@ -57,7 +57,7 @@ function SymbolHeader() {
         </div>
         <h1 className="dash-title" data-build="title">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="dash-emblem" src={crystalSrc(EMBLEM[sel.assetClass] ?? 5)} alt="" width={56} height={56} />
+          <img className="dash-emblem" src={crystalThumb(EMBLEM[sel.assetClass] ?? 5)} alt="" width={56} height={56} />
           <span data-sample>{displaySymbol(sel)}</span>
           <em data-sample>{sel.name}</em>
           <button type="button" className="tool" onClick={() => openPalette(true)} aria-label="Change symbol" title="Change symbol (Ctrl+K)">

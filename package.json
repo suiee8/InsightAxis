@@ -17,7 +17,8 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "npm run build --workspace @insightaxis/web",
-    "start": "node scripts/stage-standalone.mjs && node apps/web/.next/standalone/apps/web/server.js",
+    "start": "node scripts/stage-standalone.mjs && node scripts/start-web.mjs",
+    "start:api": "uv run --project apps/api uvicorn insightaxis_api.main:app --host 127.0.0.1 --port 8000",
     "test": "npm run test --workspaces --if-present && npm run test:api",
     "test:api": "uv run --project apps/api pytest apps/api/tests -q",
     "typecheck": "npm run typecheck --workspaces --if-present",

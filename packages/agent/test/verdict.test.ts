@@ -85,6 +85,31 @@ describe("engine-only verdict", () => {
   });
 });
 
+describe("traceability", () => {
+  it("every number in the rendered summary, reasons and risks is a packet fact or part of an indicator name", async () => {
+    const names = /ATR 14|RSI 14|HMA 21|MACD 12 26 9|ADX 14|Supertrend 10 3|Bollinger 20 2/g;
+    let checked = 0;
+    for (let s = 1; s <= 14; s++) {
+      const v = await analyze(input({ bars: series(400, s, { bv: true }) }));
+      const shown = v.facts.map((f) => f.display);
+      for (const text of [v.summary, ...v.reasons, ...v.risks]) {
+        for (const m of text.replace(names, " ").matchAll(/\d[\d,]*(?:\.\d+)?/g)) {
+          checked++;
+          expect(shown.some((d) => d.includes(m[0])), `seed ${s}: "${m[0]}" in "${text}"`).toBe(true);
+        }
+      }
+      // The plan numbers are the values of the plan facts, not recomputed.
+      if (v.plan) {
+        const byId = new Map(v.facts.map((f) => [f.id, f.value]));
+        expect(v.plan.entry).toBe(byId.get(`plan.${v.plan.side}.entry`));
+        expect(v.plan.stop).toBe(byId.get(`plan.${v.plan.side}.stop`));
+        expect(v.plan.targets).toEqual(v.plan.targets.map((_, i) => byId.get(`plan.${v.plan?.side}.t${i + 1}`)));
+      }
+    }
+    expect(checked).toBeGreaterThan(40);
+  });
+});
+
 describe("analyze with a model", () => {
   it("accepts a valid answer, renders placeholders, records provider and model", async () => {
     const llm = new MockLlm([answer({ acknowledges_unmodelled_structure: true, summary: "Price is [[price.last]]. Any wave count may be a diagonal, triangle or complex correction that the engine does not model." })]);
