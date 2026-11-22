@@ -6,16 +6,17 @@ import asyncio
 from typing import Annotated, Any, Literal
 
 import numpy as np
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..models import Symbol, Venue
 from ..providers import ProviderError
+from ..security import require_token
 from ..timeframes import Timeframe
 from .strategies import STRATEGIES
 from .walkforward import grid_combos, run_single, walk_forward
 
-router = APIRouter(prefix="/api/v1")
+router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_token)])
 MIN_BARS = 200
 MAX_POINTS = 800
 MAX_TRADES = 300

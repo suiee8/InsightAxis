@@ -8,10 +8,12 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright-core";
+import { authFetchFor } from "./_token.mjs";
 
 const BASE = process.env.IA_WEB_URL ?? "http://127.0.0.1:3000";
 const API = process.env.IA_API_URL ?? "http://localhost:8000";
 const OUT = path.resolve("artifacts/e2e");
+authFetchFor(API);
 fs.mkdirSync(OUT, { recursive: true });
 const report = { checks: [] };
 const check = (name, ok, detail = "") => {

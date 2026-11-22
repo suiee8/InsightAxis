@@ -30,6 +30,7 @@ from .ledger.service import LedgerService
 from .ledger.store import LedgerStore
 from .logging_setup import configure_logging
 from .middleware import (
+    BodyLimitMiddleware,
     RateLimitMiddleware,
     RequestLogMiddleware,
     SecurityHeadersMiddleware,
@@ -39,6 +40,7 @@ from .providers import Provider, build_providers
 from .relay import RelayHub
 from .routes import router
 from .search import SymbolSearch
+from .security import load_api_token
 from .store import CandleStore
 
 log = logging.getLogger("insightaxis")
@@ -67,6 +69,11 @@ def create_app(
         app.state.search = SymbolSearch(provs)
         app.state.clock = ClockMonitor(provs, interval_s=clock_interval_s)
         app.state.relay = RelayHub(provs, settings, pro_factory=pro_factory)
+        app.state.api_token = load_api_token(
+            settings.api_token.get_secret_value() if settings.api_token else None,
+            settings.token_path,
+            int(settings.api_token_file_mode, 8),
+        )
         ai_store = AiStore(settings.ai_db_path)
         secret = settings.master_secret.get_secret_value() if settings.master_secret else None
         app.state.ai_store = ai_store
@@ -130,6 +137,7 @@ def create_app(
     # log -> CORS -> security headers -> rate limit -> gzip -> route.
     # CORS wraps the limiter so browsers can read 429 responses.
     app.add_middleware(GZipMiddleware, minimum_size=1024)
+    app.add_middleware(BodyLimitMiddleware, max_bytes=settings.max_body_bytes)
     app.add_middleware(
         RateLimitMiddleware,
         limiter=TokenBucketLimiter(settings.rate_limit_per_min, settings.rate_limit_burst),

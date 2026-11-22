@@ -9,11 +9,13 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { chromium } from "playwright-core";
+import { authFetchFor } from "./_token.mjs";
 
 const BASE = process.env.IA_WEB_URL ?? "http://127.0.0.1:3000";
 const API = process.env.IA_API_URL ?? "http://localhost:8000";
 const MOCK_PORT = Number(process.env.IA_MOCK_PORT ?? 18765);
 const OUT = path.resolve("artifacts/e2e");
+authFetchFor(API);
 fs.mkdirSync(OUT, { recursive: true });
 const SENTINEL = `sk-E2E-SENTINEL-${Math.random().toString(16).slice(2)}${Math.random().toString(16).slice(2)}`;
 const SENTINEL2 = `sk-E2E-OTHER-${Math.random().toString(16).slice(2)}${Math.random().toString(16).slice(2)}`;
@@ -153,6 +155,7 @@ try {
   await page.evaluate(() => localStorage.removeItem("ia.dashboard.v1"));
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForSelector(".vd-run");
+  await page.waitForFunction(() => window.__insightaxis && window.__insightaxis.bars() > 0, null, { timeout: 90000 }); // hydrated: a click before this can be lost
   check("dashboard shows an Analyze button and the old Phase 6 placeholder is gone", !(await page.locator("text=arrives in Phase 6").count()));
   const ok0 = await analyze();
   await openDetails();
@@ -282,7 +285,7 @@ try {
   await page.goto(`${BASE}/settings/ai`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector(".ai-card");
   await addProvider({ preset: "custom", label: "Broken", baseUrl: "http://host.docker.internal:9/v1", key: SENTINEL2, model: "x" });
-  await page.locator('.ai-card:has-text("Broken")').getByRole("button", { name: /Move Broken earlier/ }).click();
+  await page.locator('.ai-card:has-text("Broken")').getByRole("button", { name: /Move Broken up/ }).click();
   await page.waitForFunction(() => document.querySelector(".ai-list li:first-child")?.textContent?.includes("Broken"), null, { timeout: 10000 });
   check("providers can be reordered", true);
   await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });

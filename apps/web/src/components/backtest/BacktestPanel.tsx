@@ -294,7 +294,7 @@ export function BacktestPanel() {
           {res.folds ? (
             <section aria-label="Folds">
               <h3>Folds</h3>
-              <div className="ai-table-wrap">
+              <div className="ai-table-wrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways when it is wider than the screen)">
                 <table className="ai-table">
                   <thead>
                     <tr>
@@ -323,7 +323,7 @@ export function BacktestPanel() {
           {res.trades && res.trades.length ? (
             <section aria-label="Trades">
               <h3>Latest trades</h3>
-              <div className="ai-table-wrap">
+              <div className="ai-table-wrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways when it is wider than the screen)">
                 <table className="ai-table">
                   <thead>
                     <tr>

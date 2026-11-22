@@ -15,7 +15,7 @@ from insightaxis_api.config import Settings
 from insightaxis_api.main import create_app
 from insightaxis_api.store import CandleStore
 
-from .conftest import FakeProvider
+from .conftest import AUTH, FakeProvider
 
 
 def sim(o, c, t, fee=0.0, slip=0.0):
@@ -237,7 +237,7 @@ class TestWalkForward:
 @pytest.fixture
 def bc(settings: Settings) -> Iterator[TestClient]:
     app = create_app(settings, providers={"binance": FakeProvider()}, store=CandleStore(":memory:"))
-    with TestClient(app) as c:
+    with TestClient(app, headers=AUTH) as c:
         yield c
 
 

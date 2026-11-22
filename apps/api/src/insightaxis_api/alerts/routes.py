@@ -10,15 +10,16 @@ from __future__ import annotations
 import time
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..ai.routes import Guard
 from ..models import Symbol, Venue
+from ..security import require_token
 from ..timeframes import Timeframe
 from .push import endpoint_allowed
 
-router = APIRouter(prefix="/api/v1/alerts")
+router = APIRouter(prefix="/api/v1/alerts", dependencies=[Depends(require_token)])
 
 Kind = Literal["price", "indicator_cross", "pattern", "wave_invalidation", "verdict_change"]
 

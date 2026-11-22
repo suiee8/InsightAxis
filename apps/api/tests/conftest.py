@@ -5,6 +5,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
 from insightaxis_api.config import Settings
 from insightaxis_api.main import create_app
@@ -20,6 +21,8 @@ from insightaxis_api.store import CandleStore
 from insightaxis_api.timeframes import Timeframe
 
 MIN = 60_000
+TOKEN = "test-access-token-0123456789abcdef"  # noqa: S105
+AUTH = {"x-ia-token": TOKEN}
 T_NOW = 1_800_000_000_000 + 30_000  # 30 s into a minute
 
 
@@ -140,6 +143,7 @@ def settings(tmp_path: Any) -> Settings:
         cors_origins=["http://localhost:3000"],
         data_dir=tmp_path,
         relay_linger_seconds=0,
+        api_token=SecretStr(TOKEN),
     )
 
 

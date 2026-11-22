@@ -17,6 +17,12 @@ services:
       IA_CORS_ORIGINS: ${IA_CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
       # DuckDB OHLCV store lives on the named volume, so history survives restarts.
       IA_DATA_DIR: /data
+      # Access token for the routes that use stored keys or change data. Unset: a random one is written to the
+      # secrets volume, which only this container (read-write) and the web container (read-only) mount.
+      IA_API_TOKEN: ${IA_API_TOKEN:-}
+      IA_API_TOKEN_FILE: /secrets/api.token
+      IA_API_TOKEN_FILE_MODE: "644"
+      NUMBA_CACHE_DIR: /tmp/numba
       # AI providers (bring your own key). Keys are encrypted with this secret. Leave it empty and a random one is
       # created inside the data volume (protects a copied database file, not a copied volume). Min 16 characters.
       IA_MASTER_SECRET: ${IA_MASTER_SECRET:-}
@@ -27,10 +33,21 @@ services:
       IA_TELEGRAM_CHAT_ID: ${IA_TELEGRAM_CHAT_ID:-}
       IA_VAPID_SUBJECT: ${IA_VAPID_SUBJECT:-mailto:insightaxis@example.invalid}
       IA_LEDGER_INTERVAL_S: ${IA_LEDGER_INTERVAL_S:-300}
+    # Hardening: no new privileges, no Linux capabilities, read-only root filesystem. Only /data, /secrets and the
+    # scratch directories below are writable.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /home/app:uid=10001,gid=10001,mode=0700
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
       - ia-data:/data
+      - ia-secrets:/secrets
     restart: unless-stopped
 
   web:
@@ -45,8 +62,20 @@ services:
     environment:
       # The web server reaches the API by service name. The browser never talks to it for AI settings.
       IA_INTERNAL_API_URL: http://api:8000
+      IA_API_TOKEN: ${IA_API_TOKEN:-}
+      IA_API_TOKEN_FILE: /secrets/api.token
       # How often the web server checks alert rules (seconds).
       IA_ALERT_INTERVAL_S: ${IA_ALERT_INTERVAL_S:-30}
+    volumes:
+      - ia-secrets:/secrets:ro
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/apps/web/.next/cache:uid=1000,gid=1000,mode=0700
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:
@@ -63,3 +92,4 @@ services:
 
 volumes:
   ia-data: {}
+  ia-secrets: {}

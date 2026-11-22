@@ -1,6 +1,7 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { internalApi } from "./analysis";
 import { sameOrigin } from "./guard";
+import { authHeaders } from "./token";
 
 /**
  * Forwards one browser request to the API after the caller has checked the path against an allow-list.
@@ -16,7 +17,7 @@ export async function forward(req: Request, apiPath: string): Promise<Response> 
   try {
     const upstream = await fetch(`${internalApi()}${apiPath}${new URL(req.url).search}`, {
       method,
-      headers: hasBody ? { "content-type": "application/json" } : {},
+      headers: { ...(hasBody ? { "content-type": "application/json" } : {}), ...authHeaders() },
       body: hasBody ? await req.text() : undefined,
       signal: AbortSignal.timeout(120_000),
       cache: "no-store",

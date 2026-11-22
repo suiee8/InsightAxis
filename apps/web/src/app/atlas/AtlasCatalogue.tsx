@@ -27,7 +27,7 @@ export function AtlasCatalogue() {
       <div className="specimen-grid">
         {items.map((a) => (
           <article className="card" data-build="card" key={a.slug}>
-            <Link href={`/atlas/${a.slug}`} aria-label={`Inspect ${a.name}: ${a.statusNote}`}>
+            <Link href={`/atlas/${a.slug}`}>
               <span className="card-code">{a.code}</span>
               <div className="card-art">
                 {/* eslint-disable-next-line @next/next/no-img-element */}

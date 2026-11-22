@@ -32,7 +32,7 @@ from insightaxis_api.config import Settings
 from insightaxis_api.main import create_app
 from insightaxis_api.store import CandleStore
 
-from .conftest import FakeProvider
+from .conftest import AUTH, FakeProvider
 
 SENTINEL = "sk-SENTINEL-9f3a1c77d0e24b5aa1b2c3d4e5f60718"
 SENTINEL2 = "sk-OTHERKEY-77aa88bb99cc00dd11ee22ff33445566"
@@ -104,7 +104,7 @@ def ai_client(settings: Settings, mock: Mock) -> Iterator[TestClient]:
     app = create_app(
         settings, providers={"binance": FakeProvider()}, store=CandleStore(":memory:"), ai_transport=mock
     )
-    with TestClient(app) as c:
+    with TestClient(app, headers=AUTH) as c:
         yield c
 
 
@@ -269,7 +269,7 @@ class TestNoLeak:
         prev = logging.getLogger().level
         logging.getLogger().setLevel(logging.DEBUG)
         try:
-            with TestClient(app) as c:
+            with TestClient(app, headers=AUTH) as c:
                 self._exercise(c, mock)
         finally:
             logging.getLogger().removeHandler(cap)
@@ -903,12 +903,12 @@ def test_provider_data_survives_a_restart(settings: Settings, mock: Mock) -> Non
     app = create_app(
         settings, providers={"binance": FakeProvider()}, store=CandleStore(":memory:"), ai_transport=mock
     )
-    with TestClient(app) as c:
+    with TestClient(app, headers=AUTH) as c:
         pid = make(c)["id"]
     app2 = create_app(
         settings, providers={"binance": FakeProvider()}, store=CandleStore(":memory:"), ai_transport=mock
     )
-    with TestClient(app2) as c2:
+    with TestClient(app2, headers=AUTH) as c2:
         got = c2.get("/api/v1/ai/providers").json()["providers"]
         assert [p["id"] for p in got] == [pid] and got[0]["key_set"] is True
         out = c2.post("/api/v1/ai/complete", json=MSG).json()
@@ -926,7 +926,7 @@ class TestMasterSecretWarning:
         cap = Capture()
         logging.getLogger().addHandler(cap)
         try:
-            with TestClient(app) as c:
+            with TestClient(app, headers=AUTH) as c:
                 assert c.get("/api/v1/ai/status").json()["master_secret"] == "generated"  # noqa: S105
         finally:
             logging.getLogger().removeHandler(cap)
@@ -940,7 +940,7 @@ class TestMasterSecretWarning:
         cap = Capture()
         logging.getLogger().addHandler(cap)
         try:
-            with TestClient(app) as c:
+            with TestClient(app, headers=AUTH) as c:
                 assert c.get("/api/v1/ai/status").json()["master_secret"] == "env"  # noqa: S105
         finally:
             logging.getLogger().removeHandler(cap)

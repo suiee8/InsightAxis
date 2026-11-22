@@ -23,7 +23,7 @@ from insightaxis_api.ledger.stats import (
 from insightaxis_api.main import create_app
 from insightaxis_api.store import CandleStore
 
-from .conftest import MIN, T_NOW, FakeProvider
+from .conftest import AUTH, MIN, T_NOW, FakeProvider
 
 TF = MIN
 
@@ -236,7 +236,7 @@ class TestStats:
 @pytest.fixture
 def lc(settings: Settings) -> Iterator[TestClient]:
     app = create_app(settings, providers={"binance": FakeProvider()}, store=CandleStore(":memory:"))
-    with TestClient(app) as c:
+    with TestClient(app, headers=AUTH) as c:
         yield c
 
 

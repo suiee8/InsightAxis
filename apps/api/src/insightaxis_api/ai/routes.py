@@ -12,11 +12,12 @@ import orjson
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+from ..security import require_token
 from .client import ProviderError
 from .presets import PRESETS
 from .service import AiService, ConfigError
 
-router = APIRouter(prefix="/api/v1")
+router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_token)])
 
 MAX_MESSAGES = 40
 MAX_CHARS = 300_000

@@ -60,7 +60,7 @@ export function PatternList({ view, fmt }: { view: PatternView; fmt?: (p: number
       {view.recent.length === 0 ? (
         <p className="pattern-empty">Nothing detected yet in the layers that are on.</p>
       ) : (
-        <ol>
+        <ol tabIndex={0} aria-label="Recent pattern events">
           {view.recent.map((e) => {
             const d = describe(e, f);
             return (

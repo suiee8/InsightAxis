@@ -26,7 +26,7 @@ from insightaxis_api.config import Settings
 from insightaxis_api.main import create_app
 from insightaxis_api.store import CandleStore
 
-from .conftest import FakeProvider
+from .conftest import AUTH, FakeProvider
 
 ENDPOINT = "https://fcm.googleapis.com/fcm/send/abc123"
 TG_TOKEN = "123456:TELEGRAM-SECRET-TOKEN-abcdefghij"
@@ -72,7 +72,7 @@ def make_client(settings: Settings, net: Net) -> TestClient:
     app = create_app(
         settings, providers={"binance": FakeProvider()}, store=CandleStore(":memory:"), ai_transport=net
     )
-    return TestClient(app)
+    return TestClient(app, headers=AUTH)
 
 
 @pytest.fixture

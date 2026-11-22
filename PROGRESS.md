@@ -28,14 +28,14 @@ These must be done before the repository is ever made public or released. Nothin
 | 5 | Order-flow data (5a), Elliott Wave engine (5b) | Done; report `docs/phases/phase-5.md` | see git log |
 | 6 | Analyst agent, tools, Settings > AI Models (BYOK) | Done; report `docs/phases/phase-6.md`. No real provider was called (no keys): presets are documentation-checked only | see git log |
 | 7 | Verdict ledger, calibration, backtest, alerts | Done; report `docs/phases/phase-7.md`. Real push and Telegram delivery not verified (no push service reachable from headless Edge, no bot) | see git log |
-| 8 | Performance, accessibility, hardening | Not started | |
+| 8 | Performance, accessibility, hardening | Done; report `docs/phases/phase-8.md`, security model `docs/security.md` | see git log |
 
 ## Phase 8 list (owner: Phase 8, set 2026-11-22)
 | ID | Item | Acceptance |
 | --- | --- | --- |
-| P8-1 | Standalone latency run | Tick-to-pixel p95 measured with no other browser job running, n >= 300, on the Docker stack; the number and conditions are written in the ledger. The smoke check stays, but its result is not the latency record |
-| P8-2 | Local access protection for the API | A local token (or equivalent) is required for state-changing and key-using routes (`/ai/*`, alerts, ledger writes) so another local process or page cannot use stored keys; documented and tested |
-| P8-3 | Pattern-overlay mobile and touch check | Pattern layers, hit areas and the verdict card are checked on a touch viewport (real touch events in the browser suite); findings fixed or listed |
+| P8-1 **Done: p95 24.1 ms, n=404** | Standalone latency run | Tick-to-pixel p95 measured with no other browser job running, n >= 300, on the Docker stack; the number and conditions are written in the ledger. The smoke check stays, but its result is not the latency record |
+| P8-2 **Done** | Local access protection for the API | A local token (or equivalent) is required for state-changing and key-using routes (`/ai/*`, alerts, ledger writes) so another local process or page cannot use stored keys; documented and tested |
+| P8-3 **Done** | Pattern-overlay mobile and touch check | Pattern layers, hit areas and the verdict card are checked on a touch viewport (real touch events in the browser suite); findings fixed or listed |
 
 ## Resume notes
 Execution mode from 2026-11-22: continue through Phases 7 and 8 without stopping between phases. At each phase end: run only the suites whose paths changed
@@ -86,16 +86,23 @@ When a suite is run, update its row in the same commit.
 | Patterns: hand-built fixtures, mirror, no-lookahead properties, TA-Lib engulfing | `npm test -w @insightaxis/patterns` | `packages/patterns`, `packages/indicators/src` | Phase 5 commit | 58 pass |
 | Elliott Wave engine: hand-worked rules, per-rule breaches, mirror, no-lookahead, unmodelled-structure hints | `npm test -w @insightaxis/ew-engine` | `packages/ew-engine`, `packages/indicators/src` | Phase 6 commit | 45 pass |
 | Agent: packet, tools, validator, engine-only verdict, orchestrator with a mock model, alert evaluator | `npm test -w @insightaxis/agent` | `packages/agent`, `packages/ew-engine/src`, `packages/patterns/src`, `packages/indicators/src` | Phase 7 commit | 60 pass |
-| API | `uv run --project apps/api pytest` | `apps/api` | Phase 7 commit | 277 pass, 5 skipped (network); AI tests use a mock provider only; ledger, backtest and alert tests added; `ruff check` and `ruff format --check` clean |
-| Web unit | `npm test -w @insightaxis/web` | `apps/web/src`, `packages/indicators/src`, `packages/agent/src` | Phase 7 commit | 95 pass |
-| Web typecheck and lint | `npx tsc --noEmit`, `npx eslint` in `apps/web` (the build also type-checks) | `apps/web`, `packages` | Phase 7 commit | 0 errors, 0 problems; `next build` passes (inside the Docker build) |
-| Browser smoke (Phases 1 and 2) | `node scripts/e2e/smoke.mjs` | `apps/web/src`, `apps/api/src` | Phase 7 commit, against Docker | 25/25 (first run 24/25: tick-to-pixel p95 279 ms right after other suites, n=115; rerun p95 53 ms, n=188) |
-| Browser Phase 3 | `node scripts/e2e/phase3.mjs` | `apps/web/src` | Phase 7 commit, against Docker | 32/32 |
-| Browser Phase 4 | `node scripts/e2e/phase4.mjs` | `apps/web/src`, `packages/patterns/src` | Phase 7 commit, against Docker | 14/14 |
-| Browser Phase 5 | `node scripts/e2e/phase5.mjs` | `apps/web/src`, `apps/api/src`, `packages/ew-engine/src` | Phase 7 commit, against Docker | 21/21 |
-| Browser Phase 6 (mock OpenAI-compatible provider; no real provider) | `node scripts/e2e/phase6.mjs` | `apps/web/src`, `apps/api/src`, `packages/agent/src` | Phase 7 commit, against Docker | 54/54 |
-| Browser Phase 7 (ledger on real bars, backtest cross-check, alerts; mock model not needed) | `node scripts/e2e/phase7.mjs` | `apps/web/src`, `apps/api/src`, `packages/agent/src` | Phase 7 commit, against Docker | 40/40 (push delivery to a real browser not exercised: registration refused in headless Edge) |
-| Docker images | `docker compose build`, then the browser suites | `Dockerfile*`, `docker-compose.yml`, `apps`, `packages` | Phase 7 commit (rebuilt; compose adds `IA_ALERT_INTERVAL_S`, `IA_LEDGER_INTERVAL_S`, Telegram and VAPID settings) | Stack up; all six browser suites run against the containers |
+| API | `uv run --project apps/api pytest` | `apps/api` | Phase 8 commit | 291 pass, 5 skipped (network); AI tests use a mock provider only; token and body-limit tests added; `ruff check` and `ruff format --check` clean |
+| Web unit | `npm test -w @insightaxis/web` | `apps/web/src`, `packages/indicators/src`, `packages/agent/src` | Phase 8 commit | 101 pass |
+| Web typecheck and lint | `npx tsc --noEmit`, `npx eslint` in `apps/web` (the build also type-checks) | `apps/web`, `packages` | Phase 8 commit | 0 errors, 0 problems; `next build` passes (inside the Docker build) |
+| Browser smoke (Phases 1 and 2) | `node scripts/e2e/smoke.mjs` | `apps/web/src`, `apps/api/src` | Phase 8 commit, against Docker | 25/25 (earlier first runs sometimes missed the 100 ms tick-to-pixel bar when started right after other browser jobs; the standalone latency run below is the latency record) |
+| Browser Phase 3 | `node scripts/e2e/phase3.mjs` | `apps/web/src` | Phase 8 commit, against Docker | 32/32 |
+| Browser Phase 4 | `node scripts/e2e/phase4.mjs` | `apps/web/src`, `packages/patterns/src` | Phase 8 commit, against Docker | 14/14 |
+| Browser Phase 5 | `node scripts/e2e/phase5.mjs` | `apps/web/src`, `apps/api/src`, `packages/ew-engine/src` | Phase 8 commit, against Docker | 21/21 |
+| Browser Phase 6 (mock OpenAI-compatible provider; no real provider) | `node scripts/e2e/phase6.mjs` | `apps/web/src`, `apps/api/src`, `packages/agent/src` | Phase 8 commit, against Docker | 54/54 (one run failed on a dropped connection, the rerun passed) |
+| Browser Phase 7 (ledger on real bars, backtest cross-check, alerts; mock model not needed) | `node scripts/e2e/phase7.mjs` | `apps/web/src`, `apps/api/src`, `packages/agent/src` | Phase 8 commit, against Docker | 40/40 (push delivery to a real browser not exercised: registration refused in headless Edge) |
+| Docker images | `docker compose build`, then the browser suites | `Dockerfile*`, `docker-compose.yml`, `apps`, `packages` | Phase 8 commit (rebuilt; read-only containers, token volume, `IA_API_TOKEN`; Python comment edits after the build) | Stack up; all seven browser suites and the latency run against the containers |
+| Browser Phase 8 (access protection, axe-core on 14 page states, keyboard, touch, page performance) | `node scripts/e2e/phase8.mjs` | `apps/web/src`, `apps/api/src`, `docker-compose.yml` | Phase 8 commit, against Docker | 47/47 |
+| Standalone latency (tick-to-pixel, nothing else running) | `node scripts/e2e/latency.mjs` | `apps/web/src/lib/market`, `apps/web/src/lib/chart-engine` | Phase 8 commit, against Docker | p50 15.1 ms, p95 24.1 ms, n=404 (one run, one laptop) |
+| Dependency audit | `npm audit --omit=dev`, `pip-audit` | `package-lock.json`, `apps/api/uv.lock` | Phase 8 commit | no known vulnerabilities |
+
+## Phase 8 status
+Delivered the access token, request body limit, container hardening, accessibility fixes (axe-core clean on 14 page states), touch behaviour checked with real touch events, and the standalone latency run.
+All three Phase 8 list items are done. Open, not blocking: real Web Push and Telegram delivery (Phase 7), screen-reader testing, smooth 100k-bar histories (zoom-out 38 fps), and the release blocker above (template assets in git history) before the repo goes public.
 
 ## Phase 7 status
 Delivered the ledger with auto-resolution, calibration with the "insufficient data" rule, the locked Strong tier, the provider comparison, the backtest engine with walk-forward, and alerts (in-app, Web Push, optional Telegram).

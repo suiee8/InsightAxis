@@ -14,7 +14,7 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY apps/api/src ./src
 RUN uv sync --frozen --no-dev
 
-RUN useradd --create-home --uid 10001 app && mkdir -p /data && chown app /data
+RUN useradd --create-home --uid 10001 app && mkdir -p /data /secrets && chown app /data /secrets
 USER app
 ENV PATH="/app/.venv/bin:$PATH" \
     IA_ENV=docker

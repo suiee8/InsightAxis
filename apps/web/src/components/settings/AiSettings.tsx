@@ -168,7 +168,7 @@ export function AiSettings() {
           Each preset&rsquo;s base URL, auth header, model-list endpoint and chat endpoint were compared with the provider&rsquo;s own documentation on{" "}
           {presets[0]?.docs_checked ?? "the date shown"}. This is a reading of documentation, not a live call. No preset is known to work until you run Test connection with your own key.
         </p>
-        <div className="ai-table-wrap">
+        <div className="ai-table-wrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways when it is wider than the screen)">
           <table className="ai-table">
             <thead>
               <tr>
@@ -300,10 +300,10 @@ function ProviderCard(props: {
         <button type="button" className="ai-btn" onClick={() => props.onEdit(!props.editing)} aria-expanded={props.editing}>
           {props.editing ? "Close" : "Edit"}
         </button>
-        <button type="button" className="ai-btn" disabled={props.index === 0} onClick={() => props.onMove(-1)} aria-label={`Move ${p.label} earlier`}>
+        <button type="button" className="ai-btn" disabled={props.index === 0} onClick={() => props.onMove(-1)} aria-label={`Move ${p.label} up`}>
           Up
         </button>
-        <button type="button" className="ai-btn" disabled={props.index === props.count - 1} onClick={() => props.onMove(1)} aria-label={`Move ${p.label} later`}>
+        <button type="button" className="ai-btn" disabled={props.index === props.count - 1} onClick={() => props.onMove(1)} aria-label={`Move ${p.label} down`}>
           Down
         </button>
         <button

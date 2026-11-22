@@ -43,6 +43,8 @@ InsightAxis's own code is MIT. Every dependency below is MIT-compatible unless t
 | Vitest | 5.1.1 | MIT |
 | ESLint / eslint-config-next | 9.39.5 / 16.4.6 | MIT |
 | playwright-core | 1.65.1 | Apache-2.0 (drives the locally installed Edge/Chrome; no browser download) |
+| axe-core | 4.14.1 | MPL-2.0 (accessibility checks in `scripts/e2e/phase8.mjs`; not shipped, not linked into the app) |
+| http-ece | 1.2.1 | MIT (decrypts push messages in an API test as an independent reference; not shipped) |
 | pytest, pytest-asyncio | 9.2.0, 1.5.0 | MIT, Apache-2.0 |
 | httpx2 | 2.16.2 | BSD-3-Clause |
 | Ruff | 0.17.6 | MIT |

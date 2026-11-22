@@ -48,6 +48,15 @@ class Settings(BaseSettings):
     ai_allow_private_urls: bool = False
     ai_timeout_s: float = Field(default=60.0, ge=5.0, le=300.0)
 
+    # Largest request body any route accepts (bytes).
+    max_body_bytes: int = Field(default=1_500_000, ge=10_000)
+    # Access token for routes that use stored keys or change data (all but market data).
+    # Unset: a random one is created in `api_token_file` on first start. The web server reads the same value.
+    api_token: SecretStr | None = None
+    api_token_file: Path | None = None
+    # Octal permissions for a new token file. Docker shares it with the web container through a volume that
+    # only those two containers mount, so compose sets 644 there.
+    api_token_file_mode: str = "600"  # noqa: S105 (file permissions, not a secret)
     # Verdict ledger: how often open verdicts are checked against new bars.
     ledger_interval_s: float = Field(default=300.0, ge=5.0)
     # Alerts. Web Push needs no key from you: a VAPID identity is created in the data directory.
@@ -91,6 +100,10 @@ class Settings(BaseSettings):
     @property
     def db_path(self) -> Path:
         return self.data_dir / "ohlcv.duckdb"
+
+    @property
+    def token_path(self) -> Path:
+        return self.api_token_file or self.data_dir / "api.token"
 
     @property
     def ai_db_path(self) -> Path:

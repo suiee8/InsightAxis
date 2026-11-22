@@ -12,6 +12,7 @@ import {
   toMacro,
 } from "./analysis-input";
 import { sampleBook } from "./book-sampler";
+import { authHeaders } from "./token";
 
 /** Where the Next server reaches the API. Inside Docker this is the service name, not the browser's URL. */
 export const internalApi = (): string => process.env.IA_INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -28,7 +29,8 @@ export class AnalysisError extends Error {
 type Fetch = typeof fetch;
 
 async function getJson<T>(f: Fetch, path: string, timeoutMs = 25_000): Promise<T> {
-  const res = await f(`${internalApi()}${path}`, { signal: AbortSignal.timeout(timeoutMs), cache: "no-store" });
+  const res = await f(`${internalApi()}${path}`, { headers: authHeaders(), signal: AbortSignal.timeout(timeoutMs), cache: "no-store" });
+  if (res.status === 401) throw new AnalysisError("The web server has no valid access token for the API. See IA_API_TOKEN in .env.example.", 502);
   if (!res.ok) {
     let detail = `HTTP ${res.status}`;
     try {
@@ -52,7 +54,7 @@ export function apiLlm(f: Fetch = fetch): LlmClient {
       try {
         const res = await f(`${internalApi()}/api/v1/ai/complete`, {
           method: "POST",
-          headers: { "content-type": "application/json" },
+          headers: { "content-type": "application/json", ...authHeaders() },
           body: JSON.stringify(req),
           signal: AbortSignal.timeout(5 * 60_000),
         });
@@ -121,7 +123,7 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
   const verdict = await analyze({ instrument, timeframe: req.timeframe, tfMs: timeframeMs(req.timeframe), bars, lastPrice, htf, fetchers, ...(opts.now ? { now: opts.now } : {}), llm, toolCalling });
   if (opts.save !== false) {
     try {
-      await f(`${internalApi()}/api/v1/verdicts`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(verdict), signal: AbortSignal.timeout(10_000) });
+      await f(`${internalApi()}/api/v1/verdicts`, { method: "POST", headers: { "content-type": "application/json", ...authHeaders() }, body: JSON.stringify(verdict), signal: AbortSignal.timeout(10_000) });
     } catch {
       /* the verdict is still returned; saving is best effort */
     }
