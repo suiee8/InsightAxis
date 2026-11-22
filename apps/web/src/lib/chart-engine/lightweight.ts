@@ -23,11 +23,14 @@ import {
   type Time,
   type UTCTimestamp,
 } from "lightweight-charts";
+import { PatternBook, type Layer, type PatternEvent } from "@insightaxis/patterns";
 import { DrawingController } from "../drawings/controller";
 import { logicalToTime, timeToLogical, type DrawingKind, type Mapper } from "../drawings/model";
 import { DrawingsPrimitive } from "../drawings/primitive";
 import { DrawingStore, loadDrawings, saveDrawings } from "../drawings/store";
 import { TF_MS, type BarUpdate, type Timeframe } from "../market/types";
+import { CANDLE_LABEL } from "./patterns-layers";
+import { PatternsPrimitive } from "./patterns-primitive";
 import { CHART_CHROME, DRAWING_PALETTES, PALETTES, type Palette } from "./theme";
 import type { ChartEngine, ChartEngineFactory, ChartStyle, ColorMode, EngineInit, EngineSnapshot } from "./types";
 
@@ -80,6 +83,12 @@ export interface LightweightEngine extends ChartEngine {
   unproject(x: number, y: number): { t: number; p: number } | null;
   lastPrice(): number | null;
   timeframeMs(): number;
+  /** Structure and pattern events (from the worker). `reset` replaces everything already held. */
+  setPatterns(events: readonly PatternEvent[], reset: boolean): void;
+  setPatternLayers(layers: ReadonlySet<Layer>): void;
+  /** Called (at most once per frame) when the held events change. */
+  setPatternListener(fn: (() => void) | null): void;
+  readonly patternBook: PatternBook;
 }
 
 export const createLightweightEngine: ChartEngineFactory = (host, init) => new LwcEngine(host, init);
@@ -157,6 +166,11 @@ class LwcEngine implements LightweightEngine {
   readonly counters: Record<string, number> = { snapshot: 0, fullData: 0, priceData: 0, updates: 0, rewindow: 0 };
   readonly drawStore = new DrawingStore();
   readonly drawController: DrawingController;
+  readonly patternBook = new PatternBook();
+  private readonly patternPrim: PatternsPrimitive;
+  private patternLayers: ReadonlySet<Layer> = new Set();
+  private patternListener: (() => void) | null = null;
+  private patternRaf = 0;
   private readonly host: HTMLElement;
   private readonly root: HTMLDivElement;
   private readonly legendLayer: HTMLDivElement;
@@ -276,6 +290,13 @@ class LwcEngine implements LightweightEngine {
       onToolChange: (t) => this.toolListener?.(t),
     });
     this.drawStore.subscribe(() => this.scheduleSave());
+    this.patternPrim = new PatternsPrimitive({
+      book: this.patternBook,
+      layers: () => this.patternLayers,
+      mapper: () => this.mapper(),
+      colors: () => DRAWING_PALETTES[this.mode],
+      formatPrice: (p) => this.formatPrice(p),
+    });
 
     this.addPriceSeries();
     this.vol = this.chart.addSeries(
@@ -302,6 +323,33 @@ class LwcEngine implements LightweightEngine {
 
   setTextPrompt(fn: ((at: { x: number; y: number }) => Promise<string | null>) | null): void {
     this.textPrompt = fn;
+  }
+
+  setPatterns(events: readonly PatternEvent[], reset: boolean): void {
+    if (reset) this.patternBook.clear();
+    this.patternBook.add(events);
+    if (this.patternLayers.has("candle") && (reset || events.some((e) => e.layer === "candle"))) this.rebuildMarkers();
+    this.notifyPatterns();
+  }
+
+  setPatternLayers(layers: ReadonlySet<Layer>): void {
+    this.patternLayers = layers;
+    this.rebuildMarkers();
+    this.patternPrim.redraw();
+    this.notifyPatterns();
+  }
+
+  setPatternListener(fn: (() => void) | null): void {
+    this.patternListener = fn;
+  }
+
+  private notifyPatterns(): void {
+    this.patternPrim.redraw();
+    if (this.patternRaf) return;
+    this.patternRaf = requestAnimationFrame(() => {
+      this.patternRaf = 0;
+      this.patternListener?.();
+    });
   }
 
   setToolListener(fn: ((tool: DrawingKind | null) => void) | null): void {
@@ -363,6 +411,11 @@ class LwcEngine implements LightweightEngine {
     this.timeframe = s.timeframe;
     this.tfMs = TF_MS[s.timeframe as Timeframe] ?? this.tfMs;
     if (s.drawingKey !== undefined) this.switchDrawings(s.drawingKey);
+    if (s.patterns) {
+      this.patternBook.clear();
+      this.patternBook.add(s.patterns);
+      this.notifyPatterns();
+    }
     this.col = new Map(s.columns.map((c, i) => [`${c.indicator}.${c.output}`, i]));
     this.ha = {
       o: this.col.get("ha.o") ?? -1,
@@ -577,6 +630,7 @@ class LwcEngine implements LightweightEngine {
 
   destroy(): void {
     cancelAnimationFrame(this.legendRaf);
+    cancelAnimationFrame(this.patternRaf);
     if (this.rewindowTimer) clearTimeout(this.rewindowTimer);
     if (this.batchTimer) clearTimeout(this.batchTimer);
     this.flushSave();
@@ -697,6 +751,7 @@ class LwcEngine implements LightweightEngine {
     else if (this.style === "area") this.price = this.chart.addSeries(AreaSeries, opts, PANE_PRICE);
     else this.price = this.chart.addSeries(CandlestickSeries, opts, PANE_PRICE);
     this.chart.priceScale("right", PANE_PRICE).applyOptions({ scaleMargins: { top: 0.08, bottom: 0.06 } });
+    this.price.attachPrimitive(this.patternPrim);
     this.price.attachPrimitive(this.drawPrim);
     this.markers = createSeriesMarkers(this.price, []);
   }
@@ -916,6 +971,20 @@ class LwcEngine implements LightweightEngine {
           shape: sgn === 1 ? "arrowUp" : "arrowDown",
           color: sgn === 1 ? this.pal.lineUp : this.pal.lineDown,
           text: sgn === 1 ? "Bull div" : "Bear div",
+        });
+      }
+    }
+    if (this.patternLayers.has("candle") && this.winB >= this.winA) {
+      const a = this.t[this.winA] as number;
+      const b = this.t[this.winB] as number;
+      for (const e of this.patternBook.between<Extract<PatternEvent, { layer: "candle" }>>("candle", a, b)) {
+        if (e.kind === "inside-bar") continue; // too frequent to mark; it stays in the list
+        out.push({
+          time: ts(e.t),
+          position: e.dir === "bull" ? "belowBar" : "aboveBar",
+          shape: e.dir === "bull" ? "arrowUp" : e.dir === "bear" ? "arrowDown" : "circle",
+          color: e.dir === "bull" ? this.pal.lineUp : e.dir === "bear" ? this.pal.lineDown : this.pal.accent,
+          text: CANDLE_LABEL[e.kind] ?? e.kind,
         });
       }
     }

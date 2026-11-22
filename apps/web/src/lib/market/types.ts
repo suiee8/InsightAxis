@@ -1,4 +1,5 @@
 import type { Bar, Column, IndicatorMeta, IndicatorSpec } from "@insightaxis/indicators";
+import type { PatternEvent } from "@insightaxis/patterns";
 
 export type { Bar };
 
@@ -147,6 +148,15 @@ export type FromWorker =
       prepended: number;
       /** True when only the indicator set changed: the chart keeps the bars on screen. */
       keepView?: boolean;
+      /** Every structure and pattern event over the closed bars of this snapshot. */
+      patterns: PatternEvent[];
+    }
+  | {
+      type: "patterns";
+      key: string;
+      /** Events that became known on newly closed bars. When `reset` is true they replace everything (a venue corrected the last bar). */
+      events: PatternEvent[];
+      reset: boolean;
     }
   | {
       type: "updates";

@@ -1,4 +1,5 @@
 import type { Bar, Column, IndicatorMeta } from "@insightaxis/indicators";
+import type { PatternEvent } from "@insightaxis/patterns";
 import type { BarUpdate, SnapshotBars } from "../market/types";
 
 export type ChartStyle = "candles" | "hollow" | "heikin-ashi" | "line" | "area";
@@ -27,6 +28,8 @@ export interface EngineSnapshot {
   keepView?: boolean;
   /** Instrument key for drawings (enue:symbol); drawings follow it across timeframes. */
   drawingKey?: string;
+  /** Structure and pattern events for every closed bar in this snapshot. */
+  patterns?: readonly PatternEvent[];
 }
 
 /**

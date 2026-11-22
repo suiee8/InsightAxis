@@ -17,12 +17,14 @@ import {
 
 export type SnapshotMsg = Extract<FromWorker, { type: "snapshot" }>;
 export type UpdatesMsg = Extract<FromWorker, { type: "updates" }>;
+export type PatternsMsg = Extract<FromWorker, { type: "patterns" }>;
 export type HistoryErrorMsg = Extract<FromWorker, { type: "history-error" }>;
 export type OlderDoneMsg = Extract<FromWorker, { type: "older-done" }>;
 
 export interface StreamHandlers {
   onSnapshot(m: SnapshotMsg): void;
   onUpdates(m: UpdatesMsg): void;
+  onPatterns?(m: PatternsMsg): void;
   onHistoryError(m: HistoryErrorMsg): void;
   onOlderDone?(m: OlderDoneMsg): void;
 }
@@ -82,6 +84,9 @@ class MarketClient {
         break;
       case "updates":
         this.handlers.get(m.key)?.onUpdates(m);
+        break;
+      case "patterns":
+        this.handlers.get(m.key)?.onPatterns?.(m);
         break;
       case "history-error":
         this.handlers.get(m.key)?.onHistoryError(m);

@@ -3,7 +3,7 @@
 Real-time charts for any asset, plus an analyst agent whose every number comes from a
 deterministic tool. Zero cost by default: no paid services and no API keys are needed to run it.
 
-**Status: Phase 3 of 8.** Working today:
+**Status: Phase 4 of 8.** Working today:
 
 - the InsightAxis shell (Dashboard, Atlas, Collection) with universal symbol search (Ctrl/Cmd+K)
   across Binance, Bybit, Coinbase and Yahoo Finance;
@@ -14,6 +14,9 @@ deterministic tool. Zero cost by default: no paid services and no API keys are n
   a Web Worker, with scroll-back to 100k+ bars cached locally in DuckDB;
 - 14 selectable indicators (HMA, ALMA, KAMA, ZLEMA, T3, VWAP, Supertrend, Bollinger, Keltner, RSI,
   MACD, ADX, RSI divergence, OBV), each with a visible lag chip and TA-Lib parity tests;
+- structure and pattern layers, off until you switch them on: swings, BOS/CHoCH, liquidity sweeps, supply and
+  demand zones, 20 candlestick patterns and confirmed chart patterns (double top/bottom, head and shoulders,
+  triangles). Closed bars only; nothing is repainted;
 - 12 drawing tools (trend, ray, lines, channel, Fib, rectangle, measure, long/short position, text)
   saved per symbol in your browser, with undo/redo;
 - reconnect with backfill, clock-skew detection and a freshness badge on every feed;
@@ -25,7 +28,7 @@ deterministic tool. Zero cost by default: no paid services and no API keys are n
 > `IA_VENUES` there and use a licensed provider instead (see [docs/providers.md](docs/providers.md)).
 > Charts keep labelling Yahoo data "Delayed" or "Market closed".
 
-Reports: [Phase 1](docs/phases/phase-1.md), [Phase 2](docs/phases/phase-2.md), [Phase 3](docs/phases/phase-3.md). Providers:
+Reports: [Phase 1](docs/phases/phase-1.md), [Phase 2](docs/phases/phase-2.md), [Phase 3](docs/phases/phase-3.md), [Phase 4](docs/phases/phase-4.md). Roadmap, deferred items and what has been verified: [PROGRESS.md](PROGRESS.md). Providers:
 [docs/providers.md](docs/providers.md).
 
 ## 5-minute quickstart

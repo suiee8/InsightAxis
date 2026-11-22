@@ -1,8 +1,10 @@
 "use client";
 
 import { specsFor } from "@insightaxis/indicators";
+import type { Layer, PatternEvent } from "@insightaxis/patterns";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { createLightweightEngine, type LightweightEngine } from "@/lib/chart-engine/lightweight";
+import { engineLayers } from "@/lib/chart-engine/patterns-layers";
 import { CHART_STYLES } from "@/lib/chart-engine/types";
 import { useDashboard } from "@/lib/dashboard-store";
 import type { Drawing, DrawingKind } from "@/lib/drawings/model";
@@ -16,6 +18,8 @@ import { DrawingInfo } from "./DrawingInfo";
 import { DrawingRail } from "./DrawingRail";
 import { ClockSkewBadge, StreamBadge, venueLabel } from "./FeedBadge";
 import { IndicatorPicker } from "./IndicatorPicker";
+import { PatternPicker } from "./PatternPicker";
+import { PatternList, type PatternView } from "./PatternList";
 
 const DEFAULT_HISTORY = 2000;
 const OLDER_PAGE = 5000;
@@ -34,6 +38,7 @@ interface DrawView {
   tfMs: number;
   fmt(p: number): string;
 }
+const EMPTY_PATTERNS: PatternView = { counts: { swing: 0, structure: 0, sweep: 0, zone: 0, candle: 0, chart: 0 }, recent: [] };
 const EMPTY_DRAW: DrawView = { store: null, selected: null, canUndo: false, canRedo: false, count: 0, tfMs: 60_000, fmt: (p) => String(p) };
 
 interface Stats {
@@ -58,6 +63,8 @@ declare global {
       counters(): Record<string, number>;
       resetLatency(): void;
       drawings(): unknown[];
+      /** Pattern event counts per layer and the ids held (for checks that earlier events never change). */
+      patterns(): { counts: Record<string, number>; ids: string[] };
       project(t: number, p: number): { x: number; y: number } | null;
       unproject(x: number, y: number): { t: number; p: number } | null;
       lastBar(): { t: number; c: number; h: number; l: number } | null;
@@ -66,6 +73,12 @@ declare global {
 }
 
 /** `?bars=N` preloads N bars of history (benchmarks); otherwise DEFAULT_HISTORY. */
+/** Counts per layer and the newest events of the layers that are switched on. */
+function summarize(book: import("@insightaxis/patterns").PatternBook, layers: ReadonlySet<Layer>): PatternView {
+  const list: PatternEvent[] = book.recent([...layers].filter((l) => l !== "swing"), 12);
+  return { counts: book.counts(), recent: list };
+}
+
 function historyBars(): number {
   if (typeof window === "undefined") return DEFAULT_HISTORY;
   const n = Number(new URLSearchParams(window.location.search).get("bars"));
@@ -78,6 +91,7 @@ export function ChartPanel() {
   const style = useDashboard((s) => s.style);
   const colorMode = useDashboard((s) => s.colorMode);
   const indicators = useDashboard((s) => s.indicators);
+  const patternLayers = useDashboard((s) => s.patternLayers);
   const setPrefs = useDashboard((s) => s.set);
   const { venue, symbol } = selected;
   const ref: StreamRef = { venue, symbol, tf };
@@ -91,6 +105,7 @@ export function ChartPanel() {
   const [load, setLoad] = useState<LoadState | null>(null);
   const [olderBusy, setOlderBusy] = useState(false);
   const [tool, setTool] = useState<DrawingKind | null>(null);
+  const [patterns, setPatterns] = useState<PatternView>(EMPTY_PATTERNS);
   const [draw, setDraw] = useState<DrawView>(EMPTY_DRAW);
   const [textAsk, setTextAsk] = useState<{ x: number; y: number; resolve(v: string | null): void } | null>(null);
   const openedWith = useRef<string>("");
@@ -107,6 +122,8 @@ export function ChartPanel() {
     const engine = createLightweightEngine(host, { style: s, colorMode: c }) as LightweightEngine;
     engineRef.current = engine;
     engine.setToolListener(setTool);
+    engine.setPatternListener(() => setPatterns(summarize(engine.patternBook, engineLayers(useDashboard.getState().patternLayers))));
+    engine.setPatternLayers(engineLayers(useDashboard.getState().patternLayers));
     engine.setTextPrompt((at) => new Promise((resolve) => setTextAsk({ ...at, resolve })));
     const ds = engine.drawStore;
     const offStore = ds.subscribe(() =>
@@ -134,6 +151,11 @@ export function ChartPanel() {
       counters: () => ({ ...engine.counters, ...engine.viewInfo() }),
       resetLatency: () => stats.reset(),
       drawings: () => structuredClone([...engine.drawStore.list]),
+      patterns: () => {
+        const ids: string[] = [];
+        for (const l of ["swing", "structure", "sweep", "zone", "candle", "chart"] as const) for (const e of engine.patternBook.layer(l)) ids.push(e.id);
+        return { counts: engine.patternBook.counts(), ids };
+      },
       project: (t, p) => engine.project(t, p),
       unproject: (x, y) => engine.unproject(x, y),
       lastBar: () => engine.lastBar(),
@@ -152,6 +174,7 @@ export function ChartPanel() {
 
   useEffect(() => engineRef.current?.setStyle(style), [style]);
   useEffect(() => engineRef.current?.setColorMode(colorMode), [colorMode]);
+  useEffect(() => engineRef.current?.setPatternLayers(engineLayers(patternLayers)), [patternLayers]);
 
   // Stream lifecycle: history from the API; live bars direct from the exchange or via the relay.
   useEffect(() => {
@@ -177,6 +200,7 @@ export function ChartPanel() {
           ind: m.ind,
           prepended: m.prepended,
           keepView: m.keepView,
+          patterns: m.patterns,
           drawingKey: `${venue}:${symbol}`,
           precision: m.instrument.price_precision ?? null,
         });
@@ -206,6 +230,7 @@ export function ChartPanel() {
           });
         }
       },
+      onPatterns: (m) => engineRef.current?.setPatterns(m.events, m.reset),
       onHistoryError: (m) => setLoad({ key: k, phase: "error", message: m.message, retryInMs: m.retryInMs }),
       onOlderDone: (m) => {
         setOlderBusy(false);
@@ -321,6 +346,7 @@ export function ChartPanel() {
         </div>
         <div className="tool-groups">
           <IndicatorPicker />
+          <PatternPicker />
           <div className="filter-list" role="group" aria-label="Candle colors">
             <button type="button" aria-pressed={colorMode === "mono"} onClick={() => setPrefs({ colorMode: "mono" })} title="Luminous white up, graphite down">
               Mono
@@ -415,6 +441,8 @@ export function ChartPanel() {
           ) : null}
         </div>
       </div>
+
+      {patternLayers.length > 0 ? <PatternList view={patterns} fmt={draw.fmt} /> : null}
 
       <div className="chart-status" aria-label="Feed status">
         <StreamBadge streamKey={key} venue={venue} />

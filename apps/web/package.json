@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@insightaxis/indicators": "0.1.0",
+    "@insightaxis/patterns": "0.1.0",
     "@react-three/fiber": "9.8.2",
     "fancy-canvas": "2.1.0",
     "lightweight-charts": "5.2.1",

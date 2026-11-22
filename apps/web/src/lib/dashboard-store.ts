@@ -3,6 +3,7 @@
 import { CATALOG, DEFAULT_KEYS } from "@insightaxis/indicators";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { PATTERN_LAYERS, type PatternLayer } from "./chart-engine/patterns-layers";
 import type { ChartStyle, ColorMode } from "./chart-engine/types";
 import type { Instrument, Timeframe } from "./market/types";
 
@@ -46,8 +47,11 @@ interface DashboardState {
   watchlist: WatchItem[];
   /** Catalog keys of the indicators shown on the chart. */
   indicators: string[];
+  /** Pattern layers drawn on the chart (see PATTERN_LAYERS). Off by default. */
+  patternLayers: PatternLayer[];
   set(patch: Partial<Pick<DashboardState, "tf" | "style" | "colorMode">>): void;
   toggleIndicator(key: string): void;
+  togglePatternLayer(layer: PatternLayer): void;
   resetIndicators(): void;
   select(item: WatchItem): void;
   addToWatchlist(item: WatchItem): void;
@@ -58,6 +62,7 @@ interface DashboardState {
 const MAX_WATCH = 40;
 export const MAX_INDICATORS = 10;
 const KNOWN = new Set(CATALOG.map((c) => c.key));
+const PATTERN_LAYER_IDS = new Set<string>(PATTERN_LAYERS.map((l) => l.id));
 
 /** UI preferences only (no secrets, no market data). */
 export const useDashboard = create<DashboardState>()(
@@ -69,7 +74,10 @@ export const useDashboard = create<DashboardState>()(
       colorMode: "mono",
       watchlist: DEFAULT_WATCHLIST,
       indicators: [...DEFAULT_KEYS],
+      patternLayers: [],
       set: (patch) => set(patch),
+      togglePatternLayer: (layer) =>
+        set((s) => (PATTERN_LAYER_IDS.has(layer) ? { patternLayers: s.patternLayers.includes(layer) ? s.patternLayers.filter((l) => l !== layer) : [...s.patternLayers, layer] } : s)),
       toggleIndicator: (key) =>
         set((s) => {
           if (!KNOWN.has(key)) return s;
@@ -86,10 +94,10 @@ export const useDashboard = create<DashboardState>()(
     }),
     {
       name: "ia.dashboard.v1",
-      version: 3,
+      version: 4,
       // Rehydrated in an effect after React hydration so server and client markup match.
       skipHydration: true,
-      partialize: (s) => ({ selected: s.selected, tf: s.tf, style: s.style, colorMode: s.colorMode, watchlist: s.watchlist, indicators: s.indicators }),
+      partialize: (s) => ({ selected: s.selected, tf: s.tf, style: s.style, colorMode: s.colorMode, watchlist: s.watchlist, indicators: s.indicators, patternLayers: s.patternLayers }),
       migrate: (persisted, version) => {
         const p = (persisted ?? {}) as Record<string, unknown>;
         if (version < 2) {
@@ -104,9 +112,13 @@ export const useDashboard = create<DashboardState>()(
             watchlist: DEFAULT_WATCHLIST,
           };
         }
-        if (version < 3 || !Array.isArray(p.indicators)) return { ...p, indicators: [...DEFAULT_KEYS] };
+        if (version < 3 || !Array.isArray(p.indicators)) return { ...p, indicators: [...DEFAULT_KEYS], patternLayers: [] };
         // Drop keys that no longer exist in the catalog.
-        return { ...p, indicators: (p.indicators as unknown[]).filter((k): k is string => typeof k === "string" && KNOWN.has(k)) };
+        return {
+          ...p,
+          indicators: (p.indicators as unknown[]).filter((k): k is string => typeof k === "string" && KNOWN.has(k)),
+          patternLayers: Array.isArray(p.patternLayers) ? (p.patternLayers as unknown[]).filter((k): k is PatternLayer => typeof k === "string" && PATTERN_LAYER_IDS.has(k)) : [],
+        };
       },
     },
   ),

@@ -1,0 +1,53 @@
+import type { Layer } from "@insightaxis/patterns";
+
+/** What the user can switch on. Each one maps to engine layers. */
+export type PatternLayer = "structure" | "sweeps" | "zones" | "candles" | "chart";
+
+export const PATTERN_LAYERS: { id: PatternLayer; label: string; hint: string; engine: Layer[] }[] = [
+  { id: "structure", label: "Market structure", hint: "Swing labels (HH, HL, LH, LL) and BOS / CHoCH lines", engine: ["swing", "structure"] },
+  { id: "sweeps", label: "Liquidity sweeps", hint: "Wicks through a swing or equal highs/lows that close back inside", engine: ["sweep"] },
+  { id: "zones", label: "Supply and demand zones", hint: "Base plus impulse; fades when mitigated", engine: ["zone"] },
+  { id: "candles", label: "Candlestick patterns", hint: "Hammer, engulfing, stars, soldiers and more", engine: ["candle"] },
+  { id: "chart", label: "Chart patterns", hint: "Double top/bottom, head and shoulders, triangles; shown when confirmed", engine: ["chart"] },
+];
+
+/** Engine layers behind a set of toggles. */
+export function engineLayers(on: readonly PatternLayer[]): Set<Layer> {
+  const out = new Set<Layer>();
+  for (const l of PATTERN_LAYERS) if (on.includes(l.id)) for (const e of l.engine) out.add(e);
+  return out;
+}
+
+/** Short names for markers and the list. */
+export const CANDLE_LABEL: Record<string, string> = {
+  doji: "Doji",
+  hammer: "Hammer",
+  "hanging-man": "Hanging man",
+  "inverted-hammer": "Inv. hammer",
+  "shooting-star": "Shooting star",
+  "bullish-engulfing": "Engulfing",
+  "bearish-engulfing": "Engulfing",
+  "bullish-harami": "Harami",
+  "bearish-harami": "Harami",
+  "piercing-line": "Piercing",
+  "dark-cloud-cover": "Dark cloud",
+  "morning-star": "Morning star",
+  "evening-star": "Evening star",
+  "three-white-soldiers": "3 soldiers",
+  "three-black-crows": "3 crows",
+  "bullish-marubozu": "Marubozu",
+  "bearish-marubozu": "Marubozu",
+  "tweezer-top": "Tweezer top",
+  "tweezer-bottom": "Tweezer bottom",
+  "inside-bar": "Inside bar",
+};
+
+export const CHART_LABEL: Record<string, string> = {
+  "double-top": "Double top",
+  "double-bottom": "Double bottom",
+  "head-and-shoulders": "Head and shoulders",
+  "inverse-head-and-shoulders": "Inverse head and shoulders",
+  "ascending-triangle": "Ascending triangle",
+  "descending-triangle": "Descending triangle",
+  "symmetrical-triangle": "Symmetrical triangle",
+};

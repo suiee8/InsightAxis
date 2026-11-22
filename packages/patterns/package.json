@@ -1,0 +1,24 @@
+{
+  "name": "@insightaxis/patterns",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Deterministic structure and pattern engines: swings, market structure, liquidity sweeps, supply/demand zones, candlestick and chart patterns. Closed bars only, no lookahead, no repaint.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@insightaxis/indicators": "0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "typescript": "5.9.3",
+    "vitest": "5.1.1"
+  }
+}

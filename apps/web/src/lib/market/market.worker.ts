@@ -3,6 +3,7 @@
 // bank. The page only receives ready-to-draw bars, indicator values and status.
 
 import { IndicatorBank, type Bar, type IndicatorSpec } from "@insightaxis/indicators";
+import { PatternSuite, type PatternEvent } from "@insightaxis/patterns";
 import { LiveBarAssembler, type BarEvent } from "./live-bar";
 import { applyEvents } from "./series";
 import { ManagedSocket, relayProtocol } from "./socket";
@@ -51,6 +52,7 @@ interface StreamCtx {
   inst: Instrument | null;
   route: DirectRoute | null;
   bank: IndicatorBank;
+  patterns: PatternSuite;
   asm: LiveBarAssembler | null;
   bars: Bar[];
   live: boolean;
@@ -393,17 +395,38 @@ function deliver(ctx: StreamCtx, events: BarEvent[], recvAt: number, exchTs: num
     return;
   }
   if (!updates.length) return;
+  const found = feedPatterns(ctx, updates);
   ctx.status.lastUpdateAt = recvAt;
   if (exchTs !== null) ctx.status.dataTime = exchTs;
   if (ctx.status.state === "stale" || ctx.status.state === "reconnecting" || ctx.status.state === "loading") {
     setStatus(ctx, { state: "live", detail: "" });
   }
   post({ type: "updates", key: ctx.key, updates, recvAt, exchTs, replay });
+  if (found && (found.reset || found.events.length)) post({ type: "patterns", key: ctx.key, events: found.events, reset: found.reset });
+}
+
+/**
+ * Feed newly closed bars to the pattern engines. Events only ever come from closed bars and are never
+ * revised. The one exception is a venue correcting the last closed bar: that bar is already inside the
+ * engines, so they are rebuilt from the stored bars and the page replaces its events.
+ */
+function feedPatterns(ctx: StreamCtx, updates: readonly { bar: Bar }[]): { events: PatternEvent[]; reset: boolean } | null {
+  const closed = updates.filter((u) => u.bar.closed);
+  if (!closed.length) return null;
+  if (closed.some((u) => u.bar.t <= ctx.patterns.lastT)) {
+    ctx.patterns = new PatternSuite();
+    return { events: ctx.patterns.load(ctx.bars), reset: true };
+  }
+  const events: PatternEvent[] = [];
+  for (const u of closed) events.push(...ctx.patterns.next(u.bar));
+  return { events, reset: false };
 }
 
 function snapshot(ctx: StreamCtx, meta: { source: string; delayed: boolean; stale: boolean; fetchedAt: number }, prepended: number, keepView = false): void {
   const bars = ctx.bars;
   const ind = ctx.bank.load(bars);
+  ctx.patterns = new PatternSuite();
+  const patterns = ctx.patterns.load(bars); // closed bars only; a forming last bar is skipped
   const snap: SnapshotBars = {
     t: Float64Array.from(bars, (b) => b.t),
     o: Float64Array.from(bars, (b) => b.o),
@@ -429,6 +452,7 @@ function snapshot(ctx: StreamCtx, meta: { source: string; delayed: boolean; stal
       fetchedAt: meta.fetchedAt,
       prepended,
       keepView,
+      patterns,
     },
     [snap.t.buffer, snap.o.buffer, snap.h.buffer, snap.l.buffer, snap.c.buffer, snap.v.buffer, snap.closed.buffer, ...ind.map((a) => a.buffer)],
   );
@@ -576,6 +600,7 @@ function openStream(ref: StreamRef, specs: IndicatorSpec[], historyBars: number)
     inst: null,
     route: null,
     bank: new IndicatorBank(specs),
+    patterns: new PatternSuite(),
     asm: null,
     bars: [],
     live: false,

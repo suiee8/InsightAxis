@@ -6,7 +6,8 @@
   "license": "MIT",
   "workspaces": [
     "apps/web",
-    "packages/indicators"
+    "packages/indicators",
+    "packages/patterns"
   ],
   "engines": {
     "node": ">=20.9"

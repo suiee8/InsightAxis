@@ -46,7 +46,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   output: "standalone",
   outputFileTracingRoot: monorepoRoot,
-  transpilePackages: ["@insightaxis/indicators"],
+  transpilePackages: ["@insightaxis/indicators", "@insightaxis/patterns"],
   turbopack: {
     root: monorepoRoot,
     rules: {

@@ -1,4 +1,4 @@
-# Architecture (Phase 3)
+# Architecture (Phase 4)
 
 ## Repository
 
@@ -81,6 +81,15 @@ Drawings are `(time, price)` anchors held in `DrawingStore` (undo/redo snapshots
 primitive attached to the price series. `DrawingController` handles pointer and keyboard input in
 the capture phase. Time to x uses a fractional bar index (`timeToLogical`), so drawings work in the
 future and in the unloaded past. See `docs/phases/phase-3.md`.
+
+## Structure and patterns (Phase 4)
+`packages/patterns` holds six engines (swings, market structure, liquidity sweeps, supply/demand zones, candlestick
+patterns, chart patterns) behind one `PatternSuite`. The market worker runs it over the closed bars of each stream:
+`load` on every snapshot, `next` for each newly closed bar. The page receives events (`patterns` message), keeps them
+in a `PatternBook`, and draws them with `PatternsPrimitive` (lines, zones, labels) and chart markers (candlestick
+patterns). Events are tied to the closed bar where they became known and are never revised; a venue correction of the
+last closed bar rebuilds the suite and replaces the page's events. The Phase 6 `key_levels` and `market_structure`
+tools read these same events (see PROGRESS.md for the dependency gate).
 
 ## Latency measurement
 
