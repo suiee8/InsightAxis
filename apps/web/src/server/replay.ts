@@ -1,10 +1,14 @@
-import { AGENT_VERSION, engineFingerprint, replayDecisions } from "@insightaxis/agent";
+import { AGENT_VERSION, engineFingerprint, higherTimeframes, REPLAY_MTF_BARS, replayDecisions, type MtfSource } from "@insightaxis/agent";
 import { AnalysisError, internalApi } from "./analysis";
 import { parseRequest, timeframeMs, toBars, toInstrument, type CandlesResponse, type Timeframe } from "./analysis-input";
 import { authHeaders } from "./token";
 
 export const REPLAY_MAX_BARS = 5000;
 export const REPLAY_DEFAULT_BARS = 2000;
+/** Upper bound on bars fetched for one higher timeframe. */
+const REPLAY_MAX_HIGHER = 5000;
+const candlesUrl = (req: { venue: string; symbol: string }, tf: string, limit: number): string =>
+  `${internalApi()}/api/v1/candles?venue=${encodeURIComponent(req.venue)}&symbol=${encodeURIComponent(req.symbol)}&timeframe=${tf}&limit=${limit}`;
 
 export interface ReplayRequest {
   venue: string;
@@ -13,6 +17,8 @@ export interface ReplayRequest {
   bars: number;
   fee_bps: number;
   slippage_bps: number;
+  /** "own" (default): each higher timeframe's own history. "resampled": rebuilt from the chart bars, kept for comparison. */
+  mtf_source: MtfSource;
 }
 
 export function parseReplay(raw: unknown): ReplayRequest | string {
@@ -27,7 +33,9 @@ export function parseReplay(raw: unknown): ReplayRequest | string {
   const fee = num("fee_bps", 10, 0, 500);
   const slip = num("slippage_bps", 2, 0, 500);
   for (const x of [bars, fee, slip]) if (typeof x === "string") return x;
-  return { ...base, bars: Math.floor(bars as number), fee_bps: fee as number, slippage_bps: slip as number };
+  const src = o.mtf_source ?? "own";
+  if (src !== "own" && src !== "resampled") return "mtf_source must be own or resampled.";
+  return { ...base, bars: Math.floor(bars as number), fee_bps: fee as number, slippage_bps: slip as number, mtf_source: src };
 }
 
 /**
@@ -35,7 +43,7 @@ export function parseReplay(raw: unknown): ReplayRequest | string {
  * No model is called, so nothing a provider could have learned from leaks in, and nothing is spent.
  */
 export async function runReplay(req: ReplayRequest, f: typeof fetch = fetch): Promise<unknown> {
-  const url = `${internalApi()}/api/v1/candles?venue=${encodeURIComponent(req.venue)}&symbol=${encodeURIComponent(req.symbol)}&timeframe=${req.timeframe}&limit=${req.bars}`;
+  const url = candlesUrl(req, req.timeframe, req.bars);
   const res = await f(url, { headers: authHeaders(), signal: AbortSignal.timeout(60_000), cache: "no-store" });
   if (!res.ok) throw new AnalysisError(`Market data request failed: HTTP ${res.status}`, res.status === 404 || res.status === 422 ? res.status : 502);
   const body = (await res.json()) as CandlesResponse;
@@ -43,14 +51,30 @@ export async function runReplay(req: ReplayRequest, f: typeof fetch = fetch): Pr
   const { bars } = toBars(body.columns);
   if (bars.length < 300) throw new AnalysisError(`Only ${bars.length} closed bars; a replay needs at least 300.`, 422);
   const instrument = toInstrument(body, bars[bars.length - 1]?.c ?? 1);
+  const tfMs = timeframeMs(req.timeframe);
+  // Each higher timeframe's own history, enough to cover the whole span plus the window a live verdict would see.
+  let higher: { timeframe: string; bars: ReturnType<typeof toBars>["bars"] }[] | undefined;
+  const higherInfo: { timeframe: string; bars: number; first: number | null }[] = [];
+  if (req.mtf_source === "own") {
+    higher = [];
+    for (const h of higherTimeframes(req.timeframe, tfMs)) {
+      const need = Math.min(REPLAY_MAX_HIGHER, Math.ceil((bars.length * tfMs) / h.ms) + REPLAY_MTF_BARS);
+      const hr = await f(candlesUrl(req, h.timeframe, need), { headers: authHeaders(), signal: AbortSignal.timeout(60_000), cache: "no-store" });
+      // A venue without this timeframe gives an empty row, as in a live verdict; the engine then sees it as unavailable.
+      const hb = hr.ok ? ((await hr.json()) as CandlesResponse) : null;
+      const got = hb?.columns && !hb.stale ? toBars(hb.columns).bars : [];
+      higher.push({ timeframe: h.timeframe, bars: got });
+      higherInfo.push({ timeframe: h.timeframe, bars: got.length, first: got[0]?.t ?? null });
+    }
+  }
   const t0 = Date.now();
-  const decisions = await replayDecisions({ instrument, timeframe: req.timeframe, tfMs: timeframeMs(req.timeframe), bars });
+  const decisions = await replayDecisions({ instrument, timeframe: req.timeframe, tfMs, bars, ...(higher ? { higher } : {}) });
   const ms = Date.now() - t0;
   const send = (): Promise<Response> =>
     f(`${internalApi()}/api/v1/replay/runs`, {
       method: "POST",
       headers: { "content-type": "application/json", ...authHeaders() },
-      body: JSON.stringify({ venue: req.venue, symbol: req.symbol, timeframe: req.timeframe, fee_bps: req.fee_bps, slippage_bps: req.slippage_bps, fingerprint: engineFingerprint(), agent_version: AGENT_VERSION, decisions }),
+      body: JSON.stringify({ venue: req.venue, symbol: req.symbol, timeframe: req.timeframe, fee_bps: req.fee_bps, slippage_bps: req.slippage_bps, fingerprint: engineFingerprint(req.mtf_source), agent_version: AGENT_VERSION, decisions }),
       signal: AbortSignal.timeout(120_000),
     });
   // The replay blocks the event loop for tens of seconds after the candles request, so fetch's idle timer cannot
@@ -66,5 +90,5 @@ export async function runReplay(req: ReplayRequest, f: typeof fetch = fetch): Pr
   }
   const out = (await post.json()) as Record<string, unknown>;
   if (!post.ok) throw new AnalysisError(typeof out.detail === "string" ? out.detail : `Replay failed: HTTP ${post.status}`, 502);
-  return { ...out, bars: bars.length, decide_ms: ms };
+  return { ...out, bars: bars.length, decide_ms: ms, mtf_source: req.mtf_source, higher: higherInfo };
 }

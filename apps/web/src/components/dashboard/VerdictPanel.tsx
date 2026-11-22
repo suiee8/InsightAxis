@@ -1,5 +1,6 @@
 "use client";
 
+import { negativeExpectancy, NEGATIVE_EXPECTANCY } from "@/lib/replay-warning";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { OVERLAY_GROUPS, positionSize, type Verdict } from "@insightaxis/agent";
@@ -535,6 +536,13 @@ function RG({ g }: { g: ReplayGroup | null | undefined }) {
 /** Replayed history of this market (out of sample), shown next to the verdict. Frequencies always carry n. */
 function ReplayBlock({ v }: { v: Verdict }) {
   const s = v.replayStats as ReplayStats | undefined;
+  // Out-of-sample lines with 30 or more trades whose mean R after costs is at or below zero.
+  const warn: string[] = [];
+  if (s?.available) {
+    if (negativeExpectancy(s.out?.overall)) warn.push(`this market, n=${s.out?.overall.n}, mean ${(s.out?.overall.mean_r ?? 0).toFixed(2)}R`);
+    if (negativeExpectancy(s.out?.setup)) warn.push(`setup "${v.setup}", n=${s.out?.setup?.n}, mean ${(s.out?.setup?.mean_r ?? 0).toFixed(2)}R`);
+    if (negativeExpectancy(s.out?.band)) warn.push(`confidence band ${s.band}, n=${s.out?.band?.n}, mean ${(s.out?.band?.mean_r ?? 0).toFixed(2)}R`);
+  }
   return (
     <section className="vd-replay" aria-labelledby="vd-replay-title">
       <h3 id="vd-replay-title">Replayed history</h3>
@@ -544,6 +552,11 @@ function ReplayBlock({ v }: { v: Verdict }) {
         </p>
       ) : (
         <>
+          {warn.length ? (
+            <p className="vd-flag vd-replay-warn" role="note" data-testid="replay-warning">
+              <strong>{NEGATIVE_EXPECTANCY}</strong> ({warn.join("; ")}).
+            </p>
+          ) : null}
           <ul className="vd-small vd-replay-list">
             <li>
               This market, out of sample: <RG g={s.out?.overall} />

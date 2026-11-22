@@ -1,0 +1,198 @@
+Full output of `node scripts/replay-batch.mjs` (2026-11-22), unedited: every run, every group, with n and 95% ranges.
+Parameters fixed before the first result: 2,000 bars, 10 bp fee and 2 bp slippage per side, newest 30% out of sample, 30-trade minimum.
+### BTC/USDT 1h, higher timeframes rebuilt from chart bars (control)
+engine 1eadd62c4a92f2d2; 2000 bars, 1881 decisions 2026-09-05 14:00 to 2026-11-22 22:00 UTC; split 2026-10-30 10:00; 1 open at end (excluded); decide 39.3 s
+higher timeframes: rebuilt from chart bars
+-- IN SAMPLE (oldest 70%): 1316 decisions (254 long, 252 short, 282 neutral, 528 no trade, 405 skipped for an open trade); 101 trades; outcomes {"sl":64,"tp":34,"expired":3}; 1 ambiguous; mean cost 0.476R
+   overall: n=101 won 34% (95% 25% to 43%) mean -0.57R (lower bound -0.81R)
+   setup chart pattern breakout: n=43 won 37% (95% 24% to 52%) mean -0.51R (lower bound -0.89R)
+   setup liquidity sweep: n=1 insufficient data
+   setup mixed signals: n=1 insufficient data
+   setup structure reversal (CHoCH): n=25 insufficient data
+   setup trend continuation: n=31 won 32% (95% 19% to 50%) mean -0.62R (lower bound -1.05R)
+   pattern ascending triangle: n=11 insufficient data
+   pattern descending triangle: n=3 insufficient data
+   pattern double bottom: n=18 insufficient data
+   pattern double top: n=17 insufficient data
+   pattern head and shoulders: n=17 insufficient data
+   pattern inverse head and shoulders: n=16 insufficient data
+   pattern none: n=2 insufficient data
+   pattern symmetrical triangle: n=17 insufficient data
+   wave_type flat: n=36 won 36% (95% 22% to 52%) mean -0.46R (lower bound -0.88R)
+   wave_type impulse: n=5 insufficient data
+   wave_type none: n=1 insufficient data
+   wave_type zigzag: n=59 won 32% (95% 22% to 45%) mean -0.62R (lower bound -0.93R)
+   side long: n=48 won 29% (95% 18% to 43%) mean -0.63R (lower bound -0.98R)
+   side short: n=53 won 38% (95% 26% to 51%) mean -0.51R (lower bound -0.85R)
+   band 20-40: n=17 insufficient data
+   band 40-60: n=29 insufficient data
+   band 60-80: n=53 won 32% (95% 21% to 45%) mean -0.64R (lower bound -0.95R)
+   band 80-100: n=2 insufficient data
+-- OUT OF SAMPLE (newest 30%): 565 decisions (25 long, 180 short, 125 neutral, 235 no trade, 156 skipped for an open trade); 48 trades; outcomes {"tp":23,"sl":24,"expired":1}; 0 ambiguous; mean cost 0.332R
+   overall: n=48 won 48% (95% 34% to 62%) mean -0.12R (lower bound -0.51R)
+   setup chart pattern breakout: n=15 insufficient data
+   setup liquidity sweep: n=4 insufficient data
+   setup mixed signals: n=1 insufficient data
+   setup structure reversal (CHoCH): n=16 insufficient data
+   setup trend continuation: n=12 insufficient data
+   pattern double top: n=5 insufficient data
+   pattern head and shoulders: n=4 insufficient data
+   pattern none: n=4 insufficient data
+   pattern symmetrical triangle: n=35 won 51% (95% 36% to 67%) mean 0.02R (lower bound -0.44R)
+   wave_type flat: n=2 insufficient data
+   wave_type impulse: n=9 insufficient data
+   wave_type none: n=1 insufficient data
+   wave_type zigzag: n=36 won 50% (95% 34% to 66%) mean -0.09R (lower bound -0.56R)
+   side long: n=8 insufficient data
+   side short: n=40 won 50% (95% 35% to 65%) mean -0.04R (lower bound -0.47R)
+   band 20-40: n=12 insufficient data
+   band 40-60: n=7 insufficient data
+   band 60-80: n=29 insufficient data
+
+### BTC/USDT 1h, higher timeframes from their own history
+engine 2f3c8c17f20db395; 2000 bars, 1881 decisions 2026-09-05 14:00 to 2026-11-22 22:00 UTC; split 2026-10-30 10:00; 1 open at end (excluded); decide 37.2 s
+higher timeframes: 1d 384 bars from 2025-11-03, 4h 800 bars from 2026-07-12
+-- IN SAMPLE (oldest 70%): 1316 decisions (262 long, 236 short, 302 neutral, 516 no trade, 398 skipped for an open trade); 100 trades; outcomes {"sl":63,"tp":34,"expired":3}; 1 ambiguous; mean cost 0.483R
+   overall: n=100 won 34% (95% 25% to 44%) mean -0.56R (lower bound -0.81R)
+   setup chart pattern breakout: n=40 won 38% (95% 24% to 53%) mean -0.52R (lower bound -0.91R)
+   setup liquidity sweep: n=1 insufficient data
+   setup mixed signals: n=2 insufficient data
+   setup structure reversal (CHoCH): n=26 insufficient data
+   setup trend continuation: n=31 won 32% (95% 19% to 50%) mean -0.62R (lower bound -1.05R)
+   pattern ascending triangle: n=11 insufficient data
+   pattern descending triangle: n=3 insufficient data
+   pattern double bottom: n=18 insufficient data
+   pattern double top: n=17 insufficient data
+   pattern head and shoulders: n=15 insufficient data
+   pattern inverse head and shoulders: n=17 insufficient data
+   pattern none: n=2 insufficient data
+   pattern symmetrical triangle: n=17 insufficient data
+   wave_type flat: n=35 won 37% (95% 23% to 54%) mean -0.44R (lower bound -0.87R)
+   wave_type impulse: n=5 insufficient data
+   wave_type none: n=1 insufficient data
+   wave_type zigzag: n=59 won 32% (95% 22% to 45%) mean -0.63R (lower bound -0.93R)
+   side long: n=47 won 30% (95% 19% to 44%) mean -0.62R (lower bound -0.98R)
+   side short: n=53 won 38% (95% 26% to 51%) mean -0.51R (lower bound -0.85R)
+   band 20-40: n=22 insufficient data
+   band 40-60: n=36 won 28% (95% 16% to 44%) mean -0.65R (lower bound -1.07R)
+   band 60-80: n=40 won 38% (95% 24% to 53%) mean -0.51R (lower bound -0.89R)
+   band 80-100: n=2 insufficient data
+-- OUT OF SAMPLE (newest 30%): 565 decisions (25 long, 180 short, 125 neutral, 235 no trade, 156 skipped for an open trade); 48 trades; outcomes {"tp":23,"sl":24,"expired":1}; 0 ambiguous; mean cost 0.332R
+   overall: n=48 won 48% (95% 34% to 62%) mean -0.12R (lower bound -0.51R)
+   setup chart pattern breakout: n=15 insufficient data
+   setup liquidity sweep: n=4 insufficient data
+   setup mixed signals: n=1 insufficient data
+   setup structure reversal (CHoCH): n=16 insufficient data
+   setup trend continuation: n=12 insufficient data
+   pattern double top: n=5 insufficient data
+   pattern head and shoulders: n=4 insufficient data
+   pattern none: n=4 insufficient data
+   pattern symmetrical triangle: n=35 won 51% (95% 36% to 67%) mean 0.02R (lower bound -0.44R)
+   wave_type flat: n=2 insufficient data
+   wave_type impulse: n=9 insufficient data
+   wave_type none: n=1 insufficient data
+   wave_type zigzag: n=36 won 50% (95% 34% to 66%) mean -0.09R (lower bound -0.56R)
+   side long: n=8 insufficient data
+   side short: n=40 won 50% (95% 35% to 65%) mean -0.04R (lower bound -0.47R)
+   band 20-40: n=12 insufficient data
+   band 40-60: n=7 insufficient data
+   band 60-80: n=29 insufficient data
+
+### ETH/USDT 1h, own history
+engine 2f3c8c17f20db395; 2000 bars, 1881 decisions 2026-09-05 14:00 to 2026-11-22 22:00 UTC; split 2026-10-30 10:00; 1 open at end (excluded); decide 38.5 s
+higher timeframes: 1d 384 bars from 2025-11-03, 4h 800 bars from 2026-07-12
+-- IN SAMPLE (oldest 70%): 1316 decisions (262 long, 233 short, 276 neutral, 545 no trade, 367 skipped for an open trade); 128 trades; outcomes {"tp":50,"sl":77,"expired":1}; 1 ambiguous; mean cost 0.371R
+   overall: n=128 won 38% (95% 30% to 47%) mean -0.39R (lower bound -0.62R)
+   setup chart pattern breakout: n=68 won 29% (95% 20% to 41%) mean -0.66R (lower bound -0.95R)
+   setup liquidity sweep: n=3 insufficient data
+   setup mixed signals: n=2 insufficient data
+   setup structure reversal (CHoCH): n=23 insufficient data
+   setup trend continuation: n=32 won 47% (95% 31% to 64%) mean -0.06R (lower bound -0.59R)
+   pattern ascending triangle: n=14 insufficient data
+   pattern descending triangle: n=8 insufficient data
+   pattern double bottom: n=18 insufficient data
+   pattern double top: n=22 insufficient data
+   pattern head and shoulders: n=10 insufficient data
+   pattern inverse head and shoulders: n=19 insufficient data
+   pattern none: n=8 insufficient data
+   pattern symmetrical triangle: n=29 insufficient data
+   wave_type flat: n=27 insufficient data
+   wave_type impulse: n=10 insufficient data
+   wave_type none: n=2 insufficient data
+   wave_type zigzag: n=89 won 36% (95% 27% to 46%) mean -0.42R (lower bound -0.70R)
+   side long: n=64 won 34% (95% 24% to 47%) mean -0.48R (lower bound -0.81R)
+   side short: n=64 won 42% (95% 31% to 54%) mean -0.31R (lower bound -0.62R)
+   band 20-40: n=30 won 37% (95% 22% to 54%) mean -0.51R (lower bound -0.96R)
+   band 40-60: n=37 won 43% (95% 29% to 59%) mean -0.27R (lower bound -0.69R)
+   band 60-80: n=61 won 36% (95% 25% to 49%) mean -0.41R (lower bound -0.76R)
+-- OUT OF SAMPLE (newest 30%): 565 decisions (31 long, 161 short, 112 neutral, 261 no trade, 142 skipped for an open trade); 49 trades; outcomes {"sl":28,"tp":20,"expired":1}; 0 ambiguous; mean cost 0.280R
+   overall: n=49 won 43% (95% 30% to 57%) mean -0.18R (lower bound -0.58R)
+   setup chart pattern breakout: n=34 won 53% (95% 37% to 69%) mean 0.19R (lower bound -0.30R)
+   setup liquidity sweep: n=2 insufficient data
+   setup mixed signals: n=2 insufficient data
+   setup structure reversal (CHoCH): n=4 insufficient data
+   setup trend continuation: n=7 insufficient data
+   pattern ascending triangle: n=1 insufficient data
+   pattern descending triangle: n=6 insufficient data
+   pattern double bottom: n=2 insufficient data
+   pattern head and shoulders: n=11 insufficient data
+   pattern inverse head and shoulders: n=2 insufficient data
+   pattern symmetrical triangle: n=27 insufficient data
+   wave_type impulse: n=19 insufficient data
+   wave_type zigzag: n=30 won 40% (95% 25% to 58%) mean -0.33R (lower bound -0.84R)
+   side long: n=11 insufficient data
+   side short: n=38 won 47% (95% 32% to 63%) mean -0.03R (lower bound -0.49R)
+   band 20-40: n=8 insufficient data
+   band 40-60: n=13 insufficient data
+   band 60-80: n=28 insufficient data
+
+### BTC/USDT 4h, own 1D history
+engine 2f3c8c17f20db395; 2000 bars, 1881 decisions 2026-01-13 12:00 to 2026-11-22 20:00 UTC; split 2026-08-20 20:00; 1 open at end (excluded); decide 32.2 s
+higher timeframes: 1d 634 bars from 2025-02-26
+-- IN SAMPLE (oldest 70%): 1316 decisions (240 long, 269 short, 227 neutral, 580 no trade, 350 skipped for an open trade); 159 trades; outcomes {"tp":59,"sl":99,"expired":1}; 1 ambiguous; mean cost 0.217R
+   overall: n=159 won 38% (95% 31% to 45%) mean -0.21R (lower bound -0.43R)
+   setup chart pattern breakout: n=64 won 27% (95% 17% to 38%) mean -0.57R (lower bound -0.86R)
+   setup liquidity sweep: n=6 insufficient data
+   setup mixed signals: n=5 insufficient data
+   setup structure reversal (CHoCH): n=38 won 50% (95% 35% to 65%) mean 0.18R (lower bound -0.35R)
+   setup trend continuation: n=46 won 43% (95% 30% to 58%) mean 0.00R (lower bound -0.43R)
+   pattern ascending triangle: n=16 insufficient data
+   pattern descending triangle: n=10 insufficient data
+   pattern double bottom: n=33 won 45% (95% 30% to 62%) mean -0.07R (lower bound -0.57R)
+   pattern double top: n=34 won 32% (95% 19% to 49%) mean -0.38R (lower bound -0.82R)
+   pattern head and shoulders: n=3 insufficient data
+   pattern inverse head and shoulders: n=3 insufficient data
+   pattern none: n=14 insufficient data
+   pattern symmetrical triangle: n=46 won 41% (95% 28% to 56%) mean -0.01R (lower bound -0.48R)
+   wave_type flat: n=57 won 39% (95% 27% to 52%) mean -0.17R (lower bound -0.55R)
+   wave_type zigzag: n=102 won 37% (95% 28% to 47%) mean -0.23R (lower bound -0.50R)
+   side long: n=79 won 34% (95% 25% to 45%) mean -0.35R (lower bound -0.65R)
+   side short: n=80 won 41% (95% 31% to 52%) mean -0.06R (lower bound -0.39R)
+   band 20-40: n=26 insufficient data
+   band 40-60: n=52 won 37% (95% 25% to 50%) mean -0.37R (lower bound -0.69R)
+   band 60-80: n=81 won 35% (95% 25% to 45%) mean -0.27R (lower bound -0.58R)
+-- OUT OF SAMPLE (newest 30%): 565 decisions (75 long, 109 short, 116 neutral, 265 no trade, 124 skipped for an open trade); 59 trades; outcomes {"tp":25,"sl":33,"expired":1}; 1 ambiguous; mean cost 0.263R
+   overall: n=59 won 42% (95% 31% to 55%) mean -0.10R (lower bound -0.46R)
+   setup chart pattern breakout: n=19 insufficient data
+   setup liquidity sweep: n=1 insufficient data
+   setup mixed signals: n=2 insufficient data
+   setup structure reversal (CHoCH): n=18 insufficient data
+   setup trend continuation: n=19 insufficient data
+   pattern ascending triangle: n=1 insufficient data
+   pattern descending triangle: n=6 insufficient data
+   pattern double bottom: n=13 insufficient data
+   pattern double top: n=19 insufficient data
+   pattern head and shoulders: n=12 insufficient data
+   pattern none: n=7 insufficient data
+   pattern symmetrical triangle: n=1 insufficient data
+   wave_type flat: n=34 won 41% (95% 26% to 58%) mean -0.12R (lower bound -0.60R)
+   wave_type impulse: n=9 insufficient data
+   wave_type zigzag: n=16 insufficient data
+   side long: n=25 insufficient data
+   side short: n=34 won 50% (95% 34% to 66%) mean 0.09R (lower bound -0.37R)
+   band 20-40: n=17 insufficient data
+   band 40-60: n=17 insufficient data
+   band 60-80: n=25 insufficient data
+
+written artifacts/replay-batch.json
+exit=0 

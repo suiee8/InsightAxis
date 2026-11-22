@@ -35,8 +35,14 @@ export const ENGINE_PARAMS = {
   minBars: MIN_BARS,
 } as const;
 
-export function engineFingerprint(): string {
-  return createHash("sha256").update(JSON.stringify(ENGINE_PARAMS)).digest("hex").slice(0, 16);
+/**
+ * Where a replay's higher-timeframe bars come from. "own": each higher timeframe's own history, fetched from the venue
+ * (like a live verdict). "resampled": rebuilt from the chart bars, which leaves 4H and 1D short of the 60 bars they
+ * need for most of a 2,000-bar replay. It is part of the fingerprint because it changes what the engine sees.
+ */
+export type MtfSource = "own" | "resampled";
+export function engineFingerprint(source: MtfSource = "own"): string {
+  return createHash("sha256").update(JSON.stringify({ ...ENGINE_PARAMS, mtfSource: source })).digest("hex").slice(0, 16);
 }
 
 /**
@@ -89,20 +95,30 @@ export interface ReplayInput {
   tfMs: number;
   /** Closed bars, oldest first. */
   bars: readonly Bar[];
+  /**
+   * Each higher timeframe's own closed bars, oldest first. When given, they replace the bars rebuilt from the chart
+   * bars. A decision only uses buckets that ended at or before its close.
+   */
+  higher?: { timeframe: string; bars: readonly Bar[] }[];
   /** Decide every `step` bars (1 = every bar). */
   step?: number;
   onProgress?: (done: number, total: number) => void;
+}
+
+/** The per-timeframe table rows that add evidence for this chart timeframe: higher, and a whole multiple of its bar. */
+export function higherTimeframes(timeframe: string, tfMs: number): { timeframe: string; ms: number }[] {
+  const chartMin = MIN_PER_TF[timeframe] ?? 0;
+  return MTF_ORDER.filter((tf) => (MIN_PER_TF[tf] ?? 0) > chartMin && ((MIN_PER_TF[tf] ?? 0) * 60_000) % tfMs === 0).map((tf) => ({ timeframe: tf as string, ms: (MIN_PER_TF[tf] ?? 0) * 60_000 }));
 }
 
 /** Runs the engine-only verdict at each decision bar. Pure: the same bars always give the same decisions. */
 export async function replayDecisions(input: ReplayInput): Promise<ReplayDecision[]> {
   const { bars, tfMs, timeframe } = input;
   const step = Math.max(1, Math.floor(input.step ?? 1));
-  const chartMin = MIN_PER_TF[timeframe] ?? 0;
-  // Higher timeframes, rebuilt once. Complete buckets only, so slicing them by end time is the same as rebuilding.
-  const higher = MTF_ORDER.filter((tf) => (MIN_PER_TF[tf] ?? 0) > chartMin && ((MIN_PER_TF[tf] ?? 0) * 60_000) % tfMs === 0).map((tf) => {
-    const ms = (MIN_PER_TF[tf] ?? 0) * 60_000;
-    return { timeframe: tf as string, ms, bars: resample(bars, tfMs, ms) };
+  // Higher timeframes, prepared once. Complete buckets only, so slicing them by end time is the same as rebuilding.
+  const own = input.higher ? new Map(input.higher.map((h) => [h.timeframe, h.bars])) : null;
+  const higher = higherTimeframes(timeframe, tfMs).map(({ timeframe: tf, ms }) => {
+    return { timeframe: tf, ms, bars: own ? [...(own.get(tf) ?? [])] : resample(bars, tfMs, ms) };
   });
   const out: ReplayDecision[] = [];
   const startK = MIN_BARS - 1;

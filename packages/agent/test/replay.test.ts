@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Bar } from "@insightaxis/indicators";
-import { analyze, engineFingerprint, ENGINE_PARAMS, replayDecisions, resample } from "../src";
+import { analyze, engineFingerprint, ENGINE_PARAMS, higherTimeframes, replayDecisions, resample } from "../src";
 import { binanceSpot, MIN, series } from "./helpers";
 
 const HOUR = 60 * MIN;
@@ -89,5 +89,52 @@ describe("replay decisions", () => {
     expect(a.every((d) => ["long", "short", "neutral", "no_trade"].includes(d.bias))).toBe(true);
     expect(a.some((d) => d.plan)).toBe(true);
     for (const d of a) if (d.plan) expect(d.plan.side === "long" ? d.plan.stop < d.plan.entry && d.plan.entry < d.plan.target1 : d.plan.target1 < d.plan.entry && d.plan.entry < d.plan.stop).toBe(true);
+  });
+});
+
+describe("higher timeframes from their own history", () => {
+  const all = hourly(1400, 11);
+  const chart = all.slice(-500); // the replayed span; the older bars exist only in the higher timeframes' own history
+  const own = [
+    { timeframe: "1d", bars: resample(all, HOUR, 24 * HOUR) },
+    { timeframe: "4h", bars: resample(all, HOUR, 4 * HOUR) },
+  ];
+  const base = { instrument: binanceSpot, timeframe: "1h", tfMs: HOUR, bars: chart, step: 40 };
+
+  it("lists the rows that add evidence for each chart timeframe", () => {
+    expect(higherTimeframes("1h", HOUR).map((h) => h.timeframe)).toEqual(["1d", "4h"]);
+    expect(higherTimeframes("4h", 4 * HOUR).map((h) => h.timeframe)).toEqual(["1d"]);
+    expect(higherTimeframes("1d", 24 * HOUR)).toEqual([]);
+  });
+
+  it("an early decision equals a live engine-only verdict that has the full higher-timeframe history", async () => {
+    const a = await replayDecisions({ ...base, higher: own });
+    const d = a[0];
+    const k = chart.findIndex((b) => b.t === d?.barT);
+    const close = (chart[k] as Bar).t + HOUR;
+    const cut = (tf: string, ms: number) => (own.find((h) => h.timeframe === tf)?.bars ?? []).filter((x) => x.t + ms <= close).slice(-300);
+    const v = await analyze({
+      instrument: binanceSpot, timeframe: "1h", tfMs: HOUR, bars: chart.slice(Math.max(0, k - 999), k + 1), lastPrice: (chart[k] as Bar).c,
+      mtf: [{ timeframe: "1d", bars: cut("1d", 24 * HOUR) }, { timeframe: "4h", bars: cut("4h", 4 * HOUR) }], now: close, llm: null,
+    });
+    expect(cut("1d", 24 * HOUR).length).toBeGreaterThanOrEqual(30); // history that rebuilding from 120 chart bars could not give
+    expect(d?.bias).toBe(v.bias);
+    expect(d?.confidenceScore).toBe(v.confidenceScore);
+  });
+
+  it("no lookahead in the higher timeframes: bars that end after a decision cannot change it", async () => {
+    const a = await replayDecisions({ ...base, higher: own });
+    const k = 300;
+    const close = (chart[k] as Bar).t + HOUR;
+    const bent = own.map((h) => ({ ...h, bars: h.bars.map((b) => (b.t + (h.timeframe === "1d" ? 24 : 4) * HOUR > close ? { ...b, o: b.o * 1.5, h: b.h * 1.6, l: b.l * 1.4, c: b.c * 1.5 } : b)) }));
+    const b = await replayDecisions({ ...base, higher: bent });
+    const upTo = (x: typeof a) => x.filter((d) => d.barT <= (chart[k] as Bar).t);
+    expect(upTo(b)).toEqual(upTo(a));
+  });
+
+  it("the fingerprint names the source, and the default is the engine's own history", () => {
+    expect(engineFingerprint()).toBe(engineFingerprint("own"));
+    expect(engineFingerprint("resampled")).not.toBe(engineFingerprint("own"));
+    expect(engineFingerprint("own")).toMatch(/^[0-9a-f]{16}$/);
   });
 });

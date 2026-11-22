@@ -96,3 +96,69 @@ Found and fixed on the way: the store request failed with "other side closed". T
 - The 30-trade minimum and the 95% range (Wilson for win rate) are the ledger's existing rules, applied unchanged.
 - The calibration curve and the live breakdowns were checked for shape and the sample rule with an empty and a test ledger, not on a real live history (there is none yet).
 - Confidence and scenario weights stay labelled "relative weight, uncalibrated". One replay with 48 out-of-sample trades and no band above 30 is not enough to calibrate them.
+## 9.4b Replay fix: higher timeframes from their own history, three more replays, negative-expectancy warning
+### Rules added (from the 9.4 review)
+- **No tuning against replay results.** Any change to the engine gets a new engine fingerprint and is evaluated on markets or periods not used so far, with in sample and out of sample reported apart. Markets and periods used so far: BTC/USDT 1h and 4h and ETH/USDT 1h, 5 Sep to 22 Nov 2026 (4h: 13 Jan to 22 Nov 2026). Nothing in the engine changed in 9.4b.
+- All replays run are reported, including bad ones. The list and parameters were fixed before the first result: `scripts/replay-batch.mjs`. The full unedited output is in `docs/phases/replay-results-9.4b.txt`.
+
+### What changed
+| Part | What it does | Where |
+| --- | --- | --- |
+| Own higher-timeframe history | A replay fetches each higher timeframe's own bars (enough to cover the span plus 300 bars, the window a live verdict sees) instead of rebuilding them from the chart bars. A decision only uses buckets that ended at or before its close. A timeframe the venue lacks gives an unavailable row, as live. The old behaviour is kept as `mtf_source: "resampled"` for comparison only | `agent/src/replay.ts` (`higherTimeframes`, `higher`), `server/replay.ts` |
+| Fingerprint names the source | `engineFingerprint("own")` is the default and differs from `engineFingerprint("resampled")`, because the source changes what the engine sees. Runs from before this change (`640b7e2a866769f9`) no longer match and the card says so | `replay.ts` |
+| Warning on the verdict card | "negative expectancy after costs in replay" when an out-of-sample line (this market, this setup, this confidence band) has n of at least 30 and mean R after costs at or below zero. Lines under 30 trades give no warning either way, they say "insufficient data" | `lib/replay-warning.ts`, `VerdictPanel.tsx` |
+
+### Old and new, same market and configuration
+BTC/USDT 1h, 2,000 bars, 10 bp fee and 2 bp slippage per side. "Recorded" is the 9.4 run (window ending 19:00 UTC); "control" and "own history" were run back to back now on the same bars (ending 22:00 UTC). The control rebuilds higher timeframes from the chart bars as 9.4 did.
+
+| | Recorded 9.4 run | Control (rebuilt) | New (own history) |
+| --- | --- | --- | --- |
+| Engine fingerprint | `640b7e2a866769f9` | `1eadd62c4a92f2d2` | `2f3c8c17f20db395` |
+| In sample: trades | 101 | 101 | 100 |
+| In sample: won | 34% of n=101 (25% to 43%) | 34% of n=101 (25% to 43%) | 34% of n=100 (25% to 44%) |
+| In sample: mean R after costs | -0.57 | -0.57 | -0.56 |
+| Out of sample: trades | 48 | 48 | 48 |
+| Out of sample: won | 48% of n=48 (34% to 62%) | 48% of n=48 (34% to 62%) | 48% of n=48 (34% to 62%) |
+| Out of sample: mean R after costs | -0.12 | -0.12 | -0.12 |
+
+The fix changed 1h in-sample decisions (long/short counts 254/252 became 262/236, one fewer trade, a different 40-trade chart-pattern group) and left the out-of-sample result identical. That is expected: the split falls near bar 1,436 and 60 daily buckets need about 1,440 chart bars, so the out-of-sample period already had nearly full 4H and 1D evidence in the old run. The confound existed but did not move the headline numbers. Result: the engine still loses after costs in both segments.
+
+### Three replays, same fixed configuration
+All with own higher-timeframe history, engine `2f3c8c17f20db395`, 1,881 decisions each, one plan still open at the end excluded. Ranges are 95% (Wilson) for win rate; "lower bound" is the lower bound of the mean R.
+
+| Run | Segment | Trades | Won | Mean R after costs (lower bound) | Cost per trade |
+| --- | --- | --- | --- | --- | --- |
+| BTC/USDT 1h | in sample | 100 | 34% (25% to 44%) | -0.56R (-0.81R) | 0.48R |
+| | out of sample | 48 | 48% (34% to 62%) | -0.12R (-0.51R) | 0.33R |
+| ETH/USDT 1h | in sample | 128 | 38% (30% to 47%) | -0.39R (-0.62R) | 0.37R |
+| | out of sample | 49 | 43% (30% to 57%) | -0.18R (-0.58R) | 0.28R |
+| BTC/USDT 4h (own 1D) | in sample | 159 | 38% (31% to 45%) | -0.21R (-0.43R) | 0.22R |
+| | out of sample | 59 | 42% (31% to 55%) | -0.10R (-0.46R) | 0.26R |
+
+Every overall result is negative after costs, in sample and out of sample. The out-of-sample means are small negatives (-0.10R to -0.18R) with lower bounds below -0.45R. With 48 to 59 trades the data cannot separate a small edge from none; it does not show an edge.
+
+Groups with 30 or more trades in a segment (all of them; everything else says "insufficient data", see the full file):
+- BTC 1h in sample: chart pattern breakout n=43 (-0.51R), trend continuation n=31 (-0.62R), flat n=36 (-0.44R), zigzag n=59 (-0.63R), long n=47 (-0.62R), short n=53 (-0.51R), band 40-60 n=36 (-0.65R), band 60-80 n=40 (-0.51R). Out of sample: symmetrical triangle n=35 (+0.02R, lower bound -0.44R), zigzag n=36 (-0.09R), short n=40 (-0.04R).
+- ETH 1h in sample: chart pattern breakout n=68 (-0.66R), trend continuation n=32 (-0.06R), zigzag n=89 (-0.42R), long n=64 (-0.48R), short n=64 (-0.31R), band 20-40 n=30 (-0.51R), band 40-60 n=37 (-0.27R), band 60-80 n=61 (-0.41R). Out of sample: chart pattern breakout n=34 (+0.19R, lower bound -0.30R), zigzag n=30 (-0.33R), short n=38 (-0.03R).
+- BTC 4h in sample: chart pattern breakout n=64 (-0.57R), structure reversal n=38 (+0.18R, lower bound -0.35R), trend continuation n=46 (0.00R), double bottom n=33 (-0.07R), double top n=34 (-0.38R), symmetrical triangle n=46 (-0.01R), flat n=57 (-0.17R), zigzag n=102 (-0.23R), long n=79 (-0.35R), short n=80 (-0.06R), band 40-60 n=52 (-0.37R), band 60-80 n=81 (-0.27R). Out of sample: flat n=34 (-0.12R), short n=34 (+0.09R, lower bound -0.37R).
+
+What this does and does not say:
+- "Chart pattern breakout" lost 0.51R to 0.66R per trade in sample on all three runs (n=40, 68, 64), but was +0.19R on ETH out of sample (n=34). A group that flips sign between segments is not evidence of an edge in either direction; none of these was selected or tuned.
+- Confidence bands do not show the ordering a calibrated score would: on BTC 1h in sample band 60-80 (-0.51R) beat band 40-60 (-0.65R), on ETH 1h band 40-60 (-0.27R) beat band 60-80 (-0.41R). Confidence stays "relative weight, uncalibrated".
+- All three out-of-sample overall results trigger the new card warning.
+
+### Verified in this commit (measured)
+| Check | Result |
+| --- | --- |
+| Agent suite (4 new: rows that add evidence per chart timeframe; an early decision equals a live engine-only verdict that has the full 1D/4H history; no lookahead in the higher timeframes (bars that end after a decision cannot change it); fingerprint names the source) | 89 pass |
+| Web unit (3 new: warning rule at n 29/30 and mean R below, at and above zero; resampled mode fetches no higher timeframe and has its own fingerprint; higher timeframes fetched with the right sizes. Existing replay tests updated) | 114 pass; typecheck and lint clean |
+| Browser 9.4 against Docker (3 new checks: own history used, 4H and 1D reach back 60 buckets before the first decision, the warning shows exactly when an out-of-sample line has n>=30 and mean R <= 0) | 35/35 |
+| Browser 9.1 | 25/25. The six plan and position-size checks did **not run**: no market in the list had a plan at that moment, so they were not measured in this commit |
+| Replay speed with the extra fetches | BTC 1h 37.2 s of decisions; ETH 1h 38.5 s; BTC 4h 32.2 s |
+
+### Not verified, limits
+- The warning's absent case (no warning when n is under 30 or mean R is positive) is covered by the unit test only; the browser run could only show the present case because the stored run has a negative out-of-sample mean.
+- Browser suites other than 9.1 and 9.4 were not rerun in 9.4b although files under `apps/web/src` changed (the verdict card and replay panel). They are rerun at the end of 9.2.
+- API suite not rerun: no change under `apps/api`.
+- Own history covers the whole span only as far as the venue's history goes: 1D and 4H both reached back before the first decision on all three runs (checked from the fetched bars). A market with a short history would get fewer bars, and a timeframe below 60 buckets is shown as unavailable.
+- The three replays are one quarter of 2026 in one market regime, on two assets. They do not show how the engine behaves in other regimes.

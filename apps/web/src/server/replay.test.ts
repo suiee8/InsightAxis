@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { engineFingerprint } from "@insightaxis/agent";
 import { runAnalysis } from "./analysis";
 import { allowedV1 } from "./guard";
@@ -28,8 +28,9 @@ const inst = { venue: "binance", symbol: "BTC/USDT", asset_class: "crypto", mark
 
 describe("replay request", () => {
   it("validates bars, fees and slippage", () => {
-    expect(parseReplay({ venue: "binance", symbol: "BTC/USDT", timeframe: "1h" })).toEqual({ venue: "binance", symbol: "BTC/USDT", timeframe: "1h", bars: 2000, fee_bps: 10, slippage_bps: 2 });
-    for (const bad of [{ bars: 100 }, { bars: 9000 }, { fee_bps: -1 }, { slippage_bps: 900 }, { bars: "lots" }]) {
+    expect(parseReplay({ venue: "binance", symbol: "BTC/USDT", timeframe: "1h" })).toEqual({ venue: "binance", symbol: "BTC/USDT", timeframe: "1h", bars: 2000, fee_bps: 10, slippage_bps: 2, mtf_source: "own" });
+    expect(parseReplay({ venue: "binance", symbol: "BTC/USDT", timeframe: "1h", mtf_source: "resampled" })).toMatchObject({ mtf_source: "resampled" });
+    for (const bad of [{ bars: 100 }, { bars: 9000 }, { fee_bps: -1 }, { slippage_bps: 900 }, { bars: "lots" }, { mtf_source: "guess" }]) {
       expect(typeof parseReplay({ venue: "binance", symbol: "BTC/USDT", timeframe: "1h", ...bad })).toBe("string");
     }
   });
@@ -45,20 +46,25 @@ describe("replay request", () => {
 
 describe("runReplay", () => {
   it("decides on every bar from the 120th, sends the fixed engine fingerprint, and never calls a model", async () => {
-    const calls: { path: string; body?: Record<string, unknown> }[] = [];
+    const calls: { path: string; tf?: string; limit?: number; body?: Record<string, unknown> }[] = [];
     const f = (async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
       const u = new URL(String(input));
       const body = typeof init?.body === "string" ? (JSON.parse(init.body) as Record<string, unknown>) : undefined;
-      calls.push({ path: u.pathname, ...(body ? { body } : {}) });
+      calls.push({ path: u.pathname, ...(u.searchParams.get("timeframe") ? { tf: u.searchParams.get("timeframe") as string, limit: Number(u.searchParams.get("limit")) } : {}), ...(body ? { body } : {}) });
       if (u.pathname === "/api/v1/candles") return new Response(JSON.stringify({ instrument: inst, delayed: false, stale: false, columns: columns(400, 3) }));
       if (u.pathname === "/api/v1/replay/runs") return new Response(JSON.stringify({ id: "r1", trades: 3 }), { status: 201 });
       return new Response("{}", { status: 404 });
     }) as typeof fetch;
-    const out = (await runReplay({ venue: "binance", symbol: "BTC/USDT", timeframe: "1h", bars: 400, fee_bps: 10, slippage_bps: 2 }, f)) as Record<string, unknown>;
-    expect(calls.map((c) => c.path)).toEqual(["/api/v1/candles", "/api/v1/replay/runs"]);
-    const sent = calls[1]?.body as { decisions: unknown[]; fingerprint: string; fee_bps: number };
+    const out = (await runReplay({ venue: "binance", symbol: "BTC/USDT", timeframe: "1h", bars: 400, fee_bps: 10, slippage_bps: 2, mtf_source: "own" }, f)) as Record<string, unknown>;
+    // The chart bars, then each higher timeframe's own history (1d, 4h), sized to cover the span plus a live window.
+    expect(calls.map((c) => c.path)).toEqual(["/api/v1/candles", "/api/v1/candles", "/api/v1/candles", "/api/v1/replay/runs"]);
+    expect(calls.slice(0, 3).map((c) => c.tf)).toEqual(["1h", "1d", "4h"]);
+    expect(calls[1]?.limit).toBe(Math.ceil((400 * 3_600_000) / 86_400_000) + 300);
+    expect(calls[2]?.limit).toBe(Math.ceil(400 / 4) + 300);
+    expect(out.mtf_source).toBe("own");
+    const sent = calls[3]?.body as { decisions: unknown[]; fingerprint: string; fee_bps: number };
     expect(sent.decisions).toHaveLength(400 - 119);
-    expect(sent.fingerprint).toBe(engineFingerprint());
+    expect(sent.fingerprint).toBe(engineFingerprint("own"));
     expect(sent.fee_bps).toBe(10);
     expect(out.id).toBe("r1");
     expect(calls.some((c) => c.path.includes("/ai/"))).toBe(false);
@@ -75,7 +81,7 @@ describe("runReplay", () => {
         if (fail === "http") return new Response(JSON.stringify({ detail: "bad" }), { status: 422 });
         return new Response(JSON.stringify({ id: "r2" }), { status: 201 });
       }) as typeof fetch;
-      const out = await runReplay({ venue: "binance", symbol: "BTC/USDT", timeframe: "1h", bars: 300, fee_bps: 10, slippage_bps: 2 }, f).catch((e: Error) => e);
+      const out = await runReplay({ venue: "binance", symbol: "BTC/USDT", timeframe: "1h", bars: 300, fee_bps: 10, slippage_bps: 2, mtf_source: "own" }, f).catch((e: Error) => e);
       return { out, posts };
     };
     const a = await run("socket");
@@ -86,9 +92,27 @@ describe("runReplay", () => {
     expect(b.out).toBeInstanceOf(Error);
   }, 120_000);
 
+  it("the resampled comparison mode fetches no higher timeframe and carries its own fingerprint", async () => {
+    const paths: string[] = [];
+    let fp = "";
+    const f = (async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+      const u = new URL(String(input));
+      paths.push(`${u.pathname}${u.searchParams.get("timeframe") ?? ""}`);
+      if (u.pathname === "/api/v1/replay/runs") {
+        fp = (JSON.parse(String(init?.body)) as { fingerprint: string }).fingerprint;
+        return new Response(JSON.stringify({ id: "r3" }), { status: 201 });
+      }
+      return new Response(JSON.stringify({ instrument: inst, delayed: false, stale: false, columns: columns(300, 5) }));
+    }) as typeof fetch;
+    await runReplay({ venue: "binance", symbol: "BTC/USDT", timeframe: "1h", bars: 300, fee_bps: 10, slippage_bps: 2, mtf_source: "resampled" }, f);
+    expect(paths).toEqual(["/api/v1/candles1h", "/api/v1/replay/runs"]);
+    expect(fp).toBe(engineFingerprint("resampled"));
+    expect(fp).not.toBe(engineFingerprint("own"));
+  }, 120_000);
+
   it("refuses too little history", async () => {
     const f = (async () => new Response(JSON.stringify({ instrument: inst, delayed: false, stale: false, columns: columns(150, 1) }))) as unknown as typeof fetch;
-    await expect(runReplay({ venue: "binance", symbol: "BTC/USDT", timeframe: "1h", bars: 400, fee_bps: 10, slippage_bps: 2 }, f)).rejects.toThrow(/at least 300/);
+    await expect(runReplay({ venue: "binance", symbol: "BTC/USDT", timeframe: "1h", bars: 400, fee_bps: 10, slippage_bps: 2, mtf_source: "own" }, f)).rejects.toThrow(/at least 300/);
   });
 });
 

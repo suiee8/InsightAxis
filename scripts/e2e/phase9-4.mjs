@@ -46,6 +46,9 @@ try {
   report.measured = { bars: run.bars, decisions: dec, decide_ms: run.decide_ms, ms_per_decision: run.decide_ms / dec, wall_ms: wall };
   console.log(`NOTE  ${run.bars} bars, ${dec} decisions, decide ${run.decide_ms} ms (${(run.decide_ms / dec).toFixed(1)} ms per decision), wall ${wall} ms`);
   const s = run.summary;
+  check("the run used each higher timeframe's own history", run.mtf_source === "own" && run.higher.length === 2, run.higher.map((h) => `${h.timeframe}:${h.bars}`).join(" "));
+  // Every higher timeframe must have at least 60 complete bars before the first decision (the table's own minimum).
+  check("4H and 1D history reaches back far enough that both count from the first decision", run.higher.every((h) => h.first !== null && h.first + 60 * ({ "1d": 86_400_000, "4h": 14_400_000 }[h.timeframe]) <= s.first), run.higher.map((h) => `${h.timeframe} from ${new Date(h.first).toISOString().slice(0, 10)}`).join(", "));
   check("the run is labelled replayed", s.label === "replayed");
   check("decisions are made from bar 120 on every bar", dec === run.bars - 119, `${dec} of ${run.bars}`);
   check("costs are recorded with the run", s.costs.fee_bps_per_side === 10 && s.costs.slippage_bps_per_side === 2);
@@ -116,6 +119,10 @@ try {
   check("the verdict has a setup label", typeof v.setup === "string" && v.setup.length > 0, v.setup);
   check("the verdict carries replayed stats from the stored run", v.replayStats?.available === true && v.replayStats.engineMatches === true);
   check("the verdict card shows replayed history with n or insufficient data", /Replayed history/i.test(rb) && /(n=\d+|insufficient data|no trades)/.test(rb), rb.replace(/\s+/g, " ").slice(0, 160));
+  const o = v.replayStats?.out?.overall;
+  const wantWarn = Boolean(o && o.n >= 30 && typeof o.mean_r === "number" && o.mean_r <= 0) || [v.replayStats?.out?.setup, v.replayStats?.out?.band].some((g) => g && g.n >= 30 && typeof g.mean_r === "number" && g.mean_r <= 0);
+  const warnShown = await page.locator('[data-testid="replay-warning"]').count();
+  check("the verdict card warns exactly when an out-of-sample line has n>=30 and mean R <= 0", (warnShown === 1) === wantWarn && (!wantWarn || /negative expectancy after costs in replay/.test(await page.locator('[data-testid="replay-warning"]').innerText())), `warning ${warnShown ? "shown" : "absent"}; out n=${o?.n} mean ${o?.mean_r?.toFixed?.(2)}`);
   check("the verdict card's replay block is out of sample with in sample shown apart", /out of sample/i.test(rb) && /In sample, for comparison/i.test(rb));
   await page.screenshot({ path: path.join(OUT, "phase9-4-verdict.png"), fullPage: true });
 
