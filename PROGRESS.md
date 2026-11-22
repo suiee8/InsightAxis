@@ -30,6 +30,17 @@ These must be done before the repository is ever made public or released. Nothin
 | 7 | Ledger and backtesting | Not started | |
 | 8 | Performance, accessibility, hardening | Not started | |
 
+## Phase 8 list (owner: Phase 8, set 2026-11-22)
+| ID | Item | Acceptance |
+| --- | --- | --- |
+| P8-1 | Standalone latency run | Tick-to-pixel p95 measured with no other browser job running, n >= 300, on the Docker stack; the number and conditions are written in the ledger. The smoke check stays, but its result is not the latency record |
+| P8-2 | Local access protection for the API | A local token (or equivalent) is required for state-changing and key-using routes (`/ai/*`, alerts, ledger writes) so another local process or page cannot use stored keys; documented and tested |
+| P8-3 | Pattern-overlay mobile and touch check | Pattern layers, hit areas and the verdict card are checked on a touch viewport (real touch events in the browser suite); findings fixed or listed |
+
+## Resume notes
+Execution mode from 2026-11-22: continue through Phases 7 and 8 without stopping between phases. At each phase end: run only the suites whose paths changed
+(ledger below), fix failures, commit, update this file. Stop only when blocked, a credential is missing, a decision is costly to reverse, or tests keep failing.
+
 ## Deferred from Phase 3: owner phase and acceptance
 
 Each item has one owner phase. An item is `Verified` only when its acceptance column is met and the

@@ -16,6 +16,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
 from insightaxis_api.ai.client import (
     HttpResult,
@@ -913,3 +914,44 @@ def test_provider_data_survives_a_restart(settings: Settings, mock: Mock) -> Non
         out = c2.post("/api/v1/ai/complete", json=MSG).json()
         assert out["ok"]  # the key decrypts after a restart (master key was kept)
         assert mock.calls[-1]["headers"]["authorization"] == f"Bearer {SENTINEL}"
+
+
+class TestMasterSecretWarning:
+    def test_status_and_log_say_when_the_secret_is_generated(
+        self, settings: Settings, mock: Mock, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        app = create_app(
+            settings, providers={"binance": FakeProvider()}, store=CandleStore(":memory:"), ai_transport=mock
+        )
+        cap = Capture()
+        logging.getLogger().addHandler(cap)
+        try:
+            with TestClient(app) as c:
+                assert c.get("/api/v1/ai/status").json()["master_secret"] == "generated"  # noqa: S105
+        finally:
+            logging.getLogger().removeHandler(cap)
+        assert any("IA_MASTER_SECRET is not set" in line for line in cap.lines)
+
+    def test_no_warning_when_the_secret_is_set(self, settings: Settings, mock: Mock) -> None:
+        s = settings.model_copy(update={"master_secret": SecretStr("x" * 24)})
+        app = create_app(
+            s, providers={"binance": FakeProvider()}, store=CandleStore(":memory:"), ai_transport=mock
+        )
+        cap = Capture()
+        logging.getLogger().addHandler(cap)
+        try:
+            with TestClient(app) as c:
+                assert c.get("/api/v1/ai/status").json()["master_secret"] == "env"  # noqa: S105
+        finally:
+            logging.getLogger().removeHandler(cap)
+        assert not any("IA_MASTER_SECRET is not set" in line for line in cap.lines)
+        assert not (s.data_dir / "master.key").exists()
+
+
+def test_compose_publishes_ports_on_loopback_only() -> None:
+    import re
+
+    text = (Path(__file__).resolve().parents[3] / "docker-compose.yml").read_text(encoding="utf-8")
+    ports = re.findall(r'^\s*-\s*"([^"]*:\d+:\d+)"', text, flags=re.M)
+    assert len(ports) >= 3
+    assert all(p.startswith("127.0.0.1:") for p in ports), ports

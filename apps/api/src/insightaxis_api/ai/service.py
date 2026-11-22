@@ -54,8 +54,17 @@ def _clean_key(key: str) -> str:
 
 class AiService:
     def __init__(
-        self, store: AiStore, keybox: KeyBox, transport: Transport, *, timeout_s: float, allow_private: bool
+        self,
+        store: AiStore,
+        keybox: KeyBox,
+        transport: Transport,
+        *,
+        timeout_s: float,
+        allow_private: bool,
+        master_from: str = "env",
     ) -> None:
+        #: "env" when IA_MASTER_SECRET is set, "generated" when a random one lives in the data directory.
+        self.master_from = master_from
         self.store = store
         self.keybox = keybox
         self.transport = transport
@@ -92,6 +101,7 @@ class AiService:
         rows = self.store.list_providers()
         usable = [r for r in rows if self._usable(r)]
         return {
+            "master_secret": self.master_from,
             "configured": len(usable),
             "tools_eligible": len([r for r in usable if self._tools_ok(r)]),
             "chain": [{"id": r["id"], "label": r["label"], "model": r["model"]} for r in usable],

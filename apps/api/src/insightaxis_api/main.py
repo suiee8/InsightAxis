@@ -69,7 +69,13 @@ def create_app(
             ai_transport or aiohttp_transport(allow_private=settings.ai_allow_private_urls),
             timeout_s=settings.ai_timeout_s,
             allow_private=settings.ai_allow_private_urls,
+            master_from="env" if secret else "generated",
         )
+        if not secret:
+            log.warning(
+                "IA_MASTER_SECRET is not set: saved AI provider keys are encrypted with a random secret "
+                "stored in the data directory next to the database. A copied data volume exposes them."
+            )
         app.state.clock.start()
         # Load exchange market lists in the background so the first search is fast.
         prewarm = asyncio.create_task(_prewarm(provs), name="prewarm-markets")

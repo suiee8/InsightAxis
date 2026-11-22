@@ -65,13 +65,19 @@ export function AiSettings() {
   const [providers, setProviders] = useState<Provider[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [masterFrom, setMasterFrom] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | "new" | null>(null);
 
   const reload = useCallback(async () => {
     try {
-      const [p, q] = await Promise.all([api<{ presets: Preset[] }>("presets"), api<{ providers: Provider[] }>("providers")]);
+      const [p, q, st] = await Promise.all([
+        api<{ presets: Preset[] }>("presets"),
+        api<{ providers: Provider[] }>("providers"),
+        api<{ master_secret: string }>("status"),
+      ]);
       setPresets(p.presets);
       setProviders(q.providers);
+      setMasterFrom(st.master_secret);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load settings.");
@@ -104,6 +110,12 @@ export function AiSettings() {
         Bring your own key. Keys are encrypted on the server and never sent back to the browser: after you save one, this page can only tell you that a key is set.
         Nothing is selected for you, and nothing is marked as working until <strong>Test connection</strong> has succeeded with your key.
       </p>
+      {masterFrom === "generated" ? (
+        <p className="ai-warn" role="note">
+          <strong>IA_MASTER_SECRET is not set.</strong> Saved keys are encrypted with a random secret kept in the data directory beside the database, so a copied data
+          volume would expose them. Set <code>IA_MASTER_SECRET</code> (see <code>.env.example</code> for a command that makes one) and restart.
+        </p>
+      ) : null}
       {error ? (
         <p className="vd-error" role="alert">
           {error}

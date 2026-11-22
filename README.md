@@ -46,7 +46,7 @@ docker compose up --build
 ```
 
 Open http://localhost:3000. The API is at http://localhost:8000/health. Both ports bind to
-127.0.0.1 only. Candle history is cached in the `ia-data` volume.
+127.0.0.1 only (docker-compose.yml publishes `127.0.0.1:8000` and `127.0.0.1:3000`, never `0.0.0.0`; a test checks this), so nothing else on your network can reach them. Candle history is cached in the `ia-data` volume.
 
 ### Option B: no Docker
 
@@ -103,7 +103,7 @@ Everything works without configuration. To override defaults, copy `.env.example
 `NEXT_PUBLIC_*` values are public (they are compiled into the browser bundle); never put a
 secret in them. API keys for the analyst's LLM providers are entered in
 Settings > AI Models and stored encrypted (AES-256-GCM) on the server, never in the browser. Set `IA_MASTER_SECRET`
-(16+ characters, kept outside the data volume) for the stronger setup; without it a random secret is created in the data directory.
+(16+ characters, kept outside the data volume) for the stronger setup; without it a random secret is created in the data directory, the API logs a warning at startup and Settings > AI models shows a banner. `.env.example` has commands that generate one. `.env` is git-ignored.
 
 ## Design
 
