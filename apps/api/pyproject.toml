@@ -18,6 +18,8 @@ dependencies = [
   "ta-lib>=0.6,<1",
   "duckdb>=1.4",
   "yfinance>=1.8,<2",
+  "cryptography>=46",
+  "aiohttp>=3.10,<4",
 ]
 
 [dependency-groups]
@@ -47,3 +49,8 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "ASYNC", "S", "RUF"]
 ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+# Long doc strings and URLs; the timeout argument is handed straight to the HTTP client, not awaited here.
+"src/insightaxis_api/ai/*" = ["E501", "ASYNC109"]
+"tests/test_ai.py" = ["E501", "ASYNC109"]

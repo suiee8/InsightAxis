@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@insightaxis/agent": "0.1.0",
     "@insightaxis/indicators": "0.1.0",
     "@insightaxis/ew-engine": "0.1.0",
     "@insightaxis/patterns": "0.1.0",

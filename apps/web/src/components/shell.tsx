@@ -10,6 +10,7 @@ const NAV = [
   { href: "/", label: "Dashboard", match: (p: string) => p === "/" },
   { href: "/atlas", label: "Atlas", match: (p: string) => p.startsWith("/atlas") },
   { href: "/collection", label: "Collection", match: (p: string) => p.startsWith("/collection") },
+  { href: "/settings/ai", label: "AI models", match: (p: string) => p.startsWith("/settings") },
 ];
 
 export function Mast() {

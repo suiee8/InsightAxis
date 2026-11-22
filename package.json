@@ -8,7 +8,8 @@
     "apps/web",
     "packages/indicators",
     "packages/patterns",
-    "packages/ew-engine"
+    "packages/ew-engine",
+    "packages/agent"
   ],
   "engines": {
     "node": ">=20.9"

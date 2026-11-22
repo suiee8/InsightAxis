@@ -1,4 +1,4 @@
-# Architecture (Phase 5)
+# Architecture (Phase 6)
 
 ## Repository
 
@@ -97,6 +97,22 @@ Taker-buy volume (`bv`) travels with the bar: Binance klines (raw endpoint, beca
 field and the aggregate-trade side. Order-book depth (`depth10@100ms`) is reduced in the worker to one imbalance reading; there is no history.
 `packages/ew-engine` runs in the worker next to `PatternSuite`: ATR-adaptive pivots at three degrees, candidate enumeration, hard rules,
 guideline scores and invalidation events. The page keeps the latest snapshot per degree and draws the best live candidate.
+
+## Analyst agent and AI providers (Phase 6)
+`packages/agent` holds the deterministic part: tools (snapshot, trend and momentum, market structure, key levels,
+patterns, Elliott Wave, order flow, derivatives, macro, higher timeframe, trade plans), the analysis packet, the
+validator, the engine-only verdict and the orchestrator. It runs in the Next server (`/api/analyze`), which loads candles,
+funding and quotes from the API and samples the Binance spot depth stream for about two seconds.
+The API (`apps/api/.../ai`) owns everything secret: provider registry, key encryption, Test connection, the fallback
+chain and saved verdicts. The browser reaches it only through a path allow-list proxy (`/api/ai/*`) with an Origin check,
+and the API refuses writes from foreign origins itself. Completions are not on the proxy.
+```
+Browser ──/api/analyze──► Next server ──REST──► API (candles, derivatives, quotes)
+                              │  runs tools, builds packet, validates
+                              └──/api/v1/ai/complete──► API ──decrypts key, tries chain──► provider
+```
+A model gets one call with the packet. It answers with JSON that refers to numbers by fact id; the renderer fills in the
+text. Model-driven tool calling exists but is off unless a provider has it enabled and its tool-calling check passed.
 
 ## Latency measurement
 

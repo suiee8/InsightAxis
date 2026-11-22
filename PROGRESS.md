@@ -26,7 +26,7 @@ These must be done before the repository is ever made public or released. Nothin
 | 3 | 14 indicators, TA-Lib parity, drawing tools, KLineChart evaluation | Done | 0b1fbef, 7a9ae93; independent reference tests and ALMA fix 0fe4360 |
 | 4 | Structure and pattern engines (swings, market structure, sweeps, zones, candles, chart patterns) | Done; report `docs/phases/phase-4.md` | see git log |
 | 5 | Order-flow data (5a), Elliott Wave engine (5b) | Done; report `docs/phases/phase-5.md` | see git log |
-| 6 | Analyst agent, tools, Settings > AI Models (BYOK) | Not started, gated by the table below | |
+| 6 | Analyst agent, tools, Settings > AI Models (BYOK) | Done; report `docs/phases/phase-6.md`. No real provider was called (no keys): presets are documentation-checked only | see git log |
 | 7 | Ledger and backtesting | Not started | |
 | 8 | Performance, accessibility, hardening | Not started | |
 
@@ -73,15 +73,23 @@ When a suite is run, update its row in the same commit.
 | --- | --- | --- | --- | --- |
 | Indicators: unit, TA-Lib parity, independent reference, volume delta/CVD | `npm test -w @insightaxis/indicators` | `packages/indicators` | Phase 5 commit | 109 pass |
 | Patterns: hand-built fixtures, mirror, no-lookahead properties, TA-Lib engulfing | `npm test -w @insightaxis/patterns` | `packages/patterns`, `packages/indicators/src` | Phase 5 commit | 58 pass |
-| Elliott Wave engine: hand-worked rules, per-rule breaches, mirror, no-lookahead | `npm test -w @insightaxis/ew-engine` | `packages/ew-engine`, `packages/indicators/src` | Phase 5 commit | 36 pass |
-| API | `uv run --project apps/api pytest` | `apps/api` | Phase 5 commit | 117 pass, 5 skipped (network), 1 schema test updated and re-run; `ruff check` clean |
-| Web unit | `npm test -w @insightaxis/web` | `apps/web/src`, `packages/indicators/src` | Phase 5 commit | 73 pass |
-| Web typecheck and lint | `npx tsc --noEmit`, `npx eslint` in `apps/web` (the build also type-checks) | `apps/web`, `packages` | Phase 5 commit | 0 errors, 0 problems |
-| Browser smoke (Phases 1 and 2) | `node scripts/e2e/smoke.mjs` | `apps/web/src`, `apps/api/src` | Phase 5 commit, against Docker | 25/25 (first run 24/25: tick-to-pixel p95 106 ms on a loaded machine, n=160; rerun p95 48 ms, n=494) |
-| Browser Phase 3 | `node scripts/e2e/phase3.mjs` | `apps/web/src` | Phase 5 commit, against Docker | 32/32 |
-| Browser Phase 4 | `node scripts/e2e/phase4.mjs` | `apps/web/src`, `packages/patterns/src` | Phase 5 commit, against Docker | 14/14 |
-| Browser Phase 5 | `node scripts/e2e/phase5.mjs` | `apps/web/src`, `apps/api/src`, `packages/ew-engine/src` | Phase 5 commit, against Docker | 21/21 |
-| Docker images | `docker compose build`, then the browser suites | `Dockerfile*`, `docker-compose.yml`, `apps`, `packages` | Phase 5 commit (rebuilt; web Dockerfile copies `packages/patterns` and `packages/ew-engine`) | Stack up; all four browser suites run against the containers |
+| Elliott Wave engine: hand-worked rules, per-rule breaches, mirror, no-lookahead, unmodelled-structure hints | `npm test -w @insightaxis/ew-engine` | `packages/ew-engine`, `packages/indicators/src` | Phase 6 commit | 45 pass |
+| Agent: packet, tools, validator, engine-only verdict, orchestrator with a mock model | `npm test -w @insightaxis/agent` | `packages/agent`, `packages/ew-engine/src`, `packages/patterns/src`, `packages/indicators/src` | Phase 6 commit | 49 pass |
+| API | `uv run --project apps/api pytest` | `apps/api` | Phase 6 commit | 181 pass, 5 skipped (network); 63 new AI tests (mock provider only); `ruff check` and `ruff format --check` clean |
+| Web unit | `npm test -w @insightaxis/web` | `apps/web/src`, `packages/indicators/src`, `packages/agent/src` | Phase 6 commit | 88 pass |
+| Web typecheck and lint | `npx tsc --noEmit`, `npx eslint` in `apps/web` (the build also type-checks) | `apps/web`, `packages` | Phase 6 commit | 0 errors, 0 problems; `next build` passes |
+| Browser smoke (Phases 1 and 2) | `node scripts/e2e/smoke.mjs` | `apps/web/src`, `apps/api/src` | Phase 6 commit, against Docker | 25/25 (first run 24/25: tick-to-pixel p95 279 ms right after other suites, n=115; rerun p95 53 ms, n=188) |
+| Browser Phase 3 | `node scripts/e2e/phase3.mjs` | `apps/web/src` | Phase 6 commit, against Docker | 32/32 |
+| Browser Phase 4 | `node scripts/e2e/phase4.mjs` | `apps/web/src`, `packages/patterns/src` | Phase 6 commit, against Docker | 14/14 |
+| Browser Phase 5 | `node scripts/e2e/phase5.mjs` | `apps/web/src`, `apps/api/src`, `packages/ew-engine/src` | Phase 6 commit, against Docker | 21/21 |
+| Browser Phase 6 (mock OpenAI-compatible provider; no real provider) | `node scripts/e2e/phase6.mjs` | `apps/web/src`, `apps/api/src`, `packages/agent/src` | Phase 6 commit, against Docker | 54/54 |
+| Docker images | `docker compose build`, then the browser suites | `Dockerfile*`, `docker-compose.yml`, `apps`, `packages` | Phase 6 commit (rebuilt; web Dockerfile also copies `packages/agent`; compose adds `IA_INTERNAL_API_URL`, `IA_MASTER_SECRET`, `IA_AI_ALLOW_PRIVATE_URLS`) | Stack up; all five browser suites run against the containers |
+
+## Phase 6 status
+Delivered the agent, Settings > AI Models, the verdict card and saved analyses. Not verified, because no keys exist: any real provider call, Test connection
+against a real provider, model-driven tool calling on a real model. Presets DeepSeek (model list), xAI (model list, chat path), Fireworks (model list) and
+Azure OpenAI (model list) are marked unverified in the UI. Open for later phases: local access token for the API (Phase 8), plan overlay on the chart,
+verdict outcomes (Phase 7).
 
 ## Phase 5 status
 

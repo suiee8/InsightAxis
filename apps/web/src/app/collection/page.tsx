@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { SavedAnalyses } from "@/components/collection/SavedAnalyses";
 import { Icon, type IconName } from "@/components/icons";
 
 export const metadata: Metadata = { title: "Collection" };
@@ -10,8 +10,8 @@ const SECTIONS: { id: string; title: string; icon: IconName; empty: string; body
     title: "Saved analyses",
     icon: "bookmark",
     empty: "No saved analyses",
-    body: "Save a verdict from the dashboard to keep its inputs, tool outputs and chart overlays here.",
-    phase: "Phase 6",
+    body: "",
+    phase: "Live",
   },
   {
     id: "layouts",
@@ -48,21 +48,19 @@ export default function CollectionPage() {
         <section className="section" aria-labelledby={`${s.id}-title`} key={s.id}>
           <div className="section-heading" data-build="panel">
             <h2 id={`${s.id}-title`}>{s.title}</h2>
-            <span className="badge" data-state="planned">
+            <span className="badge" data-state={s.phase === "Live" ? "live" : "planned"}>
               {s.phase}
             </span>
           </div>
-          <div className="empty" data-build="panel">
-            <Icon name={s.icon} />
-            <h3>{s.empty}</h3>
-            <p>{s.body}</p>
-            {s.id === "analyses" ? (
-              <Link className="button primary" href="/">
-                <Icon name="grid" />
-                Open dashboard
-              </Link>
-            ) : null}
-          </div>
+          {s.id === "analyses" ? (
+            <SavedAnalyses />
+          ) : (
+            <div className="empty" data-build="panel">
+              <Icon name={s.icon} />
+              <h3>{s.empty}</h3>
+              <p>{s.body}</p>
+            </div>
+          )}
         </section>
       ))}
     </div>

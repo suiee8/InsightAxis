@@ -584,7 +584,9 @@ name = "insightaxis-api"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "aiohttp" },
     { name = "ccxt" },
+    { name = "cryptography" },
     { name = "duckdb" },
     { name = "fastapi" },
     { name = "numba" },
@@ -608,7 +610,9 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "aiohttp", specifier = ">=3.10,<4" },
     { name = "ccxt", specifier = ">=4.5,<5" },
+    { name = "cryptography", specifier = ">=46" },
     { name = "duckdb", specifier = ">=1.4" },
     { name = "fastapi", specifier = ">=0.120,<1" },
     { name = "numba", specifier = ">=0.62" },

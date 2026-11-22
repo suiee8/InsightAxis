@@ -69,4 +69,5 @@ not to fake data.
 
 OpenBB (AGPL-3.0) stays out of the core. The plan is an optional provider that calls a separately
 run OpenBB API over HTTP for fundamentals, macro data and the economic calendar; it will be wired
-when the agent's `macro_context` tool needs it (Phase 6).
+when it is needed. Phase 6 did not need it: `macro_context` reads delayed Yahoo quotes (VIX, dollar index, 10-year yield index, S&P 500)
+through the existing API, and says `macro` is unavailable when Yahoo is switched off. OpenBB is not installed.

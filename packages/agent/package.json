@@ -1,0 +1,26 @@
+{
+  "name": "@insightaxis/agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Analyst agent: deterministic tools, analysis packet, validator and engine-only verdict. A model only writes words around numbers that tools produced.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@insightaxis/ew-engine": "0.1.0",
+    "@insightaxis/indicators": "0.1.0",
+    "@insightaxis/patterns": "0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "typescript": "5.9.3",
+    "vitest": "5.1.1"
+  }
+}

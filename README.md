@@ -101,8 +101,9 @@ Each stream uses exactly one live path. Details: [docs/architecture.md](docs/arc
 
 Everything works without configuration. To override defaults, copy `.env.example` to `.env`.
 `NEXT_PUBLIC_*` values are public (they are compiled into the browser bundle); never put a
-secret in them. From Phase 6, API keys for the analyst's LLM providers are entered in
-Settings > AI Models and stored encrypted on the server, never in the browser.
+secret in them. API keys for the analyst's LLM providers are entered in
+Settings > AI Models and stored encrypted (AES-256-GCM) on the server, never in the browser. Set `IA_MASTER_SECRET`
+(16+ characters, kept outside the data volume) for the stronger setup; without it a random secret is created in the data directory.
 
 ## Design
 

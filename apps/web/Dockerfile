@@ -8,6 +8,7 @@ COPY apps/web/package.json apps/web/
 COPY packages/indicators/package.json packages/indicators/
 COPY packages/patterns/package.json packages/patterns/
 COPY packages/ew-engine/package.json packages/ew-engine/
+COPY packages/agent/package.json packages/agent/
 RUN npm ci
 
 FROM deps AS build
@@ -15,6 +16,7 @@ COPY apps/web apps/web
 COPY packages/indicators packages/indicators
 COPY packages/patterns packages/patterns
 COPY packages/ew-engine packages/ew-engine
+COPY packages/agent packages/agent
 # NEXT_PUBLIC_* values are inlined into the browser bundle at build time. Never put secrets here.
 ARG NEXT_PUBLIC_API_URL=http://localhost:8000
 ARG NEXT_PUBLIC_BINANCE_WS_URL=wss://stream.binance.com:9443

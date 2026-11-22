@@ -13,6 +13,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
 from . import __version__
+from .ai.client import Transport, aiohttp_transport
+from .ai.crypto import KeyBox, load_master_secret
+from .ai.routes import router as ai_router
+from .ai.service import AiService
+from .ai.store import AiStore
 from .clock import ClockMonitor
 from .config import Settings, get_settings
 from .history import HistoryService
@@ -39,6 +44,7 @@ def create_app(
     store: CandleStore | None = None,
     pro_factory: Any = None,
     clock_interval_s: float = 300.0,
+    ai_transport: Transport | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level)
@@ -54,6 +60,16 @@ def create_app(
         app.state.search = SymbolSearch(provs)
         app.state.clock = ClockMonitor(provs, interval_s=clock_interval_s)
         app.state.relay = RelayHub(provs, settings, pro_factory=pro_factory)
+        ai_store = AiStore(settings.ai_db_path)
+        secret = settings.master_secret.get_secret_value() if settings.master_secret else None
+        app.state.ai_store = ai_store
+        app.state.ai = AiService(
+            ai_store,
+            KeyBox(load_master_secret(secret, settings.data_dir)),
+            ai_transport or aiohttp_transport(allow_private=settings.ai_allow_private_urls),
+            timeout_s=settings.ai_timeout_s,
+            allow_private=settings.ai_allow_private_urls,
+        )
         app.state.clock.start()
         # Load exchange market lists in the background so the first search is fast.
         prewarm = asyncio.create_task(_prewarm(provs), name="prewarm-markets")
@@ -67,6 +83,7 @@ def create_app(
             if owned:
                 for p in provs.values():
                     await p.close()
+            ai_store.close()
             if store is None:
                 st.close()
             log.info("shutdown")
@@ -74,6 +91,7 @@ def create_app(
     app = FastAPI(title="InsightAxis API", version=__version__, lifespan=lifespan)
     app.state.settings = settings
     app.include_router(router)
+    app.include_router(ai_router)
 
     # The last added middleware is outermost. Effective order per request:
     # log -> CORS -> security headers -> rate limit -> gzip -> route.

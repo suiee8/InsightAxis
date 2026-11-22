@@ -11,6 +11,7 @@ import { Icon } from "../icons";
 import { usePalette } from "../search/CommandPalette";
 import { ChartPanel } from "./ChartPanel";
 import { StreamBadge, venueLabel } from "./FeedBadge";
+import { VerdictPanel } from "./VerdictPanel";
 
 /** Crystal emblem per asset class (same mapping as the Atlas). */
 const EMBLEM: Record<string, number> = { crypto: 0, equity: 1, etf: 1, fund: 1, forex: 3, commodity: 2, index: 4, other: 5 };
@@ -221,34 +222,11 @@ function DerivativesStrip() {
             </dd>
           </dl>
           <p>
-            {venueLabel(sel.venue)} {data.symbol} · refreshed every 60 s · liquidations arrive with the agent tools
+            {venueLabel(sel.venue)} {data.symbol} · refreshed every 60 s · the analyst reads the same figures
           </p>
         </>
       )}
     </section>
-  );
-}
-
-function VerdictPanel() {
-  return (
-    <aside className="panel verdict" aria-labelledby="verdict-title" data-build="card">
-      <div className="panel-head">
-        <h2 id="verdict-title">Analyst verdict</h2>
-        <span className="badge" data-state="planned">
-          Phase 6
-        </span>
-      </div>
-      <div className="empty">
-        <Icon name="atlas" />
-        <h3>No verdict yet</h3>
-        <p>
-          The analyst agent arrives in Phase 6. It will show bias, confidence, entry, stop and targets, and every number on this card will trace back to a
-          deterministic tool result. &ldquo;No trade&rdquo; is a valid answer.
-        </p>
-      </div>
-      <DerivativesStrip />
-      <div className="verdict-foot">Information only, not investment advice.</div>
-    </aside>
   );
 }
 
@@ -263,7 +241,9 @@ export function Dashboard() {
       <div className="dash-grid">
         <Watchlist />
         <ChartPanel />
-        <VerdictPanel />
+        <VerdictPanel>
+          <DerivativesStrip />
+        </VerdictPanel>
       </div>
     </div>
   );

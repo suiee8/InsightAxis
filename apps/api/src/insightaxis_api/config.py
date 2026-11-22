@@ -6,7 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 KNOWN_VENUES = ("binance", "bybit", "okx", "coinbase", "yahoo")
@@ -40,6 +40,14 @@ class Settings(BaseSettings):
     relay_poll_seconds: float = Field(default=15.0, ge=2.0)
     relay_linger_seconds: float = Field(default=30.0, ge=0.0)
 
+    # AI providers (bring your own key). The master secret encrypts saved keys. When unset, a random one is
+    # in the data directory. Set it, and keep it outside the data volume, for a stronger setup.
+    master_secret: SecretStr | None = None
+    # Allow provider URLs on private networks and plain http to them (Ollama on another machine).
+    # Link-local and cloud-metadata addresses stay blocked either way.
+    ai_allow_private_urls: bool = False
+    ai_timeout_s: float = Field(default=60.0, ge=5.0, le=300.0)
+
     @field_validator("cors_origins", "venues", mode="before")
     @classmethod
     def _split_csv(cls, v: object) -> object:
@@ -72,6 +80,10 @@ class Settings(BaseSettings):
     @property
     def db_path(self) -> Path:
         return self.data_dir / "ohlcv.duckdb"
+
+    @property
+    def ai_db_path(self) -> Path:
+        return self.data_dir / "ai.sqlite"
 
 
 @lru_cache(maxsize=1)
