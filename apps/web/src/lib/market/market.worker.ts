@@ -5,11 +5,12 @@
 import { IndicatorBank, type Bar, type IndicatorSpec } from "@insightaxis/indicators";
 import { EwEngine, type EwEvent, type EwState } from "@insightaxis/ew-engine";
 import { PatternSuite, type PatternEvent } from "@insightaxis/patterns";
-import { LiveBarAssembler, type BarEvent } from "./live-bar";
+import { LiveBarAssembler, type BarEvent, type Trade } from "./live-bar";
 import { BOOK_LEVELS, imbalance } from "./book";
 import { applyEvents } from "./series";
 import { ManagedSocket, relayProtocol } from "./socket";
 import { PROTOCOLS, directRoute, type DirectRoute, type Parsed, type Protocol } from "./venues";
+import { volumeProfile } from "./volume-profile";
 import {
   TF_MS,
   epochNow,
@@ -53,6 +54,7 @@ interface StreamCtx {
   historyBars: number;
   inst: Instrument | null;
   route: DirectRoute | null;
+  profileTrades?: Trade[];
   bank: IndicatorBank;
   patterns: PatternSuite;
   ew: EwEngine;
@@ -271,6 +273,10 @@ function onDirectMessage(p: Protocol, raw: string, recvAt: number): void {
     if (ctx.route?.protocol !== p || ctx.route.sym !== m.sym || !ctx.asm) continue;
     let events: BarEvent[] = [];
     if (m.kind === "trades") {
+      if (ctx.profileTrades) {
+        ctx.profileTrades.push(...m.trades);
+        if (ctx.profileTrades.length > 21_000) ctx.profileTrades.splice(0, ctx.profileTrades.length - 20_000);
+      }
       for (const tr of m.trades) {
         ctx.maxSeq = Math.max(ctx.maxSeq, tr.seq);
         if (ctx.live) events.push(...ctx.asm.onTrade(tr));
@@ -738,6 +744,21 @@ scope.onmessage = (ev: MessageEvent<ToWorker>) => {
       const ctx = streams.get(m.key);
       const meta = lastMeta[m.key];
       if (ctx?.live && meta) snapshot(ctx, meta, 0, true);
+      break;
+    }
+    case "volume-profile": {
+      const ctx = streams.get(m.key);
+      if (!ctx) break;
+      if (!m.range) {
+        delete ctx.profileTrades;
+        break;
+      }
+      const supported = ctx.route !== null;
+      if (supported) ctx.profileTrades ??= [];
+      post({
+        type: "volume-profile", key: m.key, range: m.range, supported,
+        bins: volumeProfile(ctx.profileTrades ?? [], m.range.from, m.range.to),
+      });
       break;
     }
     case "close":

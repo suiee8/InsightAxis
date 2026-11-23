@@ -9,8 +9,10 @@ const browser = await chromium.launch(process.env.IA_BROWSER_PATH
 
 try {
   const context = await browser.newContext({ serviceWorkers: "block", viewport: { width: 1920, height: 1080 } });
+  const candleEnd = Math.floor(Date.now() / 60000) * 60000;
   await context.routeWebSocket(/.*/, (ws) => {
-    if (new URL(ws.url()).host === base.host) ws.connectToServer();
+    const url = new URL(ws.url());
+    if (url.host === base.host) ws.connectToServer();
     else ws.close();
   });
   const candleRequests = [];
@@ -34,7 +36,7 @@ try {
       return route.fulfill({ headers, json: {
         source: "fixture", delayed: false, has_more: false, stale: false, fetched_at: Date.now(), instrument,
         columns: {
-          ts: values.map((_, i) => 1700000100000 - (239 - i) * step),
+          ts: values.map((_, i) => candleEnd - (239 - i) * step),
           o: values, h: values.map((p) => p + 2), l: values.map((p) => p - 1), c: values.map((p) => p + 1),
           v: values.map(() => 10), is_closed: values.map((_, i) => i < values.length - 1),
         },
@@ -43,6 +45,30 @@ try {
     return route.fulfill({ headers, json: { server_time: Date.now(), venues: {}, quotes: {} } });
   });
   const page = await context.newPage();
+  // Playwright routes page WebSockets. Stub the constructor inside the dedicated worker.
+  await context.route(/\/_next\/static\/chunks\/turbopack-apps_web_src_lib_market_market_worker_ts.*\.js$/, async (route) => {
+    const response = await route.fetch();
+    const stub = `
+      globalThis.WebSocket = class {
+        static OPEN = 1;
+        readyState = 1;
+        constructor(url) {
+          this.channel = new BroadcastChannel("fixture-trades");
+          this.channel.onmessage = ({ data }) => {
+            if (new URL(url).hostname === "stream.binance.com") this.onmessage?.({ data });
+          };
+          queueMicrotask(() => this.onopen?.());
+        }
+        send() {}
+        close() {
+          this.readyState = 3;
+          this.channel.close();
+          this.onclose?.({});
+        }
+      };
+    `;
+    await route.fulfill({ response, body: stub + await response.text() });
+  });
   const load = async () => {
     await page.goto(base.href, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => window.__insightaxis?.bars() === 240);
@@ -119,6 +145,28 @@ try {
   await compare.selectOption("");
   assert.equal(await page.evaluate(() => window.__insightaxis.counters().comparisonSnapshotPoints), undefined);
   console.log("PASS symbol comparison plots aligned candles and removes the overlay when cleared.");
+
+  const profile = main.getByRole("combobox", { name: "Volume profile", exact: true });
+  await profile.selectOption("visible");
+  const observed = main.getByRole("region", { name: "Observed trade volume profile" });
+  await observed.getByText("No recorded trades in this range.").waitFor();
+  await page.evaluate(() => {
+    const publisher = new BroadcastChannel("fixture-trades");
+    const now = Date.now();
+    for (const [seq, price, size] of [[1, 431, 2], [2, 431, 3], [3, 447, 4]]) {
+      publisher.postMessage(JSON.stringify({
+        stream: "btcusdt@aggTrade", data: { e: "aggTrade", E: now, s: "BTCUSDT", p: String(price), q: String(size), l: seq, T: now, m: false },
+      }));
+    }
+    publisher.close();
+  });
+  await observed.getByRole("meter").first().waitFor();
+  assert.deepEqual(await observed.getByRole("meter").evaluateAll((meters) => meters.map((meter) => meter.value)), [4, 5]);
+  await profile.selectOption("session");
+  await observed.getByRole("heading", { name: "UTC session volume profile" }).waitFor();
+  await observed.getByRole("meter").first().waitFor();
+  assert.deepEqual(await observed.getByRole("meter").evaluateAll((meters) => meters.map((meter) => meter.value)), [4, 5]);
+  console.log("PASS visible range and UTC session profiles sum observed trade sizes.");
 } finally {
   await browser.close();
 }

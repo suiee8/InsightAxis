@@ -14,7 +14,7 @@ import { useDashboard, watchKey } from "@/lib/dashboard-store";
 import type { Drawing, DrawingKind } from "@/lib/drawings/model";
 import type { DrawingStore } from "@/lib/drawings/store";
 import { useLiveQuote } from "@/lib/live-quote";
-import { getMarketClient, useMarketStore } from "@/lib/market/client";
+import { getMarketClient, useMarketStore, type VolumeProfileMsg } from "@/lib/market/client";
 import { LatencyStats } from "@/lib/market/latency";
 import { TIMEFRAMES, epochNow, streamKey, type Instrument, type StreamRef } from "@/lib/market/types";
 import { Icon } from "../icons";
@@ -28,6 +28,7 @@ import { PatternList, type PatternView } from "./PatternList";
 
 const DEFAULT_HISTORY = 2000;
 const OLDER_PAGE = 5000;
+const UTC_DAY = 86_400_000;
 
 type LoadState =
   | { key: string; phase: "ready"; source: string; delayed: boolean; stale: boolean; hasMore: boolean; instrument: Instrument }
@@ -45,6 +46,34 @@ interface DrawView {
 }
 const EMPTY_PATTERNS: PatternView = { counts: { swing: 0, structure: 0, sweep: 0, zone: 0, candle: 0, chart: 0 }, recent: [], elliott: [] };
 const EMPTY_DRAW: DrawView = { store: null, selected: null, canUndo: false, canRedo: false, count: 0, tfMs: 60_000, fmt: (p) => String(p) };
+
+function ProfileView({ mode, profile }: { mode: "visible" | "session" | "off"; profile: VolumeProfileMsg | null }) {
+  const bins = profile?.bins ?? [];
+  const maximum = Math.max(0, ...bins.map((bin) => bin.quantity));
+  const format = (value: number) => value.toLocaleString(undefined, { maximumSignificantDigits: 10 });
+  return (
+    <section className="volume-profile" aria-label="Observed trade volume profile">
+      <h3>{mode === "session" ? "UTC session volume profile" : "Visible range volume profile"}</h3>
+      <p>Observed trades only, up to the latest 20,000 captured while the profile is on. Earlier trades and gaps in the feed are unavailable.</p>
+      {!profile?.supported || !bins.length ? (
+        <p role="status">{!profile ? "Waiting for trade observations…" : !profile.supported ? "Trade-level data is unavailable for this feed." : "No recorded trades in this range."}</p>
+      ) : (
+        <ol>
+          {[...bins].reverse().filter((bin) => bin.quantity > 0).map((bin) => {
+            const price = bin.low === bin.high ? format(bin.low) : `${format(bin.low)} to ${format(bin.high)}`;
+            return (
+              <li key={bin.low}>
+                <span>{price}</span>
+                <meter min={0} max={maximum} value={bin.quantity} aria-label={`Trade size at ${price}`} />
+                <span>{format(bin.quantity)}</span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
+  );
+}
 
 interface Stats {
   p50: number | null;
@@ -121,6 +150,9 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
   const [olderBusy, setOlderBusy] = useState(false);
   const [comparisonKey, setComparisonKey] = useState("");
   const [comparisonStatus, setComparisonStatus] = useState<{ key: string; message: string } | null>(null);
+  const [profileMode, setProfileMode] = useState<"off" | "visible" | "session">("off");
+  const [profile, setProfile] = useState<VolumeProfileMsg | null>(null);
+  const profileRange = useRef<VolumeProfileMsg["range"] | null>(null);
   const [tool, setTool] = useState<DrawingKind | null>(null);
   const [patterns, setPatterns] = useState<PatternView>(EMPTY_PATTERNS);
   const [draw, setDraw] = useState<DrawView>(EMPTY_DRAW);
@@ -135,6 +167,7 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
   const comparisonVenue = comparison?.venue;
   const comparisonSymbol = comparison?.symbol;
   const comparisonStream = comparison && streamKey({ venue: comparison.venue, symbol: comparison.symbol, tf });
+  const profileEnabled = profileMode !== "off";
 
   // Engine lifecycle (one chart per panel; style and colors are applied incrementally).
   useEffect(() => {
@@ -302,6 +335,10 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
       },
       onPatterns: (m) => engineRef.current?.setPatterns(m.events, m.reset),
       onEw: (m) => engineRef.current?.setEw(m.state, m.events),
+      onVolumeProfile: (m) => {
+        const range = profileRange.current;
+        if (range?.from === m.range.from && range.to === m.range.to) setProfile(m);
+      },
       onHistoryError: (m) => setLoad({ key: k, phase: "error", message: m.message, retryInMs: m.retryInMs }),
       onOlderDone: (m) => {
         setOlderBusy(false);
@@ -314,6 +351,30 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
       cancelAnimationFrame(raf);
     };
   }, [venue, symbol, tf]);
+
+  useEffect(() => {
+    if (!profileEnabled) return;
+    return () => getMarketClient().volumeProfile(key, null);
+  }, [key, profileEnabled]);
+
+  useEffect(() => {
+    if (profileMode === "off") return;
+    const request = () => {
+      const now = Date.now();
+      const range = profileMode === "session"
+        ? { from: Math.floor(now / UTC_DAY) * UTC_DAY, to: now }
+        : engineRef.current?.visibleTimeRange();
+      if (!range) return;
+      profileRange.current = range;
+      getMarketClient().volumeProfile(key, range);
+    };
+    request();
+    const timer = setInterval(request, 750);
+    return () => {
+      clearInterval(timer);
+      profileRange.current = null;
+    };
+  }, [key, profileMode]);
 
   // Indicator picker: recompute indicators in the worker without reloading history.
   useEffect(() => {
@@ -435,6 +496,14 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
               <option value={watchKey(item)} key={watchKey(item)}>{item.symbol} · {venueLabel(item.venue)}</option>
             ))}
           </select>
+          <select className="chart-compare" aria-label="Volume profile" value={profileMode} onChange={(event) => {
+            setProfileMode(event.currentTarget.value as typeof profileMode);
+            setProfile(null);
+          }}>
+            <option value="off">Volume profile off</option>
+            <option value="visible">Visible range profile</option>
+            <option value="session">UTC session profile</option>
+          </select>
           <div className="filter-list" role="group" aria-label="Candle colors">
             <button type="button" aria-pressed={colorMode === "mono"} onClick={() => setPrefs({ colorMode: "mono" })} title="Luminous white up, graphite down">
               Mono
@@ -449,6 +518,7 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
         </div>
       </div>
       {comparisonStream ? <p className="comparison-status" role="status">{comparisonStatus?.key === comparisonStream ? comparisonStatus.message : "Loading comparison…"}</p> : null}
+      {profileEnabled ? <ProfileView mode={profileMode} profile={profile?.key === key ? profile : null} /> : null}
 
       {selectedDrawing ? (
         <DrawingInfo

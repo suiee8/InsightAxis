@@ -22,6 +22,7 @@ export type PatternsMsg = Extract<FromWorker, { type: "patterns" }>;
 export type EwMsg = Extract<FromWorker, { type: "ew" }>;
 export type HistoryErrorMsg = Extract<FromWorker, { type: "history-error" }>;
 export type OlderDoneMsg = Extract<FromWorker, { type: "older-done" }>;
+export type VolumeProfileMsg = Extract<FromWorker, { type: "volume-profile" }>;
 
 export interface StreamHandlers {
   onSnapshot(m: SnapshotMsg): void;
@@ -30,6 +31,7 @@ export interface StreamHandlers {
   onEw?(m: EwMsg): void;
   onHistoryError(m: HistoryErrorMsg): void;
   onOlderDone?(m: OlderDoneMsg): void;
+  onVolumeProfile?(m: VolumeProfileMsg): void;
 }
 
 /** Latest order-book reading per stream, with the readings of the last few minutes (live only; no history exists). */
@@ -85,6 +87,10 @@ class MarketClient {
     this.send({ type: "load-older", key, bars });
   }
 
+  volumeProfile(key: string, range: { from: number; to: number } | null): void {
+    this.send({ type: "volume-profile", key, range });
+  }
+
   setTickers(items: WatchRef[]): void {
     this.send({ type: "tickers", items });
   }
@@ -112,6 +118,9 @@ class MarketClient {
         break;
       case "older-done":
         this.handlers.get(m.key)?.forEach((h) => h.onOlderDone?.(m));
+        break;
+      case "volume-profile":
+        this.handlers.get(m.key)?.forEach((h) => h.onVolumeProfile?.(m));
         break;
       case "book":
         useMarketStore.setState((s) => {

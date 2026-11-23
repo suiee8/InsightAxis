@@ -2,6 +2,7 @@ import type { Bar, Column, IndicatorMeta, IndicatorSpec } from "@insightaxis/ind
 import type { EwEvent, EwState } from "@insightaxis/ew-engine";
 import type { PatternEvent } from "@insightaxis/patterns";
 import type { BookReading } from "./book";
+import type { VolumeBin } from "./volume-profile";
 
 export type { Bar };
 
@@ -128,6 +129,7 @@ export type ToWorker =
   | { type: "configure"; apiUrl: string; wsUrls: Record<string, string> }
   | { type: "open"; ref: StreamRef; specs: IndicatorSpec[]; historyBars: number }
   | { type: "refresh-snapshot"; key: string }
+  | { type: "volume-profile"; key: string; range: { from: number; to: number } | null }
   | { type: "close"; key: string }
   | { type: "load-older"; key: string; bars: number }
   | { type: "set-specs"; key: string; specs: IndicatorSpec[] }
@@ -180,6 +182,7 @@ export type FromWorker =
       replay: boolean;
     }
   | { type: "book"; key: string; reading: BookReading; at: number }
+  | { type: "volume-profile"; key: string; range: { from: number; to: number }; supported: boolean; bins: VolumeBin[] }
   | { type: "tickers"; tickers: Ticker[] }
   | { type: "feed"; status: FeedStatus }
   | { type: "stream-status"; status: StreamStatus }
