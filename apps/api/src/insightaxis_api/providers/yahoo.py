@@ -189,11 +189,13 @@ class YahooProvider:
             raise UnknownSymbol(f"Yahoo Finance has no data for {symbol}")
         return self._remember(symbol, md).inst
 
-    async def search(self, query: str, limit: int) -> list[Instrument]:
+    async def search(self, query: str, limit: int, *, asset_class: str | None = None) -> list[Instrument]:
         q = query.strip()
         if len(q) < 1:
             return []
-        res = await self._call(lambda: self._yf.Search(q, max_results=min(limit, 20), news_count=0).quotes)
+        res = await self._call(
+            lambda: self._yf.Search(q, max_results=20 if asset_class else min(limit, 20), news_count=0).quotes
+        )
         out: list[Instrument] = []
         for r in res or []:
             sym = r.get("symbol")
@@ -207,7 +209,8 @@ class YahooProvider:
                 "fullExchangeName": r.get("exchDisp"),
             }
             inst = self._instrument_from(str(sym).upper(), md)
-            out.append(inst)
+            if asset_class is None or inst.asset_class == asset_class:
+                out.append(inst)
         return out[:limit]
 
     def session_factor(self, symbol: str) -> float:

@@ -381,10 +381,11 @@ function onRelayMessage(raw: string, recvAt: number): void {
     }
     deliver(ctx, [ev], recvAt, m.src_ts ?? null, false);
   } else if (m.type === "status" && m.state) {
-    const state: StreamStatus["state"] = m.state === "closed" ? "closed" : m.state === "live" ? "live" : m.state === "reconnecting" ? "reconnecting" : m.state === "connecting" ? "loading" : "error";
+    const state = relayState(m.state);
+    const displayed = state === "live" && m.transport !== "poll" && !freshExchangeEvent(ctx, recvAt) ? "waiting" : state;
     ctx.remoteState = state;
     // Until history is on the chart the badge says "loading", whatever the source reports.
-    setStatus(ctx, { state: ctx.live ? state : "loading", transport: m.transport ?? "relay", delayed: !!m.delayed, detail: m.detail ?? "" });
+    setStatus(ctx, { state: ctx.live ? displayed : "loading", transport: m.transport ?? "relay", delayed: m.delayed ?? ctx.status.delayed, detail: m.detail ?? "" });
   } else if (m.type === "error") {
     setStatus(ctx, { state: "error", detail: m.message ?? "relay error" });
   } else if (m.type === "resync") {
@@ -393,6 +394,23 @@ function onRelayMessage(raw: string, recvAt: number): void {
 }
 
 // ---- stream status -----------------------------------------------------------------------------
+
+function relayState(state: string): StreamStatus["state"] {
+  switch (state) {
+    case "waiting": case "closed": case "live": case "stale": case "reconnecting": return state;
+    case "connecting": return "loading";
+    default: return "error";
+  }
+}
+
+function exchangeAge(ctx: StreamCtx, now: number): number {
+  if (ctx.status.dataTime === null) return Infinity;
+  return now + (clock.venueOffsetMs[ctx.ref.venue] ?? 0) - ctx.status.dataTime;
+}
+
+function freshExchangeEvent(ctx: StreamCtx, now: number): boolean {
+  return Math.abs(exchangeAge(ctx, now)) <= STREAM_STALE_MS;
+}
 
 function setStatus(ctx: StreamCtx, patch: Partial<StreamStatus>): void {
   const next = { ...ctx.status, ...patch };
@@ -405,7 +423,7 @@ setInterval(() => {
   const now = epochNow();
   for (const ctx of streams.values()) {
     if (!ctx.live) continue;
-    const quiet = ctx.status.lastUpdateAt === null ? Infinity : now - ctx.status.lastUpdateAt;
+    const quiet = exchangeAge(ctx, now);
     if (ctx.status.state === "live" && ctx.status.transport !== "poll" && quiet > STREAM_STALE_MS) {
       setStatus(ctx, { state: "stale", detail: `No update for ${Math.round(quiet / 1000)} s.` });
     }
@@ -426,8 +444,9 @@ function deliver(ctx: StreamCtx, events: BarEvent[], recvAt: number, exchTs: num
   const found = feedPatterns(ctx, updates);
   const ewFound = feedEw(ctx, updates);
   ctx.status.lastUpdateAt = recvAt;
-  if (exchTs !== null) ctx.status.dataTime = exchTs;
-  if (ctx.status.state === "stale" || ctx.status.state === "reconnecting" || ctx.status.state === "loading") {
+  if (exchTs !== null) ctx.status.dataTime = Math.max(ctx.status.dataTime ?? 0, exchTs);
+  const fresh = exchTs !== null && freshExchangeEvent(ctx, recvAt);
+  if (fresh && ctx.status.state !== "live" && ctx.status.transport !== "poll") {
     setStatus(ctx, { state: "live", detail: "" });
   }
   post({ type: "updates", key: ctx.key, updates, recvAt, exchTs, replay });
@@ -543,10 +562,11 @@ async function loadHistory(ctx: StreamCtx): Promise<void> {
     ctx.attempt = 0;
     ctx.live = true;
     setStatus(ctx, {
-      state: body.stale ? "stale" : ctx.remoteState === "closed" ? "closed" : "live",
+      state: body.stale ? "stale" : ctx.remoteState && ctx.remoteState !== "live" ? ctx.remoteState :
+        ctx.inst.transport === "poll" && ctx.remoteState === "live" ? "live" : "waiting",
+      delayed: ctx.inst.delayed || body.delayed,
       detail: body.stale ? "Upstream unavailable; showing stored history." : ctx.status.detail,
     });
-    ctx.status.lastUpdateAt = epochNow();
     if (ctx.route) replayRaw(ctx);
     else {
       const buffered = ctx.buffer;
@@ -591,7 +611,9 @@ async function backfill(ctx: StreamCtx): Promise<void> {
       ctx.buffer = [];
       for (const b of buffered) deliver(ctx, b.ev, b.recvAt, b.exchTs, true);
     }
-    setStatus(ctx, { state: "live", detail: `Backfilled ${rows.length} bar${rows.length === 1 ? "" : "s"} after reconnect.` });
+    const state = ctx.status.transport === "poll" ? (ctx.remoteState ?? "waiting") :
+      freshExchangeEvent(ctx, epochNow()) ? "live" : "waiting";
+    setStatus(ctx, { state, detail: `Backfilled ${rows.length} bar${rows.length === 1 ? "" : "s"} after reconnect.` });
   } catch (e) {
     if (streams.get(ctx.key) !== ctx) return;
     // Too much missed (413) or the API failed: reload from scratch.

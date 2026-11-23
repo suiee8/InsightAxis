@@ -37,7 +37,7 @@ class StubProvider:
         self.results = results
         self.fail = fail
 
-    async def search(self, query: str, limit: int) -> list[Instrument]:
+    async def search(self, query: str, limit: int, *, asset_class: str | None = None) -> list[Instrument]:
         if self.fail:
             raise RuntimeError("down")
         return self.results.get(query.lower(), [])[:limit]

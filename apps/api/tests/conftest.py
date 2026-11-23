@@ -77,7 +77,7 @@ class FakeProvider:
             raise UnknownSymbol(symbol)
         return make_instrument(symbol, self.venue)
 
-    async def search(self, query: str, limit: int) -> list[Instrument]:
+    async def search(self, query: str, limit: int, *, asset_class: str | None = None) -> list[Instrument]:
         self._fail()
         q = query.upper()
         return [make_instrument(s, self.venue) for s in self.symbols if q in s][:limit]

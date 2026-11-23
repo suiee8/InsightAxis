@@ -204,3 +204,17 @@ async def test_xstock_aliases_require_an_active_exact_exchange_listing() -> None
     assert not await p.search("^GSPC", 10)
     other = CcxtProvider("binance", timeout_ms=1000, exchange=StockExchange())
     assert (await other.instrument("AAPLX/USDT")).asset_class == "crypto"
+
+
+async def test_ccxt_applies_asset_class_before_ranking_and_limiting() -> None:
+    class MixedExchange(FakeExchange):
+        async def load_markets(self, reload: bool = False) -> dict[str, Any]:
+            return {
+                "APPLE/USDT": {"base": "APPLE", "quote": "USDT", "spot": True, "active": True},
+                "AAPLX/USDT": {"base": "AAPLX", "quote": "USDT", "spot": True, "active": True},
+            }
+
+    p = CcxtProvider("gate", timeout_ms=1000, exchange=MixedExchange())
+    assert [i.symbol for i in await p.search("apple", 1, asset_class="equity")] == ["AAPLX/USDT"]
+    assert [i.symbol for i in await p.search("apple", 1, asset_class="crypto")] == ["APPLE/USDT"]
+    assert await p.search("apple", 1, asset_class="etf") == []

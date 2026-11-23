@@ -159,7 +159,7 @@ class SymbolSearch:
         ]
 
         async def one(p: Provider) -> list[Instrument]:
-            return await asyncio.wait_for(p.search(q, PER_VENUE), TIMEOUT_S)
+            return await asyncio.wait_for(p.search(q, PER_VENUE, asset_class=asset_class), TIMEOUT_S)
 
         results = await asyncio.gather(*(one(p) for _, p in targets), return_exceptions=True)
         collected: list[tuple[int, Instrument]] = []

@@ -180,7 +180,7 @@ class CcxtProvider:
             raise UnknownSymbol(f"{symbol} is not an active spot or linear-perpetual market on {self.venue}")
         return inst
 
-    async def search(self, query: str, limit: int) -> list[Instrument]:
+    async def search(self, query: str, limit: int, *, asset_class: str | None = None) -> list[Instrument]:
         raw = query.strip().upper()
         q = raw.replace("-", "/")
         if not q:
@@ -189,6 +189,8 @@ class CcxtProvider:
         scored: list[tuple[float, Instrument]] = []
         compact = q.replace("/", "")
         for i in insts:
+            if asset_class and i.asset_class != asset_class:
+                continue
             product = EXCHANGE_ASSETS.get((i.venue, i.symbol))
             s = 110 if product and any(raw == a.upper() for a in product.aliases) else _score(i, q, compact)
             if s > 0:
@@ -319,7 +321,13 @@ class CcxtProvider:
         rows = []
         for s, t in raw.items():
             inst = markets.get(s)
-            if not inst or inst.market_type != "spot" or inst.quote != quote or inst.base in stable:
+            if (
+                not inst
+                or inst.asset_class != "crypto"
+                or inst.market_type != "spot"
+                or inst.quote != quote
+                or inst.base in stable
+            ):
                 continue
             if t.get("last") is None or not t.get("quoteVolume"):
                 continue

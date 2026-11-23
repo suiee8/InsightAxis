@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BullStage } from "@/components/BullStage";
 import { Icon } from "@/components/icons";
 import { ASSET_CLASSES } from "@/lib/catalogue";
 
@@ -26,7 +25,7 @@ export default async function AssetClassPage({ params }: PageProps<"/atlas/[slug
           <Icon name="atlas" />
           Back to atlas
         </Link>
-        <div className="inspector-layout">
+        <div className="inspector-layout atlas-detail">
           <div className="specimen-copy">
             <div className="kicker">
               <Icon name="cube" />
@@ -38,7 +37,6 @@ export default async function AssetClassPage({ params }: PageProps<"/atlas/[slug
             <p className="body-copy">{a.description}</p>
             <Link className="button primary" href="/">Open dashboard</Link>
           </div>
-          <BullStage />
           <dl className="facts" data-build="panel">
             <div>
               <dt>Providers</dt>

@@ -175,7 +175,7 @@ Settings > AI Models and stored encrypted (AES-256-GCM) on the server, never in 
 
 ## Design
 
-InsightAxis uses a dark palette, a silver-and-gold bull, and ambient motion around the workspace. Charts default to white and graphite candles, with a classic green and red mode in the chart toolbar.
+InsightAxis uses a dark palette, an interactive monochrome bull in the Atlas, and ambient motion around the workspace. Charts default to white and graphite candles, with a classic green and red mode in the chart toolbar.
 
 ## Licenses and disclaimer
 

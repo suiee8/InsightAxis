@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon } from "@/components/icons";
 import { ASSET_CLASSES } from "@/lib/catalogue";
 
 export function AtlasCatalogue() {
@@ -11,7 +12,7 @@ export function AtlasCatalogue() {
               <h3>{asset.name}</h3>
               <p>{asset.kind}</p>
             </div>
-            <span aria-hidden="true">↗</span>
+            <Icon name="ray" />
           </Link>
         </article>
       ))}

@@ -150,6 +150,8 @@ class PollSource(Source):
             market_open = getattr(self.p, "market_open", lambda *_: None)(self.symbol, now)
             if market_open is False:
                 self.status("closed", "Market closed. Showing the last session.")
+            elif not rows:
+                self.status("stale", "The delayed feed returned no current bars.")
             else:
                 self.status("live", f"Polled every {self.interval_s:.0f} s from a free, delayed source.")
             await asyncio.sleep(self.interval_s)
@@ -179,7 +181,7 @@ class TradeSource(Source):
         if asm.forming:
             seed_events.append(BarEvent("forming", asm.forming))
         self.send(seed_events, None)
-        self.status("live", "Exchange trade stream through the backend relay.")
+        self.status("waiting", "History loaded. Waiting for an exchange update.")
         tasks: set[asyncio.Task[None]] = set()
 
         def reconcile_later() -> None:
@@ -217,6 +219,7 @@ class TradeSource(Source):
                     self.send([e for e in events if e.kind == "resync"], src)
                     return
                 self.send(coalesce(events), src)
+                self.status("live", "Exchange trade stream through the backend relay.")
                 if any(e.kind == "close" for e in events):
                     reconcile_later()
         finally:

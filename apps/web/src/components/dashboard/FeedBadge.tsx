@@ -19,8 +19,11 @@ function label(s: StreamStatus | undefined): { text: string; state: string } {
   switch (s.state) {
     case "loading":
       return { text: "Loading", state: "planned" };
+    case "waiting":
+      return { text: s.delayed ? "Awaiting delayed feed" : "Awaiting exchange update", state: "planned" };
     case "live":
-      if (s.transport === "poll") return { text: "Delayed", state: "delayed" };
+      if (s.delayed) return { text: "Delayed feed", state: "delayed" };
+      if (s.transport === "poll") return { text: "Polling", state: "planned" };
       return { text: s.transport === "relay" ? "Live · relay" : "Live", state: "live" };
     case "closed":
       return { text: "Market closed", state: "delayed" };
@@ -29,7 +32,7 @@ function label(s: StreamStatus | undefined): { text: string; state: string } {
     case "reconnecting":
       return { text: "Reconnecting", state: "reconnecting" };
     case "error":
-      return { text: "Error", state: "error" };
+      return { text: "Feed unavailable", state: "error" };
   }
 }
 
@@ -52,6 +55,7 @@ export function StreamBadge({ streamKey, venue }: { streamKey: string; venue: st
   const title = [
     `${venueLabel(venue)}: ${s ? TRANSPORT_TEXT[s.transport] : "connecting"}`,
     s?.delayed ? "data may be delayed by the provider" : null,
+    s?.dataTime ? `exchange event ${new Date(s.dataTime).toLocaleTimeString()}` : null,
     age !== null ? `last update ${age < 60 ? `${age.toFixed(1)} s` : `${Math.round(age / 60)} min`} ago` : null,
     s?.detail || null,
   ]
@@ -68,7 +72,7 @@ export function StreamBadge({ streamKey, venue }: { streamKey: string; venue: st
 /** Shown only when the browser clock and the exchange clock disagree by more than a second. */
 export function ClockSkewBadge({ venue }: { venue: string }) {
   const clock = useMarketStore((s) => s.clock);
-  const off = clock?.venueOffsetMs[venue] ?? (venue === "yahoo" ? null : null);
+  const off = clock?.venueOffsetMs[venue] ?? null;
   if (off === null || off === undefined || Math.abs(off) <= 1000) return null;
   const secs = (off / 1000).toFixed(1);
   return (

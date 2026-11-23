@@ -17,6 +17,9 @@ interface Tile {
 }
 
 type Universe = "crypto" | "global";
+const EXCHANGE_FILTERS = [
+  ["all", "All"], ["equity", "Stocks"], ["etf", "ETFs"], ["forex", "FX"], ["commodity", "Commodities"],
+] as const;
 
 /** Monochrome shading: brighter for gains, graphite for losses; classic mode uses green/red. */
 function shade(chg: number | null, classic: boolean): { background: string; borderStyle?: string } {
@@ -28,6 +31,7 @@ function shade(chg: number | null, classic: boolean): { background: string; bord
 
 export function Heatmap() {
   const [universe, setUniverse] = useState<Universe>("crypto");
+  const [category, setCategory] = useState<(typeof EXCHANGE_FILTERS)[number][0]>("all");
   const [data, setData] = useState<{ u: Universe; tiles: Tile[]; delayed: boolean; at: number; missing: string[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const select = useDashboard((s) => s.select);
@@ -62,6 +66,7 @@ export function Heatmap() {
   }, [universe]);
 
   const cur = data?.u === universe ? data : null;
+  const tiles = cur?.tiles.filter((tile) => universe === "crypto" || category === "all" || tile.asset_class === category) ?? [];
   const open = (t: Tile): void => {
     select({
       venue: t.venue,
@@ -78,19 +83,26 @@ export function Heatmap() {
       <div className="heat-tools">
         <div className="filter-list" role="group" aria-label="Heatmap universe">
           <button type="button" aria-pressed={universe === "crypto"} onClick={() => setUniverse("crypto")}>
-            Crypto · top 30 by volume
+            Crypto spot
           </button>
           <button type="button" aria-pressed={universe === "global"} onClick={() => setUniverse("global")}>
-            Tokenized markets
+            Stocks, ETFs & more
           </button>
         </div>
         <span className="count">
           {cur ? `${universe === "crypto" ? "Binance spot, 24 h change" : "Exchange markets, 24 h change"} · ${new Date(cur.at).toLocaleTimeString()}` : error ? `Unavailable (${error})` : "Loading…"}
         </span>
       </div>
-      {cur ? (
+      {universe === "global" ? (
+        <div className="filter-list heat-classes" role="group" aria-label="Exchange asset class">
+          {EXCHANGE_FILTERS.map(([value, label]) => (
+            <button key={value} type="button" aria-pressed={category === value} onClick={() => setCategory(value)}>{label}</button>
+          ))}
+        </div>
+      ) : null}
+      {cur && tiles.length ? (
         <div className="heatmap" role="list">
-          {cur.tiles.map((t) => (
+          {tiles.map((t) => (
             <button
               key={`${t.venue}:${t.symbol}`}
               type="button"
@@ -100,7 +112,7 @@ export function Heatmap() {
               onClick={() => open(t)}
               aria-label={`${t.name}: ${t.change_pct === null ? "no change data" : `${t.change_pct.toFixed(2)} percent`}. Open chart.`}
             >
-              <span className="tile-name">{t.name}</span>
+              <span className="tile-name">{t.name}<small>{t.symbol}</small></span>
               <span className="tile-chg">{t.change_pct === null ? "—" : `${t.change_pct >= 0 ? "+" : ""}${t.change_pct.toFixed(2)}%`}</span>
               <span className="tile-last">{t.last.toLocaleString("en-US", { maximumFractionDigits: t.last >= 100 ? 2 : 5 })}</span>
             </button>
@@ -108,10 +120,15 @@ export function Heatmap() {
         </div>
       ) : (
         <div className="empty">
-          <p>{error ? `The heatmap is unavailable right now (${error}). It only shows real quotes.` : "Loading quotes…"}</p>
+          <p>{cur ? "No exchange quotes in this category." : error ? "Quotes are temporarily unavailable." : "Loading quotes…"}</p>
         </div>
       )}
-      {cur?.missing.length ? <p className="count" style={{ marginTop: 8 }}>No quote right now for: {cur.missing.join(", ")}</p> : null}
+      {cur?.missing.length ? (
+        <details className="heat-unavailable">
+          <summary>{cur.missing.length} markets awaiting quotes</summary>
+          <p>{cur.missing.join(", ")}</p>
+        </details>
+      ) : null}
     </div>
   );
 }

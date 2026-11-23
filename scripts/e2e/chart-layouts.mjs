@@ -83,6 +83,8 @@ try {
     await page.waitForFunction(() => window.__insightaxis?.bars() === 240);
   };
   await load();
+  const feed = page.locator(".dash-head").getByRole("status", { name: "Binance feed: Awaiting exchange update" });
+  await feed.waitFor();
   const button = (name) => page.getByRole("button", { name, exact: true });
   assert.equal(await button("1 chart").getAttribute("aria-pressed"), "true");
   await button("4 charts").click();
@@ -170,6 +172,7 @@ try {
     publisher.close();
   });
   await observed.getByRole("meter").first().waitFor();
+  await page.locator(".dash-head").getByRole("status", { name: "Binance feed: Live", exact: true }).waitFor();
   assert.deepEqual(await observed.getByRole("meter").evaluateAll((meters) => meters.map((meter) => meter.value)), [4, 5]);
   await profile.selectOption("session");
   await observed.getByRole("heading", { name: "UTC session volume profile" }).waitFor();

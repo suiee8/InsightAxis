@@ -563,7 +563,7 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
                     <p>
                       {current.message}.{" "}
                       {current.retryInMs > 0
-                        ? `Retrying in ${Math.round(current.retryInMs / 1000)} s. Nothing is drawn until real history arrives.`
+                        ? `Retrying in ${Math.round(current.retryInMs / 1000)} s.`
                         : "Pick another timeframe or symbol."}
                     </p>
                   </div>
@@ -571,7 +571,7 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
                   <div className="empty" aria-live="polite">
                     <Icon name="cube" />
                     <h3>Loading {symbol}</h3>
-                    <p>History from the InsightAxis API, live data from {venueLabel(venue)}.</p>
+                    <p>Requesting candles from {venueLabel(venue)}.</p>
                   </div>
                 )}
               </div>
@@ -610,7 +610,7 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
         <ClockSkewBadge venue={venue} />
         <span>
           {venueLabel(venue)} ·{" "}
-          <b>{transport === "direct" ? "browser-direct" : transport === "relay" ? "via relay" : "polled, delayed"}</b>
+          <b>{transport === "direct" ? "browser-direct" : transport === "relay" ? "via relay" : "polled feed"}</b>
         </span>
         {transport !== "poll" ? (
           <span title="WebSocket message received in the browser until the frame containing it finished drawing">

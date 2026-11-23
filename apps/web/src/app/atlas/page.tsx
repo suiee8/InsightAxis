@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Atlas" };
 export default function AtlasPage() {
   return (
     <div className="wrap">
-      <section className="page-intro inspector-layout" style={{ minHeight: 0, paddingBottom: 12 }}>
+      <section className="page-intro inspector-layout atlas-intro">
         <div className="specimen-copy" style={{ alignSelf: "center" }}>
           <div className="kicker">
             <Icon name="atlas" />

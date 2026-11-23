@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Mark } from "./icons";
 import { AlertBell } from "./alerts/AlertBell";
 import { SearchButton } from "./search/CommandPalette";
 
@@ -20,7 +19,6 @@ export function Mast() {
     <header className="mast">
       <div className="mast-inner wrap-wide">
         <Link className="wordmark" href="/" aria-label="InsightAxis dashboard">
-          <Mark />
           <span>INSIGHTAXIS</span>
         </Link>
         <nav className="navigation" aria-label="Workspace">
@@ -43,7 +41,6 @@ export function Footer() {
   return (
     <footer className="footer wrap-wide">
       <span className="signature">
-        <Mark />
         InsightAxis
       </span>
       <span className="footer-notes">

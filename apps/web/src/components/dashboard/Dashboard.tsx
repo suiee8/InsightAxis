@@ -41,20 +41,18 @@ function SymbolHeader() {
   const key = streamKey({ venue: sel.venue, symbol: sel.symbol, tf });
   const last = quote.key === key && quote.last !== null ? quote.last : (ticker?.last ?? null);
   const chg = ticker && last !== null && ticker.ref ? ((last - ticker.ref) / ticker.ref) * 100 : null;
-  const crypto = sel.assetClass === "crypto";
+  const exchange = sel.marketType === "spot" || sel.marketType === "perp";
   const openPalette = usePalette((s) => s.setOpen);
   return (
     <header className="dash-head" data-build="panel">
       <div>
         <div className="kicker">
           <Icon name="cube" />
-          {venueLabel(sel.venue)} · {sel.marketType === "perp" ? "Perpetual" : sel.marketType === "future" ? "Futures" : crypto ? "Spot" : "Cash"} ·{" "}
+          {venueLabel(sel.venue)} · {sel.marketType === "perp" ? "Perpetual" : sel.marketType === "future" ? "Futures" : sel.marketType === "spot" ? "Spot" : "Cash"} ·{" "}
           {CLASS_LABEL[sel.assetClass] ?? sel.assetClass}
           <StreamBadge streamKey={key} venue={sel.venue} />
         </div>
         <h1 className="dash-title" data-build="title">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="dash-emblem" src="/bull-emblem.webp" alt="" width={56} height={56} />
           <span data-sample>{displaySymbol(sel)}</span>
           <em data-sample>{sel.name}</em>
           <button type="button" className="tool" onClick={() => openPalette(true)} aria-label="Change symbol" title="Change symbol (Ctrl+K)">
@@ -68,18 +66,18 @@ function SymbolHeader() {
             {fmtPrice(last)}
           </span>
           {chg !== null ? (
-            <span className="quote-chg" data-dir={chg >= 0 ? "up" : "down"} title={crypto ? "Change over the last 24 hours" : "Change since the previous close"}>
+            <span className="quote-chg" data-dir={chg >= 0 ? "up" : "down"} title={exchange ? "Change over the last 24 hours" : "Change since the previous close"}>
               {fmtPct(chg)}
             </span>
           ) : null}
         </div>
         <dl className="quote-stats">
           <div>
-            <dt>{crypto ? "24h high" : "Day high"}</dt>
+            <dt>{exchange ? "24h high" : "Day high"}</dt>
             <dd>{fmtPrice(ticker?.high, last ?? undefined)}</dd>
           </div>
           <div>
-            <dt>{crypto ? "24h low" : "Day low"}</dt>
+            <dt>{exchange ? "24h low" : "Day low"}</dt>
             <dd>{fmtPrice(ticker?.low, last ?? undefined)}</dd>
           </div>
           {ticker?.quoteVolume ? (

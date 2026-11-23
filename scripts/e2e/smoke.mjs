@@ -169,7 +169,7 @@ try {
 
   // ---- Search palette -------------------------------------------------------------------------
   await d.page.keyboard.press("Control+k");
-  const searched = (q) => d.page.waitForFunction((qq) => document.querySelector(".palette input")?.value === qq && /results across/.test(document.querySelector(".palette-caption")?.textContent ?? ""), q, { timeout: 30000 }).catch(() => {});
+  const searched = (q) => d.page.waitForFunction((qq) => document.querySelector(".palette input")?.value === qq && /results? across/.test(document.querySelector(".palette-caption")?.textContent ?? ""), q, { timeout: 30000 }).catch(() => {});
   await d.page.locator(".palette input").fill("gold");
   await searched("gold");
   const resultsText = await d.page.locator(".palette-list").innerText();
@@ -194,13 +194,13 @@ try {
 
   // ---- Atlas: bull artwork and heatmap --------------------------------------------------------
   const a = await newPage({ viewport: { width: 1440, height: 900 } });
-  await a.page.goto(`${BASE}/atlas/crypto`, { waitUntil: "domcontentloaded" });
+  await a.page.goto(`${BASE}/atlas`, { waitUntil: "domcontentloaded" });
   const bull = await a.page.waitForFunction(() => document.querySelector(".bull-stage img")?.naturalWidth > 0).catch(() => null);
   check("Atlas bull artwork loads", Boolean(bull));
   await a.page.goto(`${BASE}/atlas`, { waitUntil: "domcontentloaded" });
   await a.page.waitForSelector(".tile", { timeout: 30000 }).catch(() => {});
   const tiles = await a.page.locator(".tile").count();
-  await a.page.getByRole("button", { name: "Tokenized markets" }).click();
+  await a.page.getByRole("button", { name: "Stocks, ETFs & more" }).click();
   await a.page.waitForFunction(() => /Exchange markets/.test(document.querySelector(".heat-tools .count")?.textContent ?? ""), null, { timeout: 60000 }).catch(() => {});
   const gTiles = await a.page.locator(".tile").count();
   check("heatmap shows crypto and global tiles", tiles >= 20 && gTiles >= 1, `crypto ${tiles}, global ${gTiles}`);
