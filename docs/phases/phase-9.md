@@ -219,3 +219,23 @@ AAPL 1D historical data covers 2015-02-17 to 2017-02-16. The offline run used al
 Every chart-pattern group has insufficient data. In sample, the counts were ascending channel 3, descending channel 3, falling wedge 5, head and shoulders 3, inverse head and shoulders 4, rising wedge 12 and symmetrical triangle 4. Out of sample, they were ascending triangle 3, rising wedge 6 and symmetrical triangle 3. These are resolved engine-only trades grouped by the chart pattern attached to their decision. There is no demonstrated edge.
 
 Patterns, agent and web unit suites passed. Chromium exercised the descriptive scores using synthetic candles. The historical run observed channels, wedges and a range breakout among the new chart patterns. The other new chart patterns were exercised with hand-built fixtures.
+
+## 9.6 Large-history rendering
+
+The baseline adapter handed the complete 100,000-candle window to Lightweight Charts at wide zoom. The Chromium CPU profile showed series validation, plot-row construction, time-point merging and garbage collection during that rebuild. The visible pan itself stayed near 60 Hz once the wide window had settled.
+
+The renderer now groups consecutive candles in wide views. A group uses the first open, highest high, lowest low, last close and summed volume. Line and indicator plots use the final value in each group. The chart labels overview mode, and individual signal markers return at candle resolution. Drawings, time synchronization and the replay engine continue to use source timestamps. All candles remain in the history mirror.
+
+Measured headless Chromium in the cloud dev environment with four CPUs available, a 1600×1000 viewport, Motion off, 100,000 deterministic one-minute candles, and 160 synthetic worker-delivered ticks per run. Tick-to-pixel was measured at the live edge after each pan/zoom sequence. Both runs used the same benchmark and an active CPU profiler during zoom. Timings are in milliseconds.
+
+| Measurement | Baseline | Grouped overview |
+| --- | ---: | ---: |
+| Longest frame panning near the live edge | 16.8 | 16.8 |
+| Longest frame during zoom-out | 1,700.0 | 100.0 |
+| Zoom-out frame p95 | 16.7 | 16.8 |
+| Longest frame panning at wide zoom | 16.8 | 16.8 |
+| Tick-to-pixel p95 | 21.0 | 20.7 |
+| Tick-to-pixel max | 96.6 | 32.7 |
+| Price points sent to the renderer at wide zoom | 100,000 | 3,125 |
+
+The zoom-out run was at the 100 ms limit to the reported precision. Around 60,800 actual candles were visible at the wide end of the gesture, with the full 100,000 held in the adapter. The real-feed benchmark and wide-view tick-to-pixel were outside this measurement. Use `IA_BROWSER_PATH=/usr/bin/chromium node scripts/e2e/large-history.mjs` against the no-Docker development stack to reproduce the synthetic run.

@@ -80,6 +80,7 @@ interface Stats {
   p95: number | null;
   n: number;
   bars: number;
+  stride: number;
 }
 
 declare global {
@@ -159,7 +160,7 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
   const [textAsk, setTextAsk] = useState<{ x: number; y: number; resolve(v: string | null): void } | null>(null);
   const openedWith = useRef<string>("");
   const live = useLiveQuote((s) => (s.key === key ? s.last : null));
-  const [stats, setStats] = useState<Stats>({ p50: null, p95: null, n: 0, bars: 0 });
+  const [stats, setStats] = useState<Stats>({ p50: null, p95: null, n: 0, bars: 0, stride: 1 });
   const current = load?.key === key ? load : null;
   const inst = current?.phase === "ready" ? current.instrument : null;
   const comparisonReady = current?.phase === "ready";
@@ -387,7 +388,8 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
   useEffect(() => {
     const id = setInterval(() => {
       const l = latency.current;
-      setStats({ p50: l.percentile(0.5), p95: l.percentile(0.95), n: l.total, bars: engineRef.current?.barCount() ?? 0 });
+      const engine = engineRef.current;
+      setStats({ p50: l.percentile(0.5), p95: l.percentile(0.95), n: l.total, bars: engine?.barCount() ?? 0, stride: engine?.viewInfo().stride ?? 1 });
     }, 500);
     return () => clearInterval(id);
   }, []);
@@ -632,6 +634,7 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
         </span>
         <span>
           bars <b>{stats.bars.toLocaleString("en-US")}</b>
+          {stats.stride > 1 ? <span title="Candles show combined OHLC and volume. Indicator lines sample the last bar in each group. Zoom in for individual markers."> · overview, up to {stats.stride} candles per point</span> : null}
           {current?.phase === "ready" ? (
             <>
               {" "}

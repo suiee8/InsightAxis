@@ -51,9 +51,8 @@ const INITIAL_VISIBLE_BARS = 180;
 const MIN_WINDOW_MARGIN = 600;
 const MAX_WINDOW_MARGIN = 20_000;
 const INITIAL_WINDOW = 3_000;
-/** Windows larger than this (zoomed far out) get live updates batched to one draw per second. */
-const BATCH_ABOVE = 20_000;
-const BATCH_MS = 1_000;
+const MAX_RENDERED_POINTS = 3_500;
+const MIN_BAR_SPACING = 0.005;
 const MAX_MARKERS = 400;
 /** Outputs that feed other outputs or markers and are not worth a legend entry. */
 const LEGEND_SKIP = new Set(["slope", "pivotBack", "signal"]);
@@ -62,6 +61,8 @@ const LEGEND_SKIP = new Set(["slope", "pivotBack", "signal"]);
 export interface ViewInfo {
   visible: number;
   window: number;
+  rendered: number;
+  stride: number;
   rawFrom: number;
   rawTo: number;
   barSpacing: number;
@@ -253,10 +254,8 @@ class LwcEngine implements LightweightEngine {
   /** Mirror indices of the bars currently handed to the chart (inclusive). */
   private winA = 0;
   private winB = -1;
+  private stride = 1;
   private rewindowTimer: ReturnType<typeof setTimeout> | null = null;
-  private batchTimer: ReturnType<typeof setTimeout> | null = null;
-  private pending = new Set<number>();
-  private windowLock = false;
   private nearStart: (() => void) | null = null;
   private nearStartArmed = false;
   private legendRaf = 0;
@@ -299,8 +298,8 @@ class LwcEngine implements LightweightEngine {
         secondsVisible: false,
         rightOffset: 8,
         barSpacing: 7,
-        // Let users zoom out to the whole history; conflation merges sub-pixel bars when drawing.
-        minBarSpacing: 0.005,
+        // The adapter aggregates wide windows before handing data to the renderer.
+        minBarSpacing: MIN_BAR_SPACING,
         enableConflation: false,
         tickMarkFormatter: tickMark,
       },
@@ -463,8 +462,9 @@ class LwcEngine implements LightweightEngine {
       this.chart.clearCrosshairPosition();
       this.hover = null;
     } else {
-      this.chart.setCrosshairPosition(this.c[i] as number, ts(this.t[i] as number), this.price);
-      this.hover = i;
+      const start = this.bucketStart(i);
+      this.chart.setCrosshairPosition(this.c[this.bucketEnd(start)] as number, ts(this.t[start] as number), this.price);
+      this.hover = start;
     }
     this.scheduleLegend();
   }
@@ -474,11 +474,11 @@ class LwcEngine implements LightweightEngine {
     const from = timeToLogical(this.t, this.tfMs, range.from);
     const to = Math.max(from + 2, timeToLogical(this.t, this.tfMs, range.to));
     const vis = { from, to };
-    if (from < this.winA || to > this.winB + 6) {
+    if (from < this.winA || to > this.winB + 6 * this.stride) {
       const [a, b] = this.plan(vis);
       this.setWindow(a, b, vis);
     } else {
-      this.chart.timeScale().setVisibleLogicalRange({ from: from - this.winA, to: to - this.winA });
+      this.chart.timeScale().setVisibleLogicalRange({ from: this.plotIndex(from), to: this.plotIndex(to) });
     }
   }
 
@@ -501,9 +501,9 @@ class LwcEngine implements LightweightEngine {
     comparison.values.set(time, close);
     const i = lowerBound(this.t, time);
     if (i < this.winA || i > this.winB || this.t[i] !== time) return;
-    const historical = i < this.winB;
-    if (comparison.factor === null || (historical && this.chart.timeScale().options().enableConflation)) this.drawComparison();
-    else comparison.series.update({ time: ts(time), value: close * comparison.factor }, historical);
+    const start = this.bucketStart(i);
+    if (comparison.factor === null) this.drawComparison();
+    else this.updateComparisonBucket(start);
   }
 
   clearComparison(): void {
@@ -522,6 +522,8 @@ class LwcEngine implements LightweightEngine {
     return {
       visible: Math.max(0, Math.round(to - from + 1)),
       window: this.winB - this.winA + 1,
+      rendered: this.renderedCount(),
+      stride: this.stride,
       rawFrom: r ? Math.round(r.from) : NaN,
       rawTo: r ? Math.round(r.to) : NaN,
       barSpacing: this.chart.timeScale().options().barSpacing,
@@ -587,49 +589,38 @@ class LwcEngine implements LightweightEngine {
 
   applyUpdates(updates: readonly BarUpdate[]): boolean {
     this.counters.updates = (this.counters.updates ?? 0) + updates.length;
-    const batch = this.winB - this.winA + 1 > BATCH_ABOVE;
+    const lastPlotted = this.bucketStart(this.winB);
+    const dirty = new Set<number>();
     for (const u of updates) {
       const following = this.winB === this.t.length - 1;
       const i = this.upsert(u);
       if (i < 0) continue;
       if (following && i === this.winB + 1) this.winB = i; // a new bar at the live edge
       if (i < this.winA || i > this.winB) continue; // outside the drawn window: mirror only
-      if (batch) this.pending.add(i);
-      else this.pushPoint(i);
+      dirty.add(this.bucketStart(i));
     }
-    if (batch && this.pending.size && !this.batchTimer) {
-      this.batchTimer = setTimeout(() => {
-        this.batchTimer = null;
-        const idx = [...this.pending].sort((x, y) => x - y);
-        this.pending.clear();
-        for (const i of idx) if (i >= this.winA && i <= this.winB) this.pushPoint(i);
-      }, BATCH_MS);
-    }
+    for (const i of [...dirty].sort((a, b) => a - b)) this.pushPoint(i, i < lastPlotted);
     if (this.hover === null) this.scheduleLegend();
-    return !batch;
+    return dirty.size > 0;
   }
 
-  private pushPoint(i: number): void {
-    const historical = i < this.winB;
+  private pushPoint(i: number, historical: boolean): void {
+    const end = this.bucketEnd(i);
     const time = ts(this.t[i] as number);
     this.price?.update(this.pricePoint(i, time), historical);
     const comparison = this.comparison;
     if (comparison) {
-      const value = comparison.values.get(this.t[i] as number);
-      if (comparison.factor === null && value !== undefined) this.drawComparison();
-      else if (!historical || !this.chart.timeScale().options().enableConflation) {
-        const factor = comparison.factor;
-        comparison.series.update(value === undefined || factor === null ? { time } : { time, value: value * factor }, historical);
-      }
+      if (comparison.factor === null && comparison.values.has(this.t[end] as number)) this.drawComparison();
+      else this.updateComparisonBucket(i, historical);
     }
     this.vol.update(this.volPoint(i, time), historical);
     let signal = false;
     for (const r of this.inds) {
       for (const o of r.outs) {
-        if (o.kind === "histogram") (o.series as ISeriesApi<"Histogram">).update(this.histPoint(i, time, o.col), historical);
-        else (o.series as ISeriesApi<"Line">).update(this.linePoint(i, time, o.col), historical);
+        if (o.kind === "histogram") (o.series as ISeriesApi<"Histogram">).update(this.histPoint(end, time, o.col), historical);
+        else (o.series as ISeriesApi<"Line">).update(this.linePoint(end, time, o.col), historical);
       }
-      if (r.markerCol >= 0 && this.at(i, r.markerCol) !== 0 && Number.isFinite(this.at(i, r.markerCol))) signal = true;
+      if (this.stride === 1 && r.markerCol >= 0 && this.at(i, r.markerCol) !== 0 && Number.isFinite(this.at(i, r.markerCol))) signal = true;
     }
     if (signal) this.rebuildMarkers();
   }
@@ -637,8 +628,14 @@ class LwcEngine implements LightweightEngine {
   /** Visible range in mirror indices (null before data). */
   private visibleMirror(): { from: number; to: number } | null {
     const r = this.chart.timeScale().getVisibleLogicalRange();
-    return r ? { from: r.from + this.winA, to: r.to + this.winA } : null;
+    return r ? { from: this.mirrorIndex(r.from), to: this.mirrorIndex(r.to) } : null;
   }
+
+  private plotIndex(mirror: number): number { return (mirror - this.winA) / this.stride; }
+  private mirrorIndex(plot: number): number { return this.winA + plot * this.stride; }
+  private bucketStart(index: number): number { return this.mirrorIndex(Math.floor(this.plotIndex(index))); }
+  private bucketEnd(start: number): number { return Math.min(this.winB, start + this.stride - 1); }
+  private renderedCount(): number { return Math.ceil((this.winB - this.winA + 1) / this.stride); }
 
   private margin(span: number): number {
     return Math.min(MAX_WINDOW_MARGIN, Math.max(MIN_WINDOW_MARGIN, span * 2));
@@ -659,32 +656,21 @@ class LwcEngine implements LightweightEngine {
   /** Hand bars [a, b] to the chart and keep `vis` (mirror indices) on screen. */
   private setWindow(a: number, b: number, vis: { from: number; to: number } | null): void {
     this.counters.rewindow = (this.counters.rewindow ?? 0) + 1;
-    this.winA = a;
+    let stride = 1;
+    while (b - a + 1 > MAX_RENDERED_POINTS * stride) stride *= 2;
+    const resolutionChanged = stride !== this.stride;
+    this.stride = stride;
+    this.winA = Math.floor(a / stride) * stride;
     this.winB = b;
-    this.pending.clear();
-    const scale = this.chart.timeScale();
-    // Conflation (merging sub-pixel bars) keeps very wide windows at 60 fps, but in 5.2.1 it
-    // also makes setVisibleLogicalRange a no-op. So: switch it off, load the window, place
-    // the view, then switch it on again only for wide windows.
-    scale.applyOptions({ enableConflation: false });
     this.setAllData();
-    if (vis) scale.setVisibleLogicalRange({ from: vis.from - a, to: vis.to - a });
-    if (b - a + 1 > BATCH_ABOVE) {
-      this.windowLock = true;
-      requestAnimationFrame(() => {
-        scale.applyOptions({ enableConflation: true });
-        this.windowLock = false;
-      });
-    }
+    const scale = this.chart.timeScale();
+    if (resolutionChanged) scale.applyOptions({ minBarSpacing: MIN_BAR_SPACING * stride });
+    if (vis) scale.setVisibleLogicalRange({ from: this.plotIndex(vis.from), to: this.plotIndex(vis.to) });
   }
 
   /** After panning/zooming: move the window when the view nears its edges, or shrink it. */
   private checkWindow(): void {
     this.rewindowTimer = null;
-    if (this.windowLock) {
-      this.rewindowTimer = setTimeout(() => this.checkWindow(), 60);
-      return;
-    }
     const vis = this.visibleMirror();
     const n = this.t.length;
     if (!vis || n === 0) return;
@@ -791,7 +777,6 @@ class LwcEngine implements LightweightEngine {
     cancelAnimationFrame(this.legendRaf);
     cancelAnimationFrame(this.patternRaf);
     if (this.rewindowTimer) clearTimeout(this.rewindowTimer);
-    if (this.batchTimer) clearTimeout(this.batchTimer);
     this.flushSave();
     this.drawController.destroy();
     this.ro.disconnect();
@@ -812,13 +797,12 @@ class LwcEngine implements LightweightEngine {
     const scale = this.chart.timeScale();
     const price = this.price;
     const size = this.chart.paneSize(PANE_PRICE);
-    const a = this.winA;
     return {
       width: size.width,
       height: size.height,
       tfMs: this.tfMs,
       x: (t) => {
-        const x = scale.logicalToCoordinate((timeToLogical(this.t, this.tfMs, t) - a) as Logical);
+        const x = scale.logicalToCoordinate(this.plotIndex(timeToLogical(this.t, this.tfMs, t)) as Logical);
         return x === null ? null : (x as number);
       },
       y: (p) => {
@@ -827,7 +811,7 @@ class LwcEngine implements LightweightEngine {
       },
       t: (x) => {
         const l = scale.coordinateToLogical(x);
-        return l === null ? null : logicalToTime(this.t, this.tfMs, (l as number) + a);
+        return l === null ? null : logicalToTime(this.t, this.tfMs, this.mirrorIndex(l as number));
       },
       p: (y) => {
         const p = price.coordinateToPrice(y);
@@ -1054,16 +1038,30 @@ class LwcEngine implements LightweightEngine {
   }
 
   private pricePoint(i: number, time: UTCTimestamp) {
-    if (this.style === "line" || this.style === "area") return { time, value: this.c[i] as number };
-    if (this.style === "heikin-ashi") {
-      return { time, open: this.at(i, this.ha.o), high: this.at(i, this.ha.h), low: this.at(i, this.ha.l), close: this.at(i, this.ha.c) };
+    const end = this.bucketEnd(i);
+    if (this.style === "line" || this.style === "area") return { time, value: this.c[end] as number };
+    const heikin = this.style === "heikin-ashi";
+    return { time, ...this.bucketOhlc(i, end, heikin) };
+  }
+
+  private bucketOhlc(i: number, end: number, heikin = false) {
+    const open = heikin ? this.at(i, this.ha.o) : this.o[i] as number;
+    const close = heikin ? this.at(end, this.ha.c) : this.c[end] as number;
+    let high = heikin ? this.at(i, this.ha.h) : this.h[i] as number;
+    let low = heikin ? this.at(i, this.ha.l) : this.l[i] as number;
+    for (let k = i + 1; k <= end; k++) {
+      high = Math.max(high, heikin ? this.at(k, this.ha.h) : this.h[k] as number);
+      low = Math.min(low, heikin ? this.at(k, this.ha.l) : this.l[k] as number);
     }
-    return { time, open: this.o[i] as number, high: this.h[i] as number, low: this.l[i] as number, close: this.c[i] as number };
+    return { open, high, low, close };
   }
 
   private volPoint(i: number, time: UTCTimestamp) {
-    const up = (this.c[i] as number) >= (this.o[i] as number);
-    return { time, value: this.v[i] as number, color: up ? this.pal.volUp : this.pal.volDown };
+    const end = this.bucketEnd(i);
+    const up = (this.c[end] as number) >= (this.o[i] as number);
+    let value = this.v[i] as number;
+    for (let k = i + 1; k <= end; k++) value += this.v[k] as number;
+    return { time, value, color: up ? this.pal.volUp : this.pal.volDown };
   }
 
   private linePoint(i: number, time: UTCTimestamp, col: number) {
@@ -1083,11 +1081,10 @@ class LwcEngine implements LightweightEngine {
 
   private setPriceData(): void {
     this.counters.priceData = (this.counters.priceData ?? 0) + 1;
-    const a = this.winA;
-    const m = Math.max(0, this.winB - a + 1);
+    const m = this.renderedCount();
     const price = new Array(m);
     for (let k = 0; k < m; k++) {
-      const i = a + k;
+      const i = this.mirrorIndex(k);
       price[k] = this.pricePoint(i, ts(this.t[i] as number));
     }
     this.price?.setData(price);
@@ -1097,19 +1094,22 @@ class LwcEngine implements LightweightEngine {
     this.counters.fullData = (this.counters.fullData ?? 0) + 1;
     this.setPriceData();
     this.drawComparison();
-    const a = this.winA;
-    const m = Math.max(0, this.winB - a + 1);
+    const m = this.renderedCount();
     const vol = new Array(m);
     for (let k = 0; k < m; k++) {
-      const i = a + k;
+      const i = this.mirrorIndex(k);
       vol[k] = this.volPoint(i, ts(this.t[i] as number));
     }
     this.vol.setData(vol);
     for (const r of this.inds) {
       for (const o of r.outs) {
         const data = new Array(m);
-        if (o.kind === "histogram") for (let k = 0; k < m; k++) data[k] = this.histPoint(a + k, ts(this.t[a + k] as number), o.col);
-        else for (let k = 0; k < m; k++) data[k] = this.linePoint(a + k, ts(this.t[a + k] as number), o.col);
+        for (let k = 0; k < m; k++) {
+          const start = this.mirrorIndex(k);
+          const time = ts(this.t[start] as number);
+          const end = this.bucketEnd(start);
+          data[k] = o.kind === "histogram" ? this.histPoint(end, time, o.col) : this.linePoint(end, time, o.col);
+        }
         o.series.setData(data);
       }
     }
@@ -1129,22 +1129,34 @@ class LwcEngine implements LightweightEngine {
         }
       }
     }
-    const factor = comparison.factor;
     let plotted = 0;
-    const data = Array.from({ length: Math.max(0, this.winB - this.winA + 1) }, (_, offset) => {
-      const date = this.t[this.winA + offset] as number;
-      const value = comparison.values.get(date);
-      if (factor === null || value === undefined) return { time: ts(date) };
-      plotted++;
-      return { time: ts(date), value: value * factor };
+    const data = Array.from({ length: this.renderedCount() }, (_, offset) => {
+      const point = this.comparisonPoint(comparison, this.mirrorIndex(offset));
+      if ("value" in point) plotted++;
+      return point;
     });
     comparison.series.setData(data);
     this.counters.comparisonSnapshotPoints = plotted;
   }
 
+  private comparisonPoint(comparison: NonNullable<LwcEngine["comparison"]>, start: number) {
+    const time = ts(this.t[start] as number);
+    const value = comparison.values.get(this.t[this.bucketEnd(start)] as number);
+    return value === undefined || comparison.factor === null ? { time } : { time, value: value * comparison.factor };
+  }
+
+  private updateComparisonBucket(start: number, historical = this.bucketEnd(start) < this.winB): void {
+    const comparison = this.comparison;
+    if (comparison) comparison.series.update(this.comparisonPoint(comparison, start), historical);
+  }
+
   /** Arrows for marker outputs (RSI divergence). A marker sits on the bar that confirmed the signal. */
   private rebuildMarkers(): void {
     if (!this.markers) return;
+    if (this.stride > 1) {
+      this.markers.setMarkers([]);
+      return;
+    }
     const out: SeriesMarker<Time>[] = [];
     for (const r of this.inds) {
       if (r.markerCol < 0) continue;
@@ -1297,7 +1309,7 @@ class LwcEngine implements LightweightEngine {
     if (!this.nearStartArmed) return;
     // Page in older history only while browsing (zoomed in). Zoomed all the way out, every
     // page would land at the left edge again and keep loading.
-    if (r.from + this.winA < 40 && r.to - r.from < 5_000) {
+    if (this.mirrorIndex(r.from) < 40 && (r.to - r.from) * this.stride < 5_000) {
       this.nearStartArmed = false;
       this.nearStart?.();
     }
@@ -1316,17 +1328,19 @@ class LwcEngine implements LightweightEngine {
   }
 
   private renderLegend(): void {
-    const i = this.hover ?? this.t.length - 1;
-    if (i < 0) return;
+    const raw = this.hover ?? this.t.length - 1;
+    if (raw < 0) return;
+    const inWindow = raw >= this.winA && raw <= this.winB;
+    const start = inWindow ? this.bucketStart(raw) : raw;
+    const i = inWindow ? this.bucketEnd(start) : raw;
     const f = (x: number, fmt: Intl.NumberFormat) => (Number.isFinite(x) ? fmt.format(x) : "—");
     const p = this.priceFmt;
-    const o = this.o[i] as number;
-    const c = this.c[i] as number;
+    const { open: o, close: c, high, low } = this.bucketOhlc(start, i);
     const chg = o ? ((c - o) / o) * 100 : 0;
     if (this.priceLegend) {
-      this.priceLegend.textContent = `O ${f(o, p)}  H ${f(this.h[i] as number, p)}  L ${f(this.l[i] as number, p)}  C ${f(c, p)}  ${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%`;
+      this.priceLegend.textContent = `O ${f(o, p)}  H ${f(high, p)}  L ${f(low, p)}  C ${f(c, p)}  ${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%`;
     }
-    if (this.volLegend) this.volLegend.textContent = f(this.v[i] as number, this.volFmt);
+    if (this.volLegend) this.volLegend.textContent = f(inWindow ? this.volPoint(start, ts(this.t[start] as number)).value : this.v[i] as number, this.volFmt);
     for (const r of this.inds) {
       if (!r.values) continue;
       r.values.textContent = r.parts
