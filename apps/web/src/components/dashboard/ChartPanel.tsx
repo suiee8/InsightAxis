@@ -10,7 +10,7 @@ import type { ChartSync } from "@/lib/chart-engine/sync";
 import { engineLayers, ewDegrees } from "@/lib/chart-engine/patterns-layers";
 import { CHART_STYLES, SCALE_MODES } from "@/lib/chart-engine/types";
 import { overlayKey, useVerdictOverlay } from "@/lib/verdict-overlay-store";
-import { useDashboard } from "@/lib/dashboard-store";
+import { useDashboard, watchKey } from "@/lib/dashboard-store";
 import type { Drawing, DrawingKind } from "@/lib/drawings/model";
 import type { DrawingStore } from "@/lib/drawings/store";
 import { useLiveQuote } from "@/lib/live-quote";
@@ -99,6 +99,7 @@ function historyBars(): number {
 
 export function ChartPanel({ sync }: { sync?: ChartSync }) {
   const selected = useDashboard((s) => s.selected);
+  const watchlist = useDashboard((s) => s.watchlist);
   const tf = useDashboard((s) => s.tf);
   const style = useDashboard((s) => s.style);
   const colorMode = useDashboard((s) => s.colorMode);
@@ -118,6 +119,8 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
   const loadedKey = useRef<string | null>(null);
   const [load, setLoad] = useState<LoadState | null>(null);
   const [olderBusy, setOlderBusy] = useState(false);
+  const [comparisonKey, setComparisonKey] = useState("");
+  const [comparisonStatus, setComparisonStatus] = useState<{ key: string; message: string } | null>(null);
   const [tool, setTool] = useState<DrawingKind | null>(null);
   const [patterns, setPatterns] = useState<PatternView>(EMPTY_PATTERNS);
   const [draw, setDraw] = useState<DrawView>(EMPTY_DRAW);
@@ -127,6 +130,11 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
   const [stats, setStats] = useState<Stats>({ p50: null, p95: null, n: 0, bars: 0 });
   const current = load?.key === key ? load : null;
   const inst = current?.phase === "ready" ? current.instrument : null;
+  const comparisonReady = current?.phase === "ready";
+  const comparison = watchlist.find((item) => watchKey(item) === comparisonKey && watchKey(item) !== watchKey(selected));
+  const comparisonVenue = comparison?.venue;
+  const comparisonSymbol = comparison?.symbol;
+  const comparisonStream = comparison && streamKey({ venue: comparison.venue, symbol: comparison.symbol, tf });
 
   // Engine lifecycle (one chart per panel; style and colors are applied incrementally).
   useEffect(() => {
@@ -215,6 +223,27 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
     engineRef.current?.setPatternLayers(engineLayers(patternLayers));
     engineRef.current?.setEwDegrees(ewDegrees(patternLayers));
   }, [patternLayers]);
+
+  useEffect(() => {
+    const engine = engineRef.current;
+    if (!engine || !comparisonReady || !comparisonVenue || !comparisonSymbol || !comparisonStream) return;
+    const close = getMarketClient().open({ venue: comparisonVenue, symbol: comparisonSymbol, tf }, specsFor(useDashboard.getState().indicators), DEFAULT_HISTORY, {
+      onSnapshot: (m) => {
+        const values = new Map<number, number>();
+        m.bars.t.forEach((time, i) => values.set(time, m.bars.c[i] as number));
+        const aligned = engine.setComparison(comparisonSymbol, values);
+        setComparisonStatus({ key: comparisonStream, message: aligned ? `${comparisonSymbol} rebased to the primary price at the first common candle.` : "No overlapping comparison candles available." });
+      },
+      onUpdates: (m) => {
+        for (const { bar } of m.updates) engine.updateComparison(bar.t, bar.c);
+      },
+      onHistoryError: (m) => setComparisonStatus({ key: comparisonStream, message: m.message }),
+    });
+    return () => {
+      close();
+      engine.clearComparison();
+    };
+  }, [comparisonReady, comparisonVenue, comparisonSymbol, comparisonStream, tf, venue, symbol]);
 
   // Stream lifecycle: history from the API; live bars direct from the exchange or via the relay.
   useEffect(() => {
@@ -397,6 +426,15 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
         <div className="tool-groups">
           <IndicatorPicker />
           <PatternPicker />
+          <select className="chart-compare" aria-label="Compare symbol" value={comparison ? comparisonKey : ""} onChange={(event) => {
+            setComparisonKey(event.currentTarget.value);
+            setComparisonStatus(null);
+          }}>
+            <option value="">Compare symbol</option>
+            {watchlist.filter((item) => watchKey(item) !== watchKey(selected)).map((item) => (
+              <option value={watchKey(item)} key={watchKey(item)}>{item.symbol} · {venueLabel(item.venue)}</option>
+            ))}
+          </select>
           <div className="filter-list" role="group" aria-label="Candle colors">
             <button type="button" aria-pressed={colorMode === "mono"} onClick={() => setPrefs({ colorMode: "mono" })} title="Luminous white up, graphite down">
               Mono
@@ -410,6 +448,7 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
           </button>
         </div>
       </div>
+      {comparisonStream ? <p className="comparison-status" role="status">{comparisonStatus?.key === comparisonStream ? comparisonStatus.message : "Loading comparison…"}</p> : null}
 
       {selectedDrawing ? (
         <DrawingInfo

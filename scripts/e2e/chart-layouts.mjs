@@ -111,6 +111,14 @@ try {
   assert.equal(await replay.count(), 0);
   assert.equal(await main.isVisible(), true);
   console.log("PASS bar replay steps through closed candles and restores the live dashboard chart on exit.");
+
+  const compare = main.getByRole("combobox", { name: "Compare symbol" });
+  await compare.selectOption("binance:ETH/USDT");
+  await main.getByText("ETH/USDT rebased to the primary price", { exact: false }).waitFor();
+  assert.equal(await page.evaluate(() => window.__insightaxis.counters().comparisonSnapshotPoints), 240);
+  await compare.selectOption("");
+  assert.equal(await page.evaluate(() => window.__insightaxis.counters().comparisonSnapshotPoints), undefined);
+  console.log("PASS symbol comparison plots aligned candles and removes the overlay when cleared.");
 } finally {
   await browser.close();
 }

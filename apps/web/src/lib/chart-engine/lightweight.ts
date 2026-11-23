@@ -82,6 +82,9 @@ export interface LightweightEngine extends ChartEngine {
   visibleTimeRange(): ChartTimeRange | null;
   syncCrosshair(time: number | null): void;
   syncRange(range: ChartTimeRange): void;
+  setComparison(symbol: string, values: ReadonlyMap<number, number>): boolean;
+  updateComparison(time: number, close: number): void;
+  clearComparison(): void;
   keyboard(action: KeyAction): void;
   rearmNearStart(): void;
   viewInfo(): ViewInfo;
@@ -215,6 +218,7 @@ class LwcEngine implements LightweightEngine {
   private mode: ColorMode;
   private pal: Palette;
   private price: ISeriesApi<SeriesType> | null = null;
+  private comparison: { series: ISeriesApi<"Line">; values: Map<number, number>; factor: number | null } | null = null;
   private markers: ISeriesMarkersPluginApi<Time> | null = null;
   private readonly vol: ISeriesApi<"Histogram">;
   private readonly drawPrim: DrawingsPrimitive;
@@ -478,6 +482,37 @@ class LwcEngine implements LightweightEngine {
     }
   }
 
+  setComparison(symbol: string, values: ReadonlyMap<number, number>): boolean {
+    this.clearComparison();
+    this.comparison = {
+      series: this.chart.addSeries(LineSeries, {
+        title: symbol, color: "#a99bff", lineWidth: 2, priceLineVisible: false, lastValueVisible: false,
+      }, PANE_PRICE),
+      values: new Map(values),
+      factor: null,
+    };
+    this.drawComparison();
+    return this.comparison.factor !== null;
+  }
+
+  updateComparison(time: number, close: number): void {
+    const comparison = this.comparison;
+    if (!comparison) return;
+    comparison.values.set(time, close);
+    const i = lowerBound(this.t, time);
+    if (i < this.winA || i > this.winB || this.t[i] !== time) return;
+    const historical = i < this.winB;
+    if (comparison.factor === null || (historical && this.chart.timeScale().options().enableConflation)) this.drawComparison();
+    else comparison.series.update({ time: ts(time), value: close * comparison.factor }, historical);
+  }
+
+  clearComparison(): void {
+    if (!this.comparison) return;
+    this.chart.removeSeries(this.comparison.series);
+    this.comparison = null;
+    delete this.counters.comparisonSnapshotPoints;
+  }
+
   /** Bars currently on screen and bars handed to the chart (diagnostics). */
   viewInfo(): ViewInfo {
     const v = this.visibleMirror();
@@ -578,6 +613,15 @@ class LwcEngine implements LightweightEngine {
     const historical = i < this.winB;
     const time = ts(this.t[i] as number);
     this.price?.update(this.pricePoint(i, time), historical);
+    const comparison = this.comparison;
+    if (comparison) {
+      const value = comparison.values.get(this.t[i] as number);
+      if (comparison.factor === null && value !== undefined) this.drawComparison();
+      else if (!historical || !this.chart.timeScale().options().enableConflation) {
+        const factor = comparison.factor;
+        comparison.series.update(value === undefined || factor === null ? { time } : { time, value: value * factor }, historical);
+      }
+    }
     this.vol.update(this.volPoint(i, time), historical);
     let signal = false;
     for (const r of this.inds) {
@@ -754,6 +798,7 @@ class LwcEngine implements LightweightEngine {
     this.host.removeEventListener("pointerup", this.onPointerUp);
     this.chart.unsubscribeCrosshairMove(this.onCrosshair);
     this.chart.timeScale().unsubscribeVisibleLogicalRangeChange(this.onRange);
+    this.clearComparison();
     this.chart.remove();
     this.root.remove();
     this.legendLayer.remove();
@@ -1051,6 +1096,7 @@ class LwcEngine implements LightweightEngine {
   private setAllData(): void {
     this.counters.fullData = (this.counters.fullData ?? 0) + 1;
     this.setPriceData();
+    this.drawComparison();
     const a = this.winA;
     const m = Math.max(0, this.winB - a + 1);
     const vol = new Array(m);
@@ -1068,6 +1114,32 @@ class LwcEngine implements LightweightEngine {
       }
     }
     this.rebuildMarkers();
+  }
+
+  private drawComparison(): void {
+    const comparison = this.comparison;
+    if (!comparison) return;
+    if (comparison.factor === null) {
+      for (let i = 0; i < this.t.length; i++) {
+        const close = comparison.values.get(this.t[i] as number);
+        const base = this.c[i] as number;
+        if (close !== undefined && close > 0 && base > 0) {
+          comparison.factor = base / close;
+          break;
+        }
+      }
+    }
+    const factor = comparison.factor;
+    let plotted = 0;
+    const data = Array.from({ length: Math.max(0, this.winB - this.winA + 1) }, (_, offset) => {
+      const date = this.t[this.winA + offset] as number;
+      const value = comparison.values.get(date);
+      if (factor === null || value === undefined) return { time: ts(date) };
+      plotted++;
+      return { time: ts(date), value: value * factor };
+    });
+    comparison.series.setData(data);
+    this.counters.comparisonSnapshotPoints = plotted;
   }
 
   /** Arrows for marker outputs (RSI divergence). A marker sits on the bar that confirmed the signal. */
