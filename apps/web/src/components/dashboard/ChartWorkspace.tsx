@@ -8,28 +8,35 @@ import { useDashboard, watchKey, type WatchItem } from "@/lib/dashboard-store";
 import { getMarketClient } from "@/lib/market/client";
 import { streamKey, TIMEFRAMES, type Timeframe } from "@/lib/market/types";
 import { ChartPanel } from "./ChartPanel";
+import { BarReplay } from "./BarReplay";
 import { StreamBadge, venueLabel } from "./FeedBadge";
 
 export function ChartWorkspace() {
   const count = useDashboard((s) => s.chartLayout);
   const setCount = useDashboard((s) => s.setChartLayout);
   const additional = useDashboard((s) => s.additionalCharts);
+  const selected = useDashboard((s) => s.selected);
+  const tf = useDashboard((s) => s.tf);
   const [sync] = useState(() => new ChartSync());
+  const [replay, setReplay] = useState(false);
+  const replayStream = { venue: selected.venue, symbol: selected.symbol, tf };
   return (
     <div className="chart-workspace" data-chart-count={count}>
       <div className="chart-layout filter-list" role="group" aria-label="Chart layout">
         {([1, 2, 4] as const).map((size) => (
-          <button type="button" key={size} aria-pressed={count === size} onClick={() => setCount(size)}>
+          <button type="button" key={size} aria-pressed={count === size} onClick={() => setCount(size)} disabled={replay}>
             {size} {size === 1 ? "chart" : "charts"}
           </button>
         ))}
+        <button type="button" aria-pressed={replay} onClick={() => setReplay(!replay)}>Bar replay</button>
       </div>
-      <div className="chart-grid">
+      <div className="chart-grid" hidden={replay}>
         <ChartPanel sync={count > 1 ? sync : undefined} />
         {additional.slice(0, count - 1).map((chart, index) => (
           <AdditionalChart key={index} {...chart} index={index} sync={sync} />
         ))}
       </div>
+      {replay ? <BarReplay key={streamKey(replayStream)} {...replayStream} /> : null}
     </div>
   );
 }

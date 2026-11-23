@@ -36,7 +36,7 @@ try {
         columns: {
           ts: values.map((_, i) => 1700000100000 - (239 - i) * step),
           o: values, h: values.map((p) => p + 2), l: values.map((p) => p - 1), c: values.map((p) => p + 1),
-          v: values.map(() => 10), is_closed: values.map(() => true),
+          v: values.map(() => 10), is_closed: values.map((_, i) => i < values.length - 1),
         },
       } });
     }
@@ -88,6 +88,29 @@ try {
   await button("1 chart").click();
   assert.equal(await page.locator(".chart-grid > .chart-panel").count(), 1);
   console.log("PASS chart layouts persist, share matching streams, and synchronize the crosshair and visible time.");
+
+  await button("Bar replay").click();
+  const replay = page.getByRole("region", { name: "Bar replay chart" });
+  const position = replay.getByRole("slider", { name: "Replay position" });
+  await position.waitFor();
+  assert.equal(await main.isVisible(), false);
+  assert.equal(await position.getAttribute("max"), "238");
+  const start = Number(await position.inputValue());
+  const replayLegend = replay.locator(".legend .vals").first();
+  await replayLegend.waitFor();
+  const previous = await replayLegend.innerText();
+  await button("Next bar").click();
+  assert.equal(Number(await position.inputValue()), start + 1);
+  await page.waitForFunction((old) => document.querySelector('[aria-label="Bar replay chart"] .legend .vals')?.textContent !== old, previous);
+  await button("Previous bar").click();
+  assert.equal(Number(await position.inputValue()), start);
+  await position.press("End");
+  assert.equal(Number(await position.inputValue()), 238);
+  assert.equal(await button("Next bar").isDisabled(), true);
+  await button("Bar replay").click();
+  assert.equal(await replay.count(), 0);
+  assert.equal(await main.isVisible(), true);
+  console.log("PASS bar replay steps through closed candles and restores the live dashboard chart on exit.");
 } finally {
   await browser.close();
 }
