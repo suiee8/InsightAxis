@@ -28,9 +28,9 @@ function describe(e: PatternEvent, fmt: (p: number) => string): { name: string; 
     case "zone":
       return { name: `${e.zone.side === "demand" ? "Demand" : "Supply"} zone ${e.kind.replace("zone-", "")}`, detail: `${fmt(e.zone.bottom)} to ${fmt(e.zone.top)}` };
     case "candle":
-      return { name: `${CANDLE_LABEL[e.kind] ?? e.kind} (${e.dir})`, detail: `${e.bars} bar${e.bars === 1 ? "" : "s"}` };
+      return { name: `${CANDLE_LABEL[e.kind] ?? e.kind} (${e.dir})`, detail: `${e.bars} bar${e.bars === 1 ? "" : "s"} · candle strength ${e.strength}/100 (body share of range)` };
     case "chart":
-      return { name: `${CHART_LABEL[e.kind] ?? e.kind} (${e.dir})`, detail: `broke ${fmt(e.level)}, target ${fmt(e.target)}` };
+      return { name: `${CHART_LABEL[e.kind] ?? e.kind} (${e.dir})`, detail: `broke ${fmt(e.level)}, target ${fmt(e.target)} · pattern quality ${e.quality}/100 (descriptive)` };
     case "swing":
       return { name: `Swing ${e.swing.kind}`, detail: fmt(e.swing.price) };
   }

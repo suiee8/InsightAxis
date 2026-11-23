@@ -173,6 +173,7 @@ export function ReplayPanel() {
         Runs the engine-only verdict (no model) on every bar of {sel.symbol} ({sel.venue}) as if it were live, using only the bars up to that bar, then resolves each plan with the
         ledger&rsquo;s rules: target 1, stop, Elliott Wave invalidation or 48 bars. One trade at a time. Fees and slippage are charged on both legs. The engine&rsquo;s settings are fixed
         constants, not fitted to these results. The newest 30% of the period is out of sample and reported apart. Groups with fewer than 30 trades say &ldquo;insufficient data&rdquo;.
+        Chart pattern hit rates use the resolved replay trades assigned to each pattern for this market and timeframe.
         Higher timeframes (4H, 1D) come from their own history, as in a live verdict, so they are present from the first decision. Order-book, funding and macro inputs have no history, so replayed verdicts are made without them.
       </p>
       <form

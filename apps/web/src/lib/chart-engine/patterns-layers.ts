@@ -9,7 +9,7 @@ export const PATTERN_LAYERS: { id: PatternLayer; label: string; hint: string; en
   { id: "sweeps", label: "Liquidity sweeps", hint: "Wicks through a swing or equal highs/lows that close back inside", engine: ["sweep"] },
   { id: "zones", label: "Supply and demand zones", hint: "Base plus impulse; fades when mitigated", engine: ["zone"] },
   { id: "candles", label: "Candlestick patterns", hint: "Hammer, engulfing, stars, soldiers and more", engine: ["candle"] },
-  { id: "chart", label: "Chart patterns", hint: "Double top/bottom, head and shoulders, triangles; shown when confirmed", engine: ["chart"] },
+  { id: "chart", label: "Chart patterns", hint: "Confirmed reversals, consolidations and range breakouts", engine: ["chart"] },
   { id: "ewMinor", label: "Elliott Wave, minor", hint: "Best-scoring count of 2.5 ATR swings, with its invalidation level", engine: [], ew: "minor" },
   { id: "ewIntermediate", label: "Elliott Wave, intermediate", hint: "Best-scoring count of 5 ATR swings, with its invalidation level", engine: [], ew: "intermediate" },
   { id: "ewMajor", label: "Elliott Wave, major", hint: "Best-scoring count of 10 ATR swings, with its invalidation level", engine: [], ew: "major" },
@@ -51,6 +51,11 @@ export const CANDLE_LABEL: Record<string, string> = {
   "tweezer-top": "Tweezer top",
   "tweezer-bottom": "Tweezer bottom",
   "inside-bar": "Inside bar",
+  "spinning-top": "Spinning top",
+  "dragonfly-doji": "Dragonfly doji",
+  "gravestone-doji": "Gravestone doji",
+  "bullish-outside-bar": "Bullish outside bar",
+  "bearish-outside-bar": "Bearish outside bar",
 };
 
 export const CHART_LABEL: Record<string, string> = {
@@ -61,4 +66,17 @@ export const CHART_LABEL: Record<string, string> = {
   "ascending-triangle": "Ascending triangle",
   "descending-triangle": "Descending triangle",
   "symmetrical-triangle": "Symmetrical triangle",
+  "triple-top": "Triple top",
+  "triple-bottom": "Triple bottom",
+  "rising-wedge": "Rising wedge",
+  "falling-wedge": "Falling wedge",
+  "bullish-flag": "Bullish flag",
+  "bearish-flag": "Bearish flag",
+  "bullish-pennant": "Bullish pennant",
+  "bearish-pennant": "Bearish pennant",
+  "ascending-channel": "Ascending channel",
+  "descending-channel": "Descending channel",
+  "cup-and-handle": "Cup and handle",
+  "inverse-cup-and-handle": "Inverse cup and handle",
+  "range-breakout": "Range breakout",
 };

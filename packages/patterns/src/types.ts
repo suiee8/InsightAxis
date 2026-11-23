@@ -129,7 +129,12 @@ export type CandleName =
   | "bearish-marubozu"
   | "tweezer-top"
   | "tweezer-bottom"
-  | "inside-bar";
+  | "inside-bar"
+  | "spinning-top"
+  | "dragonfly-doji"
+  | "gravestone-doji"
+  | "bullish-outside-bar"
+  | "bearish-outside-bar";
 
 export interface CandleEvent extends EventBase {
   layer: "candle";
@@ -137,6 +142,8 @@ export interface CandleEvent extends EventBase {
   dir: "bull" | "bear" | "neutral";
   /** Bars in the pattern (the event is on the last one). */
   bars: number;
+  /** Body as a percentage of the confirming candle's range. Descriptive only. */
+  strength: number;
 }
 
 export type ChartKind =
@@ -146,7 +153,20 @@ export type ChartKind =
   | "inverse-head-and-shoulders"
   | "ascending-triangle"
   | "descending-triangle"
-  | "symmetrical-triangle";
+  | "symmetrical-triangle"
+  | "triple-top"
+  | "triple-bottom"
+  | "rising-wedge"
+  | "falling-wedge"
+  | "bullish-flag"
+  | "bearish-flag"
+  | "bullish-pennant"
+  | "bearish-pennant"
+  | "ascending-channel"
+  | "descending-channel"
+  | "cup-and-handle"
+  | "inverse-cup-and-handle"
+  | "range-breakout";
 
 export interface ChartPatternEvent extends EventBase {
   layer: "chart";
@@ -163,6 +183,8 @@ export interface ChartPatternEvent extends EventBase {
   target: number;
   /** The level that was broken, at the breakout bar. */
   level: number;
+  /** ATR-scaled geometry and breakout strength, not an outcome estimate. */
+  quality: number;
 }
 
 export type PatternEvent = SwingEvent | StructureEvent | SweepEvent | ZoneEvent | CandleEvent | ChartPatternEvent;

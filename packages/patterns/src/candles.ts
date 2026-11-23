@@ -31,8 +31,11 @@ export class CandlePatterns {
     const atr = s.atr[i] as number;
     if (i < 2 || Number.isNaN(atr)) return [];
     const out: CandleEvent[] = [];
+    const candleRange = (s.h[i] as number) - (s.l[i] as number);
+    const candleBody = Math.abs((s.c[i] as number) - (s.o[i] as number));
+    const strength = candleRange > 0 ? Math.min(100, Math.round(100 * candleBody / candleRange)) : 0;
     const add = (kind: CandleName, dir: CandleEvent["dir"], bars: number): void => {
-      out.push({ id: `candle:${kind}:${s.t[i]}`, layer: "candle", kind, dir, bars, index: i, t: s.t[i] as number });
+      out.push({ id: `candle:${kind}:${s.t[i]}`, layer: "candle", kind, dir, bars, strength, index: i, t: s.t[i] as number });
     };
     const { o, h, l, c } = s;
     const O = (k: number): number => o[k] as number;
@@ -59,7 +62,12 @@ export class CandlePatterns {
     const r = range(i);
     const b = body(i);
     if (r > 0) {
-      if (b <= this.p.dojiBody * r && r >= this.p.dojiRangeAtr * atr) add("doji", "neutral", 1);
+      if (b <= this.p.dojiBody * r && r >= this.p.dojiRangeAtr * atr) {
+        add("doji", "neutral", 1);
+        if (upper(i) <= 0.1 * r && lower(i) >= 0.7 * r) add("dragonfly-doji", "neutral", 1);
+        if (lower(i) <= 0.1 * r && upper(i) >= 0.7 * r) add("gravestone-doji", "neutral", 1);
+      }
+      if (b > this.p.dojiBody * r && b <= 0.3 * r && upper(i) >= b && lower(i) >= b) add("spinning-top", "neutral", 1);
       if (b >= 0.95 * r && b >= atr) add(bull(i) ? "bullish-marubozu" : "bearish-marubozu", bull(i) ? "bull" : "bear", 1);
       const smallUpper = upper(i) <= 0.1 * r;
       const smallLower = lower(i) <= 0.1 * r;
@@ -72,6 +80,9 @@ export class CandlePatterns {
       if (starShape && t1 === "up") add("shooting-star", "bear", 1);
     }
     if (H(i) < H(i - 1) && L(i) > L(i - 1)) add("inside-bar", "neutral", 1);
+    if (H(i) > H(i - 1) && L(i) < L(i - 1) && b >= 0.5 * r && O(i) !== C(i)) {
+      add(bull(i) ? "bullish-outside-bar" : "bearish-outside-bar", bull(i) ? "bull" : "bear", 2);
+    }
 
     // ---- two bars -------------------------------------------------------------------------------------------
     const p = i - 1;

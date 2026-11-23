@@ -110,6 +110,10 @@ const MIRROR_NAME: Record<string, string> = {
   "bearish-marubozu": "bullish-marubozu",
   "tweezer-top": "tweezer-bottom",
   "tweezer-bottom": "tweezer-top",
+  "dragonfly-doji": "gravestone-doji",
+  "gravestone-doji": "dragonfly-doji",
+  "bullish-outside-bar": "bearish-outside-bar",
+  "bearish-outside-bar": "bullish-outside-bar",
 };
 const MIRROR_CHART: Record<string, string> = {
   "double-top": "double-bottom",
@@ -118,6 +122,18 @@ const MIRROR_CHART: Record<string, string> = {
   "inverse-head-and-shoulders": "head-and-shoulders",
   "ascending-triangle": "descending-triangle",
   "descending-triangle": "ascending-triangle",
+  "triple-top": "triple-bottom",
+  "triple-bottom": "triple-top",
+  "rising-wedge": "falling-wedge",
+  "falling-wedge": "rising-wedge",
+  "bullish-flag": "bearish-flag",
+  "bearish-flag": "bullish-flag",
+  "bullish-pennant": "bearish-pennant",
+  "bearish-pennant": "bullish-pennant",
+  "ascending-channel": "descending-channel",
+  "descending-channel": "ascending-channel",
+  "cup-and-handle": "inverse-cup-and-handle",
+  "inverse-cup-and-handle": "cup-and-handle",
 };
 
 describe("suite guards", () => {

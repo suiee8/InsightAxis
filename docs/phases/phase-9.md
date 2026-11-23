@@ -203,3 +203,19 @@ Found and fixed on the way: axe `label-content-name-mismatch` on the "Leave out"
 - Chat answers are checked after they are written. A wrong number cannot be pulled back from the screen, so the answer is labelled "Check this answer".
 - Environment import was exercised in the browser only as its empty state (no provider key exists here, and none was set); the import path is covered by unit tests with an injected environment.
 - The shipped budget defaults (200 requests, 400,000 tokens a day) are my choice, not measured against any provider.
+## 9.3 Additional patterns and historical evidence
+
+Triple tops and bottoms use three equal pivots and two nearby neckline pivots. Wedges, channels and ranges use two highs and two lows, boundary drift and width. Flags and pennants require a preceding impulse at least 2.5 times the initial width and confirm only in the impulse direction. Cups and handles use similar rims, two comparable legs, closes near the bottom on both sides of the pivot and a handle retracing at most one-third of the cup. All chart setups confirm on a close through a boundary. Added spinning tops, dragonfly and gravestone doji, and bullish and bearish outside bars.
+
+Chart quality is a 0–100 description of pattern depth and the breakout close's distance from the boundary, each normalized by ATR. Candle strength is the confirming candle's body as a share of its range. The scores describe geometry. The version of the pattern ruleset is included in the replay fingerprint.
+
+AAPL 1D historical data covers 2015-02-17 to 2017-02-16. The offline run used all 506 unadjusted OHLCV rows, the engine-only verdict, the existing non-overlapping ledger resolver, and 10 bp fee plus 2 bp slippage on each side. Engine `31d9c93011551bf2`. Decisions run from 2015-08-07 to 2017-02-17 UTC, split at the end of 2016-09-01 UTC. One trade stayed open and was excluded. The CSV SHA-256 is `24c7604edfd5afe862ddb9f9535e2fd7351f43711bfc442bca52055e15e37bcd`. [Historical CSV](https://raw.githubusercontent.com/plotly/datasets/master/finance-charts-apple.csv)
+
+| Segment | Decisions | Resolved trades | Outcomes | Hit rate and expectancy after costs |
+| --- | ---: | ---: | --- | --- |
+| In sample | 271 | 34 | 13 target, 21 stop, one ambiguous counted as stop | 38.2% with a 95% interval of 23.9–55.0%, mean −0.376R |
+| Out of sample | 116 | 12 | 5 target, 7 stop | Insufficient data |
+
+Every chart-pattern group has insufficient data. In sample, the counts were ascending channel 3, descending channel 3, falling wedge 5, head and shoulders 3, inverse head and shoulders 4, rising wedge 12 and symmetrical triangle 4. Out of sample, they were ascending triangle 3, rising wedge 6 and symmetrical triangle 3. These are resolved engine-only trades grouped by the chart pattern attached to their decision. There is no demonstrated edge.
+
+Patterns, agent and web unit suites passed. Chromium exercised the descriptive scores using synthetic candles. The historical run observed channels, wedges and a range breakout among the new chart patterns. The other new chart patterns were exercised with hand-built fixtures.

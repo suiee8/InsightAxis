@@ -47,8 +47,7 @@ export function lineAt(line: readonly [Pt, Pt], t: number): number {
 const pt = (s: Swing): Pt => ({ t: s.t, p: s.price });
 
 /**
- * Chart patterns from confirmed swings: double top and bottom, head and shoulders (and inverse), and
- * ascending, descending and symmetrical triangles.
+ * Chart patterns from confirmed swings. Setups may coexist when their boundaries differ.
  *
  * A pattern is reported only when it is CONFIRMED by a close through its neckline or boundary, on that
  * closing bar. While it is forming nothing is reported, so nothing is drawn and later redrawn.
@@ -68,7 +67,7 @@ export class ChartPatterns {
     if (confirmed.length) {
       this.all.push(...confirmed);
       if (this.all.length > 40) this.all = this.all.slice(-40);
-      this.discover(i, atr);
+      this.discover(s, i, atr);
     }
     const out: ChartPatternEvent[] = [];
     const c = s.c[i] as number;
@@ -103,9 +102,10 @@ export class ChartPatterns {
         dir,
         points: cand.points,
         line,
-        line2: cand.kind.endsWith("triangle") ? other : null,
+        line2: other,
         target: dir === "bear" ? level - cand.height : level + cand.height,
         level,
+        quality: atr > 0 ? Math.round(50 * Math.min(1, cand.height / (6 * atr)) + 50 * Math.min(1, Math.abs(c - level) / atr)) : 0,
         index: i,
         t,
       });
@@ -117,7 +117,7 @@ export class ChartPatterns {
     if (!this.pending.has(c.key) && !this.done.has(c.key)) this.pending.set(c.key, c);
   }
 
-  private discover(i: number, atr: number): void {
+  private discover(s: Series, i: number, atr: number): void {
     const z = zigzag(this.all);
     const last = this.all[this.all.length - 1] as Swing;
     // Only patterns whose final swing was confirmed by this bar are new.
@@ -126,8 +126,115 @@ export class ChartPatterns {
     const p = this.p;
     const expires = i + p.maxWait;
     if (n >= 3) this.double(z.slice(-3), atr, expires);
-    if (n >= 5) this.headAndShoulders(z.slice(-5), atr, expires);
-    if (n >= 4) this.triangle(z.slice(-4), atr, expires);
+    if (n >= 5) {
+      this.headAndShoulders(z.slice(-5), atr, expires);
+      this.triple(z.slice(-5), atr, expires);
+    }
+    if (n >= 4) {
+      const recent = z.slice(-4);
+      this.triangle(recent, atr, expires);
+      this.boundaries(recent, z[n - 5], atr, expires);
+      this.cup(s, recent, atr, expires);
+    }
+  }
+
+  private triple(z: Swing[], atr: number, expires: number): void {
+    const [a, b, c, d, e] = z as [Swing, Swing, Swing, Swing, Swing];
+    const top = a.kind === "high";
+    const peaks = [a.price, c.price, e.price];
+    const highest = Math.max(...peaks);
+    const lowest = Math.min(...peaks);
+    if (highest - lowest > this.p.equalAtr * atr || c.index - a.index < this.p.minBars ||
+        e.index - c.index < this.p.minBars || e.index - a.index > this.p.maxSpan) return;
+    const level = top ? Math.min(b.price, d.price) : Math.max(b.price, d.price);
+    const depth = top ? lowest - Math.max(b.price, d.price) : Math.min(b.price, d.price) - highest;
+    if (depth < this.p.minDepthAtr * atr || Math.abs(b.price - d.price) > this.p.equalAtr * atr) return;
+    const line: [Pt, Pt] = [{ t: b.t, p: level }, { t: d.t, p: level }];
+    const kind = top ? "triple-top" : "triple-bottom";
+    this.add({
+      key: `${kind}:${a.t}:${e.t}`, kind,
+      allow: [top ? "bear" : "bull"], points: z.map(pt),
+      lower: top ? line : null, upper: top ? null : line,
+      height: depth, expires, apexT: null,
+      cancelAbove: top ? highest + this.p.equalAtr * atr : null,
+      cancelBelow: top ? null : lowest - this.p.equalAtr * atr,
+    });
+  }
+
+  private boundaries(z: Swing[], before: Swing | undefined, atr: number, expires: number): void {
+    const [first, , , last] = z as [Swing, Swing, Swing, Swing];
+    const span = last.index - first.index;
+    if (span < this.p.minBars || span > this.p.maxSpan) return;
+    const upper = z.filter((x) => x.kind === "high").map(pt) as [Pt, Pt];
+    const lower = z.filter((x) => x.kind === "low").map(pt) as [Pt, Pt];
+    const du = lineAt(upper, last.t) - lineAt(upper, first.t);
+    const dl = lineAt(lower, last.t) - lineAt(lower, first.t);
+    const width = lineAt(upper, first.t) - lineAt(lower, first.t);
+    const finalWidth = width + du - dl;
+    if (width < this.p.minDepthAtr * atr || finalWidth <= 0) return;
+    const tightens = finalWidth <= 0.8 * width;
+    const parallel = Math.abs(finalWidth - width) <= 0.2 * width;
+    const rises = du >= this.p.slopeAtr * atr && dl >= this.p.slopeAtr * atr;
+    const falls = du <= -this.p.slopeAtr * atr && dl <= -this.p.slopeAtr * atr;
+    const flat = Math.max(Math.abs(du), Math.abs(dl)) <= this.p.flatAtr * atr;
+    const pole = before ? Math.abs(first.price - before.price) : 0;
+    const shortPause = span <= 4 * this.p.minBars && pole >= 2.5 * width;
+    const bull = first.kind === "high";
+    const continuation = bull ? "bull" : "bear";
+    let kind: ChartKind;
+    let allow: Candidate["allow"] = ["bull", "bear"];
+    if (shortPause && parallel && (bull ? falls : rises)) {
+      kind = bull ? "bullish-flag" : "bearish-flag";
+      allow = [continuation];
+    } else if (shortPause && tightens && du < 0 && dl > 0) {
+      kind = bull ? "bullish-pennant" : "bearish-pennant";
+      allow = [continuation];
+    } else if (tightens && (rises || falls)) {
+      kind = rises ? "rising-wedge" : "falling-wedge";
+    } else if (parallel && (rises || falls)) {
+      kind = rises ? "ascending-channel" : "descending-channel";
+    } else if (flat) {
+      kind = "range-breakout";
+    } else return;
+    const apexT = tightens ? first.t + width * (last.t - first.t) / (width - finalWidth) : null;
+    this.add({
+      key: `${kind}:${first.t}:${last.t}`, kind, allow, points: z.map(pt),
+      lower, upper, height: width, expires, apexT, cancelAbove: null, cancelBelow: null,
+    });
+  }
+
+  private cup(s: Series, z: Swing[], atr: number, expires: number): void {
+    const [left, bottom, right, handle] = z as [Swing, Swing, Swing, Swing];
+    const sign = left.kind === "high" ? 1 : -1;
+    const rim = (left.price + right.price) / 2;
+    const depth = sign * (rim - bottom.price);
+    const retrace = sign * (rim - handle.price);
+    const firstLeg = bottom.index - left.index;
+    const secondLeg = right.index - bottom.index;
+    const span = handle.index - left.index;
+    if (Math.abs(left.price - right.price) > this.p.equalAtr * atr || depth < this.p.minDepthAtr * atr ||
+        retrace < atr || retrace > depth / 3 || span > this.p.maxSpan ||
+        Math.min(firstLeg, secondLeg) < this.p.minBars || Math.max(firstLeg, secondLeg) > 2 * Math.min(firstLeg, secondLeg)) return;
+
+    // Require closes near the bottom on both sides of the pivot. A single V-shaped print is insufficient.
+    let before = 0;
+    let after = 0;
+    for (let i = left.index + 1; i < right.index; i++) {
+      if (sign * ((s.c[i] as number) - bottom.price) > depth / 5) continue;
+      if (i < bottom.index) before++;
+      if (i > bottom.index) after++;
+    }
+    if (before < 2 || after < 2) return;
+    const line: [Pt, Pt] = [{ t: left.t, p: rim }, { t: right.t, p: rim }];
+    const kind = sign > 0 ? "cup-and-handle" : "inverse-cup-and-handle";
+    this.add({
+      key: `${kind}:${left.t}:${handle.t}`, kind,
+      allow: [sign > 0 ? "bull" : "bear"], points: z.map(pt),
+      upper: sign > 0 ? line : null, lower: sign < 0 ? line : null,
+      height: depth, expires, apexT: null,
+      cancelAbove: sign < 0 ? rim + depth / 3 : null,
+      cancelBelow: sign > 0 ? rim - depth / 3 : null,
+    });
   }
 
   private double(z: Swing[], atr: number, expires: number): void {

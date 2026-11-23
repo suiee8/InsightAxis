@@ -27,6 +27,18 @@ const names = (lead: "down" | "up" | "none", tail: readonly (readonly [number, n
 };
 
 describe("candlestick patterns (hand-built examples; ATR is about 3 where it matters)", () => {
+  it("describes doji variants and spinning tops without a directional signal", () => {
+    expect(names("none", [[100, 100.3, 94, 100]])).toContain("dragonfly-doji");
+    expect(names("none", [[100, 106, 99.7, 100]])).toContain("gravestone-doji");
+    expect(names("none", [[100, 105, 97, 102]])).toContain("spinning-top");
+  });
+
+  it("reports outside-bar direction and the body share of the confirming range", () => {
+    const { bars, last } = scenario("none", [[97, 105, 95, 104]]);
+    expect(of(run(bars), "candle").find((event) => event.index === last && event.kind === "bullish-outside-bar"))
+      .toMatchObject({ strength: 70, dir: "bull" });
+    expect(names("none", [[104, 105, 95, 97]])).toContain("bearish-outside-bar");
+  });
   it("hammer after a decline; the same shape after a rise is a hanging man", () => {
     expect(names("down", [[76, 76.5, 70, 76.2]])).toContain("hammer");
     expect(names("down", [[76, 76.5, 70, 76.2]])).not.toContain("hanging-man");

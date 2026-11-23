@@ -8,6 +8,38 @@ import { MIN, mirror, of, run, zig } from "./helpers";
 
 const evs = (bars: ReturnType<typeof zig>) => of(run(bars), "chart");
 
+describe("additional confirmed patterns", () => {
+  it.each([
+    ["triple-top", [[26, 120], [36, 106], [46, 120], [56, 106], [66, 120], [80, 96]], "triple-bottom"],
+    ["range-breakout", [[26, 120], [36, 100], [46, 120], [56, 100], [70, 128]], "range-breakout"],
+    ["ascending-channel", [[26, 120], [36, 100], [46, 124], [56, 104], [70, 134]], "descending-channel"],
+    ["rising-wedge", [[26, 120], [36, 100], [46, 125], [56, 113], [60, 118], [68, 104]], "falling-wedge"],
+    ["cup-and-handle", [[26, 120], [36, 100], [42, 96], [46, 95], [50, 96], [56, 100], [66, 120], [74, 114], [84, 125]], "inverse-cup-and-handle"],
+  ] as const)("confirms %s at a close and mirrors its measured geometry", (kind, tail, inverse) => {
+    const bars = zig([[0, 100], [16, 100], ...tail]);
+    const event = evs(bars).find((e) => e.kind === kind);
+    expect(event).toBeDefined();
+    if (!event) return;
+    expect(evs(bars.slice(0, event.index)).some((e) => e.id === event.id)).toBe(false);
+    const mirrored = evs(mirror(bars)).find((e) => e.kind === inverse && e.index === event.index);
+    expect(mirrored?.dir).toBe(event.dir === "bull" ? "bear" : "bull");
+    expect(event.quality).toBeGreaterThan(0);
+    expect(event.quality).toBeLessThanOrEqual(100);
+    expect(mirrored?.quality).toBe(event.quality);
+  });
+
+  it.each([
+    ["bullish-flag", [[42, 130], [50, 116], [58, 125], [66, 111], [80, 136]], "bearish-flag"],
+    ["bullish-pennant", [[42, 130], [50, 112], [58, 125], [66, 117], [78, 139]], "bearish-pennant"],
+  ] as const)("requires a preceding pole and a continuation close for %s", (kind, tail, inverse) => {
+    const bars = zig([[0, 90], [10, 92], [20, 75], ...tail]);
+    const event = evs(bars).find((e) => e.kind === kind);
+    expect(event?.dir).toBe("bull");
+    expect(evs(mirror(bars)).find((e) => e.kind === inverse)?.dir).toBe("bear");
+    expect(evs(zig([[0, 124], [20, 124], ...tail])).some((e) => e.kind === kind)).toBe(false);
+  });
+});
+
 describe("double top and double bottom", () => {
   // Highs at bars 26 (120.25) and 46 (120.75), the trough between them at bar 36 (low 99.75), then a fall.
   // 46 -> 58 falls 2.0417 per bar: the first close under 99.75 is bar 57 (98.04). Height = 120.5 - 99.75 = 20.75.

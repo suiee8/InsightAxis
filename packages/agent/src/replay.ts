@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Bar } from "@insightaxis/indicators";
+import { PATTERNS_VERSION } from "@insightaxis/patterns";
 import { analyze, MIN_BARS } from "./analyze";
 import { SPECS } from "./engines";
 import { LEAN } from "./engineVerdict";
@@ -28,6 +29,7 @@ const MIN_PER_TF: Record<string, number> = { "1m": 1, "3m": 3, "5m": 5, "15m": 1
 export const ENGINE_PARAMS = {
   agent: AGENT_VERSION,
   indicators: SPECS,
+  patterns: PATTERNS_VERSION,
   lean: LEAN,
   plan: { minStopAtr: MIN_STOP_ATR, minRr1: MIN_RR1, fallbackStopAtr: FALLBACK_STOP_ATR, stopBufferAtr: STOP_BUFFER_ATR, maxStopAtr: MAX_STOP_ATR, entryZoneAtr: ENTRY_ZONE_ATR },
   window: REPLAY_WINDOW,

@@ -31,13 +31,22 @@ try {
     if (url.pathname === "/api/v1/instrument") return route.fulfill({ json: instrument, headers });
     if (url.pathname === "/api/v1/candles") {
       candleRequests.push([symbol, timeframe]);
-      const values = Array.from({ length: 240 }, (_, i) => 200 + i);
+      const vertices = [[0, 100], [16, 100], [26, 120], [36, 106], [46, 120], [56, 106], [66, 120], [80, 96], [239, 96]];
+      const values = Array.from({ length: 240 }, (_, i) => {
+        if (symbol !== "SOL/USDT" || i === 0) return symbol === "SOL/USDT" ? 100 : 200 + i;
+        const end = vertices.findIndex(([index]) => index >= i);
+        const [[a, from], [b, to]] = vertices.slice(end - 1, end + 1);
+        return from + (to - from) * (i - a) / (b - a);
+      });
+      const opens = values.map((price, i) => symbol === "SOL/USDT" ? values[i - 1] ?? price : price);
+      const wick = symbol === "SOL/USDT" ? 0.25 : 1;
       const step = timeframe === "5m" ? 300000 : 60000;
       return route.fulfill({ headers, json: {
         source: "fixture", delayed: false, has_more: false, stale: false, fetched_at: Date.now(), instrument,
         columns: {
           ts: values.map((_, i) => candleEnd - (239 - i) * step),
-          o: values, h: values.map((p) => p + 2), l: values.map((p) => p - 1), c: values.map((p) => p + 1),
+          o: opens, h: values.map((p, i) => Math.max(opens[i], p) + wick),
+          l: values.map((p, i) => Math.min(opens[i], p) - wick), c: values,
           v: values.map(() => 10), is_closed: values.map((_, i) => i < values.length - 1),
         },
       } });
@@ -167,6 +176,20 @@ try {
   await observed.getByRole("meter").first().waitFor();
   assert.deepEqual(await observed.getByRole("meter").evaluateAll((meters) => meters.map((meter) => meter.value)), [4, 5]);
   console.log("PASS visible range and UTC session profiles sum observed trade sizes.");
+
+  await profile.selectOption("off");
+  await page.locator('.wl-item[data-symbol="SOL/USDT"]').click();
+  await page.getByTestId("pattern-button").click();
+  await page.locator('input[data-layer="chart"]').check();
+  await page.getByTestId("pattern-button").click();
+  const patterns = page.getByTestId("pattern-list");
+  await patterns.getByText("Triple top (bear)", { exact: true }).waitFor();
+  await patterns.getByText(/pattern quality \d+\/100 \(descriptive\)/).first().waitFor();
+  await page.getByTestId("pattern-button").click();
+  await page.locator('input[data-layer="candles"]').check();
+  await page.getByTestId("pattern-button").click();
+  await patterns.getByText(/candle strength \d+\/100 \(body share of range\)/).first().waitFor();
+  console.log("PASS detected patterns show descriptive quality and candle strength.");
 } finally {
   await browser.close();
 }

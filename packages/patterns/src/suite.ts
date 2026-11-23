@@ -26,7 +26,7 @@ export const DEFAULT_SUITE: SuiteParams = {
 };
 
 /** Version of the engine rules. Anything that cites an event (the Phase 6 tools) also cites this. */
-export const PATTERNS_VERSION = "1.0.0";
+export const PATTERNS_VERSION = "2.0.0";
 
 class Bars implements Series {
   t: number[] = [];
