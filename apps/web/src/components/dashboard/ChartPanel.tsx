@@ -20,9 +20,8 @@ import { TIMEFRAMES, epochNow, streamKey, type Instrument, type StreamRef } from
 import { Icon } from "../icons";
 import { DrawingInfo } from "./DrawingInfo";
 import { DrawingRail } from "./DrawingRail";
-import { ClockSkewBadge, StreamBadge, venueLabel } from "./FeedBadge";
+import { venueLabel } from "./FeedBadge";
 import { IndicatorPicker } from "./IndicatorPicker";
-import { BookChip } from "./BookChip";
 import { PatternPicker } from "./PatternPicker";
 import { PatternList, type PatternView } from "./PatternList";
 
@@ -31,7 +30,7 @@ const OLDER_PAGE = 5000;
 const UTC_DAY = 86_400_000;
 
 type LoadState =
-  | { key: string; phase: "ready"; source: string; delayed: boolean; stale: boolean; hasMore: boolean; instrument: Instrument }
+  | { key: string; phase: "ready"; instrument: Instrument }
   | { key: string; phase: "error"; message: string; retryInMs: number };
 
 /** What the React side needs from the drawing store, captured in a callback (never read from refs during render). */
@@ -73,14 +72,6 @@ function ProfileView({ mode, profile }: { mode: "visible" | "session" | "off"; p
       )}
     </section>
   );
-}
-
-interface Stats {
-  p50: number | null;
-  p95: number | null;
-  n: number;
-  bars: number;
-  stride: number;
 }
 
 declare global {
@@ -141,8 +132,6 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
   const { venue, symbol } = selected;
   const ref: StreamRef = { venue, symbol, tf };
   const key = streamKey(ref);
-  const stream = useMarketStore((s) => s.streams[key]);
-  const feeds = useMarketStore((s) => s.feeds);
   const hostRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<LightweightEngine | null>(null);
   const latency = useRef(new LatencyStats(2048));
@@ -160,7 +149,7 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
   const [textAsk, setTextAsk] = useState<{ x: number; y: number; resolve(v: string | null): void } | null>(null);
   const openedWith = useRef<string>("");
   const live = useLiveQuote((s) => (s.key === key ? s.last : null));
-  const [stats, setStats] = useState<Stats>({ p50: null, p95: null, n: 0, bars: 0, stride: 1 });
+  const [stride, setStride] = useState(1);
   const current = load?.key === key ? load : null;
   const inst = current?.phase === "ready" ? current.instrument : null;
   const comparisonReady = current?.phase === "ready";
@@ -310,7 +299,7 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
         });
         if (m.prepended === 0) latency.current.reset();
         loadedKey.current = k;
-        setLoad({ key: k, phase: "ready", source: m.source, delayed: m.delayed, stale: m.stale, hasMore: m.hasMore, instrument: m.instrument });
+        setLoad({ key: k, phase: "ready", instrument: m.instrument });
         const last = m.bars.c.at(-1);
         if (last !== undefined) useLiveQuote.getState().set(k, last);
       },
@@ -343,7 +332,6 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
       onHistoryError: (m) => setLoad({ key: k, phase: "error", message: m.message, retryInMs: m.retryInMs }),
       onOlderDone: (m) => {
         setOlderBusy(false);
-        setLoad((l) => (l && l.key === k && l.phase === "ready" ? { ...l, hasMore: m.hasMore } : l));
         if (m.hasMore && (m.added === 0 || m.error)) setTimeout(() => engineRef.current?.rearmNearStart(), 5000);
       },
     });
@@ -387,9 +375,7 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
 
   useEffect(() => {
     const id = setInterval(() => {
-      const l = latency.current;
-      const engine = engineRef.current;
-      setStats({ p50: l.percentile(0.5), p95: l.percentile(0.95), n: l.total, bars: engine?.barCount() ?? 0, stride: engine?.viewInfo().stride ?? 1 });
+      setStride(engineRef.current?.viewInfo().stride ?? 1);
     }, 500);
     return () => clearInterval(id);
   }, []);
@@ -441,12 +427,7 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
     }, "image/png");
   };
 
-  const ms = (x: number | null | undefined): string => (x === null || x === undefined ? "—" : `${x < 10 ? x.toFixed(1) : Math.round(x)} ms`);
-  const transport = stream?.transport ?? inst?.transport ?? "direct";
-  const feedId = transport === "direct" ? (venue === "bybit" ? (selected.marketType === "perp" ? "bybit-linear" : "bybit-spot") : venue) : "relay";
-  const feed = feeds[feedId];
   const supported = inst?.timeframes;
-  const age = stream?.lastUpdateAt ? (epochNow() - stream.lastUpdateAt) / 1000 : null;
 
   return (
     <section className="panel chart-panel" aria-label={`${symbol} chart`}>
@@ -489,23 +470,25 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
         <div className="tool-groups">
           <IndicatorPicker />
           <PatternPicker />
-          <select className="chart-compare" aria-label="Compare symbol" value={comparison ? comparisonKey : ""} onChange={(event) => {
-            setComparisonKey(event.currentTarget.value);
-            setComparisonStatus(null);
-          }}>
-            <option value="">Compare symbol</option>
-            {watchlist.filter((item) => watchKey(item) !== watchKey(selected)).map((item) => (
-              <option value={watchKey(item)} key={watchKey(item)}>{item.symbol} · {venueLabel(item.venue)}</option>
-            ))}
-          </select>
-          <select className="chart-compare" aria-label="Volume profile" value={profileMode} onChange={(event) => {
-            setProfileMode(event.currentTarget.value as typeof profileMode);
-            setProfile(null);
-          }}>
-            <option value="off">Volume profile off</option>
-            <option value="visible">Visible range profile</option>
-            <option value="session">UTC session profile</option>
-          </select>
+          <div className="chart-selects">
+            <select className="chart-compare" aria-label="Compare symbol" value={comparison ? comparisonKey : ""} onChange={(event) => {
+              setComparisonKey(event.currentTarget.value);
+              setComparisonStatus(null);
+            }}>
+              <option value="">Compare symbol</option>
+              {watchlist.filter((item) => watchKey(item) !== watchKey(selected)).map((item) => (
+                <option value={watchKey(item)} key={watchKey(item)}>{item.symbol} · {venueLabel(item.venue)}</option>
+              ))}
+            </select>
+            <select className="chart-compare" aria-label="Volume profile" value={profileMode} onChange={(event) => {
+              setProfileMode(event.currentTarget.value as typeof profileMode);
+              setProfile(null);
+            }}>
+              <option value="off">Volume profile off</option>
+              <option value="visible">Visible range profile</option>
+              <option value="session">UTC session profile</option>
+            </select>
+          </div>
           <div className="filter-list" role="group" aria-label="Candle colors">
             <button type="button" aria-pressed={colorMode === "mono"} onClick={() => setPrefs({ colorMode: "mono" })} title="Luminous white up, graphite down">
               Mono
@@ -545,6 +528,11 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
           onClear={() => store?.clear()}
         />
         <div className="chart-stage">
+          {stride > 1 ? (
+            <span className="chart-note chart-overview" title="Zoom in for individual candles and signals.">
+              Overview · up to {stride} candles per point
+            </span>
+          ) : null}
           <div
             className="chart-host"
             ref={hostRef}
@@ -604,47 +592,6 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
       </div>
 
       {patternLayers.length > 0 ? <PatternList view={patterns} fmt={draw.fmt} /> : null}
-
-      <div className="chart-status" aria-label="Feed status">
-        <StreamBadge streamKey={key} venue={venue} />
-        <ClockSkewBadge venue={venue} />
-        <span>
-          {venueLabel(venue)} ·{" "}
-          <b>{transport === "direct" ? "browser-direct" : transport === "relay" ? "via relay" : "polled feed"}</b>
-        </span>
-        {transport !== "poll" ? (
-          <span title="WebSocket message received in the browser until the frame containing it finished drawing">
-            tick→pixel <b>p50 {ms(stats.p50)}</b> · <b>p95 {ms(stats.p95)}</b> <span>({stats.n})</span>
-          </span>
-        ) : null}
-        {feed ? (
-          <span
-            title={
-              transport === "direct"
-                ? "Receipt time minus exchange event time, corrected for the measured clock offset"
-                : "Relay send time to browser receipt, corrected for the measured clock offset"
-            }
-          >
-            {transport === "direct" ? "exchange→browser" : "relay→browser"} <b>{ms(feed.exchToBrowserMs)}</b>
-          </span>
-        ) : null}
-        {inst?.asset_class === "crypto" ? <BookChip streamKey={key} hasDepth={venue === "binance" && selected.marketType === "spot"} /> : null}
-        <span>
-          last update <b>{age === null ? "—" : age < 120 ? `${age.toFixed(1)} s` : `${Math.round(age / 60)} min`}</b>
-        </span>
-        <span>
-          bars <b>{stats.bars.toLocaleString("en-US")}</b>
-          {stats.stride > 1 ? <span title="Candles show combined OHLC and volume. Indicator lines sample the last bar in each group. Zoom in for individual markers."> · overview, up to {stats.stride} candles per point</span> : null}
-          {current?.phase === "ready" ? (
-            <>
-              {" "}
-              · history <b>{current.source}</b>
-              {current.stale ? <b> (stored copy)</b> : null}
-              {current.hasMore ? null : <span> · start of history</span>}
-            </>
-          ) : null}
-        </span>
-      </div>
     </section>
   );
 }

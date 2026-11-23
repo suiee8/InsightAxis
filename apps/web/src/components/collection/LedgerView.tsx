@@ -147,7 +147,7 @@ export function LedgerView() {
         <p className="ai-sub">
           Rates are shown only after {cal.min_samples} resolved verdicts in a group. Before that the group says &ldquo;insufficient data&rdquo;. {cal.resolved} resolved, {cal.open} still open.
         </p>
-        <div className="ai-table-wrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways when it is wider than the screen)">
+        <div className="ai-table-wrap" tabIndex={0} role="region" aria-label="Calibration by confidence">
           <table className="ai-table">
             <thead>
               <tr>
@@ -239,7 +239,7 @@ export function LedgerView() {
       <section className="ai-block" aria-labelledby="cmp-title">
         <h2 id="cmp-title">Provider and model comparison</h2>
         <p className="ai-sub">Outcomes come from the ledger. Reliability counts every call each model received, including calls whose answer was rejected by the validator.</p>
-        <div className="ai-table-wrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways when it is wider than the screen)">
+        <div className="ai-table-wrap" tabIndex={0} role="region" aria-label="Provider and model comparison">
           <table className="ai-table">
             <thead>
               <tr>
@@ -281,7 +281,7 @@ export function LedgerView() {
       <section className="ai-block" aria-labelledby="rows-title">
         <h2 id="rows-title">Verdicts</h2>
         {rows.length === 0 ? <p className="ai-empty">No verdicts yet. Press Analyze on the dashboard.</p> : null}
-        <div className="ai-table-wrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways when it is wider than the screen)">
+        <div className="ai-table-wrap" tabIndex={0} role="region" aria-label="Verdict ledger">
           <table className="ai-table" hidden={rows.length === 0}>
             <thead>
               <tr>

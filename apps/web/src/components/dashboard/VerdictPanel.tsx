@@ -104,8 +104,7 @@ function Idle({ providers }: { providers: number | null }) {
       <Icon name="atlas" />
       <h3>No verdict yet</h3>
       <p>
-        Analyze runs the indicator, pattern and Elliott Wave engines on this chart and on 1D, 4H, 1H and 15m. Every number in the verdict comes from a tool result. &ldquo;No
-        trade&rdquo; is a valid answer.
+        Analyze this chart alongside the 15m, 1H, 4H and daily timeframes using indicators, patterns and Elliott Wave.
       </p>
       <p className="vd-hint">
         {providers === null

@@ -227,13 +227,18 @@ function DerivativesStrip() {
 
 export function Dashboard() {
   const colorMode = useDashboard((s) => s.colorMode);
+  const [sidePanel, setSidePanel] = useState<"watchlist" | "verdict">("verdict");
   useEffect(() => {
     void useDashboard.persist.rehydrate();
   }, []);
   return (
     <div className={colorMode === "classic" ? "wrap-wide classic" : "wrap-wide"}>
       <SymbolHeader />
-      <div className="dash-grid">
+      <div className="dash-grid" data-side-panel={sidePanel}>
+        <div className="dash-panel-toggle filter-list" role="group" aria-label="Dashboard panel">
+          <button type="button" aria-pressed={sidePanel === "watchlist"} onClick={() => setSidePanel("watchlist")}>Watchlist</button>
+          <button type="button" aria-pressed={sidePanel === "verdict"} onClick={() => setSidePanel("verdict")}>Analyst verdict</button>
+        </div>
         <Watchlist />
         <ChartWorkspace />
         <VerdictPanel>

@@ -44,10 +44,10 @@ export function Footer() {
         InsightAxis
       </span>
       <span className="footer-notes">
-        <span>Market data and analysis for information only; not investment advice.</span>
-        <span>Tokenized assets and stablecoin pairs use their own exchange prices.</span>
+        <span>Market charting, strategy testing, and research.</span>
+        <Link href="/atlas">Explore data sources</Link>
         <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">
-          Charts by TradingView Lightweight Charts™
+          TradingView Lightweight Charts™ © 2025 TradingView, Inc.
         </a>
       </span>
     </footer>

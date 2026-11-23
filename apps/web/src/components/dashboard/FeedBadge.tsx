@@ -68,21 +68,3 @@ export function StreamBadge({ streamKey, venue }: { streamKey: string; venue: st
     </span>
   );
 }
-
-/** Shown only when the browser clock and the exchange clock disagree by more than a second. */
-export function ClockSkewBadge({ venue }: { venue: string }) {
-  const clock = useMarketStore((s) => s.clock);
-  const off = clock?.venueOffsetMs[venue] ?? null;
-  if (off === null || off === undefined || Math.abs(off) <= 1000) return null;
-  const secs = (off / 1000).toFixed(1);
-  return (
-    <span
-      className="badge"
-      data-state="stale"
-      title={`Your clock differs from ${venueLabel(venue)}'s by ${secs} s (exchange minus local). Latency figures are corrected for it.`}
-    >
-      Clock {off > 0 ? "+" : ""}
-      {secs} s
-    </span>
-  );
-}

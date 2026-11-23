@@ -40,7 +40,7 @@ export function SavedAnalyses() {
       </div>
     );
   return (
-    <div className="ai-table-wrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways when it is wider than the screen)">
+    <div className="ai-table-wrap" tabIndex={0} role="region" aria-label="Saved analyses">
       <table className="ai-table">
         <thead>
           <tr>

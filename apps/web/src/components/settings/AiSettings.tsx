@@ -180,7 +180,7 @@ export function AiSettings() {
           Each preset&rsquo;s base URL, auth header, model-list endpoint and chat endpoint were compared with the provider&rsquo;s own documentation on{" "}
           {presets[0]?.docs_checked ?? "the date shown"}. This is a reading of documentation, not a live call. No preset is known to work until you run Test connection with your own key.
         </p>
-        <div className="ai-table-wrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways when it is wider than the screen)">
+        <div className="ai-table-wrap" tabIndex={0} role="region" aria-label="Provider presets">
           <table className="ai-table">
             <thead>
               <tr>

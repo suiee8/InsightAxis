@@ -266,7 +266,7 @@ export function CommandPalette() {
 export function SearchButton() {
   const setOpen = usePalette((s) => s.setOpen);
   return (
-    <button type="button" className="mast-control search-switch" onClick={() => setOpen(true)} aria-keyshortcuts="Control+K Meta+K" title="Search symbols (Ctrl+K)">
+    <button type="button" className="mast-control search-switch" onClick={() => setOpen(true)} aria-label="Search" aria-keyshortcuts="Control+K Meta+K" title="Search symbols (Ctrl+K)">
       <Icon name="atlas" />
       <span>Search</span>
       <kbd aria-hidden="true">⌘K</kbd>

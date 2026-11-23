@@ -345,7 +345,7 @@ export function AlertsPanel() {
       <section className="ai-block" aria-labelledby="rules-title">
         <h2 id="rules-title">Your alerts</h2>
         {rules.length === 0 ? <p className="ai-empty">No alerts yet.</p> : null}
-        <div className="ai-table-wrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways when it is wider than the screen)">
+        <div className="ai-table-wrap" tabIndex={0} role="region" aria-label="Your alerts">
           <table className="ai-table" hidden={rules.length === 0}>
             <thead>
               <tr>

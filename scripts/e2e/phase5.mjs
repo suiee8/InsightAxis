@@ -109,8 +109,7 @@ try {
   await page.waitForFunction(() => (window.__insightaxis.book()?.series.length ?? 0) >= 15, null, { timeout: 60000 }).catch(() => {});
   const book = await page.evaluate(() => window.__insightaxis.book());
   check("a reading arrives and is inside [-1, 1]", book && Math.abs(book.reading.obi) <= 1 && book.reading.bid > 0 && book.reading.ask > 0 && book.reading.levels === 10, JSON.stringify(book?.reading));
-  const chip = (await page.locator("text=book imbalance").first().locator("..").innerText()).replace(/\s+/g, " ");
-  check("the status bar shows the value and says what it is", /book imbalance\s+[+−]\d\.\d\d/.test(chip), chip.slice(0, 80));
+  check("order-book diagnostics stay off the chart", (await page.locator(".chart-panel").getByText("book imbalance", { exact: false }).count()) === 0);
   // An independent connection to the same public stream, in node. Each reading the page took is paired with the
   // message node received closest in time; both see the same book, so they should agree closely.
   const ws = new WebSocket("wss://stream.binance.com:9443/ws/btcusdt@depth10@100ms");
@@ -141,7 +140,7 @@ try {
   check("the page's imbalance matches an independent connection to the same stream, reading by reading", diffs.length >= 10 && median < 0.1, `${diffs.length} pairs, median difference ${median?.toFixed(4)}, max ${diffs.at(-1)?.toFixed(3)}`);  await page.locator('.wl-item[data-venue="bybit"]').first().click();
   await page.waitForFunction(() => (window.__insightaxis?.loaded() ?? "").startsWith("bybit:"), null, { timeout: 90000 });
   await page.waitForTimeout(1500);
-  check("a venue without a depth feed says n/a", (await page.locator("text=book imbalance").first().locator("..").innerText()).includes("n/a"));
+  check("a venue without a depth feed reports no reading", await page.evaluate(() => window.__insightaxis.book() === null));
   await page.locator('.wl-item[data-venue="binance"][data-symbol="BTC/USDT"]').click();
   await ready();
 
