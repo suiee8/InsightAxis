@@ -230,7 +230,8 @@ try {
     await ask.locator("textarea").fill(q);
     await ask.getByRole("button", { name: "Ask", exact: true }).click();
   };
-  const lastAnswer = () => ask.locator('.vd-ask-turn[data-role="assistant"]').last().locator("p").first();
+  const lastTurn = () => ask.locator('.vd-ask-turn[data-role="assistant"]').last();
+  const lastAnswer = () => lastTurn().getByTestId("ask-answer");
   mock.chatMode = "good";
   mock.chunkTimes.length = 0;
   await sendQ("Where is the last price?");
@@ -255,7 +256,7 @@ try {
   mock.chatMode = "bare";
   await sendQ("What could happen next?");
   await ask.getByTestId("ask-issues").waitFor({ timeout: 20000 });
-  check("a number the model typed is flagged next to the answer", /number/.test(await ask.getByTestId("ask-issues").innerText()) && /12345\.67/.test(await lastAnswer().innerText()));
+  check("validation replaces the answer with the rejection reason", /number/.test(await ask.getByTestId("ask-issues").innerText()) && (await lastAnswer().count()) === 0);
 
   mock.chatMode = "slow";
   const closedBefore = mock.closed;

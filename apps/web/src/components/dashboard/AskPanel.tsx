@@ -20,7 +20,7 @@ interface Turn {
 /**
  * Ask about the verdict on screen. The model sees this verdict's facts and the conversation, writes fact ids in
  * place of numbers, and the server writes the facts' own text while the answer streams. A finished answer is checked
- * for numbers the model typed, facts it was not given and probability wording, and flagged if it has any.
+ * for numbers the model typed, facts it was not given and probability wording.
  */
 export function AskPanel({ verdictId }: { verdictId: string }) {
   const [open, setOpen] = useState(false);
@@ -35,7 +35,7 @@ export function AskPanel({ verdictId }: { verdictId: string }) {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reset when the verdict changes
     setTurns([]);
-    abort.current?.abort();
+    return () => abort.current?.abort();
   }, [verdictId]);
 
   useEffect(() => {
@@ -56,8 +56,9 @@ export function AskPanel({ verdictId }: { verdictId: string }) {
   const send = async (): Promise<void> => {
     const q = input.trim();
     if (!q || busy) return;
-    const history: Turn[] = [...turns.filter((t) => !t.error || t.content), { role: "user", content: q }];
-    setTurns([...history, { role: "assistant", content: "" }]);
+    const question: Turn = { role: "user", content: q };
+    const history = [...turns.filter((t) => t.role === "user" || (t.issues?.length === 0 && t.content && !t.error)), question];
+    setTurns([...turns, question, { role: "assistant", content: "" }]);
     setInput("");
     setBusy(true);
     const ac = new AbortController();
@@ -77,19 +78,28 @@ export function AskPanel({ verdictId }: { verdictId: string }) {
       const reader = res.body.getReader();
       const dec = new TextDecoder();
       const p = new SseParser();
+      let terminal = false;
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
         for (const ev of p.push(dec.decode(value, { stream: true }))) {
+          if (terminal) break;
           const d = JSON.parse(ev.data) as Record<string, unknown>;
           if (ev.event === "meta") {
             const pr = d.provider as { label?: string; model?: string } | undefined;
             patchLast((t) => ({ ...t, provider: pr ? `${pr.label} · ${pr.model}` : undefined }));
           } else if (ev.event === "delta") patchLast((t) => ({ ...t, content: t.content + String(d.text ?? "") }));
-          else if (ev.event === "done") patchLast((t) => ({ ...t, issues: (d.issues as Issue[] | undefined) ?? [] }));
-          else if (ev.event === "error") patchLast((t) => ({ ...t, error: String(d.error ?? "The answer failed.") }));
+          else if (ev.event === "done") {
+            const issues = (d.issues as Issue[] | undefined) ?? [];
+            terminal = true;
+            patchLast((t) => ({ ...t, issues, content: issues.length ? "" : t.content }));
+          } else if (ev.event === "error") {
+            terminal = true;
+            patchLast((t) => ({ ...t, error: String(d.error ?? "The answer failed.") }));
+          }
         }
       }
+      if (!terminal) patchLast((t) => ({ ...t, error: "The stream ended before the answer could be checked." }));
     } catch (e) {
       if (!(e instanceof DOMException && e.name === "AbortError")) patchLast((t) => ({ ...t, error: "The connection was interrupted." }));
       else patchLast((t) => ({ ...t, error: t.content ? "Stopped." : "Stopped before any text arrived." }));
@@ -109,13 +119,18 @@ export function AskPanel({ verdictId }: { verdictId: string }) {
       ) : (
         <>
           <p className="vd-small">
-            Sends this verdict&rsquo;s facts and your messages to your chat provider. Numbers in answers are copied from the analysis, not written by the model. Information only, not investment advice.
+            Sends this verdict&rsquo;s facts and your messages to your chat provider. Each answer is checked against the analysis after streaming. Information only, not investment advice.
           </p>
           <div className="vd-ask-log" ref={scroller} role="log" tabIndex={0} aria-live="polite" aria-label="Conversation (scrolls when long)">
             {turns.map((t, i) => (
               <div key={i} className="vd-ask-turn" data-role={t.role}>
                 <strong>{t.role === "user" ? "You" : "Analyst"}</strong>
-                <p>{t.content || (busy && i === turns.length - 1 && !t.error ? "…" : "")}</p>
+                {t.role === "assistant" && t.issues === undefined && (!t.error || t.content) ? (
+                  <small className="vd-small" data-testid="ask-unchecked">Unchecked answer</small>
+                ) : null}
+                {t.content || (!t.issues && busy && i === turns.length - 1 && !t.error) ? (
+                  <p data-testid={t.role === "assistant" ? "ask-answer" : undefined}>{t.content || "…"}</p>
+                ) : null}
                 {t.provider ? <small className="vd-small">{t.provider}</small> : null}
                 {t.error ? (
                   <p className="vd-error" role="alert">
@@ -123,8 +138,8 @@ export function AskPanel({ verdictId }: { verdictId: string }) {
                   </p>
                 ) : null}
                 {t.issues?.length ? (
-                  <p className="vd-flag" role="note" data-testid="ask-issues">
-                    <strong>Check this answer.</strong> {t.issues.map((x) => x.detail).join(" ")}
+                  <p className="vd-flag" role="alert" data-testid="ask-issues">
+                    <strong>Answer removed after validation failed.</strong> {t.issues.map((x) => x.detail).join(" ")}
                   </p>
                 ) : null}
               </div>
