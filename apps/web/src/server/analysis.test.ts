@@ -63,7 +63,7 @@ function world(w: World = {}): { f: typeof fetch; calls: { url: string; method: 
       });
     }
     if (u.pathname === "/api/v1/derivatives") return json(w.derivatives ?? { available: false, reason: "none" });
-    if (u.pathname === "/api/v1/quotes") return json({ quotes: { "yahoo:^VIX": { last: 18.5, change_pct: -1.2, delayed: true } }, errors: {} });
+    if (u.pathname === "/api/v1/quotes") return json({ quotes: { "gate:SPYX/USDT": { last: 18.5, change_pct: -1.2, delayed: false } }, errors: {} });
     if (u.pathname === "/api/v1/ai/status") return json(w.status ?? { configured: 0, tools_eligible: 0, chain: [] });
     if (u.pathname === "/api/v1/ai/complete") {
       const req = JSON.parse(body ?? "{}") as { messages: { content: string }[]; tools?: unknown };
@@ -98,7 +98,7 @@ describe("input helpers", () => {
     for (const bad of [null, {}, { ...req, timeframe: "7m" }, { ...req, venue: "Bin ance" }, { ...req, symbol: "btc usdt" }, { ...req, symbol: "A".repeat(80) }]) expect(typeof parseRequest(bad)).toBe("string");
   });
   it("maps macro quotes and reports none as unavailable", () => {
-    expect(toMacro({ quotes: { "yahoo:^VIX": { last: 18, change_pct: null, delayed: true } } })?.quotes).toEqual([{ id: "vix", label: "VIX volatility index", last: 18, changePct: null, delayed: true }]);
+    expect(toMacro({ quotes: { "gate:SPYX/USDT": { last: 18, change_pct: null, delayed: false } } })?.quotes).toEqual([{ id: "spx", label: "SPDR S&P 500 ETF xStock (SPYX/USDT)", last: 18, changePct: null, delayed: false }]);
     expect(toMacro({ quotes: {} })).toBeNull();
     expect(toMacro({})).toBeNull();
   });

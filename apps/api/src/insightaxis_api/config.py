@@ -9,7 +9,7 @@ from typing import Annotated
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
-KNOWN_VENUES = ("binance", "bybit", "okx", "coinbase", "yahoo")
+KNOWN_VENUES = ("binance", "bybit", "okx", "coinbase", "gate", "yahoo")
 
 
 class Settings(BaseSettings):
@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     rate_limit_burst: int = Field(default=120, ge=1)
     # Market-data providers to enable.
     venues: Annotated[list[str], NoDecode] = Field(
-        default_factory=lambda: ["binance", "bybit", "coinbase", "yahoo"]
+        default_factory=lambda: ["binance", "bybit", "coinbase", "gate"]
     )
     # OKX is off by default: its REST API timed out from the network this was built on.
     # IA_ENABLE_OKX=true adds it to the venues above (listing "okx" in IA_VENUES also works).

@@ -26,6 +26,21 @@ export const fromInstrument = (i: Instrument): WatchItem => ({
   marketType: i.market_type,
 });
 
+const EXCHANGE_REPLACEMENTS: Record<string, WatchItem> = {
+  "^GSPC": { venue: "gate", symbol: "SPYX/USDT", name: "SPDR S&P 500 ETF xStock", assetClass: "etf", marketType: "spot" },
+  AAPL: { venue: "gate", symbol: "AAPLX/USDT", name: "Apple xStock", assetClass: "equity", marketType: "spot" },
+  "EURUSD=X": { venue: "binance", symbol: "EUR/USDT", name: "Euro / Tether", assetClass: "forex", marketType: "spot" },
+  "GC=F": { venue: "binance", symbol: "PAXG/USDT", name: "PAX Gold token", assetClass: "commodity", marketType: "spot" },
+  "^NDX": { venue: "gate", symbol: "QQQX/USDT", name: "Invesco Nasdaq-100 ETF xStock", assetClass: "etf", marketType: "spot" },
+  ...Object.fromEntries(Object.entries({
+    MSFT: "Microsoft", NVDA: "NVIDIA", TSLA: "Tesla", AMZN: "Amazon", GOOGL: "Alphabet", META: "Meta",
+  }).map(([symbol, name]) => [symbol, { venue: "gate", symbol: `${symbol}X/USDT`, name: `${name} xStock`, assetClass: "equity", marketType: "spot" } satisfies WatchItem])),
+};
+
+function exchangeMarket(item: WatchItem): WatchItem | undefined {
+  return item.venue === "yahoo" ? EXCHANGE_REPLACEMENTS[item.symbol] : item;
+}
+
 /** Default watchlist: one of each transport (browser-direct, backend relay, delayed poll). */
 export const DEFAULT_WATCHLIST: WatchItem[] = [
   { venue: "binance", symbol: "BTC/USDT", name: "Bitcoin", assetClass: "crypto", marketType: "spot" },
@@ -33,10 +48,7 @@ export const DEFAULT_WATCHLIST: WatchItem[] = [
   { venue: "binance", symbol: "SOL/USDT", name: "Solana", assetClass: "crypto", marketType: "spot" },
   { venue: "bybit", symbol: "BTC/USDT:USDT", name: "Bitcoin perpetual", assetClass: "crypto", marketType: "perp" },
   { venue: "coinbase", symbol: "BTC/USD", name: "Bitcoin", assetClass: "crypto", marketType: "spot" },
-  { venue: "yahoo", symbol: "^GSPC", name: "S&P 500", assetClass: "index", marketType: "cash" },
-  { venue: "yahoo", symbol: "AAPL", name: "Apple Inc.", assetClass: "equity", marketType: "cash" },
-  { venue: "yahoo", symbol: "EURUSD=X", name: "EUR/USD", assetClass: "forex", marketType: "cash" },
-  { venue: "yahoo", symbol: "GC=F", name: "Gold", assetClass: "commodity", marketType: "future" },
+  ...Object.values(EXCHANGE_REPLACEMENTS).slice(0, 4),
 ];
 
 interface DashboardState {
@@ -106,7 +118,7 @@ export const useDashboard = create<DashboardState>()(
     }),
     {
       name: "ia.dashboard.v1",
-      version: 4,
+      version: 5,
       // Rehydrated in an effect after React hydration so server and client markup match.
       skipHydration: true,
       partialize: (s) => ({ selected: s.selected, tf: s.tf, style: s.style, colorMode: s.colorMode, scaleMode: s.scaleMode, watchlist: s.watchlist, indicators: s.indicators, patternLayers: s.patternLayers, chartLayout: s.chartLayout, additionalCharts: s.additionalCharts }),
@@ -124,7 +136,24 @@ export const useDashboard = create<DashboardState>()(
             watchlist: DEFAULT_WATCHLIST,
           };
         }
-        if (version < 3 || !Array.isArray(p.indicators)) return { ...p, indicators: [...DEFAULT_KEYS], patternLayers: [] };
+        if (version < 3 || !Array.isArray(p.indicators)) {
+          p.indicators = [...DEFAULT_KEYS];
+          p.patternLayers = [];
+        }
+        if (version < 5) {
+          const selected = p.selected as WatchItem | undefined;
+          const savedWatchlist = (p.watchlist as WatchItem[] | undefined) ?? DEFAULT_WATCHLIST;
+          const watchlist = savedWatchlist.flatMap((item) => {
+            const market = exchangeMarket(item);
+            return market ? [market] : [];
+          });
+          const charts = p.additionalCharts as DashboardState["additionalCharts"] | undefined;
+          p.selected = (selected && exchangeMarket(selected)) ?? DEFAULT_WATCHLIST[0];
+          p.watchlist = [...new Map(watchlist.map((item) => [watchKey(item), item])).values()];
+          if (charts) p.additionalCharts = charts.map((chart, index) => ({
+            ...chart, market: exchangeMarket(chart.market) ?? DEFAULT_WATCHLIST[index + 1]!,
+          }));
+        }
         // Drop keys that no longer exist in the catalog.
         return {
           ...p,

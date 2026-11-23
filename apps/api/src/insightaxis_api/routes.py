@@ -25,44 +25,18 @@ from .models import (
 from .providers import (
     Provider,
     ProviderError,
+    Quote,
     UnknownSymbol,
     UnsupportedTimeframe,
     UpstreamRateLimited,
     UpstreamUnavailable,
     now_ms,
 )
+from .providers.exchange_assets import EXCHANGE_ASSETS
 from .timeframes import Timeframe
 
 router = APIRouter()
 _STARTED = time.monotonic()
-
-#: Global heatmap universe (Yahoo): benchmarks, FX, commodities and large caps.
-GLOBAL_UNIVERSE: list[tuple[str, str]] = [
-    ("^GSPC", "S&P 500"),
-    ("^NDX", "Nasdaq 100"),
-    ("^DJI", "Dow Jones"),
-    ("^RUT", "Russell 2000"),
-    ("^STOXX50E", "Euro Stoxx 50"),
-    ("^FTSE", "FTSE 100"),
-    ("^N225", "Nikkei 225"),
-    ("^NSEI", "Nifty 50"),
-    ("EURUSD=X", "EUR/USD"),
-    ("USDJPY=X", "USD/JPY"),
-    ("GBPUSD=X", "GBP/USD"),
-    ("USDINR=X", "USD/INR"),
-    ("GC=F", "Gold"),
-    ("SI=F", "Silver"),
-    ("CL=F", "Crude oil"),
-    ("NG=F", "Natural gas"),
-    ("HG=F", "Copper"),
-    ("AAPL", "Apple"),
-    ("MSFT", "Microsoft"),
-    ("NVDA", "NVIDIA"),
-    ("AMZN", "Amazon"),
-    ("GOOGL", "Alphabet"),
-    ("META", "Meta"),
-    ("TSLA", "Tesla"),
-]
 
 
 def _providers(request: Request) -> dict[str, Provider]:
@@ -296,14 +270,36 @@ async def heatmap(
         rows = await _guard(p.top("USDT", 30), "heatmap")  # type: ignore[attr-defined]
         tiles = [{**q.to_dict(), "name": q.symbol.split("/")[0]} for q in rows]
         return {"universe": universe, "delayed": False, "tiles": tiles, "fetched_at": now_ms()}
-    p = providers.get("yahoo")
-    if p is None:
-        raise HTTPException(404, "yahoo is not enabled")
-    qs = await _guard(p.quotes([s for s, _ in GLOBAL_UNIVERSE]), "heatmap")
-    names = dict(GLOBAL_UNIVERSE)
-    tiles = [{**qs[s].to_dict(), "name": names[s]} for s, _ in GLOBAL_UNIVERSE if s in qs]
-    missing = [s for s, _ in GLOBAL_UNIVERSE if s not in qs]
-    return {"universe": universe, "delayed": True, "tiles": tiles, "missing": missing, "fetched_at": now_ms()}
+
+    async def listed_quotes(venue: str, symbols: list[str]) -> dict[str, Quote]:
+        provider = providers.get(venue)
+        if provider is None:
+            return {}
+        try:
+            return await provider.quotes(symbols)
+        except ProviderError:
+            return {}
+
+    by_venue: dict[str, list[str]] = {}
+    for venue, symbol in EXCHANGE_ASSETS:
+        by_venue.setdefault(venue, []).append(symbol)
+    responses = await asyncio.gather(*(listed_quotes(venue, symbols) for venue, symbols in by_venue.items()))
+    quotes = {(q.venue, q.symbol): q for response in responses for q in response.values()}
+    tiles = [
+        {**quotes[key].to_dict(), "name": asset.name, "asset_class": asset.asset_class}
+        for key, asset in EXCHANGE_ASSETS.items()
+        if key in quotes and not quotes[key].delayed
+    ]
+    missing = [
+        asset.name for key, asset in EXCHANGE_ASSETS.items() if key not in quotes or quotes[key].delayed
+    ]
+    return {
+        "universe": universe,
+        "delayed": False,
+        "tiles": tiles,
+        "missing": missing,
+        "fetched_at": now_ms(),
+    }
 
 
 @router.websocket("/ws/v1/live")

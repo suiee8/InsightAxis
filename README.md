@@ -13,10 +13,10 @@ deterministic tool. Zero cost by default: no paid services and no API keys are n
   enough samples, a backtest engine with walk-forward, and alerts (in the app, Web Push, optional Telegram);
 
 - the InsightAxis shell (Dashboard, Atlas, Collection) with universal symbol search (Ctrl/Cmd+K)
-  across Binance, Bybit, Coinbase and Yahoo Finance;
+  across Binance, Bybit, Coinbase and Gate;
 - live crypto charts streamed straight from the exchange into your browser (Binance, Bybit), or
   through the InsightAxis relay (Coinbase, Binance perps);
-- stocks, ETFs, FX, futures and indices from Yahoo Finance, clearly marked as delayed;
+- tokenized stocks and index ETFs via Gate xStocks, plus Binance spot gold-backed and EUR/USDT pairs;
 - a multi-pane chart (default: price + HMA 21, volume, RSI 14, MACD 12/26/9) computed incrementally in
   a Web Worker, with scroll-back to 100k+ bars cached locally in DuckDB;
 - 14 selectable indicators (HMA, ALMA, KAMA, ZLEMA, T3, VWAP, Supertrend, Bollinger, Keltner, RSI,
@@ -32,11 +32,8 @@ deterministic tool. Zero cost by default: no paid services and no API keys are n
 - reconnect with backfill, clock-skew detection and a freshness badge on every feed;
 - funding and open interest for crypto, and a market heatmap.
 
-> **Yahoo Finance data is for personal use only.** Stocks, ETFs, FX, futures and indices come from
-> Yahoo through the unofficial `yfinance` library. Yahoo does not license that data for redistribution,
-> so do **not** run InsightAxis with Yahoo enabled in a public or shared deployment. Remove `yahoo` from
-> `IA_VENUES` there and use a licensed provider instead (see [docs/providers.md](docs/providers.md)).
-> Charts keep labelling Yahoo data "Delayed" or "Market closed".
+Exchange instruments trade at their own prices and can have different hours, liquidity and availability from their underlying assets. Yahoo Finance remains an explicit personal-use legacy provider. The default configuration uses exchange feeds.
+
 
 Reports: [Phase 1](docs/phases/phase-1.md), [2](docs/phases/phase-2.md), [3](docs/phases/phase-3.md), [4](docs/phases/phase-4.md), [5](docs/phases/phase-5.md), [6](docs/phases/phase-6.md), [7](docs/phases/phase-7.md), [8](docs/phases/phase-8.md).
 Roadmap, deferred items and what has been verified: [PROGRESS.md](PROGRESS.md). Acceptance against the original criteria: [docs/acceptance.md](docs/acceptance.md).
@@ -92,7 +89,7 @@ npm start              # terminal 2: the web app on 127.0.0.1:3000
 
 ### First steps
 
-1. Open http://localhost:3000. The chart streams live BTC/USDT from Binance. If your network blocks Binance, pick another venue in the watchlist (Coinbase, Bybit, or Yahoo for delayed stocks).
+1. Open http://localhost:3000. The chart streams live BTC/USDT from Binance. If your network blocks Binance, pick another venue in the watchlist (Coinbase, Bybit, or Gate xStocks).
 2. Press **Analyze** (right panel). With no AI model set up, the verdict is built from the engines alone and says so.
 3. Optional: **AI models** in the top bar. Add a provider with your own key, press **Test connection**, and the verdict is then written by that model (still using only the engines' numbers).
 
@@ -142,7 +139,7 @@ The browser suites need a running stack (Docker or `npm run dev`) and use the Ed
 (`IA_BROWSER=chrome` for Chrome). No browser is downloaded.
 
 ```bash
-node scripts/e2e/smoke.mjs      # Phases 1 and 2: live feeds, search, reconnect, Motion, Atlas, mobile (also `npm run e2e`)
+node scripts/e2e/smoke.mjs      # Phases 1 and 2: live feeds, search, reconnect, Atlas, mobile (also `npm run e2e`)
 node scripts/e2e/phase3.mjs     # indicators and drawings
 node scripts/e2e/phase4.mjs     # structure and pattern layers
 node scripts/e2e/phase5.mjs     # volume delta, CVD, order-book imbalance, Elliott Wave
@@ -162,7 +159,7 @@ JSON reports go to `artifacts/e2e/`. The browser suites write verdicts and alert
 ```
 Browser Web Worker ──wss──► Binance / Bybit public WebSockets          (direct)
         │          ──ws───► InsightAxis relay ──ccxt.pro──► Coinbase, Binance perps   (relay)
-        │                                     ──yfinance───► Yahoo Finance            (poll, delayed)
+        │                                     ──ccxt.pro──► Gate xStocks             (relay)
         └──https──► InsightAxis API ── DuckDB cache ── ccxt / yfinance REST (history, backfill, search)
 ```
 
@@ -178,11 +175,7 @@ Settings > AI Models and stored encrypted (AES-256-GCM) on the server, never in 
 
 ## Design
 
-The interface uses the Crystal Observatory design system: pure black, monochrome, crystalline
-3D specimens, the template's type scale, spacing, easing, Motion toggle and skip link. 3D and
-ambient effects stay out of the chart canvas. The one intentional deviation: candles default to
-luminous white (up) and graphite (down) with one cool accent for overlays, and a one-click
-classic green/red mode.
+InsightAxis uses a dark palette, a silver-and-gold bull, and ambient motion around the workspace. Charts default to white and graphite candles, with a classic green and red mode in the chart toolbar.
 
 ## Licenses and disclaimer
 

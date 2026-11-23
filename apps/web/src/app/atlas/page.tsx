@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
-import { CrystalStage } from "@/components/crystal/CrystalStage";
+import { BullStage } from "@/components/BullStage";
 import { Heatmap } from "@/components/Heatmap";
 import { Icon } from "@/components/icons";
-import { ASSET_CLASSES } from "@/lib/catalogue";
 import { AtlasCatalogue } from "./AtlasCatalogue";
 
 export const metadata: Metadata = { title: "Atlas" };
 
 export default function AtlasPage() {
-  const featured = ASSET_CLASSES[0];
   return (
     <div className="wrap">
       <section className="page-intro inspector-layout" style={{ minHeight: 0, paddingBottom: 12 }}>
@@ -21,11 +19,10 @@ export default function AtlasPage() {
             <span data-sample>Market</span> <em data-sample>atlas</em>
           </h1>
           <p>
-            Every asset class InsightAxis can chart, with where its data comes from and how fresh it is. Crypto is real-time; stocks, FX, commodities and
-            indices come from a free, delayed source and are marked as such.
+            Explore crypto, tokenized stocks and ETFs, gold-backed tokens, and currency pairs from exchange markets.
           </p>
         </div>
-        {featured ? <CrystalStage index={featured.crystal} name={featured.crystalName} code={featured.code} href={`/atlas/${featured.slug}`} priority /> : null}
+        <BullStage />
       </section>
       <AtlasCatalogue />
       <section className="section" aria-labelledby="heatmap-title">

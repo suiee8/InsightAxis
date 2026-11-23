@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CrystalStage } from "@/components/crystal/CrystalStage";
+import { BullStage } from "@/components/BullStage";
 import { Icon } from "@/components/icons";
 import { ASSET_CLASSES } from "@/lib/catalogue";
 
@@ -30,33 +30,16 @@ export default async function AssetClassPage({ params }: PageProps<"/atlas/[slug
           <div className="specimen-copy">
             <div className="kicker">
               <Icon name="cube" />
-              {a.code} / {a.kind}
+              {a.kind}
             </div>
             <h1 id="page-title" className="specimen-title" data-build="title">
-              <span data-sample>{a.name}</span> <em data-sample>{a.crystalName}</em>
+              <span data-sample>{a.name}</span>
             </h1>
             <p className="body-copy">{a.description}</p>
-            {a.status !== "planned" ? (
-              <Link className="button primary" href="/" data-build="control">
-                <Icon name="grid" />
-                Open dashboard
-              </Link>
-            ) : (
-              <span className="badge" data-state="planned">
-                Arrives in {a.statusNote}
-              </span>
-            )}
+            <Link className="button primary" href="/">Open dashboard</Link>
           </div>
-          <CrystalStage index={a.crystal} name={a.crystalName} code={a.code} detail priority />
+          <BullStage />
           <dl className="facts" data-build="panel">
-            <div>
-              <dt>Status</dt>
-              <dd>{a.status === "planned" ? `Planned (${a.statusNote})` : a.statusNote}</dd>
-            </div>
-            <div>
-              <dt>Data</dt>
-              <dd>{a.latency}</dd>
-            </div>
             <div>
               <dt>Providers</dt>
               <dd>{a.providers}</dd>

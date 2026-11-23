@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { crystalThumb } from "@/lib/catalogue";
 import { API_URL } from "@/lib/config";
 import { useDashboard, watchKey, type WatchItem } from "@/lib/dashboard-store";
 import { useLiveQuote } from "@/lib/live-quote";
@@ -13,8 +12,6 @@ import { ChartWorkspace } from "./ChartWorkspace";
 import { StreamBadge, venueLabel } from "./FeedBadge";
 import { VerdictPanel } from "./VerdictPanel";
 
-/** Crystal emblem per asset class (same mapping as the Atlas). */
-const EMBLEM: Record<string, number> = { crypto: 0, equity: 1, etf: 1, fund: 1, forex: 3, commodity: 2, index: 4, other: 5 };
 const CLASS_LABEL: Record<string, string> = {
   crypto: "Crypto",
   equity: "Stock",
@@ -57,7 +54,7 @@ function SymbolHeader() {
         </div>
         <h1 className="dash-title" data-build="title">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="dash-emblem" src={crystalThumb(EMBLEM[sel.assetClass] ?? 5)} alt="" width={56} height={56} />
+          <img className="dash-emblem" src="/bull-emblem.webp" alt="" width={56} height={56} />
           <span data-sample>{displaySymbol(sel)}</span>
           <em data-sample>{sel.name}</em>
           <button type="button" className="tool" onClick={() => openPalette(true)} aria-label="Change symbol" title="Change symbol (Ctrl+K)">

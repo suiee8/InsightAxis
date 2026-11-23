@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { AmbientLayer } from "@/components/AmbientLayer";
 import { CommandPalette } from "@/components/search/CommandPalette";
 import { Footer, Mast } from "@/components/shell";
-import { MOTION_BOOT_SCRIPT } from "@/lib/motion";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -24,11 +23,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // The boot script sets motion classes on <html> before hydration.
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: MOTION_BOOT_SCRIPT }} />
-      </head>
+    <html lang="en">
       <body>
         <a className="skip" href="#main">
           Skip to content

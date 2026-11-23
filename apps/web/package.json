@@ -13,16 +13,14 @@
   },
   "dependencies": {
     "@insightaxis/agent": "0.1.0",
-    "@insightaxis/indicators": "0.1.0",
     "@insightaxis/ew-engine": "0.1.0",
+    "@insightaxis/indicators": "0.1.0",
     "@insightaxis/patterns": "0.1.0",
-    "@react-three/fiber": "9.8.2",
     "fancy-canvas": "2.1.0",
     "lightweight-charts": "5.2.1",
     "next": "16.4.6",
     "react": "19.2.9",
     "react-dom": "19.2.9",
-    "three": "0.187.0",
     "zustand": "5.1.0"
   },
   "devDependencies": {
@@ -30,7 +28,6 @@
     "@types/node": "^22",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.7",
-    "@types/three": "0.187.0",
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",

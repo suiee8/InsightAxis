@@ -9,6 +9,7 @@ const VENUE_LABEL: Record<string, string> = {
   bybit: "Bybit",
   coinbase: "Coinbase",
   okx: "OKX",
+  gate: "Gate",
   yahoo: "Yahoo Finance",
 };
 export const venueLabel = (v: string): string => VENUE_LABEL[v] ?? v;

@@ -62,7 +62,7 @@ export function AlertBell() {
   }, []);
   return (
     <>
-      <Link className="motion-switch alert-link" href="/alerts" aria-label={unread ? `Alerts, ${unread} new` : "Alerts"}>
+      <Link className="mast-control alert-link" href="/alerts" aria-label={unread ? `Alerts, ${unread} new` : "Alerts"}>
         <span>Alerts</span>
         {unread ? <span className="alert-count">{unread}</span> : null}
       </Link>

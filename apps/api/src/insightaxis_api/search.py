@@ -24,11 +24,12 @@ from collections.abc import Sequence
 from typing import Literal
 
 from .providers.base import Instrument, Provider
+from .providers.exchange_assets import EXCHANGE_ASSETS
 from .providers.names import KNOWN_CRYPTO
 
 log = logging.getLogger(__name__)
 
-VENUE_ORDER = ("binance", "bybit", "coinbase", "okx", "yahoo")
+VENUE_ORDER = ("binance", "bybit", "coinbase", "gate", "okx", "yahoo")
 PER_VENUE = 8
 TIMEOUT_S = 6.0
 
@@ -100,7 +101,9 @@ def _rank_ticker(inst: Instrument, q: str, position: int) -> float:
     qu = q.upper()
     sym = inst.symbol.split(":")[0]
     exact = inst.symbol == qu or sym == qu or sym.replace("/", "") == qu.replace("/", "") or inst.base == qu
-    score = (100.0 if exact else 50.0) - position * 2
+    product = EXCHANGE_ASSETS.get((inst.venue, inst.symbol))
+    alias = product is not None and qu in {a.upper() for a in product.aliases}
+    score = (100.0 if exact else 95.0 if alias else 50.0) - position * 2
     if inst.asset_class == "crypto" and inst.quote in ("USDT", "USD"):
         score += 3
     if inst.market_type == "spot":

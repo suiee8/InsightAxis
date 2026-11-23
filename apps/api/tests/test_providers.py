@@ -186,3 +186,21 @@ async def test_clock_monitor_flags_skew() -> None:
 def test_instrument_to_dict_is_json_ready() -> None:
     d = make_instrument().to_dict()
     assert isinstance(d["timeframes"], list) and d["session"] is None
+
+
+async def test_xstock_aliases_require_an_active_exact_exchange_listing() -> None:
+    class StockExchange(FakeExchange):
+        async def load_markets(self, reload: bool = False) -> dict[str, Any]:
+            markets = await super().load_markets(reload)
+            markets["AAPLX/USDT"] = {"base": "AAPLX", "quote": "USDT", "spot": True, "active": True}
+            markets["SPYX/USDT"] = {"base": "SPYX", "quote": "USDT", "spot": True, "active": False}
+            return markets
+
+    p = CcxtProvider("gate", timeout_ms=1000, exchange=StockExchange())
+    assert "equity" in p.asset_classes and "etf" in p.asset_classes
+    apple = (await p.search("AAPL", 10))[0]
+    assert (apple.symbol, apple.name, apple.asset_class) == ("AAPLX/USDT", "Apple xStock", "equity")
+    assert apple.transport == "relay" and not apple.delayed
+    assert not await p.search("^GSPC", 10)
+    other = CcxtProvider("binance", timeout_ms=1000, exchange=StockExchange())
+    assert (await other.instrument("AAPLX/USDT")).asset_class == "crypto"

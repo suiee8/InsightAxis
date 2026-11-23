@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { setMotion, useMotion } from "@/lib/motion";
-import { Icon, Mark } from "./icons";
+import { Mark } from "./icons";
 import { AlertBell } from "./alerts/AlertBell";
 import { SearchButton } from "./search/CommandPalette";
 
@@ -17,7 +16,6 @@ const NAV = [
 
 export function Mast() {
   const pathname = usePathname();
-  const motion = useMotion();
   return (
     <header className="mast">
       <div className="mast-inner wrap-wide">
@@ -35,16 +33,6 @@ export function Mast() {
         <div className="mast-actions">
           <AlertBell />
           <SearchButton />
-          <button type="button" className="motion-switch" aria-pressed={motion} onClick={() => setMotion(!motion)}>
-            <span className="when-on">
-              <Icon name="wave" />
-              <span>Motion on</span>
-            </span>
-            <span className="when-off">
-              <Icon name="still" />
-              <span>Motion off</span>
-            </span>
-          </button>
         </div>
       </div>
     </header>
@@ -60,7 +48,7 @@ export function Footer() {
       </span>
       <span className="footer-notes">
         <span>Market data and analysis for information only; not investment advice.</span>
-        <span>Stocks, FX, commodities and indices: Yahoo Finance via yfinance, delayed, personal use.</span>
+        <span>Tokenized assets and stablecoin pairs use their own exchange prices.</span>
         <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">
           Charts by TradingView Lightweight Charts™
         </a>

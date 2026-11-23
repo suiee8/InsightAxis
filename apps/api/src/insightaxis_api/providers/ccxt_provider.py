@@ -13,6 +13,7 @@ import ccxt.async_support as ccxt_async
 
 from ..timeframes import Timeframe
 from .base import (
+    AssetClass,
     Instrument,
     ProviderStatus,
     Quote,
@@ -23,6 +24,7 @@ from .base import (
     UpstreamUnavailable,
     now_ms,
 )
+from .exchange_assets import EXCHANGE_ASSETS
 from .names import crypto_name
 
 log = logging.getLogger(__name__)
@@ -34,6 +36,7 @@ MARKET_TYPES: dict[str, list[str]] = {
     "bybit": ["spot", "linear"],
     "okx": ["spot", "swap"],
     "coinbase": ["spot"],
+    "gate": ["spot"],
 }
 
 #: How live bars reach the browser, per venue and market type. "direct" venues have a
@@ -81,7 +84,13 @@ def _err(e: Exception) -> Exception:
 
 
 class CcxtProvider:
-    asset_classes = ("crypto",)
+    @property
+    def asset_classes(self) -> tuple[AssetClass, ...]:
+        classes = dict.fromkeys(
+            asset.asset_class for (venue, _), asset in EXCHANGE_ASSETS.items() if venue == self.venue
+        )
+        return ("crypto", *classes)
+
     settle_ms = 2_000
 
     def __init__(self, venue: str, *, timeout_ms: int, exchange: Any | None = None) -> None:
@@ -145,11 +154,14 @@ class CcxtProvider:
                 continue
             prec = (m.get("precision") or {}).get("price")
             decimals = tick_to_decimals(float(prec)) if prec is not None else None
+            product = EXCHANGE_ASSETS.get((self.venue, sym)) if mtype == "spot" else None
             out[sym] = Instrument(
                 venue=self.venue,
                 symbol=sym,
-                name=crypto_name(m["base"]) + (" perpetual" if mtype == "perp" else ""),
-                asset_class="crypto",
+                name=product.name
+                if product
+                else crypto_name(m["base"]) + (" perpetual" if mtype == "perp" else ""),
+                asset_class=product.asset_class if product else "crypto",
                 market_type=mtype,  # type: ignore[arg-type]
                 base=m["base"],
                 quote=m["quote"],
@@ -169,14 +181,16 @@ class CcxtProvider:
         return inst
 
     async def search(self, query: str, limit: int) -> list[Instrument]:
-        q = query.strip().upper().replace("-", "/")
+        raw = query.strip().upper()
+        q = raw.replace("-", "/")
         if not q:
             return []
         insts = (await self._markets()).values()
         scored: list[tuple[float, Instrument]] = []
         compact = q.replace("/", "")
         for i in insts:
-            s = _score(i, q, compact)
+            product = EXCHANGE_ASSETS.get((i.venue, i.symbol))
+            s = 110 if product and any(raw == a.upper() for a in product.aliases) else _score(i, q, compact)
             if s > 0:
                 scored.append((s, i))
         scored.sort(key=lambda x: (-x[0], x[1].symbol))

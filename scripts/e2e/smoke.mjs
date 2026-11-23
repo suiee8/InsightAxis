@@ -5,7 +5,7 @@
 //   IA_BROWSER=chrome node scripts/e2e/smoke.mjs
 //
 // Phase 1: live bars, browser-direct feed, tick-to-pixel, pan frame times, Motion, Atlas 3D, mobile.
-// Phase 2: Bybit direct, Coinbase relay, Yahoo delayed poll, symbol search, paging back,
+// Phase 2: Bybit direct, Coinbase relay, tokenized assets, symbol search, paging back,
 //          offline -> reconnect -> backfill, clock sync, heatmap.
 
 import fs from "node:fs";
@@ -163,15 +163,9 @@ try {
   );
   check("relay WebSocket used only for relay venues", d.requests.filter((u) => u.includes("/ws/v1/live")).length >= 1);
 
-  // ---- Yahoo: delayed, polled -----------------------------------------------------------------
-  await selectWatch(d.page, "yahoo", "AAPL");
-  const y = await waitStream(d.page, (s) => s.key.startsWith("yahoo:AAPL") && ["live", "closed"].includes(s.state), 60000);
-  const yBars = await d.page.evaluate(() => window.__insightaxis.bars());
-  const badge = await d.page.locator(".chart-status .badge").first().textContent();
-  check("Yahoo equity loads, polled and marked delayed", y?.transport === "poll" && y?.delayed === true && yBars > 100 && /Delayed|Market closed/.test(badge ?? ""), `state=${y?.state} badge="${badge}" bars=${yBars}`);
-  const tfDisabled = await d.page.locator('.chart-toolbar button:has-text("4h")').isDisabled();
-  check("unsupported timeframe (4h on Yahoo) is disabled", tfDisabled);
-  await d.page.screenshot({ path: path.join(OUT, "dashboard-yahoo.png") });
+  await selectWatch(d.page, "binance", "PAXG/USDT");
+  const gold = await waitStream(d.page, (s) => s.key.startsWith("binance:PAXG/USDT") && s.state === "live", 60000);
+  check("PAX Gold uses the Binance spot feed", gold?.transport === "direct" && gold?.delayed === false, gold?.key);
 
   // ---- Search palette -------------------------------------------------------------------------
   await d.page.keyboard.press("Control+k");
@@ -179,7 +173,7 @@ try {
   await d.page.locator(".palette input").fill("gold");
   await searched("gold");
   const resultsText = await d.page.locator(".palette-list").innerText();
-  check("universal search finds Yahoo and exchange symbols", /GC=F/.test(resultsText), resultsText.split("\n").slice(0, 4).join(" | "));
+  check("universal search finds the exchange-traded gold token", /PAXG/.test(resultsText), resultsText.split("\n").slice(0, 4).join(" | "));
   await d.page.screenshot({ path: path.join(OUT, "search-palette.png") });
   await d.page.locator(".palette input").fill("ETH/USDT");
   await searched("ETH/USDT");
@@ -195,25 +189,21 @@ try {
   const keyStorage = await d.page.evaluate(() => Object.keys(localStorage));
   check("browser storage holds only UI preferences", keyStorage.every((k) => k.startsWith("ia.")), keyStorage.join(","));
 
-  // Motion toggle.
-  await d.page.locator("button.motion-switch:has-text('Motion')").click();
-  const motion = await d.page.evaluate(() => ({ off: document.documentElement.classList.contains("motion-off"), stored: localStorage.getItem("ia.motion.v1") }));
-  check("Motion toggle switches instantly and persists", motion.off && motion.stored === "off", JSON.stringify(motion));
+  check("Ambient animation is enabled", (await d.page.locator("#starfield").count()) === 1);
   await d.ctx.close();
 
-  // ---- Atlas: 3D stage and heatmap ------------------------------------------------------------
+  // ---- Atlas: bull artwork and heatmap --------------------------------------------------------
   const a = await newPage({ viewport: { width: 1440, height: 900 } });
   await a.page.goto(`${BASE}/atlas/crypto`, { waitUntil: "domcontentloaded" });
-  await a.page.waitForTimeout(3500);
-  const stage = await a.page.evaluate(() => ({ ready: Boolean(document.querySelector(".crystal-canvas.ready canvas")), posterHidden: Boolean(document.querySelector(".poster.replaced")) }));
-  check("Atlas 3D crystal renders via WebGL (R3F)", stage.ready && stage.posterHidden, JSON.stringify(stage));
+  const bull = await a.page.waitForFunction(() => document.querySelector(".bull-stage img")?.naturalWidth > 0).catch(() => null);
+  check("Atlas bull artwork loads", Boolean(bull));
   await a.page.goto(`${BASE}/atlas`, { waitUntil: "domcontentloaded" });
   await a.page.waitForSelector(".tile", { timeout: 30000 }).catch(() => {});
   const tiles = await a.page.locator(".tile").count();
-  await a.page.getByRole("button", { name: "Global markets" }).click();
-  await a.page.waitForFunction(() => /Yahoo/.test(document.querySelector(".heat-tools .count")?.textContent ?? ""), null, { timeout: 60000 }).catch(() => {});
+  await a.page.getByRole("button", { name: "Tokenized markets" }).click();
+  await a.page.waitForFunction(() => /Exchange markets/.test(document.querySelector(".heat-tools .count")?.textContent ?? ""), null, { timeout: 60000 }).catch(() => {});
   const gTiles = await a.page.locator(".tile").count();
-  check("heatmap shows crypto and global tiles", tiles >= 20 && gTiles >= 15, `crypto ${tiles}, global ${gTiles}`);
+  check("heatmap shows crypto and global tiles", tiles >= 20 && gTiles >= 1, `crypto ${tiles}, global ${gTiles}`);
   await a.page.screenshot({ path: path.join(OUT, "atlas.png"), fullPage: true });
   check("no console errors on atlas", a.errors.length === 0, a.errors.slice(0, 3).join(" | "));
   await a.ctx.close();

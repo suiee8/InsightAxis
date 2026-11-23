@@ -14,7 +14,6 @@ const browser = await chromium.launch(process.env.IA_BROWSER_PATH
 
 try {
   const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, serviceWorkers: "block" });
-  await context.addInitScript(() => localStorage.setItem("ia.motion.v1", "off"));
   await context.routeWebSocket(/.*/, (ws) => {
     if (new URL(ws.url()).host === base.host) ws.connectToServer();
     else ws.close();

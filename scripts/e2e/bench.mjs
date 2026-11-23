@@ -17,7 +17,6 @@ await ctx.addInitScript(() => {
     "ia.dashboard.v1",
     JSON.stringify({ state: { selected: { venue: "binance", symbol: "BTC/USDT", name: "Bitcoin", assetClass: "crypto", marketType: "spot" }, tf: "1m", style: "candles", colorMode: "mono" }, version: 2 }),
   );
-  localStorage.setItem("ia.motion.v1", "off");
 });
 const page = await ctx.newPage();
 const t0 = Date.now();

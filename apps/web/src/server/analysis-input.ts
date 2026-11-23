@@ -112,10 +112,7 @@ export function toInstrument(r: CandlesResponse, lastPrice: number): Instrument 
 export const isBinanceSpot = (i: Instrument): boolean => i.venue === "binance" && i.marketType === "spot";
 
 export const MACRO_IDS: { id: string; label: string; quote: string }[] = [
-  { id: "vix", label: "VIX volatility index", quote: "yahoo:^VIX" },
-  { id: "dxy", label: "US dollar index", quote: "yahoo:DX-Y.NYB" },
-  { id: "us10y", label: "US 10-year yield index", quote: "yahoo:^TNX" },
-  { id: "spx", label: "S&P 500", quote: "yahoo:^GSPC" },
+  { id: "spx", label: "SPDR S&P 500 ETF xStock (SPYX/USDT)", quote: "gate:SPYX/USDT" },
 ];
 
 export function toMacro(res: { quotes?: Record<string, { last: number; change_pct: number | null; delayed: boolean }> }): MacroInput | null {

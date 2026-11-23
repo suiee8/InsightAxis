@@ -2,13 +2,16 @@
 
 | Venue id | Asset classes | History | Live bars reach the browser | Delayed | Status |
 |---|---|---|---|---|---|
-| `binance` | Crypto spot, linear perps | ccxt REST | Spot: browser-direct (`stream.binance.com`). Perps: backend relay (ccxt.pro), because `fstream.binance.com` was unreachable from the build network's browser | No | Enabled |
+| `binance` | Crypto spot, linear perps, PAX Gold and EUR/USDT | ccxt REST | Spot: browser-direct (`stream.binance.com`). Perps: backend relay (ccxt.pro), because `fstream.binance.com` was unreachable from the build network's browser | No | Enabled |
 | `bybit` | Crypto spot, linear perps | ccxt REST | Browser-direct (`stream.bybit.com/v5/public/{spot,linear}`) | No | Enabled |
 | `coinbase` | Crypto spot (and Coinbase International perps) | ccxt REST | Backend relay (ccxt.pro trades) | No | Enabled |
+| `gate` | Crypto spot and xStocks | ccxt REST | Backend relay (ccxt.pro trades) | No | Enabled |
 | `okx` | Crypto spot, swaps | ccxt REST | Backend relay | No | **Off by default**: REST timed out from the build network (WebSockets worked). Enable with `IA_ENABLE_OKX=true` (or list `okx` in `IA_VENUES`) |
-| `yahoo` | Stocks, ETFs, funds, FX, futures, indices | yfinance | Backend relay polling every 15 s | **Yes** | Enabled. Free, unofficial, **personal use only: never in public deployments** |
+| `yahoo` | Stocks, ETFs, funds, FX, futures, indices | yfinance | Backend relay polling every 15 s | **Yes** | Legacy opt-in. Free, unofficial, **personal use only: never in public deployments** |
 
-All market-data calls are public and unauthenticated. No keys are needed.
+All market-data calls are public and unauthenticated. No keys are needed. Availability varies by venue, listing status and region.
+
+The Atlas and global heatmap use exchange products. Stock and index-ETF entries track tokenized spot markets. The euro pair is quoted in USDT, and PAX Gold is a gold-backed token. The heatmap lists missing quotes by product and search only returns markets reported by the venue. Yahoo markets outside these mappings have no automatic substitute.
 
 ## How live data is routed
 

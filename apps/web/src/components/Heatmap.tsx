@@ -13,16 +13,10 @@ interface Tile {
   change_pct: number | null;
   volume_quote: number | null;
   delayed: boolean;
+  asset_class?: WatchItem["assetClass"];
 }
 
 type Universe = "crypto" | "global";
-
-function assetClassOf(symbol: string): WatchItem["assetClass"] {
-  if (symbol.startsWith("^")) return "index";
-  if (symbol.endsWith("=X")) return "forex";
-  if (symbol.endsWith("=F")) return "commodity";
-  return "equity";
-}
 
 /** Monochrome shading: brighter for gains, graphite for losses; classic mode uses green/red. */
 function shade(chg: number | null, classic: boolean): { background: string; borderStyle?: string } {
@@ -69,13 +63,12 @@ export function Heatmap() {
 
   const cur = data?.u === universe ? data : null;
   const open = (t: Tile): void => {
-    const crypto = universe === "crypto";
     select({
       venue: t.venue,
       symbol: t.symbol,
       name: t.name,
-      assetClass: crypto ? "crypto" : assetClassOf(t.symbol),
-      marketType: crypto ? "spot" : t.symbol.endsWith("=F") ? "future" : "cash",
+      assetClass: t.asset_class ?? "crypto",
+      marketType: "spot",
     });
     router.push("/");
   };
@@ -88,11 +81,11 @@ export function Heatmap() {
             Crypto · top 30 by volume
           </button>
           <button type="button" aria-pressed={universe === "global"} onClick={() => setUniverse("global")}>
-            Global markets
+            Tokenized markets
           </button>
         </div>
         <span className="count">
-          {cur ? `${cur.delayed ? "Yahoo Finance, delayed" : "Binance spot, 24 h change"} · ${new Date(cur.at).toLocaleTimeString()}` : error ? `Unavailable (${error})` : "Loading…"}
+          {cur ? `${universe === "crypto" ? "Binance spot, 24 h change" : "Exchange markets, 24 h change"} · ${new Date(cur.at).toLocaleTimeString()}` : error ? `Unavailable (${error})` : "Loading…"}
         </span>
       </div>
       {cur ? (

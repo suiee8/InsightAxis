@@ -222,3 +222,19 @@ def test_token_bucket_refills_and_is_bounded() -> None:
     for i in range(1000):
         small.take(f"k{i}", now=0.0)
     assert len(small._buckets) == 100
+
+
+def test_exchange_heatmap_keeps_available_quotes_when_a_venue_is_down(
+    settings: Settings, store: CandleStore
+) -> None:
+    binance = FakeProvider("binance", symbols=("PAXG/USDT",))
+    gate = FakeProvider("gate", symbols=("AAPLX/USDT",))
+    gate.mode = "down"
+    app = create_app(settings, providers={"binance": binance, "gate": gate}, store=store)
+    with TestClient(app) as client:
+        response = client.get("/api/v1/heatmap?universe=global")
+    assert response.status_code == 200
+    body = response.json()
+    assert not body["delayed"]
+    assert [(tile["symbol"], tile["asset_class"]) for tile in body["tiles"]] == [("PAXG/USDT", "commodity")]
+    assert "Apple xStock" in body["missing"]
