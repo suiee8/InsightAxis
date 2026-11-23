@@ -127,6 +127,7 @@ export interface WatchRef {
 export type ToWorker =
   | { type: "configure"; apiUrl: string; wsUrls: Record<string, string> }
   | { type: "open"; ref: StreamRef; specs: IndicatorSpec[]; historyBars: number }
+  | { type: "refresh-snapshot"; key: string }
   | { type: "close"; key: string }
   | { type: "load-older"; key: string; bars: number }
   | { type: "set-specs"; key: string; specs: IndicatorSpec[] }

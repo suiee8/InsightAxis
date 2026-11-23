@@ -734,6 +734,12 @@ scope.onmessage = (ev: MessageEvent<ToWorker>) => {
     case "open":
       openStream(m.ref, m.specs, m.historyBars);
       break;
+    case "refresh-snapshot": {
+      const ctx = streams.get(m.key);
+      const meta = lastMeta[m.key];
+      if (ctx?.live && meta) snapshot(ctx, meta, 0, true);
+      break;
+    }
     case "close":
       closeStream(m.key);
       break;

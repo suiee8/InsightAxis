@@ -50,6 +50,10 @@ interface DashboardState {
   indicators: string[];
   /** Pattern layers drawn on the chart (see PATTERN_LAYERS). Off by default. */
   patternLayers: PatternLayer[];
+  chartLayout: 1 | 2 | 4;
+  additionalCharts: { market: WatchItem; timeframe: Timeframe }[];
+  setChartLayout(count: DashboardState["chartLayout"]): void;
+  setAdditionalChart(index: number, chart: DashboardState["additionalCharts"][number]): void;
   set(patch: Partial<Pick<DashboardState, "tf" | "style" | "colorMode" | "scaleMode">>): void;
   toggleIndicator(key: string): void;
   togglePatternLayer(layer: PatternLayer): void;
@@ -77,6 +81,12 @@ export const useDashboard = create<DashboardState>()(
       watchlist: DEFAULT_WATCHLIST,
       indicators: [...DEFAULT_KEYS],
       patternLayers: [],
+      chartLayout: 1,
+      additionalCharts: DEFAULT_WATCHLIST.slice(1, 4).map((market) => ({ market, timeframe: "1m" })),
+      setChartLayout: (chartLayout) => set({ chartLayout }),
+      setAdditionalChart: (index, chart) => set((s) => ({
+        additionalCharts: s.additionalCharts.map((current, i) => i === index ? chart : current),
+      })),
       set: (patch) => set(patch),
       togglePatternLayer: (layer) =>
         set((s) => (PATTERN_LAYER_IDS.has(layer) ? { patternLayers: s.patternLayers.includes(layer) ? s.patternLayers.filter((l) => l !== layer) : [...s.patternLayers, layer] } : s)),
@@ -99,7 +109,7 @@ export const useDashboard = create<DashboardState>()(
       version: 4,
       // Rehydrated in an effect after React hydration so server and client markup match.
       skipHydration: true,
-      partialize: (s) => ({ selected: s.selected, tf: s.tf, style: s.style, colorMode: s.colorMode, scaleMode: s.scaleMode, watchlist: s.watchlist, indicators: s.indicators, patternLayers: s.patternLayers }),
+      partialize: (s) => ({ selected: s.selected, tf: s.tf, style: s.style, colorMode: s.colorMode, scaleMode: s.scaleMode, watchlist: s.watchlist, indicators: s.indicators, patternLayers: s.patternLayers, chartLayout: s.chartLayout, additionalCharts: s.additionalCharts }),
       migrate: (persisted, version) => {
         const p = (persisted ?? {}) as Record<string, unknown>;
         if (version < 2) {

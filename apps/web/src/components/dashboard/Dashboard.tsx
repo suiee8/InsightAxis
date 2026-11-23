@@ -9,7 +9,7 @@ import { getMarketClient, useMarketStore } from "@/lib/market/client";
 import { streamKey } from "@/lib/market/types";
 import { Icon } from "../icons";
 import { usePalette } from "../search/CommandPalette";
-import { ChartPanel } from "./ChartPanel";
+import { ChartWorkspace } from "./ChartWorkspace";
 import { StreamBadge, venueLabel } from "./FeedBadge";
 import { VerdictPanel } from "./VerdictPanel";
 
@@ -240,7 +240,7 @@ export function Dashboard() {
       <SymbolHeader />
       <div className="dash-grid">
         <Watchlist />
-        <ChartPanel />
+        <ChartWorkspace />
         <VerdictPanel>
           <DerivativesStrip />
         </VerdictPanel>

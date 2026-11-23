@@ -6,6 +6,7 @@ import type { Layer, PatternEvent } from "@insightaxis/patterns";
 import { topCandidate } from "@/lib/chart-engine/patterns-primitive";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { createLightweightEngine, type LightweightEngine } from "@/lib/chart-engine/lightweight";
+import type { ChartSync } from "@/lib/chart-engine/sync";
 import { engineLayers, ewDegrees } from "@/lib/chart-engine/patterns-layers";
 import { CHART_STYLES, SCALE_MODES } from "@/lib/chart-engine/types";
 import { overlayKey, useVerdictOverlay } from "@/lib/verdict-overlay-store";
@@ -96,7 +97,7 @@ function historyBars(): number {
   return Number.isFinite(n) && n >= 50 ? Math.min(250_000, Math.floor(n)) : DEFAULT_HISTORY;
 }
 
-export function ChartPanel() {
+export function ChartPanel({ sync }: { sync?: ChartSync }) {
   const selected = useDashboard((s) => s.selected);
   const tf = useDashboard((s) => s.tf);
   const style = useDashboard((s) => s.style);
@@ -132,7 +133,7 @@ export function ChartPanel() {
     const host = hostRef.current;
     if (!host) return;
     const { style: s, colorMode: c, scaleMode: sm } = useDashboard.getState();
-    const engine = createLightweightEngine(host, { style: s, colorMode: c, scaleMode: sm }) as LightweightEngine;
+    const engine = createLightweightEngine(host, { style: s, colorMode: c, scaleMode: sm });
     engineRef.current = engine;
     engine.setToolListener(setTool);
     engine.setPatternListener(() => setPatterns(summarize(engine.patternBook, engineLayers(useDashboard.getState().patternLayers), engine.ewState, ewDegrees(useDashboard.getState().patternLayers))));
@@ -195,6 +196,11 @@ export function ChartPanel() {
   }, []);
 
   useEffect(() => engineRef.current?.setStyle(style), [style]);
+  useEffect(() => {
+    const engine = engineRef.current;
+    const host = hostRef.current;
+    if (engine && host && sync) return sync.attach(engine, host);
+  }, [sync]);
   useEffect(() => engineRef.current?.setColorMode(colorMode), [colorMode]);
   useEffect(() => engineRef.current?.setScaleMode(scaleMode), [scaleMode]);
   // The verdict overlay is drawn only on the market and timeframe it was made for.

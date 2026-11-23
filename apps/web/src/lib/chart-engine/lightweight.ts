@@ -34,7 +34,7 @@ import { TF_MS, type BarUpdate, type Timeframe } from "../market/types";
 import { CANDLE_LABEL } from "./patterns-layers";
 import { PatternsPrimitive } from "./patterns-primitive";
 import { CHART_CHROME, DRAWING_PALETTES, PALETTES, type Palette } from "./theme";
-import type { ChartEngine, ChartEngineFactory, ChartStyle, ColorMode, EngineInit, EngineSnapshot, ScaleMode } from "./types";
+import type { ChartEngine, ChartStyle, ColorMode, EngineInit, EngineSnapshot, ScaleMode } from "./types";
 import { VerdictOverlayPrimitive, type VerdictOverlay } from "./verdict-overlay";
 
 const PANE_PRICE = 0;
@@ -68,8 +68,20 @@ export interface ViewInfo {
 }
 
 type KeyAction = "left" | "right" | "zoomIn" | "zoomOut" | "reset";
+export interface ChartTimeRange {
+  from: number;
+  to: number;
+}
+export interface ChartSyncListener {
+  crosshair(time: number | null): void;
+  range(range: ChartTimeRange): void;
+}
 
 export interface LightweightEngine extends ChartEngine {
+  setSyncListener(listener: ChartSyncListener | null): void;
+  visibleTimeRange(): ChartTimeRange | null;
+  syncCrosshair(time: number | null): void;
+  syncRange(range: ChartTimeRange): void;
   keyboard(action: KeyAction): void;
   rearmNearStart(): void;
   viewInfo(): ViewInfo;
@@ -108,7 +120,9 @@ export interface LightweightEngine extends ChartEngine {
   priceScaleMode(): number;
 }
 
-export const createLightweightEngine: ChartEngineFactory = (host, init) => new LwcEngine(host, init);
+export function createLightweightEngine(host: HTMLElement, init: EngineInit): LightweightEngine {
+  return new LwcEngine(host, init);
+}
 
 /** Smallest number of decimals (0..8) that represents every sampled value. */
 export function inferPrecision(values: ArrayLike<number>, sample = 300): number {
@@ -231,6 +245,7 @@ class LwcEngine implements LightweightEngine {
   private tfMs = TF_MS["1m"];
 
   private hover: number | null = null;
+  private syncListener: ChartSyncListener | null = null;
   /** Mirror indices of the bars currently handed to the chart (inclusive). */
   private winA = 0;
   private winB = -1;
@@ -424,6 +439,43 @@ class LwcEngine implements LightweightEngine {
 
   timeframeMs(): number {
     return this.tfMs;
+  }
+
+  setSyncListener(listener: ChartSyncListener | null): void {
+    this.syncListener = listener;
+  }
+
+  visibleTimeRange(): ChartTimeRange | null {
+    const range = this.visibleMirror();
+    return range && this.t.length ? {
+      from: logicalToTime(this.t, this.tfMs, range.from),
+      to: logicalToTime(this.t, this.tfMs, range.to),
+    } : null;
+  }
+
+  syncCrosshair(time: number | null): void {
+    const i = time === null ? -1 : lowerBound(this.t, time + 1) - 1;
+    if (i < this.winA || i > this.winB || time === null || !this.price || time - (this.t[i] as number) >= this.tfMs) {
+      this.chart.clearCrosshairPosition();
+      this.hover = null;
+    } else {
+      this.chart.setCrosshairPosition(this.c[i] as number, ts(this.t[i] as number), this.price);
+      this.hover = i;
+    }
+    this.scheduleLegend();
+  }
+
+  syncRange(range: ChartTimeRange): void {
+    if (this.t.length < 2 || range.to < (this.t[0] as number) || range.from > (this.t.at(-1) as number)) return;
+    const from = timeToLogical(this.t, this.tfMs, range.from);
+    const to = Math.max(from + 2, timeToLogical(this.t, this.tfMs, range.to));
+    const vis = { from, to };
+    if (from < this.winA || to > this.winB + 6) {
+      const [a, b] = this.plan(vis);
+      this.setWindow(a, b, vis);
+    } else {
+      this.chart.timeScale().setVisibleLogicalRange({ from: from - this.winA, to: to - this.winA });
+    }
   }
 
   /** Bars currently on screen and bars handed to the chart (diagnostics). */
@@ -1159,11 +1211,16 @@ class LwcEngine implements LightweightEngine {
       this.hover = i < this.t.length ? i : null;
     }
     this.scheduleLegend();
+    if (p.sourceEvent || p.time === undefined) this.syncListener?.crosshair(p.time === undefined ? null : Number(p.time) * 1000);
   };
 
   /** Ask for older history once per snapshot when fewer than 40 bars remain to the left. */
   private onRange = (r: LogicalRange | null): void => {
     if (!r || this.t.length === 0) return;
+    if (this.syncListener) {
+      const range = this.visibleTimeRange();
+      if (range) this.syncListener.range(range);
+    }
     if (!this.rewindowTimer) this.rewindowTimer = setTimeout(() => this.checkWindow(), 60);
     if (!this.nearStartArmed) return;
     // Page in older history only while browsing (zoomed in). Zoomed all the way out, every

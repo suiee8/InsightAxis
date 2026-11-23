@@ -53,7 +53,7 @@ export const useMarketStore = create<MarketState>(() => ({ books: {}, feeds: {},
 
 class MarketClient {
   private readonly worker: Worker;
-  private readonly handlers = new Map<string, StreamHandlers>();
+  private readonly handlers = new Map<string, Set<StreamHandlers>>();
 
   constructor() {
     this.worker = new Worker(new URL("./market.worker.ts", import.meta.url), { type: "module", name: "market" });
@@ -63,10 +63,14 @@ class MarketClient {
 
   open(ref: StreamRef, specs: IndicatorSpec[], historyBars: number, h: StreamHandlers): () => void {
     const key = streamKey(ref);
-    this.handlers.set(key, h);
-    this.send({ type: "open", ref, specs, historyBars });
+    const existing = this.handlers.get(key);
+    const listeners = existing ?? new Set<StreamHandlers>();
+    listeners.add(h);
+    this.handlers.set(key, listeners);
+    if (existing) this.send({ type: "refresh-snapshot", key });
+    else this.send({ type: "open", ref, specs, historyBars });
     return () => {
-      if (this.handlers.get(key) === h) {
+      if (listeners.delete(h) && listeners.size === 0) {
         this.handlers.delete(key);
         this.send({ type: "close", key });
       }
@@ -92,22 +96,22 @@ class MarketClient {
   private dispatch(m: FromWorker): void {
     switch (m.type) {
       case "snapshot":
-        this.handlers.get(m.key)?.onSnapshot(m);
+        this.handlers.get(m.key)?.forEach((h) => h.onSnapshot(m));
         break;
       case "updates":
-        this.handlers.get(m.key)?.onUpdates(m);
+        this.handlers.get(m.key)?.forEach((h) => h.onUpdates(m));
         break;
       case "ew":
-        this.handlers.get(m.key)?.onEw?.(m);
+        this.handlers.get(m.key)?.forEach((h) => h.onEw?.(m));
         break;
       case "patterns":
-        this.handlers.get(m.key)?.onPatterns?.(m);
+        this.handlers.get(m.key)?.forEach((h) => h.onPatterns?.(m));
         break;
       case "history-error":
-        this.handlers.get(m.key)?.onHistoryError(m);
+        this.handlers.get(m.key)?.forEach((h) => h.onHistoryError(m));
         break;
       case "older-done":
-        this.handlers.get(m.key)?.onOlderDone?.(m);
+        this.handlers.get(m.key)?.forEach((h) => h.onOlderDone?.(m));
         break;
       case "book":
         useMarketStore.setState((s) => {
