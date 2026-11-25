@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from functools import lru_cache
 from itertools import combinations
 from statistics import NormalDist
 
@@ -128,22 +129,27 @@ def cscv(blocks: list[np.ndarray]) -> dict:
     }
 
 
+@lru_cache(maxsize=2)
+def bootstrap_indices(n: int) -> np.ndarray:
+    width = min(n, BLOCK_DAYS)
+    rng = np.random.default_rng(SEED)
+    starts = rng.integers(0, n, size=(REPLICATES, math.ceil(n / width)), dtype=np.int32)
+    offsets = np.arange(width, dtype=np.int32)
+    return ((starts[:, :, None] + offsets) % n).reshape(REPLICATES, -1)[:, :n]
+
+
 def bootstrap_means(sums: np.ndarray, counts: np.ndarray) -> np.ndarray:
     """Use the complete calendar, including days with zero trades and cross-asset cohorts."""
-    n = len(sums)
-    if n < 2 or not np.any(counts):
+    if len(sums) < 2 or not np.any(counts):
         return np.array([])
-    rng = np.random.default_rng(SEED)
-    width = min(n, BLOCK_DAYS)
-    n_blocks = math.ceil(n / width)
-    means: list[float] = []
-    offsets = np.arange(width)
-    for _ in range(REPLICATES):
-        starts = rng.integers(0, n, size=n_blocks)
-        indices = ((starts[:, None] + offsets) % n).reshape(-1)[:n]
-        total = counts[indices].sum()
-        if total > 0:
-            means.append(float(sums[indices].sum() / total))
+    means = []
+    # Reuse the same calendar blocks for all cohorts. Process draws in batches to bound allocations.
+    indices = bootstrap_indices(len(sums))
+    for start in range(0, REPLICATES, 100):
+        draw = indices[start : start + 100]
+        totals = counts[draw].sum(axis=1)
+        active = totals > 0
+        means.extend(sums[draw[active]].sum(axis=1) / totals[active])
     return np.asarray(means)
 
 
@@ -178,10 +184,12 @@ def summarize(
             raise ValueError("trade outside its reporting calendar")
         sums[index] += trade.net_r
         counts[index] += 1
-    samples = bootstrap_means(sums, counts) if n >= 2 else np.array([])
+    trade_days = int(np.count_nonzero(counts))
+    samples = bootstrap_means(sums, counts) if trade_days >= 2 else np.array([])
     sharpe = daily_sharpe(returns)
     return {
         "trades": n,
+        "trade_days": trade_days,
         "sparse": n < 30,
         "mean_r": float(sums.sum() / n) if n else None,
         "mean_r_95": interval(samples),

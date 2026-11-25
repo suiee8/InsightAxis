@@ -31,8 +31,13 @@ def test_bootstrap_groups_days_and_suppresses_unavailable_estimates():
     trades = [Trade("BTC", 4, 1, 2, "target"), Trade("ETH", 4, -1, -1, "stop")]
     report = summarize(trades, np.array([0.01, -0.015]), 4, 6)
     assert report["mean_r"] == 0
-    assert report["mean_r_95"] == [0, 0]
-    assert report["mde_r_80pct"] == 0
+    assert report["trade_days"] == 1
+    assert report["mean_r_95"] is None
+    assert report["mde_r_80pct"] is None
+    across_days = trades + [Trade("BTC", 15, 2, 2, "target")]
+    interval = summarize(across_days, np.full(20, 0.01), 4, 24)
+    assert interval["mean_r_95"] == pytest.approx([0, 2])
+    assert interval["mde_r_80pct"] > 0
     assert report["profit_factor"] == 2
     assert paired_daily_interval(np.full(16, 0.01), np.zeros(16)) == pytest.approx(
         [0.01, 0.01]

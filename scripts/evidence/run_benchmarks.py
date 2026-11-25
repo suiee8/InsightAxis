@@ -1,0 +1,568 @@
+"""Run the frozen Phase 10 trials on train and validation only."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import sqlite3
+import subprocess
+import sys
+from collections import Counter
+from datetime import UTC, datetime
+from pathlib import Path
+
+import numpy as np
+from archive_inputs import (
+    HOLDOUT,
+    TRAIN,
+    VALIDATION,
+    ArchiveUnavailable,
+    validated_input,
+)
+from metrics import (
+    SEED,
+    cscv,
+    daily_sharpe,
+    dsr,
+    paired_daily_interval,
+    sharpe_variance,
+    summarize,
+)
+from simulation import (
+    DAY,
+    FEE,
+    SLIPPAGE,
+    CandleSeries,
+    Costs,
+    Plan,
+    Result,
+    Variant,
+    benchmark_plans,
+    date_label,
+    filtered_plans,
+    funding_per_bar,
+    momentum_portfolio,
+    regime_series,
+    sleeves,
+)
+
+REPO = Path(__file__).resolve().parents[2]
+PROTOCOL = REPO / "docs/EVIDENCE-PROTOCOL.md"
+REGISTER = REPO / "docs/EVIDENCE-TRIALS.csv"
+SEGMENTS = {"train": (TRAIN, VALIDATION), "validation": (VALIDATION, HOLDOUT)}
+COSTS = {
+    "base": Costs(),
+    "half": Costs(0.5),
+    "double": Costs(2),
+    "triple": Costs(3),
+    "target_first": Costs(target_first=True),
+}
+REGIMES = ("bull", "bear", "sideways", "unavailable")
+DECLARED = 21
+
+
+def write_json(path: Path, value: object) -> None:
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(
+        json.dumps(value, allow_nan=False, separators=(",", ":")) + "\n",
+        encoding="utf-8",
+    )
+    temporary.replace(path)
+
+
+def digest(obj: object) -> str:
+    return hashlib.sha256(json.dumps(obj, sort_keys=True).encode()).hexdigest()
+
+
+def git(*args: str) -> str:
+    return subprocess.check_output(["git", *args], cwd=REPO, text=True).strip()
+
+
+def read_grid() -> list[Variant]:
+    with REGISTER.open(encoding="utf-8", newline="") as stream:
+        entries = list(csv.DictReader(stream))
+    variants = [
+        Variant(*(r[k] for k in ("id", "family", "timeframe", "rule"))) for r in entries
+    ]
+    if len(variants) != DECLARED or len({v.id for v in variants}) != DECLARED:
+        raise ValueError(
+            "the frozen trial register must have exactly 21 unique configurations"
+        )
+    return variants
+
+
+def market_rows(series: CandleSeries) -> list[dict]:
+    return [
+        {
+            "t": int(t),
+            "o": o,
+            "h": h,
+            "l": low,
+            "c": c,
+            "v": v,
+            "bv": bv,
+            "closed": True,
+        }
+        for t, o, h, low, c, v, bv in zip(
+            series.ts,
+            series.o,
+            series.h,
+            series.low,
+            series.c,
+            series.v,
+            series.bv,
+            strict=True,
+        )
+    ]
+
+
+def base_engine_plans(
+    series: CandleSeries,
+    daily: CandleSeries,
+    output: Path,
+) -> tuple[str, dict[int, Plan]]:
+    key = f"{series.market}-{series.symbol}-{series.timeframe}"
+    cached = output / "decisions" / f"{key}.json"
+    cached.parent.mkdir(exist_ok=True)
+    if cached.exists():
+        results = json.loads(cached.read_text(encoding="utf-8"))
+    else:
+        bridge = output / "engine.mjs"
+        if not bridge.exists():
+            subprocess.run(
+                ["node", "scripts/evidence/build_engine.mjs", str(bridge)],
+                cwd=REPO,
+                check=True,
+            )
+        request = {
+            "symbol": series.symbol,
+            "market": series.market,
+            "timeframe": series.timeframe,
+            "bars": market_rows(series),
+            "daily": market_rows(daily),
+            "start": TRAIN,
+            "end": HOLDOUT,
+        }
+        print(f"Computing engine-only decisions for {key}", flush=True)
+        worker = subprocess.run(
+            ["node", str(bridge)],
+            cwd=REPO,
+            input=json.dumps(request, allow_nan=False),
+            text=True,
+            stdout=subprocess.PIPE,
+            check=True,
+        )
+        results = [json.loads(row) for row in worker.stdout.splitlines()]
+        write_json(cached, results)
+    version = results[0]["engine"]
+    plans = {}
+    for row in results[1:]:
+        close = row.pop("close")
+        if not TRAIN <= close < HOLDOUT or close in plans:
+            raise ValueError(
+                "engine decision outside registry window or duplicate decision"
+            )
+        plans[close] = Plan(**row)
+    return version, plans
+
+
+def results_for_segment(
+    result: Result, regimes: np.ndarray, start: int, end: int
+) -> dict:
+    a, b = start // DAY, end // DAY
+    by_instrument = {
+        name: summarize(
+            [t for t in result.trades if t.instrument == name], returns, a, b
+        )
+        for name, returns in result.contributions.items()
+    }
+    asset_returns: dict[str, np.ndarray] = {}
+    for instrument, changes in result.contributions.items():
+        symbol = instrument.split(":", 1)[1]
+        if symbol not in asset_returns:
+            asset_returns[symbol] = changes.copy()
+        else:
+            asset_returns[symbol] += changes
+    by_asset = {
+        symbol: summarize(
+            [t for t in result.trades if t.instrument.split(":", 1)[1] == symbol],
+            changes,
+            a,
+            b,
+        )
+        for symbol, changes in asset_returns.items()
+    }
+    by_regime = {
+        regime: summarize(
+            [t for t in result.trades if regimes[t.entry_day - a] == regime],
+            result.returns[regimes == regime],
+            a,
+            b,
+        )
+        for regime in REGIMES
+    }
+    return {
+        **summarize(result.trades, result.returns, a, b),
+        "date_start": date_label(a),
+        "date_end_exclusive": date_label(b),
+        "by_asset": by_asset,
+        "by_instrument": by_instrument,
+        "by_regime": by_regime,
+        "entry_rejections_by_instrument": result.skipped,
+        "trade_outcomes": dict(Counter(t.outcome for t in result.trades)),
+    }
+
+
+def folds() -> list[tuple[int, int]]:
+    days = (VALIDATION - TRAIN) // DAY
+    return [
+        (TRAIN + (days * i // 8 + 7) * DAY, TRAIN + days * (i + 1) // 8 * DAY)
+        for i in range(8)
+    ]
+
+
+def evaluation_code_sha() -> str:
+    names = (
+        "archive_inputs.py",
+        "binance_import.py",
+        "build_engine.mjs",
+        "engine_decisions.ts",
+        "metrics.py",
+        "run_benchmarks.py",
+        "simulation.py",
+    )
+    inputs = [Path(__file__).with_name(name) for name in names]
+    for package in ("agent", "indicators", "patterns", "ew-engine"):
+        inputs.extend((REPO / "packages" / package / "src").rglob("*.ts"))
+    hasher = hashlib.sha256()
+    for path in sorted(inputs):
+        hasher.update(path.relative_to(REPO).as_posix().encode() + b"\0")
+        hasher.update(
+            hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).digest()
+        )
+    return hasher.hexdigest()
+
+
+def trial_fingerprint(variant: Variant, meta: dict) -> str:
+    return digest(
+        {
+            **variant.__dict__,
+            "evaluation_code_sha256": meta["evaluation_code_sha256"],
+            "protocol_sha256": meta["protocol_sha256"],
+        }
+    )[:16]
+
+
+def run_trial(
+    variant: Variant,
+    bars: dict,
+    costs_by_tf: dict,
+    output: Path,
+    engine_cache: dict,
+    meta: dict,
+) -> dict:
+    instruments = bars[variant.timeframe]
+    exits, plans = {}, {}
+    engine = None
+    if variant.family == "B1":
+        for name, series in instruments.items():
+            plans[name], exits[name] = benchmark_plans(series, variant.rule)
+    if variant.family == "ENGINE":
+        for name, series in instruments.items():
+            key = (name, variant.timeframe)
+            if key not in engine_cache:
+                engine_cache[key] = base_engine_plans(series, bars["1d"][name], output)
+            version, raw = engine_cache[key]
+            if engine is not None and engine != version:
+                raise ValueError("inconsistent underlying engine fingerprints")
+            engine = version
+            plans[name] = filtered_plans(series, bars["1d"][name], raw, variant.rule)
+
+    def simulation(a: int, b: int, cost: Costs) -> Result:
+        if variant.family == "B2":
+            return momentum_portfolio(instruments, variant.rule == "iv", a, b, cost)
+        return sleeves(
+            instruments,
+            variant,
+            plans,
+            exits,
+            costs_by_tf[variant.timeframe],
+            a,
+            b,
+            cost,
+        )
+
+    series_by_segment = {}
+    split_reports = {}
+    for label, (a, b) in SEGMENTS.items():
+        regime = regime_series(bars["1d"]["spot:BTCUSDT"], a, b)
+        checks = {}
+        for scenario, cost in COSTS.items():
+            result = simulation(a, b, cost)
+            checks[scenario] = results_for_segment(result, regime, a, b)
+            if scenario == "base":
+                series_by_segment[label] = result.returns.tolist()
+        split_reports[label] = checks
+    fold_returns = [
+        simulation(a, b, COSTS["base"]).returns.tolist() for a, b in folds()
+    ]
+    return {
+        "id": variant.id,
+        "family": variant.family,
+        "fingerprint": trial_fingerprint(variant, meta),
+        "agent": engine,
+        "metrics": split_reports,
+        "daily_nominal_returns": series_by_segment,
+        "purged_train_returns": fold_returns,
+    }
+
+
+def selection(results: list[dict]) -> dict:
+    portfolios = {
+        split: [np.asarray(row["daily_nominal_returns"][split]) for row in results]
+        for split in SEGMENTS
+    }
+    for split, series in portfolios.items():
+        variance, valid = sharpe_variance(series)
+        for row, returns in zip(results, series, strict=True):
+            row["metrics"][split]["base"]["dsr"] = dsr(returns, variance, DECLARED)
+            row["metrics"][split]["base"]["dsr_daily_sharpe_variance"] = variance
+            row["metrics"][split]["base"]["dsr_valid_trials"] = valid
+
+    b1 = [
+        (i, score)
+        for i, (row, returns) in enumerate(
+            zip(results, portfolios["train"], strict=True)
+        )
+        if row["family"] == "B1" and (score := daily_sharpe(returns)) is not None
+    ]
+    b1_reference = max(b1, key=lambda x: x[1])[0] if b1 else None
+    b0_reference = next(i for i, row in enumerate(results) if row["family"] == "B0")
+    pbo = {}
+    for family in ("B1", "B2", "ENGINE", "joint"):
+        members = [
+            r
+            for r in results
+            if r["family"] == family or (family == "joint" and r["family"] != "B0")
+        ]
+        pbo[family] = cscv(
+            [
+                np.asarray([r["purged_train_returns"][i] for r in members]).T
+                for i in range(8)
+            ]
+        )
+
+    nominees = []
+    for row, r in zip(results, portfolios["validation"], strict=True):
+        val = row["metrics"]["validation"]["base"]
+        train = row["metrics"]["train"]["base"]
+        versus_b0 = paired_daily_interval(r, portfolios["validation"][b0_reference])
+        versus_b1 = (
+            paired_daily_interval(r, portfolios["validation"][b1_reference])
+            if b1_reference is not None
+            else None
+        )
+        val["daily_return_difference_95_vs_b0"] = versus_b0
+        val["daily_return_difference_95_vs_b1"] = versus_b1
+        row["pbo"] = pbo.get(row["family"])
+        if (
+            versus_b0
+            and versus_b1
+            and min(versus_b0[0], versus_b1[0]) > 0
+            and train["net_return"] > 0
+            and val["mean_r"] is not None
+            and val["mean_r"] > 0
+            and (score := daily_sharpe(r)) is not None
+        ):
+            nominees.append((row["id"], score))
+    joint = [
+        np.concatenate(pair)
+        for pair in zip(portfolios["train"], portfolios["validation"], strict=True)
+    ]
+    variance, valid = sharpe_variance(joint)
+    return {
+        "b1_reference": results[b1_reference]["id"]
+        if b1_reference is not None
+        else None,
+        "candidate": max(nominees, key=lambda x: x[1])[0] if nominees else None,
+        "pbo": pbo,
+        "frozen_dsr_daily_sharpe_variance": variance,
+        "frozen_dsr_valid_trials": valid,
+        "holdout": "sealed",
+    }
+
+
+def markdown_report(rows: list[dict], chosen: dict, meta: dict) -> str:
+    def value(x: float | None, scale: float = 1) -> str:
+        return f"{x * scale:.3f}" if x is not None else "—"
+
+    def ci(x: list[float] | None, scale: float = 1) -> str:
+        return f"[{value(x[0], scale)}, {value(x[1], scale)}]" if x is not None else "—"
+
+    lines = [
+        "# Phase 10.3 train and validation results",
+        "",
+        f"Code commit `{meta['code_commit']}`, pre-holdout input SHA-256 `{meta['input_sha256']}`. ",
+        f"{len(rows)} distinct configurations. B1 reference `{chosen['b1_reference'] or 'unavailable'}`. ",
+        f"Candidate for approval `{chosen['candidate'] or 'none'}`. The final holdout is sealed.",
+        "",
+        "| Variant | Fingerprint | Split | Trades | Net return % | Mean R (95% CI) | MDE R | Win % (95% CI) | Profit factor | MDD % | Sharpe | DSR | Family PBO | vs B0 bps/day (95% CI) | vs B1 bps/day (95% CI) |",
+        "| --- | --- | --- | ---: | ---: | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |",
+    ]
+    for row in rows:
+        for split in SEGMENTS:
+            m = row["metrics"][split]["base"]
+            lines.append(
+                "| "
+                + " | ".join(
+                    (
+                        row["id"],
+                        row["fingerprint"],
+                        split,
+                        str(m["trades"]),
+                        value(m["net_return"], 100),
+                        f"{value(m['mean_r'])} {ci(m['mean_r_95'])}",
+                        value(m["mde_r_80pct"]),
+                        f"{value(m['win_rate'], 100)} {ci(m['win_rate_95'], 100)}",
+                        value(m["profit_factor"])
+                        if m["profit_factor"] is not None
+                        else m["profit_factor_reason"],
+                        value(m["max_drawdown"], 100),
+                        value(m["annualized_sharpe"]),
+                        value(m["dsr"]),
+                        value(row["pbo"]["pbo"]) if row["pbo"] else "—",
+                        ci(m.get("daily_return_difference_95_vs_b0"), 10_000),
+                        ci(m.get("daily_return_difference_95_vs_b1"), 10_000),
+                    )
+                )
+                + " |"
+            )
+    lines += [
+        "",
+        "Asset, instrument and regime breakdowns and every pre-declared sensitivity are in `results.json`.",
+        (
+            "Asset return and drawdown columns compound the asset’s daily portfolio contributions. "
+            "Low counts make trade-level intervals unstable. Profit factor uses net "
+            "realized portfolio currency P&L. Assets may have correlated trades. PBO details give the count of "
+            "undefined split scores and the joint-selection result. Trade bootstrap limits are in the protocol."
+        ),
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path("data/evidence"))
+    parser.add_argument(
+        "--output", type=Path, default=Path("data/evidence/development")
+    )
+    args = parser.parse_args()
+    try:
+        bars, funding, input_sha = validated_input(args.root.resolve())
+    except ArchiveUnavailable as exc:
+        print(
+            f"BLOCKED before any trial: {exc}. Final holdout sealed.",
+            file=sys.stderr,
+            flush=True,
+        )
+        return 2
+    git(
+        "diff",
+        "--quiet",
+        "HEAD",
+        "--",
+        "scripts/evidence",
+        "docs/EVIDENCE*",
+        "packages",
+        "apps/api",
+    )
+    variants = read_grid()
+    output = args.output.resolve()
+    output.mkdir(parents=True, exist_ok=True)
+    meta = {
+        "code_commit": git("rev-parse", "HEAD"),
+        "protocol_sha256": hashlib.sha256(
+            PROTOCOL.read_bytes().replace(b"\r\n", b"\n")
+        ).hexdigest(),
+        "evaluation_code_sha256": evaluation_code_sha(),
+        "grid_sha256": hashlib.sha256(REGISTER.read_bytes()).hexdigest(),
+        "input_sha256": input_sha,
+        "seed": SEED,
+        "scenarios": {
+            name: {
+                "fee_bp": cost.fee * 10000,
+                "slippage_bp": SLIPPAGE * cost.multiplier * 10000,
+                "target_first": cost.target_first,
+            }
+            for name, cost in COSTS.items()
+        },
+        "base_cost_per_side": {"fee_bp": FEE * 10000, "slippage_bp": SLIPPAGE * 10000},
+        "declared_trials": DECLARED,
+    }
+    with REGISTER.open(encoding="utf-8", newline="") as stream:
+        fingerprints = {r["id"]: r["fingerprint"] for r in csv.DictReader(stream)}
+    if any(fingerprints[v.id] != trial_fingerprint(v, meta) for v in variants):
+        raise ValueError(
+            "evaluation code or protocol does not match the pre-registered trial fingerprints"
+        )
+    engine_cache: dict = {}
+    funding_arrays = {
+        tf: {
+            name: funding_per_bar(
+                series, *funding.get(name, (np.array([]), np.array([])))
+            )
+            for name, series in markets.items()
+        }
+        for tf, markets in bars.items()
+    }
+    lock = sqlite3.connect(output / "writer.sqlite", timeout=0)
+    try:
+        lock.execute("BEGIN IMMEDIATE")
+        manifest = output / "trial-run.json"
+        if manifest.exists():
+            previous = json.loads(manifest.read_text(encoding="utf-8"))
+            if previous["meta"] != meta:
+                raise ValueError(
+                    "checkpoint code, protocol, grid or input changed. Preserve the prior trial record."
+                )
+            state = previous
+        else:
+            state = {"meta": meta, "attempted": {}}
+            write_json(manifest, state)
+        results = []
+        for variant in variants:
+            path = output / f"{variant.id}.json"
+            if path.exists():
+                result = json.loads(path.read_text(encoding="utf-8"))
+            else:
+                state["attempted"].setdefault(
+                    variant.id, {"first_start_utc": datetime.now(UTC).isoformat()}
+                )
+                write_json(manifest, state)
+                print(f"Evaluating {variant.id}", flush=True)
+                result = run_trial(
+                    variant, bars, funding_arrays, output, engine_cache, meta
+                )
+                write_json(path, result)
+            state["attempted"][variant.id]["fingerprint"] = result["fingerprint"]
+            write_json(manifest, state)
+            results.append(result)
+        chosen = selection(results)
+        write_json(
+            output / "results.json",
+            {"meta": meta, "selection": chosen, "trials": results},
+        )
+        (output / "results.md").write_text(
+            markdown_report(results, chosen, meta), encoding="utf-8"
+        )
+        print(f"Development results saved to {output}", flush=True)
+    finally:
+        lock.close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

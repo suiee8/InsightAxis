@@ -30,7 +30,7 @@ These must be done before the repository is ever made public or released. Nothin
 | 7 | Verdict ledger, calibration, backtest, alerts | Done; report `docs/phases/phase-7.md`. Real push and Telegram delivery not verified (no push service reachable from headless Edge, no bot) | see git log |
 | 8 | Performance, accessibility, hardening | Done; report `docs/phases/phase-8.md`, security model `docs/security.md` | see git log |
 | 9 | Full verdict and replay evidence, AI limits and chat, chart tools, patterns, and large-history performance | 9.1, 9.4, 9.2, 9.5 and 9.3 delivered with the limits below. 9.6 reached the timing targets in the synthetic cloud benchmark. Report `docs/phases/phase-9.md` | see git log |
-| 10 | Evidence and reliability | 10.1 importer and audit implemented. Real Binance archive access blocked by cloud proxy. Phase 10.3 review and final holdout pending | see git log |
+| 10 | Evidence and reliability | 10.1 importer and audit implemented. 10.2 protocol and trial fingerprints registered. 10.3 runner ready and fixture-tested. Real results blocked by archive access; holdout sealed | see git log |
 
 ## Phase 8 list (owner: Phase 8, set 2026-11-22)
 | ID | Item | Acceptance |
@@ -113,11 +113,13 @@ When a suite is run, update its row in the same commit.
 | Dependency audit | `npm audit --omit=dev`, `pip-audit` | `package-lock.json`, `apps/api/uv.lock` | Phase 8 commit | no known vulnerabilities |
 | Phase 10.1 archive import and audit (offline ZIP fixtures) | `uv run --project apps/api python -m pytest -q scripts/evidence/test_binance_import.py` | `scripts/evidence/{binance_import,audit_import,test_binance_import}.py` | Phase 10.1 commit | 3 passed. Real import stopped at first download with cloud proxy HTTP 403. Zero live partitions. |
 | Phase 10.2 DSR, CSCV and bootstrap | `uv run --project apps/api python -m pytest -q scripts/evidence/test_metrics.py` | `scripts/evidence/{metrics,test_metrics}.py`; Wilson interval from `apps/api/src/insightaxis_api/ledger/stats.py` | Phase 10.2 statistics commit | 3 passed. DSR compared with an independent high-precision computation; PBO compared with hand-ranked splits. |
+| Phase 10.3 evidence simulation and runner | `uv run --project apps/api python -m pytest -q scripts/evidence/test_backtest_protocol.py` | `scripts/evidence/{archive_inputs,build_engine,engine_decisions,run_benchmarks,simulation,test_backtest_protocol}.*` | Phase 10.3 runner commit | 8 fixture tests passed. Real preflight stopped on the empty archive. 0 of 21 trials started; holdout sealed. |
 
 ## Phase 10 status
 
 - 10.1 tools and fixture evidence are in [the import report](docs/phases/phase-10-data.md). Full coverage, reconciliation and the liquidation window depend on access to the Binance archive.
 - 10.2 [protocol](docs/EVIDENCE-PROTOCOL.md) and [21-trial register](docs/EVIDENCE-TRIALS.csv) frozen before results.
+- 10.3 [development status](docs/phases/phase-10-results.md) lists all 21 blocked configurations and the resume procedure. No evaluation or selection ran on real data.
 - The handoff’s stop point is after the 10.3 validation report. The final holdout requires separate approval of one configuration.
 
 ## Phase 9 status
