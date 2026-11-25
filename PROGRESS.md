@@ -112,6 +112,7 @@ When a suite is run, update its row in the same commit.
 | Focused final axe-core and Lighthouse | Chromium axe-core on the four-chart dashboard and Lighthouse 12.8.2 mobile on the default production dashboard | `apps/web/src`, `packages` | Phase 9.6 commit | axe-core 0 WCAG A/AA violations in the tested state. Lighthouse performance 85, accessibility 100, best practices 96, SEO 63. Market endpoints disabled |
 | Dependency audit | `npm audit --omit=dev`, `pip-audit` | `package-lock.json`, `apps/api/uv.lock` | Phase 8 commit | no known vulnerabilities |
 | Phase 10.1 archive import and audit (offline ZIP fixtures) | `uv run --project apps/api python -m pytest -q scripts/evidence/test_binance_import.py` | `scripts/evidence/{binance_import,audit_import,test_binance_import}.py` | Phase 10.1 commit | 3 passed. Real import stopped at first download with cloud proxy HTTP 403. Zero live partitions. |
+| Phase 10.2 DSR, CSCV and bootstrap | `uv run --project apps/api python -m pytest -q scripts/evidence/test_metrics.py` | `scripts/evidence/{metrics,test_metrics}.py`; Wilson interval from `apps/api/src/insightaxis_api/ledger/stats.py` | Phase 10.2 statistics commit | 3 passed. DSR compared with an independent high-precision computation; PBO compared with hand-ranked splits. |
 
 ## Phase 10 status
 
