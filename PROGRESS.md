@@ -30,6 +30,7 @@ These must be done before the repository is ever made public or released. Nothin
 | 7 | Verdict ledger, calibration, backtest, alerts | Done; report `docs/phases/phase-7.md`. Real push and Telegram delivery not verified (no push service reachable from headless Edge, no bot) | see git log |
 | 8 | Performance, accessibility, hardening | Done; report `docs/phases/phase-8.md`, security model `docs/security.md` | see git log |
 | 9 | Full verdict and replay evidence, AI limits and chat, chart tools, patterns, and large-history performance | 9.1, 9.4, 9.2, 9.5 and 9.3 delivered with the limits below. 9.6 reached the timing targets in the synthetic cloud benchmark. Report `docs/phases/phase-9.md` | see git log |
+| 10 | Evidence and reliability | 10.1 importer and audit implemented. Real Binance archive access blocked by cloud proxy. Phase 10.3 review and final holdout pending | see git log |
 
 ## Phase 8 list (owner: Phase 8, set 2026-11-22)
 | ID | Item | Acceptance |
@@ -110,6 +111,12 @@ When a suite is run, update its row in the same commit.
 | Final clean-checkout build and startup | `npm ci`, `uv sync --locked --project apps/api`, `npm run build`, `npm start` | `apps`, `packages`, root lockfile and startup scripts | Phase 9.6 commit | Pass with market endpoints disabled for the web startup check |
 | Focused final axe-core and Lighthouse | Chromium axe-core on the four-chart dashboard and Lighthouse 12.8.2 mobile on the default production dashboard | `apps/web/src`, `packages` | Phase 9.6 commit | axe-core 0 WCAG A/AA violations in the tested state. Lighthouse performance 85, accessibility 100, best practices 96, SEO 63. Market endpoints disabled |
 | Dependency audit | `npm audit --omit=dev`, `pip-audit` | `package-lock.json`, `apps/api/uv.lock` | Phase 8 commit | no known vulnerabilities |
+| Phase 10.1 archive import and audit (offline ZIP fixtures) | `uv run --project apps/api python -m pytest -q scripts/evidence/test_binance_import.py` | `scripts/evidence/{binance_import,audit_import,test_binance_import}.py` | Phase 10.1 commit | 3 passed. Real import stopped at first download with cloud proxy HTTP 403. Zero live partitions. |
+
+## Phase 10 status
+
+- 10.1 tools and fixture evidence are in [the import report](docs/phases/phase-10-data.md). Full coverage, reconciliation and the liquidation window depend on access to the Binance archive.
+- The handoff’s stop point is after the 10.3 validation report. The final holdout requires separate approval of one configuration.
 
 ## Phase 9 status
 - 9.1 done: six-level bias with the Strong gate, confidence 0-100 and top factors (relative weight, uncalibrated), per-timeframe table (1D/4H/1H/15m), primary and alternate scenarios, entry zone and TP1-TP3, browser-only position size, EW alternates, "what would change my mind", chart overlay with layer/group/item switches, log and percent scale. Phase 8 a11y fixes for the new controls.

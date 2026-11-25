@@ -1,0 +1,160 @@
+import hashlib
+import json
+from datetime import date
+from pathlib import Path
+from zipfile import ZipFile
+
+import binance_import as importer
+import duckdb
+import pytest
+from audit_import import audit
+
+
+def test_paths_and_supported_scope():
+    begin, end = date(2025, 1, 1), date(2025, 2, 1)
+    plan = list(
+        importer.partitions(
+            begin, end, ("BTCUSDT", "SOLUSDT"), ("spot", "um"), importer.DATASETS, None
+        )
+    )
+    assert sum(p.symbol == "SOLUSDT" for p in plan) == 2
+    assert not any(p.dataset == "liquidationSnapshot" for p in plan)
+    assert plan[1].url.endswith(
+        "/spot/monthly/klines/BTCUSDT/4h/BTCUSDT-4h-2025-01.zip"
+    )
+    assert any(
+        p.url.endswith(
+            "/um/monthly/fundingRate/BTCUSDT/BTCUSDT-fundingRate-2025-01.zip"
+        )
+        for p in plan
+    )
+    assert any(
+        p.url.endswith("/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-2025-01-01.zip")
+        for p in plan
+    )
+
+
+def test_microseconds_quality_flags_and_no_fill(tmp_path):
+    start = date(2025, 1, 1)
+    part = importer.Partition(
+        "BTCUSDT", "spot", "klines", "1h", start, date(2025, 2, 1)
+    )
+    t = importer.epoch_ms(start) * 1000
+
+    def line(ts, close):
+        return f"{ts},100,101,99,{close},10,{ts + 3_599_999_999},1000,2,6,600,0\n"
+
+    archive = tmp_path / "bars.zip"
+    output = tmp_path / "bars"
+    output.mkdir()
+    with ZipFile(archive, "w") as zipped:
+        zipped.writestr(
+            "bars.csv",
+            line(t, 100)
+            + line(t + 7_200_000_000, 100)
+            + line(t + 7_200_000_000, 100)
+            + line(t + 3_600_000_000, "NaN"),
+        )
+    report = importer.convert(archive, output, part)
+    assert report["rows"] == 3
+    assert report["flags"]["missing_intervals"] == 1
+    assert report["flags"]["duplicate_timestamps"] == 1
+    assert report["flags"]["malformed_rows"] == 1
+    assert report["first"] == t // 1000
+    assert report["last"] == t // 1000 + 7_200_000
+
+
+def test_import_resume_checksum_flow_and_audit(tmp_path, monkeypatch, capsys):
+    start = date(2025, 1, 1)
+    t = importer.epoch_ms(start) * 1000
+    archive = tmp_path / "kline.zip"
+    with ZipFile(archive, "w") as zipped:
+        contents = ""
+        for i in range(4):
+            ts = t + i * 3_600_000_000
+            contents += f"{ts},100,101,99,100,10,{ts + 3_599_999_999},1000,2,6,600,0\n"
+        zipped.writestr("klines.csv", contents)
+    agg = tmp_path / "agg.zip"
+    with ZipFile(agg, "w") as zipped:
+        # Gap in hourly coverage (third hour), and fourth hour deliberately mismatched.
+        zipped.writestr(
+            "agg.csv",
+            f"1,100,6,10,10,{t + 1},false,true\n"
+            f"2,100,4,11,11,{t + 2},true,true\n"
+            f"3,100,6,12,12,{t + 3_600_000_001},false,true\n"
+            f"4,100,4,13,13,{t + 3_600_000_002},true,true\n"
+            f"5,100,10,14,14,{t + 10_800_000_001},false,true\n",
+        )
+    root = tmp_path / "data"
+    attempts = []
+
+    def fetch(url, destination):
+        attempts.append(url)
+        source = agg if "aggTrades" in url else archive
+        if "aggTrades" in url and "2025-01-01" not in url:
+            return False
+        payload = source.read_bytes()
+        if url.endswith(".CHECKSUM"):
+            checksum = hashlib.sha256(payload).hexdigest()
+            destination.write_text(checksum + "  bundled.zip", encoding="utf-8")
+        else:
+            destination.write_bytes(payload)
+        return True
+
+    monkeypatch.setattr(importer, "fetch", fetch)
+    args = [
+        "binance_import.py",
+        "--root",
+        str(root),
+        "--start",
+        "2025-01-01",
+        "--end",
+        "2025-02-01",
+        "--symbol",
+        "BTCUSDT",
+        "--market",
+        "spot",
+        "--dataset",
+        "aggTrades",
+    ]
+    monkeypatch.setattr("sys.argv", args)
+    assert importer.main() == 0
+    assert json.loads(capsys.readouterr().out.splitlines()[-1]) == {
+        "imported": 1,
+        "missing": 30,
+    }
+    with duckdb.connect(str(root / "history.duckdb")) as db:
+        p = importer.Partition(
+            "BTCUSDT", "spot", "klines", "1h", start, date(2025, 2, 1)
+        )
+        assert importer.import_partition(db, root, p) == "imported"
+        attempts.clear()
+        assert importer.import_partition(db, root, p) == "resumed"
+        assert not attempts
+        importer.bind_views(db, root)
+        assert db.execute(
+            "SELECT matched, delta, cvd FROM volume_flow ORDER BY ts"
+        ).fetchall() == [
+            (True, 2, 2),
+            (True, 2, 4),
+            (False, None, None),
+            (False, None, None),
+        ]
+        record = audit(db, start, date(2025, 2, 1), None)
+        assert record["volume_reconciliation"][0]["matched"] == 2
+        assert record["volume_reconciliation"][0]["mismatched"] == 1
+        assert record["volume_reconciliation"][0]["incomplete"] == 1
+
+        def invalid_checksum(url, destination):
+            if url.endswith(".CHECKSUM"):
+                destination.write_text("0" * 64, encoding="utf-8")
+                return True
+            return fetch(url, destination)
+
+        monkeypatch.setattr(importer, "fetch", invalid_checksum)
+        other = importer.Partition(
+            "ETHUSDT", "spot", "klines", "1h", start, date(2025, 2, 1)
+        )
+        with pytest.raises(ValueError, match="SHA-256 mismatch"):
+            importer.import_partition(db, root, other)
+        assert not (root / "parquet" / Path(other.key)).exists()
