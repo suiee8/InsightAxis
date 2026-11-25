@@ -13,7 +13,7 @@ WORKDIR /app
 COPY apps/api/pyproject.toml apps/api/uv.lock apps/api/README.md apps/api/.python-version ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY apps/api/src ./src
-RUN uv sync --frozen --no-dev
+RUN uv sync --frozen --no-dev --no-editable
 
 RUN useradd --create-home --uid 10001 app && mkdir -p /data /secrets && chown app /data /secrets
 USER app

@@ -52,6 +52,10 @@ To import liquidation snapshots, supply `--dataset liquidationSnapshot --liquida
 
 ## Verification
 
-The first archive request for the full 11,052-partition plan stopped at the cloud proxy with HTTP 403 on 2026-11-25. The running environment still excludes `data.binance.vision`. The saved environment draft includes the domain and awaits application. Zero real partitions were imported. Archive coverage, volume agreement on live files, available liquidation dates, throughput and disk usage remain unverified.
+The first archive request for the full 11,052-partition plan stopped at the cloud proxy with HTTP 403 on 2026-11-25. That environment blocked `data.binance.vision` and imported zero real partitions. Archive coverage, volume agreement on live files, available liquidation dates, throughput and disk usage remain unverified.
 
 Local ZIP fixtures checked archive paths, January 2025 spot microseconds, gaps and duplicates, SHA-256 enforcement, resumability, aggressive buy and sell volume, reconciliation and CVD, and the DuckDB audit. Five tests passed, including two covering the staged archive and URL-list paths. App and engine suites were unchanged since `ca3ff8e` for this step.
+
+A later [official archive import and audit](phase-10-audit.md#archive-verification) succeeded for the documented sample through February 2025 and found candle, funding and metrics integrity gaps.
+
+The current importer uses receipt format 2. It accepts finite scientific notation in official numeric fields and still flags values expressed with more than 18 decimal places. Use a new `--root` when importing after a format 1 run to keep the receipts and Parquet stores separate. The original Windows experiment is identified by commit `0ef1337` and its recorded input hash.

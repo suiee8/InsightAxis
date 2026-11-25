@@ -42,8 +42,8 @@ DATASETS = ("klines", "fundingRate", "metrics", "aggTrades", "liquidationSnapsho
 STEPS = {"1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000}
 DAY = timedelta(days=1)
 BATCH = 100_000
-FORMAT = 1
-DECIMAL = re.compile(r"[+-]?\d+(?:\.(\d+))?")
+FORMAT = 2
+DECIMAL = re.compile(r"[+-]?\d+(?:\.(\d+))?(?:[eE]([+-]?\d+))?")
 HEADERS = {
     "klines": {"open_time", "open time"},
     "aggTrades": {"agg_trade_id", "aggregate_trade_id", "aggtradeid"},
@@ -223,7 +223,8 @@ def number(value: str, flags: Counter) -> float:
     result = float(value)
     if not math.isfinite(result):
         raise ValueError("non-finite decimal")
-    if len(parsed.group(1) or "") > 18:
+    fraction_digits = len(parsed.group(1) or "") - int(parsed.group(2) or 0)
+    if fraction_digits > 18:
         flags["precision_over_18_places"] += 1
     return result
 
@@ -661,15 +662,23 @@ def main() -> int:
     with duckdb.connect(
         str(root / "history.duckdb"), config={"memory_limit": "512MB", "threads": "2"}
     ) as db:
+        db.execute("""CREATE TABLE IF NOT EXISTS archives(
+            key VARCHAR PRIMARY KEY, format INTEGER, symbol VARCHAR, market VARCHAR, dataset VARCHAR,
+            timeframe VARCHAR, date_start DATE, date_end DATE, url VARCHAR, status VARCHAR, report JSON
+        )""")
+        previous = db.execute(
+            "SELECT DISTINCT format FROM archives WHERE format <> ? ORDER BY format",
+            [FORMAT],
+        ).fetchall()
+        if previous:
+            parser.error(
+                f"the archive root contains receipt format {previous[0][0]}; choose a new --root for format {FORMAT}"
+            )
         staging = root / ".staging"
         staging.mkdir(exist_ok=True)
         for orphan in staging.glob("archive-*"):
             if orphan.is_dir() and not orphan.is_symlink():
                 shutil.rmtree(orphan)
-        db.execute("""CREATE TABLE IF NOT EXISTS archives(
-            key VARCHAR PRIMARY KEY, format INTEGER, symbol VARCHAR, market VARCHAR, dataset VARCHAR,
-            timeframe VARCHAR, date_start DATE, date_end DATE, url VARCHAR, status VARCHAR, report JSON
-        )""")
         counts: Counter = Counter()
         try:
             for i, p in enumerate(plan, 1):

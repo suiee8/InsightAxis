@@ -64,6 +64,33 @@ def test_microseconds_quality_flags_and_no_fill(tmp_path):
     assert report["last"] == t // 1000 + 7_200_000
 
 
+def test_funding_scientific_notation_preserves_the_raw_value(tmp_path):
+    start = date(2022, 10, 1)
+    partition = importer.Partition(
+        "BTCUSDT", "um", "fundingRate", "none", start, date(2022, 11, 1)
+    )
+    archive = tmp_path / "funding.zip"
+    output = tmp_path / "funding"
+    output.mkdir()
+    with ZipFile(archive, "w") as zipped:
+        zipped.writestr(
+            "funding.csv",
+            "calc_time,funding_interval_hours,last_funding_rate\n"
+            "1666828800009,8,1.3E-7\n"
+            "1666857600000,8,-1.3e-20\n"
+            "1666886400000,8,1e+400\n",
+        )
+    report = importer.convert(archive, output, partition)
+    assert report["rows"] == 2
+    assert report["flags"]["malformed_rows"] == 1
+    assert report["flags"]["precision_over_18_places"] == 1
+    with duckdb.connect() as db:
+        rates = db.execute(
+            "SELECT rate FROM read_parquet(?) ORDER BY ts", [str(output / "*.parquet")]
+        ).fetchall()
+    assert [row[0] for row in rates] == pytest.approx([1.3e-7, -1.3e-20], abs=0)
+
+
 def test_import_resume_checksum_flow_and_audit(tmp_path, monkeypatch, capsys):
     start = date(2025, 1, 1)
     t = importer.epoch_ms(start) * 1000
@@ -250,3 +277,27 @@ def test_archive_listing_does_not_create_a_database(tmp_path, monkeypatch, capsy
     archive = f"{importer.SOURCE}futures/um/monthly/fundingRate/BTCUSDT/BTCUSDT-fundingRate-2025-01.zip"
     assert capsys.readouterr().out.splitlines() == [archive, archive + ".CHECKSUM"]
     assert not root.exists()
+
+
+def test_refuses_to_mix_new_parser_receipts_with_a_legacy_root(
+    tmp_path, monkeypatch, capsys
+):
+    root = tmp_path / "legacy"
+    root.mkdir()
+    with duckdb.connect(str(root / "history.duckdb")) as db:
+        db.execute("CREATE TABLE archives(format INTEGER)")
+        db.execute("INSERT INTO archives VALUES (1)")
+    args = [
+        "import",
+        "--root",
+        str(root),
+        "--start",
+        "2025-01-01",
+        "--end",
+        "2025-02-01",
+    ]
+    monkeypatch.setattr("sys.argv", args)
+    with pytest.raises(SystemExit) as error:
+        importer.main()
+    assert error.value.code == 2
+    assert "choose a new --root for format 2" in capsys.readouterr().err
