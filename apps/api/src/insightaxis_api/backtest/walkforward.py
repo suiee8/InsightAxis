@@ -14,6 +14,7 @@ from typing import Any
 
 import numpy as np
 
+from ..ledger.risk import bootstrap_risk
 from .engine import SimResult, bars_per_year, metrics, simulate
 from .strategies import STRATEGIES, signal
 
@@ -147,6 +148,7 @@ def walk_forward(
     return {
         "folds": folds,
         "oos": oos,
+        "risk_simulation": bootstrap_risk(allt["ret"].to_list(), basis="entry equity"),
         "oos_equity": eq.tolist(),
         "oos_index": oos_index,
         "combos": len(combos),

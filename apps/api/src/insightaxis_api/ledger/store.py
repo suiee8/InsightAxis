@@ -27,6 +27,14 @@ CREATE TABLE IF NOT EXISTS ledger (
   checked_at INTEGER, resolved_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS ledger_status ON ledger (status, created_at);
+CREATE TABLE IF NOT EXISTS paper_positions (
+  verdict_id TEXT PRIMARY KEY REFERENCES ledger (verdict_id),
+  replay_id TEXT NOT NULL,
+  gross_risk REAL NOT NULL,
+  stop_risk REAL NOT NULL,
+  net_r REAL
+);
+CREATE INDEX IF NOT EXISTS paper_replay ON paper_positions (replay_id);
 CREATE TABLE IF NOT EXISTS alert_rules (
   id TEXT PRIMARY KEY,
   label TEXT NOT NULL,
@@ -155,6 +163,21 @@ class LedgerStore:
             raise KeyError(set(ch) - allowed)
         sets = ", ".join(f"{k} = ?" for k in ch)
         self._exec(f"UPDATE ledger SET {sets} WHERE verdict_id = ?", (*ch.values(), vid))  # noqa: S608
+
+    def paper_positions(
+        self, *, since: int | None = None, replay_id: str | None = None
+    ) -> list[dict[str, Any]]:
+        query = """
+            SELECT l.*, p.replay_id, p.gross_risk, p.stop_risk, p.net_r
+            FROM paper_positions p JOIN ledger l USING (verdict_id)
+        """
+        if replay_id is not None:
+            return [dict(r) for r in self._all(query + " WHERE p.replay_id = ?", (replay_id,))]
+        if since is not None:
+            return [
+                dict(r) for r in self._all(query + " WHERE l.status = 'open' OR l.exit_ts >= ?", (since,))
+            ]
+        return [dict(r) for r in self._all(query)]
 
     # ---- alert rules ---------------------------------------------------------------------------
 

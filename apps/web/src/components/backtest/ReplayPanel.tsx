@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { RiskEstimate, type RiskSimulation } from "./RiskEstimate";
 import { useDashboard } from "@/lib/dashboard-store";
 
 export interface Group {
@@ -19,6 +20,7 @@ interface Segment {
   outcomes: Record<string, number>;
   ambiguous: number;
   mean_cost_r: number | null;
+  risk_simulation?: RiskSimulation;
   overall: Group;
   by_setup: Record<string, Group>;
   by_pattern: Record<string, Group>;
@@ -89,6 +91,7 @@ function SegmentTable({ s, title }: { s: Segment; title: string }) {
       <p>
         <strong>Overall:</strong> <GroupCell g={s.overall} />
       </p>
+      <RiskEstimate estimate={s.risk_simulation} />
       <div className="ai-table-wrap" tabIndex={0} role="region" aria-label={`${title} breakdown`}>
         <table className="ai-table">
           <thead>

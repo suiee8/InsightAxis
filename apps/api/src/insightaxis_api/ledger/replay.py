@@ -22,6 +22,7 @@ from typing import Any
 import numpy as np
 
 from .resolve import HORIZON_BARS, resolve_plan
+from .risk import bootstrap_risk
 from .stats import MIN_SAMPLES, summarize
 
 OOS_FRACTION = 0.3
@@ -165,13 +166,15 @@ def summarize_run(res: dict[str, Any]) -> dict[str, Any]:
     }
     for s in ("in", "out"):
         tr = [t for t in res["trades"] if t["segment"] == s]
+        net_rs = [float(t["r"]) for t in tr]
         out[s] = {
             "decisions": res["counts"].get(s, {}),
             "trades": len(tr),
             "outcomes": _outcomes(tr),
             "ambiguous": sum(1 for t in tr if t["ambiguous"]),
             "mean_cost_r": float(np.mean([t["cost_r"] for t in tr])) if tr else None,
-            "overall": summarize([float(t["r"]) for t in tr]),
+            "overall": summarize(net_rs),
+            "risk_simulation": bootstrap_risk(net_rs),
             "by_setup": _group(tr, "setup"),
             "by_pattern": _group(tr, "pattern"),
             "by_wave_type": _group(tr, "wave_type"),

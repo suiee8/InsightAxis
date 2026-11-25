@@ -1,10 +1,11 @@
 "use client";
 
 import { negativeExpectancy, NEGATIVE_EXPECTANCY } from "@/lib/replay-warning";
+import { PositionRisk } from "./PositionRisk";
 import { AskPanel } from "./AskPanel";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { OVERLAY_GROUPS, positionSize, type Verdict } from "@insightaxis/agent";
+import { OVERLAY_GROUPS, type Verdict } from "@insightaxis/agent";
 import { useDashboard } from "@/lib/dashboard-store";
 import { overlayKey, useVerdictOverlay } from "@/lib/verdict-overlay-store";
 import { Icon } from "../icons";
@@ -12,7 +13,7 @@ import { Icon } from "../icons";
 type Run = { state: "idle" } | { state: "running" } | { state: "error"; message: string } | { state: "done"; verdict: Verdict };
 
 const when = (t: number): string => new Date(t).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
-const RISK_KEY = "ia.risk.v1";
+
 
 export function VerdictPanel({ children }: { children?: ReactNode }) {
   const sel = useDashboard((s) => s.selected);
@@ -381,29 +382,8 @@ function Result({ v }: { v: Verdict }) {
   );
 }
 
-function readRisk(): { account: string; pct: string } {
-  try {
-    const j = JSON.parse(localStorage.getItem(RISK_KEY) ?? "{}") as { account?: unknown; pct?: unknown };
-    return { account: typeof j.account === "string" ? j.account : "", pct: typeof j.pct === "string" ? j.pct : "1" };
-  } catch {
-    return { account: "", pct: "1" };
-  }
-}
-
-/** Plan table with the risk calculator. Account size and risk % stay in this browser; they are never sent anywhere. */
 function PlanTable({ v, money }: { v: Verdict; money: (x: number) => string }) {
   const p = v.plan as NonNullable<Verdict["plan"]>;
-  const [risk, setRisk] = useState(() => (typeof window === "undefined" ? { account: "", pct: "1" } : readRisk()));
-  const save = (next: { account: string; pct: string }): void => {
-    setRisk(next);
-    try {
-      localStorage.setItem(RISK_KEY, JSON.stringify(next));
-    } catch {
-      /* this visit only */
-    }
-  };
-  const size = positionSize({ account: Number(risk.account), riskPct: Number(risk.pct), entry: p.entry, stop: p.stop });
-  const units = size ? size.units.toLocaleString("en-US", { maximumSignificantDigits: 6 }) : "";
   return (
     <section>
       <table className="vd-plan">
@@ -440,25 +420,7 @@ function PlanTable({ v, money }: { v: Verdict; money: (x: number) => string }) {
           </tr>
         </tfoot>
       </table>
-      <div className="vd-risk" role="group" aria-labelledby="vd-risk-title">
-        <h4 id="vd-risk-title">Position size</h4>
-        <label>
-          <span>Account</span>
-          <input inputMode="decimal" value={risk.account} onChange={(e) => save({ ...risk, account: e.target.value })} placeholder="e.g. 10000" aria-describedby="vd-risk-note" />
-        </label>
-        <label>
-          <span>Risk %</span>
-          <input inputMode="decimal" value={risk.pct} onChange={(e) => save({ ...risk, pct: e.target.value })} aria-describedby="vd-risk-note" />
-        </label>
-        <p className="vd-small" aria-live="polite">
-          {size
-            ? `${units} units, ${money(size.notional)} notional; ${money(size.riskAmount)} lost if the stop fills${size.leverage > 1 ? `; needs ${size.leverage.toFixed(1)}x leverage` : ""}.`
-            : "Enter your account size and the share of it you accept losing at the stop."}
-        </p>
-        <p className="vd-small" id="vd-risk-note">
-          Stays in this browser. Not sent to the server or to a model. Slippage and fees are not included.
-        </p>
-      </div>
+      <PositionRisk verdictId={v.id} money={money} />
     </section>
   );
 }

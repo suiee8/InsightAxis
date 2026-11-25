@@ -9,6 +9,7 @@ import numpy as np
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+from ..ledger.risk import bootstrap_risk
 from ..models import Symbol, Venue
 from ..providers import ProviderError
 from ..security import require_token
@@ -102,6 +103,7 @@ async def backtest(body: BacktestIn, request: Request) -> dict[str, Any]:
             return {
                 "mode": "single",
                 "metrics": m,
+                "risk_simulation": bootstrap_risk(sim.trades["ret"].to_list(), basis="entry equity"),
                 "equity": [{"t": ts[i], "v": float(sim.equity[i])} for i in _pick(len(ts))],
                 "buy_hold": [{"t": ts[i], "v": float(b.c[i] / b.c[0])} for i in _pick(len(ts))],
                 "trades": [

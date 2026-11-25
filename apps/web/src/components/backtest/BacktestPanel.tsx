@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { RiskEstimate, type RiskSimulation } from "./RiskEstimate";
 import { useDashboard } from "@/lib/dashboard-store";
 
 interface Strategy {
@@ -35,6 +36,7 @@ interface Fold {
 interface Result {
   mode: "single" | "walk_forward";
   metrics?: Metrics;
+  risk_simulation?: RiskSimulation;
   oos?: Metrics;
   folds?: Fold[];
   fold_times?: { train: [number, number]; test: [number, number] }[];
@@ -291,6 +293,7 @@ export function BacktestPanel() {
             <span className="bt-key bt-strat-key" /> strategy <span className="bt-key bt-hold-key" /> buy and hold
           </p>
           <MetricList m={(res.mode === "single" ? res.metrics : res.oos) as Metrics} title={res.mode === "single" ? "Result" : "Out-of-sample result"} />
+          <RiskEstimate estimate={res.risk_simulation} />
           {res.folds ? (
             <section aria-label="Folds">
               <h3>Folds</h3>

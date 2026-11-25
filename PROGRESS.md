@@ -115,13 +115,15 @@ When a suite is run, update its row in the same commit.
 | Phase 10.2 DSR, CSCV and bootstrap | `uv run --locked --project apps/api python -m pytest -q scripts/evidence/test_metrics.py` | `scripts/evidence/{metrics,test_metrics}.py` and Wilson interval from `apps/api/src/insightaxis_api/ledger/stats.py` | Phase 10.3 results commit | 3 passed on the Phase 10.3 bootstrap changes. DSR compared with an independent high-precision computation and PBO with hand-ranked splits. |
 | Phase 10.3 evidence simulation and runner | `uv run --project apps/api python -m pytest -q scripts/evidence/test_backtest_protocol.py` | `scripts/evidence/{archive_inputs,build_engine,engine_decisions,run_benchmarks,simulation,test_backtest_protocol}.*` | `c822a2d` | 8 fixture tests passed. Not re-run, unchanged since `c822a2d` on the listed paths. |
 | Phase 10.3 development run review | Compare the supplied Windows run report and selection output with the frozen protocol and trial register | `docs/{EVIDENCE-PROTOCOL.md,EVIDENCE-TRIALS.csv,phases/phase-10-results.md}` | Run reported at `0ef1337`. Review in Phase 10.3 results commit. | 21 matching fingerprints and 42 train and validation rows. No positive paired lower bound against either reference. Raw archive, input hash, trial manifest and full JSON unavailable for independent verification. |
+| Phase 10.4 paper risk | `uv run --locked --project apps/api pytest -q apps/api/tests/test_risk.py` | `ledger/risk.py`, `test_risk.py` | Phase 10.4 commit | 6 passed on seeded net-R resampling, the sizing cap, costs, loss limits, heat and correlation. |
 
 ## Phase 10 status
 
 - 10.1 tools and fixture evidence are in [the import report](docs/phases/phase-10-data.md). The importer accepts staged Binance ZIPs with matching official checksums. Full archive coverage, reconciliation and the liquidation window remain unverified in this checkout.
 - 10.2 [protocol](docs/EVIDENCE-PROTOCOL.md) and [21-trial register](docs/EVIDENCE-TRIALS.csv) frozen before results.
 - 10.3 completed the development evaluation on the supplied Windows run. No configuration met the nomination rule. The [development report](docs/phases/phase-10-results.md) records all 21 configurations, the validation intervals, DSR and PBO.
-- Phase 10 stopped after the 10.3 validation report. The final holdout is sealed. The app and engine suites were not re-run, unchanged since `ca3ff8e`.
+- 10.4 adds cost-aware, volatility-targeted paper sizing and seeded drawdown and ruin estimates in replay and backtest statistics. The estimates use independent resampling of observed net outcomes.
+- The 10.3 run stopped after the validation report. The final holdout is sealed. The app and engine suites were not re-run, unchanged since `ca3ff8e`.
 
 ## Phase 9 status
 - 9.1 done: six-level bias with the Strong gate, confidence 0-100 and top factors (relative weight, uncalibrated), per-timeframe table (1D/4H/1H/15m), primary and alternate scenarios, entry zone and TP1-TP3, browser-only position size, EW alternates, "what would change my mind", chart overlay with layer/group/item switches, log and percent scale. Phase 8 a11y fixes for the new controls.
