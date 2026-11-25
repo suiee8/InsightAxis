@@ -222,6 +222,10 @@ class TestHttp:
         s = j["summary"]
         assert s["label"] == "replayed" and s["engine"]["fingerprint"] == "0123456789abcdef"
         assert s["costs"] == {"fee_bps_per_side": 10, "slippage_bps_per_side": 2}
+        proof = rc.get(f"/api/v1/ledger/run-provenance/{j['id']}").json()
+        assert proof["kind"] == "replay" and proof["provenance"] == s["provenance"]
+        assert s["provenance"]["random_seed"] == 104729
+        assert s["edge_status"] == "Unvalidated"
         assert j["trades"] == s["in"]["trades"] + s["out"]["trades"] > 0
         # The fake series rises 1 per bar, so every long reaches +3.5 on its third bar;
         # costs make R slightly lower.

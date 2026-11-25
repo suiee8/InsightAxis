@@ -91,6 +91,9 @@ class CandlesResponse(BaseModel):
     fetched_at: int = Field(description="Server time (epoch ms) when the response was assembled")
     has_more: bool = Field(description="Older bars may exist before the first returned bar")
     stale: bool = Field(description="Upstream failed; bars come from the local store only")
+    verdict_block: str | None = Field(
+        default=None, description="Reason this latest feed cannot generate a verdict"
+    )
     instrument: InstrumentOut
     format: Literal["columns", "rows"]
     count: int

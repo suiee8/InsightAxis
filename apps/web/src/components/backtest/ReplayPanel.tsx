@@ -2,6 +2,7 @@
 
 import { EdgeStatusLabel, type EdgeStatus } from "@/components/EdgeStatus";
 import { useCallback, useEffect, useState } from "react";
+import { RunProvenance, type Provenance } from "./RunProvenance";
 import { RiskEstimate, type RiskSimulation } from "./RiskEstimate";
 import { useDashboard } from "@/lib/dashboard-store";
 
@@ -33,6 +34,7 @@ interface Segment {
 interface Summary {
   label: string;
   edge_status?: EdgeStatus;
+  provenance?: Provenance;
   min_samples: number;
   split_at: number;
   first: number;
@@ -245,6 +247,7 @@ export function ReplayPanel() {
           <EdgeStatusLabel status={s.edge_status} />
           <SegmentTable s={s.out} title="Out of sample (newest 30%)" />
           <SegmentTable s={s.in} title="In sample (oldest 70%)" />
+          <RunProvenance run={shown?.id} data={s.provenance} />
         </div>
       ) : (
         <p className="ai-empty">No replay of this market and timeframe yet.</p>

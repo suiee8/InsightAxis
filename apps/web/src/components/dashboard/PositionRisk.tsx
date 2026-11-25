@@ -79,14 +79,14 @@ export function PositionRisk({ verdictId, money, status }: { verdictId: string; 
   return (
     <div className="vd-risk" role="group" aria-labelledby="vd-risk-title">
       <h4 id="vd-risk-title">Position size</h4>
-      {edgeStatus(status) === "Unvalidated" ? <strong>{PAPER_ONLY}</strong> : null}
+      {edgeStatus(status) === "Unvalidated" ? <p><strong>{PAPER_ONLY}</strong></p> : null}
       <label>
         <span>Equity</span>
         <input inputMode="decimal" value={risk.account} onChange={(e) => save({ ...risk, account: e.target.value })} placeholder="e.g. 10000" />
       </label>
       <label>
         <span>Risk per trade %</span>
-        <input type="number" min="0.01" max="1" step="any" value={risk.pct} onChange={(e) => save({ ...risk, pct: e.target.value })} />
+        <input type="number" min="0" max="1" step="any" value={risk.pct} onChange={(e) => save({ ...risk, pct: e.target.value })} />
       </label>
       <p className="vd-small" aria-live="polite">{message}</p>
       <p className="vd-small">Equity stays in this browser. Paper limits use 10% annual volatility, 2% daily loss, 4% weekly loss, 3% portfolio heat and 0.75 absolute correlation.</p>

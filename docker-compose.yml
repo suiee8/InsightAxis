@@ -17,6 +17,7 @@ services:
       IA_CORS_ORIGINS: ${IA_CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
       # DuckDB OHLCV store lives on the named volume, so history survives restarts.
       IA_DATA_DIR: /data
+      IA_CODE_COMMIT: ${IA_CODE_COMMIT:-}
       # Access token for the routes that use stored keys or change data. Unset: a random one is written to the
       # secrets volume, which only this container (read-write) and the web container (read-only) mount.
       IA_API_TOKEN: ${IA_API_TOKEN:-}
@@ -80,6 +81,7 @@ services:
     environment:
       # The web server reaches the API by service name. The browser never talks to it for AI settings.
       IA_INTERNAL_API_URL: http://api:8000
+      IA_CODE_COMMIT: ${IA_CODE_COMMIT:-}
       IA_API_TOKEN: ${IA_API_TOKEN:-}
       IA_API_TOKEN_FILE: /secrets/api.token
       # How often the web server checks alert rules (seconds).

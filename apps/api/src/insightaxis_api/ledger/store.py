@@ -59,6 +59,13 @@ CREATE TABLE IF NOT EXISTS alert_events (
   title TEXT NOT NULL, body TEXT NOT NULL, price REAL,
   delivered TEXT NOT NULL DEFAULT '{}'
 );
+CREATE TABLE IF NOT EXISTS run_provenance (
+  run_id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  request TEXT NOT NULL,
+  provenance TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS replay_runs (
   id TEXT PRIMARY KEY,
   created_at INTEGER NOT NULL,
@@ -87,7 +94,11 @@ CREATE TABLE IF NOT EXISTS push_subs (
 
 #: Columns added after the first release; created on start when missing.
 LEDGER_EXTRA = (("setup", "TEXT"), ("pattern", "TEXT"), ("wave_type", "TEXT"), ("confidence_score", "REAL"))
-LEDGER_EXTRA += (("engine_fingerprint", "TEXT"), ("paper_note", "TEXT"))
+LEDGER_EXTRA += (
+    ("engine_fingerprint", "TEXT"),
+    ("paper_reference_fingerprint", "TEXT"),
+    ("paper_note", "TEXT"),
+)
 PAPER_EXTRA = (("fee_bps", "REAL NOT NULL DEFAULT 10"), ("slippage_bps", "REAL NOT NULL DEFAULT 2"))
 MAX_RUNS_PER_MARKET = 20
 MAX_RULES = 200
@@ -268,7 +279,7 @@ class LedgerStore:
                 row["venue"],
                 row["symbol"],
                 row["timeframe"],
-                row["engine_fingerprint"],
+                row["paper_reference_fingerprint"] or row["engine_fingerprint"],
                 fee,
                 slip,
                 row["created_at"],
@@ -390,11 +401,40 @@ class LedgerStore:
     def delete_sub(self, endpoint: str) -> bool:
         return self._exec("DELETE FROM push_subs WHERE endpoint = ?", (endpoint,)) > 0
 
+    def _insert_provenance(
+        self, run_id: str, kind: str, request: dict[str, Any], provenance: dict[str, Any]
+    ) -> None:
+        self._db.execute(
+            "INSERT INTO run_provenance (run_id,kind,created_at,request,provenance) VALUES (?,?,?,?,?)",
+            (
+                run_id,
+                kind,
+                int(time.time() * 1000),
+                orjson.dumps(request).decode(),
+                orjson.dumps(provenance).decode(),
+            ),
+        )
+
+    def add_backtest_provenance(self, request: dict[str, Any], provenance: dict[str, Any]) -> str:
+        rid = uuid.uuid4().hex
+        with self._lock, self._db:
+            self._insert_provenance(rid, "backtest", request, provenance)
+        return rid
+
+    def run_provenance(self, run_id: str) -> dict[str, Any] | None:
+        row = self._one("SELECT * FROM run_provenance WHERE run_id = ?", (run_id,))
+        if row is None:
+            return None
+        return dict(row) | {
+            "request": orjson.loads(row["request"]),
+            "provenance": orjson.loads(row["provenance"]),
+        }
+
     # ---- replay runs -----------------------------------------------------------------------------
 
     def add_run(self, run: dict[str, Any], trades: list[dict[str, Any]]) -> str:
         rid = uuid.uuid4().hex[:16]
-        with self._lock:
+        with self._lock, self._db:
             self._db.execute(
                 "INSERT INTO replay_runs (id,created_at,venue,symbol,timeframe,fingerprint,agent_version,fee_bps,slippage_bps,"
                 "first_ts,last_ts,split_ts,decisions,trades,summary) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -420,6 +460,10 @@ class LedgerStore:
                 "INSERT INTO replay_trades (run_id,created_at,segment,body) VALUES (?,?,?,?)",
                 [(rid, t["created_at"], t["segment"], orjson.dumps(t).decode()) for t in trades],
             )
+            provenance = run["summary"].get("provenance")
+            if provenance:
+                context = {k: v for k, v in run.items() if k != "summary"}
+                self._insert_provenance(rid, "replay", context, provenance)
             # Keep the newest runs per market.
             old = self._db.execute(
                 "SELECT id FROM replay_runs WHERE venue=? AND symbol=? AND timeframe=? AND NOT EXISTS                 (SELECT 1 FROM paper_positions WHERE replay_id = replay_runs.id) ORDER BY created_at DESC LIMIT -1 OFFSET ?",
@@ -428,7 +472,6 @@ class LedgerStore:
             for (oid,) in old:
                 self._db.execute("DELETE FROM replay_trades WHERE run_id=?", (oid,))
                 self._db.execute("DELETE FROM replay_runs WHERE id=?", (oid,))
-            self._db.commit()
         return rid
 
     @staticmethod

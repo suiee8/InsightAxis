@@ -13,6 +13,7 @@ from insightaxis_api.store import Bars
 from insightaxis_api.timeframes import Timeframe
 
 FP = "abcde00000000001"
+REPLAY_FP = "abcde00000000002"
 NOW = 1_797_811_200_000
 MARKET = {"venue": "binance", "symbol": "BTC/USDT", "timeframe": "1m"}
 
@@ -109,7 +110,7 @@ async def test_live_enrollment_is_idempotent_and_resolves_once_after_costs(monke
     prior_id = store.add_run(
         dict(
             MARKET,
-            fingerprint=FP,
+            fingerprint=REPLAY_FP,
             agent_version="1",
             fee_bps=10,
             slippage_bps=2,
@@ -127,6 +128,7 @@ async def test_live_enrollment_is_idempotent_and_resolves_once_after_costs(monke
         id="live",
         source="engine",
         engineFingerprint=FP,
+        paperReferenceFingerprint=REPLAY_FP,
         createdAt=NOW + 1000,
         bias="long",
         packetHash="p",
@@ -138,6 +140,8 @@ async def test_live_enrollment_is_idempotent_and_resolves_once_after_costs(monke
         assert await ledger.enroll_paper(verdict["id"]) is None
         assert len(store.paper_positions()) == 1
         assert store.paper_positions()[0]["replay_id"] == prior_id
+        assert ledger.verdict_status(verdict) == UNVALIDATED
+        ledger.holdout = holdout(fingerprint=REPLAY_FP)
         assert ledger.verdict_status(verdict) == UNVALIDATED
         monkeypatch.setattr(service.time, "time", lambda: (NOW + 120_000) / 1000)
         assert (await ledger.resolve_open())["resolved"] == 1

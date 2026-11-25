@@ -10,10 +10,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ..ai.routes import Guard
 from ..models import Symbol, Venue
+from ..provenance import candles_sha256, json_sha256, record, source_sha256
 from ..providers import ProviderError
 from ..security import require_token
 from ..timeframes import Timeframe
-from .edge import UNVALIDATED
 from .replay import band_of, resolve_decisions, summarize_run
 from .resolve import HORIZON_BARS
 
@@ -53,6 +53,8 @@ class RunIn(BaseModel):
     slippage_bps: float = Field(default=2.0, ge=0, le=500)
     fingerprint: str = Field(pattern=r"^[0-9a-f]{16}$")
     agent_version: str = Field(max_length=20)
+    decision_input_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    decision_code_commit: str | None = Field(default=None, pattern=r"^[0-9a-f]{40}$")
     decisions: list[DecisionIn] = Field(min_length=1, max_length=MAX_DECISIONS)
 
 
@@ -86,6 +88,33 @@ async def create_run(body: RunIn, request: Request) -> dict[str, Any]:
         )
     except ValueError as e:
         raise HTTPException(422, str(e)) from None
+    costs = {
+        "fee_bps_per_side": body.fee_bps,
+        "slippage_bps_per_side": body.slippage_bps,
+        "execution": "ledger plan entry, stop-first closed-bar resolution",
+        "funding": "none",
+    }
+    resolution_sha = candles_sha256(b)
+    submitted_sha = json_sha256(ds)
+    provenance = record(
+        data_sha256=json_sha256([body.decision_input_sha256, submitted_sha, resolution_sha]),
+        engine_fingerprint=body.fingerprint,
+        cost_model=costs,
+        code_sha256=source_sha256(
+            "ledger/resolve.py",
+            "ledger/replay.py",
+            "ledger/replay_routes.py",
+            "ledger/risk.py",
+            "ledger/paper.py",
+        ),
+        resolution_candles_sha256=resolution_sha,
+        submitted_decisions_sha256=submitted_sha,
+        decision_input_sha256=body.decision_input_sha256,
+        decision_code_commit=body.decision_code_commit,
+        resolution_rows=len(b),
+        resolution_first_ts=int(b.ts[0]),
+        resolution_last_ts=int(b.ts[-1]),
+    )
     summary = summarize_run(out)
     summary.update(
         {
@@ -100,6 +129,7 @@ async def create_run(body: RunIn, request: Request) -> dict[str, Any]:
             ),
             "engine": {"fingerprint": body.fingerprint, "agent_version": body.agent_version},
             "costs": {"fee_bps_per_side": body.fee_bps, "slippage_bps_per_side": body.slippage_bps},
+            "provenance": provenance,
             "horizon_bars": HORIZON_BARS,
         }
     )
@@ -175,7 +205,6 @@ async def stats(
     if not runs:
         return {
             "available": False,
-            "edge_status": UNVALIDATED,
             "reason": "no replay of this market and timeframe yet",
         }
     r = runs[0]

@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from ..ledger.edge import UNVALIDATED
 from ..ledger.risk import bootstrap_risk
 from ..models import Symbol, Venue
+from ..provenance import candles_sha256, json_sha256, record, source_sha256
 from ..providers import ProviderError
 from ..security import require_token
 from ..timeframes import Timeframe
@@ -149,12 +150,47 @@ async def backtest(body: BacktestIn, request: Request) -> dict[str, Any]:
         result = await asyncio.to_thread(work)
     except ValueError as e:
         raise HTTPException(422, str(e)) from None
+    params = body.model_dump()
+    costs = {
+        "fee_bps_per_side": body.fee_bps,
+        "slippage_bps_per_side": body.slippage_bps,
+        "execution": "next bar open",
+        "funding": "none",
+    }
+    code_sha = source_sha256(
+        "backtest/engine.py",
+        "backtest/strategies.py",
+        "backtest/walkforward.py",
+        "backtest/routes.py",
+        "ledger/risk.py",
+    )
+    effective_params = {k: body.params.get(k, d) for k, (d, _, _) in STRATEGIES[body.strategy].params.items()}
+    fingerprint = json_sha256(
+        {
+            "code_sha256": code_sha,
+            "strategy": body.strategy,
+            "params": effective_params,
+            "timeframe": body.timeframe,
+            "allow_short": body.allow_short,
+            "walk_forward": params["walk_forward"],
+            "grid_order": list(body.walk_forward.grid) if body.walk_forward else None,
+        }
+    )[:16]
+    provenance = record(
+        data_sha256=candles_sha256(b),
+        engine_fingerprint=fingerprint,
+        cost_model=costs,
+        code_sha256=code_sha,
+        rows=len(b),
+        first_ts=ts[0],
+        last_ts=ts[-1],
+    )
+    run_id = request.app.state.ledger.store.add_backtest_provenance(params, provenance)
     return {
+        "id": run_id,
         "edge_status": UNVALIDATED,
-        "request": {
-            **body.model_dump(exclude={"walk_forward"}),
-            "walk_forward": body.walk_forward.model_dump() if body.walk_forward else None,
-        },
+        "request": params,
+        "provenance": provenance,
         "data": {
             "bars": len(b),
             "first_t": ts[0],
@@ -162,11 +198,7 @@ async def backtest(body: BacktestIn, request: Request) -> dict[str, Any]:
             "source": res.instrument.venue,
             "delayed": res.instrument.delayed,
         },
-        "costs": {
-            "fee_bps_per_side": body.fee_bps,
-            "slippage_bps_per_side": body.slippage_bps,
-            "execution": "next bar open",
-        },
+        "costs": costs,
         **result,
     }
 

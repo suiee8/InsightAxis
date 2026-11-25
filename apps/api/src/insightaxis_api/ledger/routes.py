@@ -88,3 +88,11 @@ async def forward_paper(
     if service.holdout and service.holdout.passed:
         options.insert(0, {"id": "approved", "label": "Approved holdout"})
     return {**report, "references": options}
+
+
+@router.get("/ledger/run-provenance/{run_id}")
+async def run_provenance(run_id: str, request: Request) -> dict[str, Any]:
+    record = request.app.state.ledger.store.run_provenance(run_id)
+    if record is None:
+        raise HTTPException(404, "No provenance recorded for this run.")
+    return record

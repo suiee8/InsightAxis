@@ -37,6 +37,7 @@ interface World {
   status?: { configured: number; tools_eligible: number };
   llm?: (body: { messages: { content: string }[]; tools?: unknown }) => unknown;
   stale?: boolean;
+  verdictBlock?: { tf: Timeframe; reason: string };
   derivatives?: unknown;
   gate?: { open: boolean; reason: string };
   missing?: string[];
@@ -59,6 +60,7 @@ function world(w: World = {}): { f: typeof fetch; calls: { url: string; method: 
         instrument: { venue, symbol: "BTC/USDT", asset_class: w.assetClass ?? "crypto", market_type: w.marketType ?? "spot", delayed: false, transport: "direct", price_precision: 2 },
         delayed: false,
         stale: w.stale ?? false,
+        verdict_block: w.verdictBlock?.tf === tf ? w.verdictBlock.reason : undefined,
         columns: payload(tf === "1m" ? 600 : 300, tf === "1m" ? 5 : 9, w.bv ?? venue === "binance"),
       });
     }
@@ -126,6 +128,9 @@ describe("runAnalysis", () => {
     expect(first.tools).toBeUndefined();
     expect(first.messages[1]?.content).toContain('"unavailable"');
     const saved = w.calls.find((c) => c.url.endsWith("/api/v1/verdicts"));
+    const enrollment = JSON.parse(saved?.body ?? "{}") as { engineFingerprint?: string; paperReferenceFingerprint?: string };
+    expect(enrollment.engineFingerprint).toMatch(/^[0-9a-f]{16}$/);
+    expect(enrollment.engineFingerprint).not.toBe(enrollment.paperReferenceFingerprint);
     expect(saved?.method).toBe("POST");
     expect(JSON.parse(saved?.body ?? "{}").id).toBe(v.id);
   });
@@ -182,6 +187,15 @@ describe("runAnalysis", () => {
     expect(closed.biasLabel.startsWith("Strong")).toBe(false);
     const open = await runAnalysis(req, { fetch: world({ gate: { open: true, reason: "proven" } }).f, sample: async () => null, save: false });
     expect(open.strongGate).toEqual({ open: true, reason: "proven" });
+  });
+
+  it("refuses a gap in the main or a higher feed before saving a verdict", async () => {
+    for (const tf of ["1m", "4h"] as const) {
+      const reason = `${tf} feed has a candle gap.`;
+      const fixture = world({ verdictBlock: { tf, reason } });
+      await expect(runAnalysis(req, { fetch: fixture.f })).rejects.toMatchObject({ status: 503, message: reason });
+      expect(fixture.calls.some((c) => c.url.endsWith("/api/v1/verdicts"))).toBe(false);
+    }
   });
 
   it("refuses stale data", async () => {

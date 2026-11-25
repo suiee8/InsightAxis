@@ -69,6 +69,7 @@ export interface CandlesResponse {
   };
   delayed: boolean;
   stale?: boolean;
+  verdict_block?: string;
   columns: CandlesPayload | null;
 }
 

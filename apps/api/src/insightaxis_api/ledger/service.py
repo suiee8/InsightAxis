@@ -5,9 +5,12 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import math
 import time
 from collections.abc import Callable
 from typing import Any
+
+import numpy as np
 
 from ..ai.store import AiStore
 from ..history import HistoryService
@@ -34,6 +37,8 @@ def plan_fields(v: dict[str, Any]) -> dict[str, Any] | None:
         inv = p.get("invalidation")
         inv = float(inv) if inv is not None else None
     except (KeyError, IndexError, TypeError, ValueError):
+        return None
+    if not all(math.isfinite(x) and x > 0 for x in (entry, stop, target1)):
         return None
     ok = (side == "long" and stop < entry < target1) or (side == "short" and target1 < entry < stop)
     return (
@@ -78,6 +83,9 @@ class LedgerService:
             "wave_type": v.get("waveType"),
             "confidence_score": v.get("confidenceScore"),
             "engine_fingerprint": v.get("engineFingerprint") if v["source"] == "engine" else None,
+            "paper_reference_fingerprint": v.get("paperReferenceFingerprint")
+            if v["source"] == "engine"
+            else None,
         }
         if plan:
             row |= plan
@@ -98,6 +106,10 @@ class LedgerService:
             return None
         if self.store.paper_position(verdict_id):
             return None
+        try:
+            Timeframe(row["timeframe"])
+        except ValueError:
+            return "This timeframe is unavailable for paper resolution."
         now = int(time.time() * 1000)
         history = self._history()
         if not 0 <= now - row["created_at"] <= 60_000 or history is None:
@@ -169,6 +181,19 @@ class LedgerService:
                     row["venue"], row["symbol"], tf, limit=row["horizon_bars"] + 5, since=start
                 )
                 b = res.bars
+                if self.store.paper_position(row["verdict_id"]) and (
+                    res.stale
+                    or (
+                        row["venue"] != "yahoo"
+                        and len(b)
+                        and (int(b.ts[0]) != start or (np.diff(b.ts[: row["horizon_bars"]]) != tf.ms).any())
+                    )
+                ):
+                    self.store.update_ledger(
+                        row["verdict_id"], paper_note="Paper resolution is waiting for complete candles."
+                    )
+                    out["errors"] += 1
+                    continue
                 r = resolve_plan(
                     side=row["side"],
                     entry=row["entry"],
@@ -199,6 +224,7 @@ class LedgerService:
                 changed = self.store.update_ledger(
                     row["verdict_id"],
                     status="resolved",
+                    paper_note=None,
                     outcome=r.outcome,
                     exit_price=r.exit_price,
                     exit_ts=r.exit_ts,

@@ -22,7 +22,7 @@ export function PrivacyNote() {
           <strong>Test connection:</strong> a few fixed test sentences. The long-context check sends a page of filler text.
         </li>
         <li>
-          <strong>Never sent:</strong> your account size and risk percentage (they stay in this browser), your saved layouts and alerts, your other verdicts, and any API key but the one for the provider being called.
+          <strong>Never sent:</strong> your account equity (it stays in this browser) or risk percentage (used by the local paper-risk API), your saved layouts and alerts, your other verdicts, and any API key but the one for the provider being called.
         </li>
         <li>
           Your key goes only to the address you configured for that provider, in its auth header. It is encrypted at rest and cannot be read back, not even by this page. Providers have their own retention and

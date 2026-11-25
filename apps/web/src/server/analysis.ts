@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { EdgeStatus } from "@/components/EdgeStatus";
 import type { Bar } from "@insightaxis/indicators";
 import { analyze, engineFingerprint, MTF_ORDER, type AnalyzeInput, type DerivativesInput, type LlmClient, type LlmRequest, type LlmResult, type Verdict } from "@insightaxis/agent";
@@ -40,7 +41,7 @@ async function getJson<T>(f: Fetch, path: string, timeoutMs = 25_000): Promise<T
     } catch {
       /* keep the status */
     }
-    throw new AnalysisError(`Market data request failed: ${detail}`, res.status === 404 || res.status === 422 ? res.status : 502);
+    throw new AnalysisError(`Market data request failed: ${detail}`, [404, 422, 503].includes(res.status) ? res.status : 502);
   }
   return (await res.json()) as T;
 }
@@ -77,12 +78,19 @@ export interface RunOptions {
   save?: boolean;
 }
 
+// The live analyst uses inputs that the ordinary closed-bar replay does not have.
+const LIVE_ENGINE_FINGERPRINT = createHash("sha256")
+  .update(`insightaxis/live-analyst/v1:${engineFingerprint()}`)
+  .digest("hex")
+  .slice(0, 16);
+
 export type LiveVerdict = Verdict & { edgeStatus: EdgeStatus };
 
 /** Loads market data, runs the analysis on the server, saves the verdict, returns it. */
 export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): Promise<LiveVerdict> {
   const f = opts.fetch ?? fetch;
   const main = await getJson<CandlesResponse>(f, candlesPath(req, req.timeframe, 1000));
+  if (main.verdict_block) throw new AnalysisError(main.verdict_block, 503);
   if (main.stale) throw new AnalysisError("The market data provider is not answering, so only old stored bars exist. Try again when the feed is back.", 503);
   if (!main.columns) throw new AnalysisError("The API returned no candles.");
   const { bars, forming } = toBars(main.columns);
@@ -97,8 +105,10 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
       MTF_ORDER.filter((tf) => tf !== req.timeframe).map(async (tf) => {
         try {
           const r = await getJson<CandlesResponse>(f, candlesPath(req, tf, 300), 20_000);
-          return r.columns && !r.stale ? { timeframe: tf as string, bars: toBars(r.columns).bars } : null;
-        } catch {
+          if (r.verdict_block || r.stale) throw new AnalysisError(r.verdict_block ?? `${tf} feed is stale.`, 503);
+          return r.columns ? { timeframe: tf as string, bars: toBars(r.columns).bars } : null;
+        } catch (e) {
+          if (e instanceof AnalysisError && e.status === 503) throw e;
           return null;
         }
       }),
@@ -145,7 +155,7 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
   let edgeStatus: EdgeStatus = "Unvalidated";
   if (opts.save !== false) {
     try {
-      const saved = await f(`${internalApi()}/api/v1/verdicts`, { method: "POST", headers: { "content-type": "application/json", ...authHeaders() }, body: JSON.stringify({ ...verdict, engineFingerprint: engineFingerprint() }), signal: AbortSignal.timeout(10_000) });
+      const saved = await f(`${internalApi()}/api/v1/verdicts`, { method: "POST", headers: { "content-type": "application/json", ...authHeaders() }, body: JSON.stringify({ ...verdict, engineFingerprint: LIVE_ENGINE_FINGERPRINT, paperReferenceFingerprint: engineFingerprint() }), signal: AbortSignal.timeout(10_000) });
       if (saved.ok) {
         const receipt = (await saved.json()) as { edgeStatus?: unknown };
         if (receipt.edgeStatus === "Validated in replay" || receipt.edgeStatus === "Validated in forward paper test") edgeStatus = receipt.edgeStatus;

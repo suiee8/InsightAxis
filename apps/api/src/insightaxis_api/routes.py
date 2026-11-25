@@ -11,6 +11,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, WebSocket
 
 from . import __version__
 from .clock import SKEW_WARN_MS
+from .feed_integrity import verdict_block
 from .history import HistoryService
 from .models import (
     Candle,
@@ -125,7 +126,7 @@ async def candles(
 ) -> CandlesResponse:
     if end is not None and since is not None:
         raise HTTPException(422, "use either end (paging back) or since (backfill), not both")
-    _provider(request, venue)
+    provider = _provider(request, venue)
     limit = min(limit, request.app.state.settings.max_candles_per_request)
     history: HistoryService = request.app.state.history
     res = await _guard(history.get(venue, symbol, timeframe, limit=limit, end=end, since=since), "history")
@@ -153,11 +154,12 @@ async def candles(
         symbol=symbol,
         venue=venue,
         timeframe=timeframe,
-        source=_provider(request, venue).source,
+        source=provider.source,
         delayed=res.instrument.delayed,
         fetched_at=res.fetched_at,
         has_more=res.has_more,
         stale=res.stale,
+        verdict_block=verdict_block(res, provider) if end is None and since is None else None,
         instrument=InstrumentOut(**res.instrument.to_dict()),
         format=format,
         count=len(cols["ts"]),

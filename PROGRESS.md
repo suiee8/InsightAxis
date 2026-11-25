@@ -30,7 +30,7 @@ These must be done before the repository is ever made public or released. Nothin
 | 7 | Verdict ledger, calibration, backtest, alerts | Done; report `docs/phases/phase-7.md`. Real push and Telegram delivery not verified (no push service reachable from headless Edge, no bot) | see git log |
 | 8 | Performance, accessibility, hardening | Done; report `docs/phases/phase-8.md`, security model `docs/security.md` | see git log |
 | 9 | Full verdict and replay evidence, AI limits and chat, chart tools, patterns, and large-history performance | 9.1, 9.4, 9.2, 9.5 and 9.3 delivered with the limits below. 9.6 reached the timing targets in the synthetic cloud benchmark. Report `docs/phases/phase-9.md` | see git log |
-| 10 | Evidence and reliability | 10.1 importer and audit implemented. 10.2 protocol and trial fingerprints registered. 10.3 development evaluation reported for 21 trials. No candidate. Holdout sealed | Development run `0ef1337`, see git log for the report |
+| 10 | Evidence and reliability | 10.1–10.6 implemented. Development evaluation reported for 21 trials. Paper tooling verified on fixtures. All strategies Unvalidated and the holdout sealed | Development run `0ef1337`, see the Phase 10 commits |
 
 ## Phase 8 list (owner: Phase 8, set 2026-11-22)
 | ID | Item | Acceptance |
@@ -117,6 +117,9 @@ When a suite is run, update its row in the same commit.
 | Phase 10.3 development run review | Compare the supplied Windows run report and selection output with the frozen protocol and trial register | `docs/{EVIDENCE-PROTOCOL.md,EVIDENCE-TRIALS.csv,phases/phase-10-results.md}` | Run reported at `0ef1337`. Review in Phase 10.3 results commit. | 21 matching fingerprints and 42 train and validation rows. No positive paired lower bound against either reference. Raw archive, input hash, trial manifest and full JSON unavailable for independent verification. |
 | Phase 10.4 paper risk | `uv run --locked --project apps/api pytest -q apps/api/tests/test_risk.py` | `ledger/risk.py`, `test_risk.py` | Phase 10.4 commit | 6 passed on seeded net-R resampling, the sizing cap, costs, loss limits, heat and correlation. |
 | Phase 10.5 paper forward and trust gate | `uv run --locked --project apps/api pytest -q apps/api/tests/test_paper.py` | `ledger/{edge,paper,service,store}.py`, `test_paper.py` | Phase 10.5 commit | 11 passed on gate boundaries, 100 comparable outcomes, drift, and live ledger enrollment and resolution with synthetic candles. |
+| Phase 10.6 affected API suites | `uv run --locked --project apps/api pytest -q` on `test_{ai,api,store_history,providers,buy_volume,security,backtest,replay,ledger,feed_integrity,paper,risk}.py` | Analysis inputs, history and provider responses, ledger, replay and backtest | Phase 10.6 commit | 241 passed. Follow-up checks for final trust identity, ledger compatibility and session handling passed (13 and 15 tests). |
+| Phase 10.6 web and golden regression | `npm run test -w @insightaxis/web -- src/server/analysis.test.ts src/server/replay.test.ts src/server/engine-golden.test.ts` | Web analysis and replay routes, engine output on the frozen candle fixture | Phase 10.6 commit | 26 passed. Final focused rerun on changed analysis and golden tests had 19 passes. |
+| Phase 10.6 browser fixture smoke | Production `npm run build` and standalone Chromium with synthetic API responses | Backtest risk and provenance, saved verdict status, paper drift and equity, position sizing, feed-gap feedback | Phase 10.6 commit | Build and browser interactions passed. Phase 9.1 live-browser script was adjusted for the new sizing contract and passed syntax checking. The live provider suite was not run. |
 
 ## Phase 10 status
 
@@ -125,7 +128,8 @@ When a suite is run, update its row in the same commit.
 - 10.3 completed the development evaluation on the supplied Windows run. No configuration met the nomination rule. The [development report](docs/phases/phase-10-results.md) records all 21 configurations, the validation intervals, DSR and PBO.
 - 10.4 adds cost-aware, volatility-targeted paper sizing and seeded drawdown and ruin estimates in replay and backtest statistics. The estimates use independent resampling of observed net outcomes.
 - 10.5 shows edge status in the verdict, ledger and backtest views. Engine-only verdicts with actionable plans can enter a live paper portfolio. Comparable replay references predate the enrolled trades. The approval evidence is operator-supplied and currently absent.
-- The 10.3 run stopped after the validation report. The final holdout is sealed. The app and engine suites were not re-run, unchanged since `ca3ff8e`.
+- 10.6 persists replay and backtest provenance, checks stale and gapped inputs before issuing verdicts, and checks a frozen engine output in the web suite. [EVIDENCE.md](docs/EVIDENCE.md) contains all 21 outcomes, the gate result per strategy, and the modeling and coverage limits.
+- The final holdout is sealed. The preregistered benchmark was not re-run, unchanged since `0ef1337`. The agent, indicator, pattern and Elliott Wave package suites were not re-run, unchanged since `ca3ff8e`.
 
 ## Phase 9 status
 - 9.1 done: six-level bias with the Strong gate, confidence 0-100 and top factors (relative weight, uncalibrated), per-timeframe table (1D/4H/1H/15m), primary and alternate scenarios, entry zone and TP1-TP3, browser-only position size, EW alternates, "what would change my mind", chart overlay with layer/group/item switches, log and percent scale. Phase 8 a11y fixes for the new controls.

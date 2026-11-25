@@ -1,6 +1,6 @@
 "use client";
 
-import { edgeStatus, type EdgeStatus } from "@/components/EdgeStatus";
+import { edgeStatus, PAPER_ONLY, type EdgeStatus } from "@/components/EdgeStatus";
 import { PaperForward } from "./PaperForward";
 import { useCallback, useEffect, useState } from "react";
 
@@ -310,7 +310,7 @@ export function LedgerView() {
                   <td>
                     {r.bias.replace("_", " ")}, {r.confidence} · {r.source === "model" && r.provider_label ? `${r.provider_label} · ${r.model}` : "engine only"}
                   </td>
-                  <td>{edgeStatus(r.edge_status)}</td>
+                  <td>{edgeStatus(r.edge_status) === "Unvalidated" ? PAPER_ONLY : edgeStatus(r.edge_status)}</td>
                   <td>{r.side ? `${r.side} ${r.entry?.toPrecision(7)} / stop ${r.stop?.toPrecision(7)} / target ${r.target1?.toPrecision(7)}` : "no plan"}</td>
                   <td>
                     {r.status === "open" ? `open (${r.bars_seen} of ${r.horizon_bars} bars)` : r.status === "no_plan" ? "not scored" : `${OUTCOME[r.outcome ?? ""]}${r.ambiguous ? " (ambiguous bar)" : ""}`}

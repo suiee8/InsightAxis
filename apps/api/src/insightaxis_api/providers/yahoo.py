@@ -69,6 +69,7 @@ class _Meta:
     inst: Instrument
     session: tuple[int, int] | None  # current regular session [start, end] in epoch ms
     fetched: float
+    trading_periods: tuple[tuple[int, int], ...] = ()
 
 
 def _ms_index(df: pd.DataFrame) -> list[int]:
@@ -170,7 +171,20 @@ class YahooProvider:
         return conv(s), conv(e)
 
     def _remember(self, symbol: str, md: dict[str, Any]) -> _Meta:
-        m = _Meta(self._instrument_from(symbol, md), self._session(md), time.monotonic())
+        periods = md.get("tradingPeriods")
+        sessions: list[tuple[int, int]] = []
+        if isinstance(periods, pd.DataFrame) and {"start", "end"} <= set(periods.columns):
+            for start, end in periods[["start", "end"]].itertuples(index=False, name=None):
+                if pd.notna(start) and pd.notna(end):
+                    sessions.append(
+                        (
+                            int(pd.Timestamp(start).timestamp() * 1000),
+                            int(pd.Timestamp(end).timestamp() * 1000),
+                        )
+                    )
+        m = _Meta(
+            self._instrument_from(symbol, md), self._session(md), time.monotonic(), tuple(sorted(sessions))
+        )
         self._meta[symbol] = m
         return m
 
@@ -221,12 +235,17 @@ class YahooProvider:
         spec = INTERVALS.get(tf)
         return None if spec is None else now - spec[1]
 
+    def regular_session(self, symbol: str) -> tuple[int, int] | None:
+        meta = self._meta.get(symbol)
+        return meta.session if meta else None
+
+    def trading_periods(self, symbol: str) -> tuple[tuple[int, int], ...]:
+        meta = self._meta.get(symbol)
+        return meta.trading_periods if meta else ()
+
     def market_open(self, symbol: str, now: int) -> bool | None:
-        m = self._meta.get(symbol)
-        if not m or not m.session:
-            return None
-        s, e = m.session
-        return s <= now < e
+        session = self.regular_session(symbol)
+        return session[0] <= now < session[1] if session else None
 
     # ---- candles ----------------------------------------------------------------------------
 

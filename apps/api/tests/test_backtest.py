@@ -259,6 +259,10 @@ class TestRoute:
         j = bc.post("/api/v1/backtest", json=self.BODY).json()
         assert j["mode"] == "single" and j["costs"]["execution"] == "next bar open"
         assert j["costs"]["fee_bps_per_side"] == 10.0 and j["data"]["bars"] == 1500
+        proof = bc.get(f"/api/v1/ledger/run-provenance/{j['id']}").json()
+        assert proof["kind"] == "backtest" and proof["provenance"] == j["provenance"]
+        assert j["provenance"]["random_seed"] == 104729 and len(j["provenance"]["data_sha256"]) == 64
+        assert j["edge_status"] == "Unvalidated"
         assert j["metrics"]["trades"] > 0 and len(j["equity"]) <= 800 and j["equity"][0]["v"] == 1.0
         t = j["trades"][0]
         assert t["entry_t"] < t["exit_t"]

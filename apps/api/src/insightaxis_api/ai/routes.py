@@ -260,6 +260,7 @@ class VerdictIn(BaseModel):
     bias: str
     packetHash: str = Field(max_length=64)
     engineFingerprint: str | None = Field(default=None, pattern=r"^[0-9a-f]{16}$")
+    paperReferenceFingerprint: str | None = Field(default=None, pattern=r"^[0-9a-f]{16}$")
 
 
 @router.post("/verdicts", status_code=201, dependencies=[Guard])

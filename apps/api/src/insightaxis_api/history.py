@@ -34,6 +34,7 @@ class HistoryResult:
     #: Set when upstream failed and the response came from the store only.
     stale: bool
     fetched_at: int
+    latest_received: bool | None = None
 
 
 class HistoryService:
@@ -126,9 +127,11 @@ class HistoryService:
                 break
 
         forming: list[float] | None = None
+        latest_received: bool | None = None
         if end is None:
             try:
                 latest = await p.fetch_latest(symbol, tf, 3)
+                latest_received = bool(latest)
                 now = now_ms()
                 last_t = int(bars.ts[-1]) if len(bars) else -1
                 newer = [r for r in latest if r[0] > last_t]
@@ -154,7 +157,7 @@ class HistoryService:
         if since is None and len(bars) < limit and earliest is None:
             # A 24/7 crypto window came back short even after widening: likely the listing start.
             has_more = len(bars) >= limit // 2
-        return HistoryResult(inst, tf, bars, forming, has_more, stale, now_ms())
+        return HistoryResult(inst, tf, bars, forming, has_more, stale, now_ms(), latest_received)
 
 
 def _append(a: Bars, b: Bars) -> Bars:

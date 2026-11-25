@@ -2,6 +2,7 @@
 
 import { EdgeStatusLabel, type EdgeStatus } from "@/components/EdgeStatus";
 import { useEffect, useState } from "react";
+import { RunProvenance, type Provenance } from "./RunProvenance";
 import { RiskEstimate, type RiskSimulation } from "./RiskEstimate";
 import { useDashboard } from "@/lib/dashboard-store";
 
@@ -37,6 +38,8 @@ interface Fold {
 
 interface Result {
   mode: "single" | "walk_forward";
+  id?: string;
+  provenance?: Provenance;
   edge_status?: EdgeStatus;
   metrics?: Metrics;
   risk_simulation?: RiskSimulation;
@@ -298,6 +301,7 @@ export function BacktestPanel() {
           <EdgeStatusLabel status={res.edge_status} />
           <MetricList m={(res.mode === "single" ? res.metrics : res.oos) as Metrics} title={res.mode === "single" ? "Result" : "Out-of-sample result"} />
           <RiskEstimate estimate={res.risk_simulation} />
+          <RunProvenance run={res.id} data={res.provenance} />
           {res.folds ? (
             <section aria-label="Folds">
               <h3>Folds</h3>

@@ -165,16 +165,25 @@ try {
     check("the overlay includes the plan: entry zone, stop, TP1 to TP3", ["plan.entry_zone", "plan.stop", "plan.t1", "plan.t2", "plan.t3"].every((id) => v.overlay.some((o) => o.id === id)));
     check("a directional verdict shows N/100 without the lean wording", /Confidence: (low|medium|high) · \d{1,3}\/100/.test(card));
     check("plan shows the entry zone and TP1 to TP3", /Entry zone/.test(card) && /TP1/.test(card) && /TP2/.test(card) && /TP3/.test(card) && v.plan.targets.length === 3);
-    // Position size: 10,000 account, 1% risk.
-    await page.locator(".vd-risk input").first().fill("10000");
-    await page.locator(".vd-risk input").nth(1).fill("1");
-    await page.waitForTimeout(200);
-    const out = await page.locator(".vd-risk [aria-live]").innerText();
-    const want = 100 / Math.abs(v.plan.entry - v.plan.stop);
-    const shown = Number(out.split(" units")[0].replace(/,/g, ""));
-    check("position size equals 1% of 10,000 divided by the stop distance", Math.abs(shown - want) / want < 1e-5, `${shown} vs ${want.toPrecision(6)}`);
-    check("account size and risk % are never sent to the server", !posted.some((b) => b.includes("10000")));
-    check("risk inputs are kept in this browser", (await page.evaluate(() => localStorage.getItem("ia.risk.v1"))) === JSON.stringify({ account: "10000", pct: "1" }));
+    const account = page.locator(".vd-risk input").first();
+    const riskPct = page.locator(".vd-risk input").nth(1);
+    check("paper risk defaults to 0.5% and has a 1% input cap", (await riskPct.inputValue()) === "0.5" && (await riskPct.getAttribute("max")) === "1");
+    const quote = page.waitForResponse((r) => r.url().endsWith(`/api/v1/ledger/${v.id}/risk`), { timeout: 45000 });
+    await account.fill("10000");
+    const reply = await quote;
+    const risk = await reply.json();
+    const out = page.locator(".vd-risk [aria-live]");
+    if (risk.available) {
+      await page.waitForFunction(() => document.querySelector(".vd-risk [aria-live]")?.textContent?.includes(" units"));
+      const shown = Number((await out.innerText()).split(" units")[0].replace(/,/g, ""));
+      const want = (10_000 * risk.notional_fraction) / risk.entry;
+      check("size uses the volatility and risk limited paper notional", risk.stop_risk <= 0.005000001 && Math.abs(shown - want) / want < 1e-5);
+    } else {
+      await page.waitForFunction((reason) => document.querySelector(".vd-risk [aria-live]")?.textContent === reason, risk.reason);
+      check("the paper risk limits explain why there is no suggested size", typeof risk.reason === "string" && risk.reason.length > 0);
+    }
+    check("account equity stays in the browser", !posted.some((body) => body.includes('"account":')) && reply.request().postDataJSON().risk_pct === 0.5);
+    check("risk inputs are saved in this browser", (await page.evaluate(() => localStorage.getItem("ia.risk.v1"))) === JSON.stringify({ account: "10000", pct: "0.5" }));
     await page.screenshot({ path: path.join(OUT, "phase9-1-plan.png"), fullPage: true });
   }
   check("no page errors", errors.length === 0, errors.slice(0, 2).join(" | ").slice(0, 200));

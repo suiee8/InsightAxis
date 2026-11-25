@@ -1,6 +1,8 @@
+import { createHash } from "node:crypto";
 import { AGENT_VERSION, engineFingerprint, higherTimeframes, REPLAY_MTF_BARS, replayDecisions, type MtfSource } from "@insightaxis/agent";
 import { AnalysisError, internalApi } from "./analysis";
 import { parseRequest, timeframeMs, toBars, toInstrument, type CandlesResponse, type Timeframe } from "./analysis-input";
+import { serverRevision } from "./revision";
 import { authHeaders } from "./token";
 
 export const REPLAY_MAX_BARS = 5000;
@@ -67,14 +69,16 @@ export async function runReplay(req: ReplayRequest, f: typeof fetch = fetch): Pr
       higherInfo.push({ timeframe: h.timeframe, bars: got.length, first: got[0]?.t ?? null });
     }
   }
+  const decisionInput = { instrument, timeframe: req.timeframe, tfMs, bars, ...(higher ? { higher } : {}) };
+  const decisionInputHash = createHash("sha256").update(JSON.stringify(decisionInput)).digest("hex");
   const t0 = Date.now();
-  const decisions = await replayDecisions({ instrument, timeframe: req.timeframe, tfMs, bars, ...(higher ? { higher } : {}) });
+  const decisions = await replayDecisions(decisionInput);
   const ms = Date.now() - t0;
   const send = (): Promise<Response> =>
     f(`${internalApi()}/api/v1/replay/runs`, {
       method: "POST",
       headers: { "content-type": "application/json", ...authHeaders() },
-      body: JSON.stringify({ venue: req.venue, symbol: req.symbol, timeframe: req.timeframe, fee_bps: req.fee_bps, slippage_bps: req.slippage_bps, fingerprint: engineFingerprint(req.mtf_source), agent_version: AGENT_VERSION, decisions }),
+      body: JSON.stringify({ venue: req.venue, symbol: req.symbol, timeframe: req.timeframe, fee_bps: req.fee_bps, slippage_bps: req.slippage_bps, fingerprint: engineFingerprint(req.mtf_source), agent_version: AGENT_VERSION, decision_input_sha256: decisionInputHash, decision_code_commit: serverRevision(), decisions }),
       signal: AbortSignal.timeout(120_000),
     });
   // The replay blocks the event loop for tens of seconds after the candles request, so fetch's idle timer cannot
