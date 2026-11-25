@@ -22,6 +22,7 @@ interface Metrics {
   trades: number;
   win_rate: number | null;
   profit_factor: number | null;
+  profit_factor_reason?: string | null;
   avg_trade: number | null;
   exposure: number;
   buy_hold: number | null;
@@ -113,7 +114,7 @@ function MetricList({ m, title }: { m: Metrics; title: string }) {
         <dt>Win rate</dt>
         <dd>{pct(m.win_rate, 0)}</dd>
         <dt>Profit factor</dt>
-        <dd>{m.profit_factor === null ? "n/a" : Number.isFinite(m.profit_factor) ? m.profit_factor.toFixed(2) : "no losing trades"}</dd>
+        <dd>{m.profit_factor === null ? (m.profit_factor_reason ?? "n/a") : Number.isFinite(m.profit_factor) ? m.profit_factor.toFixed(2) : "no losing trades"}</dd>
         <dt>Time in the market</dt>
         <dd>{pct(m.exposure, 0)}</dd>
       </dl>

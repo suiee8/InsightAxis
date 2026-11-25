@@ -8,6 +8,8 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from insightaxis_api import provenance
+from insightaxis_api.backtest import routes as backtest_routes
 from insightaxis_api.backtest.engine import max_drawdown, metrics, simulate
 from insightaxis_api.backtest.strategies import STRATEGIES, signal
 from insightaxis_api.backtest.walkforward import MAX_COMBOS, grid_combos, walk_forward
@@ -266,6 +268,25 @@ class TestRoute:
         assert j["metrics"]["trades"] > 0 and len(j["equity"]) <= 800 and j["equity"][0]["v"] == 1.0
         t = j["trades"][0]
         assert t["entry_t"] < t["exit_t"]
+
+    def test_winning_only_run_is_json_serializable(self, bc: TestClient, monkeypatch) -> None:
+        def winning_only(arrays, *args, **kwargs):
+            prices = np.linspace(100, 120, len(arrays["c"]))
+            result = sim(prices, prices, np.ones(len(prices)))
+            return result, metrics(result, bars_per_year=365)
+
+        monkeypatch.setattr(backtest_routes, "run_single", winning_only)
+        response = bc.post("/api/v1/backtest", json=self.BODY)
+        assert response.status_code == 200
+        stats = response.json()["metrics"]
+        assert stats["profit_factor"] is None and stats["profit_factor_reason"] == "no losing trades"
+
+    def test_requires_revision_and_rejects_unknown_parameters(self, bc: TestClient, monkeypatch) -> None:
+        typo = bc.post("/api/v1/backtest", json={**self.BODY, "params": {"fasst": 5}})
+        assert typo.status_code == 422 and "fasst" in typo.json()["detail"]
+        monkeypatch.setattr(provenance, "code_commit", lambda: None)
+        unstamped = bc.post("/api/v1/backtest", json=self.BODY)
+        assert unstamped.status_code == 503 and "IA_CODE_COMMIT" in unstamped.json()["detail"]
 
     def test_higher_costs_lower_the_result(self, bc: TestClient) -> None:
         lo = bc.post("/api/v1/backtest", json={**self.BODY, "fee_bps": 0, "slippage_bps": 0}).json()[

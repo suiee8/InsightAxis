@@ -164,6 +164,15 @@ class LedgerStore:
         args.append(limit)
         return [dict(r) | {"ambiguous": bool(r["ambiguous"])} for r in self._all(q, tuple(args))]
 
+    def pending_resolutions(self, limit: int = 2000) -> list[dict[str, Any]]:
+        return [
+            dict(row)
+            for row in self._all(
+                "SELECT * FROM ledger WHERE status = 'open' ORDER BY checked_at, created_at, verdict_id LIMIT ?",
+                (limit,),
+            )
+        ]
+
     def ledger_row(self, vid: str) -> dict[str, Any] | None:
         r = self._one("SELECT * FROM ledger WHERE verdict_id = ?", (vid,))
         return dict(r) | {"ambiguous": bool(r["ambiguous"])} if r else None

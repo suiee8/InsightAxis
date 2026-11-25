@@ -12,12 +12,12 @@ from pydantic import BaseModel, ConfigDict, Field
 from ..ledger.edge import UNVALIDATED
 from ..ledger.risk import bootstrap_risk
 from ..models import Symbol, Venue
-from ..provenance import candles_sha256, json_sha256, record, source_sha256
+from ..provenance import candles_sha256, json_sha256, record, require_code_commit, source_sha256
 from ..providers import ProviderError
 from ..security import require_token
 from ..timeframes import Timeframe
 from .strategies import STRATEGIES
-from .walkforward import grid_combos, run_single, walk_forward
+from .walkforward import run_single, walk_forward
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_token)])
 MIN_BARS = 200
@@ -26,7 +26,7 @@ MAX_TRADES = 300
 
 
 class WalkForwardIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     train: int = Field(ge=30, le=20000)
     test: int = Field(ge=10, le=20000)
     score: Literal["sharpe", "total_return", "profit_factor"] = "sharpe"
@@ -35,7 +35,7 @@ class WalkForwardIn(BaseModel):
 
 
 class BacktestIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     venue: Venue
     symbol: Symbol
     timeframe: Timeframe
@@ -66,19 +66,16 @@ async def strategies() -> dict[str, Any]:
     }
 
 
-def _thin(xs: list[float], k: int = MAX_POINTS) -> list[float]:
-    if len(xs) <= k:
-        return xs
-    idx = np.unique(np.linspace(0, len(xs) - 1, k).astype(int))
-    return [xs[i] for i in idx]
-
-
 @router.post("/backtest")
 async def backtest(body: BacktestIn, request: Request) -> dict[str, Any]:
     if body.strategy not in STRATEGIES:
         raise HTTPException(422, f"unknown strategy {body.strategy!r}")
     if body.venue not in request.app.state.providers:
         raise HTTPException(404, f"venue {body.venue} is not enabled")
+    unknown = body.params.keys() - STRATEGIES[body.strategy].params.keys()
+    if unknown:
+        raise HTTPException(422, f"unknown parameters {sorted(unknown)} for {body.strategy}")
+    revision = require_code_commit()
     limit = min(body.bars, request.app.state.settings.max_candles_per_request)
     try:
         res = await request.app.state.history.get(body.venue, body.symbol, body.timeframe, limit=limit)
@@ -115,7 +112,6 @@ async def backtest(body: BacktestIn, request: Request) -> dict[str, Any]:
                 ],
             }
         wf = body.walk_forward
-        grid_combos(body.strategy, wf.grid)
         out = walk_forward(
             arrays,
             body.strategy,
@@ -177,6 +173,7 @@ async def backtest(body: BacktestIn, request: Request) -> dict[str, Any]:
         }
     )[:16]
     provenance = record(
+        revision=revision,
         data_sha256=candles_sha256(b),
         engine_fingerprint=fingerprint,
         cost_model=costs,

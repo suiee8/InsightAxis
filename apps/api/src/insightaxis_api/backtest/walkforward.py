@@ -43,6 +43,8 @@ def grid_combos(strategy_id: str, grid: dict[str, list[float]]) -> list[dict[str
 def _score(m: dict[str, Any], by: str) -> float:
     if m["trades"] < MIN_TRAIN_TRADES:
         return -math.inf
+    if by == "profit_factor" and m["profit_factor_reason"] == "no losing trades":
+        return 1e9
     v = m[by]
     return -math.inf if v is None or (isinstance(v, float) and math.isnan(v)) else float(min(v, 1e9))
 

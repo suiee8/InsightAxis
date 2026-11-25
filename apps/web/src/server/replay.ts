@@ -45,6 +45,8 @@ export function parseReplay(raw: unknown): ReplayRequest | string {
  * No model is called, so nothing a provider could have learned from leaks in, and nothing is spent.
  */
 export async function runReplay(req: ReplayRequest, f: typeof fetch = fetch): Promise<unknown> {
+  const revision = serverRevision();
+  if (!revision) throw new AnalysisError("Replay provenance needs a Git commit. Set IA_CODE_COMMIT to the 40-character source revision.", 503);
   const url = candlesUrl(req, req.timeframe, req.bars);
   const res = await f(url, { headers: authHeaders(), signal: AbortSignal.timeout(60_000), cache: "no-store" });
   if (!res.ok) throw new AnalysisError(`Market data request failed: HTTP ${res.status}`, res.status === 404 || res.status === 422 ? res.status : 502);
@@ -78,7 +80,7 @@ export async function runReplay(req: ReplayRequest, f: typeof fetch = fetch): Pr
     f(`${internalApi()}/api/v1/replay/runs`, {
       method: "POST",
       headers: { "content-type": "application/json", ...authHeaders() },
-      body: JSON.stringify({ venue: req.venue, symbol: req.symbol, timeframe: req.timeframe, fee_bps: req.fee_bps, slippage_bps: req.slippage_bps, fingerprint: engineFingerprint(req.mtf_source), agent_version: AGENT_VERSION, decision_input_sha256: decisionInputHash, decision_code_commit: serverRevision(), decisions }),
+      body: JSON.stringify({ venue: req.venue, symbol: req.symbol, timeframe: req.timeframe, fee_bps: req.fee_bps, slippage_bps: req.slippage_bps, fingerprint: engineFingerprint(req.mtf_source), agent_version: AGENT_VERSION, decision_input_sha256: decisionInputHash, decision_code_commit: revision, decisions }),
       signal: AbortSignal.timeout(120_000),
     });
   // The replay blocks the event loop for tens of seconds after the candles request, so fetch's idle timer cannot

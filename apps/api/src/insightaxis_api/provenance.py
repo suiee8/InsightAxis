@@ -12,6 +12,7 @@ from typing import Any
 
 import numpy as np
 import orjson
+from fastapi import HTTPException
 
 from .ledger.risk import BOOTSTRAP_SEED
 from .store import Bars
@@ -64,6 +65,15 @@ def code_commit() -> str | None:
         return None
 
 
+def require_code_commit() -> str:
+    revision = code_commit()
+    if revision is None:
+        raise HTTPException(
+            503, "Run provenance needs a Git commit. Set IA_CODE_COMMIT to the 40-character source revision."
+        )
+    return revision
+
+
 @cache
 def source_sha256(*files: str) -> str:
     base = Path(__file__).resolve().parent
@@ -74,6 +84,7 @@ def source_sha256(*files: str) -> str:
 
 def record(
     *,
+    revision: str,
     data_sha256: str,
     engine_fingerprint: str,
     cost_model: dict[str, Any],
@@ -82,7 +93,7 @@ def record(
 ) -> dict[str, Any]:
     return {
         "data_sha256": data_sha256,
-        "code_commit": code_commit(),
+        "code_commit": revision,
         "code_sha256": code_sha256,
         "engine_fingerprint": engine_fingerprint,
         "cost_model": cost_model,

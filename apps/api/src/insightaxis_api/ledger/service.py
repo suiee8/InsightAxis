@@ -173,7 +173,8 @@ class LedgerService:
         out = {"checked": 0, "resolved": 0, "errors": 0}
         if history is None:
             return out
-        for row in self.store.ledger_rows("open", limit=2000):
+        for row in self.store.pending_resolutions():
+            now = int(time.time() * 1000)
             try:
                 tf = Timeframe(row["timeframe"])
                 start = first_bar_open(row["created_at"], tf.ms)
@@ -181,19 +182,24 @@ class LedgerService:
                     row["venue"], row["symbol"], tf, limit=row["horizon_bars"] + 5, since=start
                 )
                 b = res.bars
-                if self.store.paper_position(row["verdict_id"]) and (
-                    res.stale
-                    or (
-                        row["venue"] != "yahoo"
-                        and len(b)
-                        and (int(b.ts[0]) != start or (np.diff(b.ts[: row["horizon_bars"]]) != tf.ms).any())
-                    )
-                ):
-                    self.store.update_ledger(
-                        row["verdict_id"], paper_note="Paper resolution is waiting for complete candles."
-                    )
-                    out["errors"] += 1
-                    continue
+                valid_count = len(b)
+                missing = False
+                paper = self.store.paper_position(row["verdict_id"])
+                if paper:
+                    if res.stale:
+                        self.store.update_ledger(
+                            row["verdict_id"],
+                            checked_at=now,
+                            paper_note="Paper resolution is waiting for fresh candles.",
+                        )
+                        out["errors"] += 1
+                        continue
+                    if row["venue"] != "yahoo":
+                        limit = min(valid_count, row["horizon_bars"])
+                        gaps = np.flatnonzero(b.ts[:limit] != start + np.arange(limit) * tf.ms)
+                        if len(gaps):
+                            valid_count = int(gaps[0])
+                            missing = True
                 r = resolve_plan(
                     side=row["side"],
                     entry=row["entry"],
@@ -202,24 +208,30 @@ class LedgerService:
                     invalidation=row["invalidation"],
                     created_at=row["created_at"],
                     tf_ms=tf.ms,
-                    ts=b.ts,
-                    o=b.o,
-                    h=b.h,
-                    low=b.l,
-                    c=b.c,
+                    ts=b.ts[:valid_count],
+                    o=b.o[:valid_count],
+                    h=b.h[:valid_count],
+                    low=b.l[:valid_count],
+                    c=b.c[:valid_count],
                     horizon_bars=row["horizon_bars"],
                 )
             except Exception as e:  # one bad row or provider must not stop the others
                 out["errors"] += 1
+                self.store.update_ledger(row["verdict_id"], checked_at=now)
                 log.warning(
                     "ledger resolve failed",
                     extra={"verdict": row["verdict_id"], "error": f"{type(e).__name__}: {str(e)[:120]}"},
                 )
                 continue
             out["checked"] += 1
-            now = int(time.time() * 1000)
             if r.outcome is None:
-                self.store.update_ledger(row["verdict_id"], bars_seen=r.bars_seen, checked_at=now)
+                progress: dict[str, Any] = {"bars_seen": r.bars_seen, "checked_at": now}
+                if paper:
+                    progress["paper_note"] = (
+                        "Paper resolution is waiting for complete candles." if missing else None
+                    )
+                self.store.update_ledger(row["verdict_id"], **progress)
+                out["errors"] += int(missing)
             else:
                 changed = self.store.update_ledger(
                     row["verdict_id"],

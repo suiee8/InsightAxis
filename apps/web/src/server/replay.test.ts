@@ -62,7 +62,9 @@ describe("runReplay", () => {
     expect(calls[1]?.limit).toBe(Math.ceil((400 * 3_600_000) / 86_400_000) + 300);
     expect(calls[2]?.limit).toBe(Math.ceil(400 / 4) + 300);
     expect(out.mtf_source).toBe("own");
-    const sent = calls[3]?.body as { decisions: unknown[]; fingerprint: string; fee_bps: number };
+    const sent = calls[3]?.body as { decisions: unknown[]; fingerprint: string; fee_bps: number; decision_code_commit: string; decision_input_sha256: string };
+    expect(sent.decision_code_commit).toMatch(/^[0-9a-f]{40}$/);
+    expect(sent.decision_input_sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(sent.decisions).toHaveLength(400 - 119);
     expect(sent.fingerprint).toBe(engineFingerprint("own"));
     expect(sent.fee_bps).toBe(10);

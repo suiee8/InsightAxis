@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ..ai.routes import Guard
 from ..models import Symbol, Venue
-from ..provenance import candles_sha256, json_sha256, record, source_sha256
+from ..provenance import candles_sha256, json_sha256, record, require_code_commit, source_sha256
 from ..providers import ProviderError
 from ..security import require_token
 from ..timeframes import Timeframe
@@ -65,6 +65,7 @@ async def create_run(body: RunIn, request: Request) -> dict[str, Any]:
     first = min(d["createdAt"] for d in ds)
     if body.venue not in request.app.state.providers:
         raise HTTPException(404, f"venue {body.venue} is not enabled")
+    revision = require_code_commit()
     try:
         res = await request.app.state.history.get(
             body.venue, body.symbol, tf, limit=len(ds) + HORIZON_BARS + 10, since=first - tf.ms
@@ -97,6 +98,7 @@ async def create_run(body: RunIn, request: Request) -> dict[str, Any]:
     resolution_sha = candles_sha256(b)
     submitted_sha = json_sha256(ds)
     provenance = record(
+        revision=revision,
         data_sha256=json_sha256([body.decision_input_sha256, submitted_sha, resolution_sha]),
         engine_fingerprint=body.fingerprint,
         cost_model=costs,

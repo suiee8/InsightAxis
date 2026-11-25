@@ -56,6 +56,8 @@ cd insightaxis
 docker compose up --build
 ```
 
+To enable replay and backtest provenance in Docker, set `IA_CODE_COMMIT` in `.env` to the full SHA of the checked-out revision from `git rev-parse HEAD`. Update it when rebuilding from a different revision.
+
 The first build takes several minutes. When it is done, open http://localhost:3000. The API answers at http://localhost:8000/health.
 Stop with Ctrl+C, restart later with `docker compose up`. Remove everything with `docker compose down -v` (this also deletes cached history and saved settings).
 

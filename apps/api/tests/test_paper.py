@@ -152,3 +152,43 @@ async def test_live_enrollment_is_idempotent_and_resolves_once_after_costs(monke
         assert ledger.forward_report(prior_id)["resolved"] == 1
     finally:
         store.close()
+
+
+@pytest.mark.parametrize("first_high", [103, 107])
+async def test_paper_resolution_only_depends_on_bars_before_the_exit(monkeypatch, first_high):
+    class GappedHistory(History):
+        async def get(self, venue, symbol, timeframe, *, limit, since=None):
+            if since is None:
+                return await super().get(venue, symbol, timeframe, limit=limit)
+            bars = Bars.from_rows(
+                [[since, 100, first_high, 99, 102, 5], [since + 120_000, 102, 107, 99, 106, 5]]
+            )
+            return SimpleNamespace(bars=bars, stale=False, fetched_at=NOW + 240_000)
+
+    monkeypatch.setattr(service.time, "time", lambda: NOW / 1000)
+    store = LedgerStore(":memory:")
+    try:
+        ledger = service.LedgerService(store, None, GappedHistory)
+        ledger.add_verdict(
+            dict(
+                MARKET,
+                id="gap",
+                source="engine",
+                engineFingerprint=FP,
+                createdAt=NOW,
+                bias="long",
+                packetHash="p",
+                plan={"side": "long", "entry": 100, "stop": 95, "targets": [105], "rr": [1]},
+            )
+        )
+        assert await ledger.enroll_paper("gap") is None
+        report = await ledger.resolve_open()
+        row = store.ledger_row("gap")
+        assert row["bars_seen"] == 1
+        if first_high >= 105:
+            assert report["resolved"] == 1 and row["status"] == "resolved"
+        else:
+            assert report["errors"] == 1 and row["status"] == "open"
+            assert "complete candles" in row["paper_note"]
+    finally:
+        store.close()
