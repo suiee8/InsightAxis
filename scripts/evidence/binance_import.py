@@ -207,6 +207,15 @@ def fetch(url: str, destination: Path) -> bool:
     raise AssertionError("unreachable")
 
 
+def stage_archive_file(directory: Path, url: str, destination: Path) -> bool:
+    """Stage one file from a local mirror of the Binance archive's data directory."""
+    source = directory / url.removeprefix(SOURCE)
+    if not source.is_file():
+        raise FileNotFoundError(f"Offline archive file is not staged: {source}")
+    shutil.copyfile(source, destination)
+    return True
+
+
 def number(value: str, flags: Counter) -> float:
     parsed = DECIMAL.fullmatch(value)
     if not parsed:
@@ -462,7 +471,17 @@ def convert(archive: Path, output: Path, p: Partition) -> dict:
     }
 
 
-def import_partition(db: duckdb.DuckDBPyConnection, root: Path, p: Partition) -> str:
+def import_partition(
+    db: duckdb.DuckDBPyConnection,
+    root: Path,
+    p: Partition,
+    archive_dir: Path | None = None,
+) -> str:
+    def download(url: str, destination: Path) -> bool:
+        if archive_dir is None:
+            return fetch(url, destination)
+        return stage_archive_file(archive_dir, url, destination)
+
     final = root / "parquet" / p.key
     saved = db.execute(
         "SELECT status, report FROM archives WHERE key = ? AND format = ?",
@@ -477,12 +496,12 @@ def import_partition(db: duckdb.DuckDBPyConnection, root: Path, p: Partition) ->
     with tempfile.TemporaryDirectory(dir=root / ".staging", prefix="archive-") as temp:
         scratch = Path(temp)
         archive = scratch / "archive.zip"
-        if not fetch(p.url, archive):
+        if not download(p.url, archive):
             status, report = "missing", {}
         else:
             checksum = scratch / "checksum"
             digest = sha256(archive)
-            verified = fetch(p.url + ".CHECKSUM", checksum)
+            verified = download(p.url + ".CHECKSUM", checksum)
             if verified:
                 fields = checksum.read_text(encoding="utf-8").split()
                 expected = fields[0].lower() if fields else ""
@@ -494,6 +513,7 @@ def import_partition(db: duckdb.DuckDBPyConnection, root: Path, p: Partition) ->
             report.update(
                 source_sha256=digest,
                 verified=verified,
+                transport="offline" if archive_dir is not None else "https",
                 parquet_sha256={
                     file.name: sha256(file) for file in sorted(output.iterdir())
                 },
@@ -587,6 +607,12 @@ def bind_views(db: duckdb.DuckDBPyConnection, root: Path) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path("data/evidence"))
+    parser.add_argument(
+        "--archive-dir", type=Path, help="Use staged Binance ZIPs and CHECKSUM files"
+    )
+    parser.add_argument(
+        "--list-archives", action="store_true", help="Print archive and checksum URLs"
+    )
     parser.add_argument("--start", type=date.fromisoformat, default=date(2021, 10, 1))
     parser.add_argument("--end", type=date.fromisoformat, default=date(2026, 1, 1))
     parser.add_argument("--symbol", action="append", choices=CORE + OTHER)
@@ -622,6 +648,14 @@ def main() -> int:
     )
     if not plan:
         parser.error("the selected markets and datasets produce no archive partitions")
+    if args.list_archives:
+        for p in plan:
+            print(p.url)
+            print(p.url + ".CHECKSUM")
+        return 0
+    archive_dir = args.archive_dir.resolve() if args.archive_dir is not None else None
+    if archive_dir is not None and not archive_dir.is_dir():
+        parser.error(f"archive directory does not exist: {archive_dir}")
     root = args.root.resolve()
     root.mkdir(parents=True, exist_ok=True)
     with duckdb.connect(
@@ -640,7 +674,7 @@ def main() -> int:
         try:
             for i, p in enumerate(plan, 1):
                 try:
-                    status = import_partition(db, root, p)
+                    status = import_partition(db, root, p, archive_dir)
                 except (OSError, ValueError, BadZipFile) as exc:
                     print(f"[{i}/{len(plan)}] {p.key}: {exc}", flush=True)
                     return 1

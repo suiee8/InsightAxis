@@ -158,3 +158,95 @@ def test_import_resume_checksum_flow_and_audit(tmp_path, monkeypatch, capsys):
         with pytest.raises(ValueError, match="SHA-256 mismatch"):
             importer.import_partition(db, root, other)
         assert not (root / "parquet" / Path(other.key)).exists()
+
+
+def test_local_archive_resumes_and_requires_official_checksum(
+    tmp_path, monkeypatch, capsys
+):
+    root = tmp_path / "store"
+    mirror = tmp_path / "mirror"
+    start, end = date(2025, 1, 1), date(2025, 2, 1)
+    partition = importer.Partition("BTCUSDT", "spot", "klines", "1h", start, end)
+    archive = mirror / partition.url.removeprefix(importer.SOURCE)
+    archive.parent.mkdir(parents=True)
+    t = importer.epoch_ms(start) * 1000
+    with ZipFile(archive, "w") as bundle:
+        bundle.writestr(
+            "klines.csv", f"{t},100,101,99,100,10,{t + 3_599_999_999},1000,2,6,600,0\n"
+        )
+    checksum = archive.with_suffix(".zip.CHECKSUM")
+    args = [
+        "binance_import.py",
+        "--root",
+        str(root),
+        "--archive-dir",
+        str(mirror),
+        "--start",
+        str(start),
+        "--end",
+        str(end),
+        "--symbol",
+        "BTCUSDT",
+        "--market",
+        "spot",
+        "--dataset",
+        "klines",
+    ]
+    monkeypatch.setattr("sys.argv", args)
+
+    def unexpected_request(*_):
+        pytest.fail("The offline import attempted a network request")
+
+    monkeypatch.setattr(importer, "fetch", unexpected_request)
+    assert importer.main() == 1
+    assert str(checksum) in capsys.readouterr().out
+    with duckdb.connect(str(root / "history.duckdb"), read_only=True) as db:
+        assert db.execute("SELECT count(*) FROM archives").fetchone() == (0,)
+
+    checksum.write_text("0" * 64, encoding="utf-8")
+    assert importer.main() == 1
+    assert "SHA-256 mismatch" in capsys.readouterr().out
+
+    expected = hashlib.sha256(archive.read_bytes()).hexdigest()
+    checksum.write_text(f"{expected}  {archive.name}\n", encoding="utf-8")
+    # The first partition imports. The following unstaged partition pauses the job.
+    assert importer.main() == 1
+    assert f"{partition.key}: imported" in capsys.readouterr().out
+    with duckdb.connect(str(root / "history.duckdb"), read_only=True) as db:
+        stored = db.execute(
+            "SELECT report FROM archives WHERE key = ?", [partition.key]
+        ).fetchone()
+        report = json.loads(stored[0])
+        assert report["verified"] and report["transport"] == "offline"
+        assert report["source_sha256"] == expected
+        assert db.execute("SELECT count(*) FROM klines").fetchone() == (1,)
+    archive.unlink()
+    assert importer.main() == 1
+    assert f"{partition.key}: resumed" in capsys.readouterr().out
+
+
+def test_archive_listing_does_not_create_a_database(tmp_path, monkeypatch, capsys):
+    root = tmp_path / "store"
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "binance_import.py",
+            "--list-archives",
+            "--root",
+            str(root),
+            "--start",
+            "2025-01-01",
+            "--end",
+            "2025-02-01",
+            "--symbol",
+            "BTCUSDT",
+            "--market",
+            "um",
+            "--dataset",
+            "fundingRate",
+        ],
+    )
+    assert importer.main() == 0
+    archive = f"{importer.SOURCE}futures/um/monthly/fundingRate/BTCUSDT/BTCUSDT-fundingRate-2025-01.zip"
+    assert capsys.readouterr().out.splitlines() == [archive, archive + ".CHECKSUM"]
+    assert not root.exists()

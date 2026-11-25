@@ -31,6 +31,19 @@ uv run --project apps/api python scripts/evidence/audit_import.py > data/evidenc
 
 Add `--symbol BTCUSDT --market spot --dataset klines` for a smaller first run. An archive 404 is recorded as missing and checked again on restart. An available Binance SHA-256 must match before publication. The receipt distinguishes checksum-verified archives from those whose checksum URL returned 404. It also records the archive digest, Parquet digests, coverage and integrity counters. The integrity audit includes expected versus observed coverage, duplicates or ID reversals, timestamp reversals, archive boundary discontinuities, malformed or unusually precise decimals, invalid OHLC/volumes, and large price moves. Large moves are review flags. No candle is synthesized. Convertible duplicate or out-of-order rows are retained for diagnosis. Consumers must reject structurally invalid inputs. A missing metrics field stays null.
 
+## Import staged Binance archives
+
+If the cloud proxy blocks Binance, download the official ZIPs and their `.CHECKSUM` files on a machine that can access Binance. Mirror the paths below the archive's `/data/` directory. For example, place the BTCUSDT hourly ZIP at `data/binance-mirror/spot/monthly/klines/BTCUSDT/1h/BTCUSDT-1h-2021-10.zip`, with its checksum next to it.
+
+```sh
+uv run --project apps/api python scripts/evidence/binance_import.py --list-archives > binance-archive-urls.txt
+uv run --project apps/api python -u scripts/evidence/binance_import.py --archive-dir data/binance-mirror
+```
+
+The first command lists the official URLs without downloading files. Use the same date, symbol and dataset filters for both commands if importing a subset. The second command imports without network access and requires a matching checksum for each staged ZIP. A missing file pauses at that partition. After staging it, re-run the same command. Previously imported partitions resume from their receipts. Where Binance supplies an archive without a checksum file, use the direct importer so it can check and record the origin's HTTP 404.
+
+You can run the direct importer and the benchmark locally if that machine has archive access. Use the [development run and review instructions](phase-10-results.md) after the import and audit.
+
 ## Volume delta and liquidation coverage
 
 For each aggregate trade, a buyer who is the maker implies an aggressive sell. The difference between aggressive buy and sell base quantity gives volume delta. Aggregate trades can differ from raw trades. The DuckDB `volume_flow` view reports differences against both kline taker-buy base volume and total base volume. It requires complete hourly aggregate coverage with structurally clean daily archives and a discrepancy no greater than 0.5% of kline base volume or 1e-8 base units, whichever is larger. Delta and cumulative volume delta are null where coverage or reconciliation fails. CVD restarts after a time gap or a failed reconciliation. Exact reconciliation is an audit result, and the tolerance is a declared data-quality choice.
@@ -39,6 +52,6 @@ To import liquidation snapshots, supply `--dataset liquidationSnapshot --liquida
 
 ## Verification
 
-The first archive request for the full 11,052-partition plan stopped at the cloud proxy with HTTP 403 on 2026-11-25. The environment's restricted access configuration does not list `data.binance.vision`. Zero real partitions were imported. Archive coverage, volume agreement on live files, available liquidation dates, throughput and disk usage remain unverified.
+The first archive request for the full 11,052-partition plan stopped at the cloud proxy with HTTP 403 on 2026-11-25. The running environment still excludes `data.binance.vision`. The saved environment draft includes the domain and awaits application. Zero real partitions were imported. Archive coverage, volume agreement on live files, available liquidation dates, throughput and disk usage remain unverified.
 
-Local ZIP fixtures checked archive paths, January 2025 spot microseconds, gaps and duplicates, SHA-256 enforcement, resumability, aggressive buy and sell volume, reconciliation and CVD, and the DuckDB audit. App and engine suites were unchanged since `ca3ff8e` for this step.
+Local ZIP fixtures checked archive paths, January 2025 spot microseconds, gaps and duplicates, SHA-256 enforcement, resumability, aggressive buy and sell volume, reconciliation and CVD, and the DuckDB audit. Five tests passed, including two covering the staged archive and URL-list paths. App and engine suites were unchanged since `ca3ff8e` for this step.
