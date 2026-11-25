@@ -1,5 +1,6 @@
 "use client";
 
+import { EdgeStatusLabel, type EdgeStatus } from "@/components/EdgeStatus";
 import { useEffect, useState } from "react";
 import { RiskEstimate, type RiskSimulation } from "./RiskEstimate";
 import { useDashboard } from "@/lib/dashboard-store";
@@ -7,6 +8,7 @@ import { useDashboard } from "@/lib/dashboard-store";
 interface Strategy {
   id: string;
   name: string;
+  edge_status?: EdgeStatus;
   doc: string;
   params: Record<string, { default: number; min: number; max: number }>;
 }
@@ -35,6 +37,7 @@ interface Fold {
 
 interface Result {
   mode: "single" | "walk_forward";
+  edge_status?: EdgeStatus;
   metrics?: Metrics;
   risk_simulation?: RiskSimulation;
   oos?: Metrics;
@@ -201,7 +204,7 @@ export function BacktestPanel() {
           <select value={sid} onChange={(e) => setSid(e.target.value)}>
             {list.map((x) => (
               <option key={x.id} value={x.id}>
-                {x.name}
+                {x.name} · {x.edge_status ?? "Unvalidated"}
               </option>
             ))}
           </select>
@@ -292,6 +295,7 @@ export function BacktestPanel() {
           <p className="bt-legend">
             <span className="bt-key bt-strat-key" /> strategy <span className="bt-key bt-hold-key" /> buy and hold
           </p>
+          <EdgeStatusLabel status={res.edge_status} />
           <MetricList m={(res.mode === "single" ? res.metrics : res.oos) as Metrics} title={res.mode === "single" ? "Result" : "Out-of-sample result"} />
           <RiskEstimate estimate={res.risk_simulation} />
           {res.folds ? (

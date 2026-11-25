@@ -58,6 +58,7 @@ class Settings(BaseSettings):
     # only those two containers mount, so compose sets 644 there.
     api_token_file_mode: str = "600"  # noqa: S105 (file permissions, not a secret)
     # Verdict ledger: how often open verdicts are checked against new bars.
+    approved_holdout_file: Path | None = None
     ledger_interval_s: float = Field(default=300.0, ge=5.0)
     # Alerts. Web Push needs no key from you: a VAPID identity is created in the data directory.
     # The subject must be a mailto: or https: URL that push services can contact.

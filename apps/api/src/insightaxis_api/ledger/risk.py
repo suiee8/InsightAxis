@@ -116,6 +116,9 @@ async def assess_position(
     positions: list[dict[str, Any]],
     policy: RiskPolicy,
     now: int,
+    *,
+    fee_bps: float = FEE_BPS,
+    slippage_bps: float = SLIPPAGE_BPS,
 ) -> dict[str, Any]:
     open_positions = [p for p in positions if p["status"] == "open" and p["verdict_id"] != plan["verdict_id"]]
     heat = sum(p["stop_risk"] for p in open_positions)
@@ -171,7 +174,7 @@ async def assess_position(
             }
     entry, stop = plan["entry"], plan["stop"]
     gross = abs(entry - stop) / entry
-    with_cost = gross + (FEE_BPS + SLIPPAGE_BPS) / 10_000 * (entry + stop) / entry
+    with_cost = gross + (fee_bps + slippage_bps) / 10_000 * (entry + stop) / entry
     vol_cap = min(1, policy.target_volatility_pct / 100 / annual_vol)
     notional = min(vol_cap, budget / with_cost)
     return {

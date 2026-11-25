@@ -12,7 +12,10 @@ from typing import Any
 from ..ai.store import AiStore
 from ..history import HistoryService
 from ..timeframes import Timeframe
+from .edge import UNVALIDATED, ApprovedHoldout
+from .paper import paper_report
 from .resolve import HORIZON_BARS, first_bar_open, resolve_plan
+from .risk import DAY_MS, FEE_BPS, SLIPPAGE_BPS, RiskPolicy, assess_position
 from .stats import calibration, comparison
 from .store import LedgerStore
 
@@ -42,11 +45,16 @@ def plan_fields(v: dict[str, Any]) -> dict[str, Any] | None:
 
 class LedgerService:
     def __init__(
-        self, store: LedgerStore, ai_store: AiStore, history: Callable[[], HistoryService | None]
+        self,
+        store: LedgerStore,
+        ai_store: AiStore,
+        history: Callable[[], HistoryService | None],
+        holdout: ApprovedHoldout | None = None,
     ) -> None:
         self.store = store
         self.ai_store = ai_store
         self._history = history
+        self.holdout = holdout
 
     def add_verdict(self, v: dict[str, Any]) -> None:
         plan = plan_fields(v)
@@ -69,10 +77,83 @@ class LedgerService:
             "pattern": v.get("pattern"),
             "wave_type": v.get("waveType"),
             "confidence_score": v.get("confidenceScore"),
+            "engine_fingerprint": v.get("engineFingerprint") if v["source"] == "engine" else None,
         }
         if plan:
             row |= plan
         self.store.add_ledger(row)
+
+    def edge_status(self, row: dict[str, Any]) -> str:
+        if self.holdout is None or not self.holdout.matches(row):
+            return UNVALIDATED
+        return self.holdout.status(self.store.paper_positions(fingerprint=self.holdout.fingerprint))
+
+    def verdict_status(self, verdict: dict[str, Any]) -> str:
+        row = self.store.ledger_row(verdict["id"])
+        return self.edge_status(row) if row else UNVALIDATED
+
+    async def enroll_paper(self, verdict_id: str) -> str | None:
+        row = self.store.ledger_row(verdict_id)
+        if not row or row["status"] != "open" or not row["engine_fingerprint"]:
+            return None
+        if self.store.paper_position(verdict_id):
+            return None
+        now = int(time.time() * 1000)
+        history = self._history()
+        if not 0 <= now - row["created_at"] <= 60_000 or history is None:
+            return "Live paper enrollment window or feed unavailable."
+        fee, slip = FEE_BPS, SLIPPAGE_BPS
+        approved = self.holdout
+        if (
+            approved
+            and approved.passed
+            and approved.matches(row)
+            and row["created_at"] >= approved.paper_start_ms
+        ):
+            fee, slip = approved.fee_bps, approved.slippage_bps
+        baselines = self.store.paper_baselines(row, fee, slip)
+        baseline = next((r["id"] for r in baselines if r["summary"]["out"].get("paper_reference")), "")
+        policy = RiskPolicy()
+        try:
+            async with asyncio.timeout(7):
+                for _ in range(3):
+                    version = self.store.paper_version()
+                    positions = self.store.paper_positions(since=now - 8 * DAY_MS)
+                    result = await assess_position(
+                        history, row, positions, policy, now, fee_bps=fee, slippage_bps=slip
+                    )
+                    if self.store.paper_version() != version:
+                        continue
+                    if not result["available"]:
+                        return str(result["reason"])
+                    if self.store.add_paper_position(
+                        verdict_id, baseline, result["gross_risk"], result["stop_risk"], fee, slip, version
+                    ) or self.store.paper_position(verdict_id):
+                        return None
+        except TimeoutError:
+            return "Paper risk assessment timed out."
+        return "Paper portfolio changed during enrollment."
+
+    def forward_report(self, replay_id: str | None) -> dict[str, Any] | None:
+        if replay_id == "approved":
+            approval = self.holdout
+            if approval is None or not approval.passed:
+                return None
+            rows = self.store.paper_positions(fingerprint=approval.fingerprint)
+            comparable = [
+                r
+                for r in rows
+                if approval.matches(r)
+                and r["created_at"] >= approval.paper_start_ms
+                and r["fee_bps"] == approval.fee_bps
+                and r["slippage_bps"] == approval.slippage_bps
+            ]
+            reference = {"n": approval.trades, "mean_r": approval.mean_r, "mean_r_95": approval.mean_r_95}
+            return paper_report(comparable, None, approved_reference=reference)
+        if replay_id is None:
+            return paper_report(self.store.paper_positions(), None)
+        run = self.store.run(replay_id)
+        return paper_report(self.store.paper_positions(replay_id=replay_id), run) if run else None
 
     async def resolve_open(self) -> dict[str, int]:
         """Checks every open row against the bars that closed after it. Returns counts."""
@@ -115,8 +196,7 @@ class LedgerService:
             if r.outcome is None:
                 self.store.update_ledger(row["verdict_id"], bars_seen=r.bars_seen, checked_at=now)
             else:
-                out["resolved"] += 1
-                self.store.update_ledger(
+                changed = self.store.update_ledger(
                     row["verdict_id"],
                     status="resolved",
                     outcome=r.outcome,
@@ -128,6 +208,7 @@ class LedgerService:
                     checked_at=now,
                     resolved_at=now,
                 )
+                out["resolved"] += int(changed)
         return out
 
     async def loop(self, interval_s: float) -> None:

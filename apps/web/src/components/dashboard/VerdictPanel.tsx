@@ -1,6 +1,7 @@
 "use client";
 
 import { negativeExpectancy, NEGATIVE_EXPECTANCY } from "@/lib/replay-warning";
+import { EdgeStatusLabel, type EdgeStatus } from "@/components/EdgeStatus";
 import { PositionRisk } from "./PositionRisk";
 import { AskPanel } from "./AskPanel";
 import Link from "next/link";
@@ -10,7 +11,8 @@ import { useDashboard } from "@/lib/dashboard-store";
 import { overlayKey, useVerdictOverlay } from "@/lib/verdict-overlay-store";
 import { Icon } from "../icons";
 
-type Run = { state: "idle" } | { state: "running" } | { state: "error"; message: string } | { state: "done"; verdict: Verdict };
+type DisplayVerdict = Verdict & { edgeStatus?: EdgeStatus };
+type Run = { state: "idle" } | { state: "running" } | { state: "error"; message: string } | { state: "done"; verdict: DisplayVerdict };
 
 const when = (t: number): string => new Date(t).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 
@@ -64,7 +66,7 @@ export function VerdictPanel({ children }: { children?: ReactNode }) {
       const body = (await res.json()) as Verdict | { detail?: string };
       if (!res.ok) throw new Error((body as { detail?: string }).detail ?? `HTTP ${res.status}`);
       if (lastKey.current === key) {
-        const v = body as Verdict;
+        const v = body as DisplayVerdict;
         setRun({ state: "done", verdict: v });
         showOverlay(key, v.overlay ?? [], v.asOf);
       }
@@ -131,7 +133,7 @@ function decimals(facts: Verdict["facts"]): number {
 
 const BIAS_WORD: Record<string, string> = { long: "long", short: "short", neutral: "neutral", unavailable: "n/a" };
 
-function Result({ v }: { v: Verdict }) {
+function Result({ v }: { v: DisplayVerdict }) {
   const p = v.plan;
   const d = decimals(v.facts);
   const money = (x: number): string => x.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -159,6 +161,7 @@ function Result({ v }: { v: Verdict }) {
           )}
         </div>
       </div>
+      <EdgeStatusLabel status={v.edgeStatus} />
       <p className="vd-uncal">Confidence and scenario weights: relative weight of the evidence, uncalibrated. Not probabilities.</p>
 
       {v.confidence === "high" && !gate?.open ? (
@@ -382,7 +385,7 @@ function Result({ v }: { v: Verdict }) {
   );
 }
 
-function PlanTable({ v, money }: { v: Verdict; money: (x: number) => string }) {
+function PlanTable({ v, money }: { v: DisplayVerdict; money: (x: number) => string }) {
   const p = v.plan as NonNullable<Verdict["plan"]>;
   return (
     <section>
@@ -420,7 +423,7 @@ function PlanTable({ v, money }: { v: Verdict; money: (x: number) => string }) {
           </tr>
         </tfoot>
       </table>
-      <PositionRisk verdictId={v.id} money={money} />
+      <PositionRisk verdictId={v.id} money={money} status={v.edgeStatus} />
     </section>
   );
 }

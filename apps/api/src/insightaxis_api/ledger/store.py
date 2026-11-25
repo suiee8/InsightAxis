@@ -11,6 +11,8 @@ from typing import Any
 
 import orjson
 
+from .replay import cost_r
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS ledger (
   verdict_id TEXT PRIMARY KEY,
@@ -34,6 +36,8 @@ CREATE TABLE IF NOT EXISTS paper_positions (
   stop_risk REAL NOT NULL,
   net_r REAL
 );
+CREATE TABLE IF NOT EXISTS paper_revision (singleton INTEGER PRIMARY KEY CHECK (singleton = 1), revision INTEGER NOT NULL);
+INSERT OR IGNORE INTO paper_revision VALUES (1, 0);
 CREATE INDEX IF NOT EXISTS paper_replay ON paper_positions (replay_id);
 CREATE TABLE IF NOT EXISTS alert_rules (
   id TEXT PRIMARY KEY,
@@ -83,6 +87,8 @@ CREATE TABLE IF NOT EXISTS push_subs (
 
 #: Columns added after the first release; created on start when missing.
 LEDGER_EXTRA = (("setup", "TEXT"), ("pattern", "TEXT"), ("wave_type", "TEXT"), ("confidence_score", "REAL"))
+LEDGER_EXTRA += (("engine_fingerprint", "TEXT"), ("paper_note", "TEXT"))
+PAPER_EXTRA = (("fee_bps", "REAL NOT NULL DEFAULT 10"), ("slippage_bps", "REAL NOT NULL DEFAULT 2"))
 MAX_RUNS_PER_MARKET = 20
 MAX_RULES = 200
 MAX_SUBS = 20
@@ -104,6 +110,10 @@ class LedgerStore:
                     self._db.execute(
                         f"ALTER TABLE ledger ADD COLUMN {name} {kind}"
                     )  # names are constants above
+            have_paper = {r[1] for r in self._db.execute("PRAGMA table_info(paper_positions)")}
+            for name, kind in PAPER_EXTRA:
+                if name not in have_paper:
+                    self._db.execute(f"ALTER TABLE paper_positions ADD COLUMN {name} {kind}")
             self._db.commit()
 
     def close(self) -> None:
@@ -147,7 +157,7 @@ class LedgerStore:
         r = self._one("SELECT * FROM ledger WHERE verdict_id = ?", (vid,))
         return dict(r) | {"ambiguous": bool(r["ambiguous"])} if r else None
 
-    def update_ledger(self, vid: str, **ch: Any) -> None:
+    def update_ledger(self, vid: str, **ch: Any) -> bool:
         allowed = {
             "status",
             "outcome",
@@ -158,26 +168,114 @@ class LedgerStore:
             "bars_seen",
             "checked_at",
             "resolved_at",
+            "paper_note",
         }
         if not set(ch) <= allowed:
             raise KeyError(set(ch) - allowed)
         sets = ", ".join(f"{k} = ?" for k in ch)
-        self._exec(f"UPDATE ledger SET {sets} WHERE verdict_id = ?", (*ch.values(), vid))  # noqa: S608
+        with self._lock, self._db:
+            changed = self._db.execute(
+                f"UPDATE ledger SET {sets} WHERE verdict_id = ? AND status = 'open'",  # noqa: S608
+                (*ch.values(), vid),
+            ).rowcount
+            if changed and ch.get("status") == "resolved":
+                paper = self._db.execute(
+                    """SELECT l.entry, l.stop, p.fee_bps, p.slippage_bps
+                       FROM paper_positions p JOIN ledger l USING (verdict_id) WHERE p.verdict_id = ?""",
+                    (vid,),
+                ).fetchone()
+                if paper:
+                    net_r = ch["r"] - cost_r(
+                        paper["entry"],
+                        ch["exit_price"],
+                        paper["stop"],
+                        paper["fee_bps"],
+                        paper["slippage_bps"],
+                    )
+                    self._db.execute(
+                        "UPDATE paper_positions SET net_r = ? WHERE verdict_id = ?", (net_r, vid)
+                    )
+                    self._db.execute("UPDATE paper_revision SET revision = revision + 1")
+            return bool(changed)
+
+    def paper_version(self) -> int:
+        row = self._one("SELECT revision FROM paper_revision WHERE singleton = 1")
+        assert row is not None
+        return int(row[0])
+
+    def add_paper_position(
+        self,
+        vid: str,
+        replay_id: str,
+        gross_risk: float,
+        stop_risk: float,
+        fee: float,
+        slip: float,
+        version: int,
+    ) -> bool:
+        with self._lock, self._db:
+            self._db.execute("BEGIN IMMEDIATE")
+            if self._db.execute("SELECT revision FROM paper_revision").fetchone()[0] != version:
+                return False
+            inserted = self._db.execute(
+                """INSERT OR IGNORE INTO paper_positions
+                   (verdict_id, replay_id, gross_risk, stop_risk, fee_bps, slippage_bps)
+                   SELECT verdict_id, ?, ?, ?, ?, ? FROM ledger WHERE verdict_id = ? AND status = 'open'
+                     AND (? = '' OR EXISTS (SELECT 1 FROM replay_runs WHERE id = ?))""",
+                (replay_id, gross_risk, stop_risk, fee, slip, vid, replay_id, replay_id),
+            ).rowcount
+            if inserted:
+                self._db.execute("UPDATE paper_revision SET revision = revision + 1")
+            return bool(inserted)
 
     def paper_positions(
-        self, *, since: int | None = None, replay_id: str | None = None
+        self, *, since: int | None = None, replay_id: str | None = None, fingerprint: str | None = None
     ) -> list[dict[str, Any]]:
         query = """
-            SELECT l.*, p.replay_id, p.gross_risk, p.stop_risk, p.net_r
+            SELECT l.*, p.replay_id, p.gross_risk, p.stop_risk, p.net_r, p.fee_bps, p.slippage_bps
             FROM paper_positions p JOIN ledger l USING (verdict_id)
         """
         if replay_id is not None:
             return [dict(r) for r in self._all(query + " WHERE p.replay_id = ?", (replay_id,))]
+        if fingerprint is not None:
+            return [dict(r) for r in self._all(query + " WHERE l.engine_fingerprint = ?", (fingerprint,))]
         if since is not None:
             return [
                 dict(r) for r in self._all(query + " WHERE l.status = 'open' OR l.exit_ts >= ?", (since,))
             ]
         return [dict(r) for r in self._all(query)]
+
+    def paper_position(self, vid: str) -> dict[str, Any] | None:
+        row = self._one("SELECT * FROM paper_positions WHERE verdict_id = ?", (vid,))
+        return dict(row) if row else None
+
+    def paper_replays(self) -> list[dict[str, Any]]:
+        rows = self._all(
+            """SELECT r.* FROM replay_runs r WHERE EXISTS
+               (SELECT 1 FROM paper_positions p WHERE p.replay_id = r.id)
+               ORDER BY r.created_at DESC, r.id"""
+        )
+        return [self._run(r) for r in rows]
+
+    def paper_baselines(self, row: dict[str, Any], fee: float, slip: float) -> list[dict[str, Any]]:
+        rows = self._all(
+            """SELECT r.* FROM replay_runs r
+               WHERE r.venue = ? AND r.symbol = ? AND r.timeframe = ? AND r.fingerprint = ?
+                 AND r.fee_bps = ? AND r.slippage_bps = ? AND r.created_at < ? AND r.last_ts < ?
+               ORDER BY EXISTS (SELECT 1 FROM paper_positions p WHERE p.replay_id = r.id) DESC,
+                        r.created_at DESC, r.id""",
+            (
+                row["venue"],
+                row["symbol"],
+                row["timeframe"],
+                row["engine_fingerprint"],
+                fee,
+                slip,
+                row["created_at"],
+                row["created_at"],
+            ),
+        )
+        return [self._run(r) for r in rows]
 
     # ---- alert rules ---------------------------------------------------------------------------
 
@@ -324,7 +422,7 @@ class LedgerStore:
             )
             # Keep the newest runs per market.
             old = self._db.execute(
-                "SELECT id FROM replay_runs WHERE venue=? AND symbol=? AND timeframe=? ORDER BY created_at DESC LIMIT -1 OFFSET ?",
+                "SELECT id FROM replay_runs WHERE venue=? AND symbol=? AND timeframe=? AND NOT EXISTS                 (SELECT 1 FROM paper_positions WHERE replay_id = replay_runs.id) ORDER BY created_at DESC LIMIT -1 OFFSET ?",
                 (run["venue"], run["symbol"], run["timeframe"], MAX_RUNS_PER_MARKET),
             ).fetchall()
             for (oid,) in old:

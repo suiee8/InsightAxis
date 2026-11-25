@@ -1,5 +1,6 @@
 "use client";
 
+import { EdgeStatusLabel, type EdgeStatus } from "@/components/EdgeStatus";
 import { useCallback, useEffect, useState } from "react";
 import { RiskEstimate, type RiskSimulation } from "./RiskEstimate";
 import { useDashboard } from "@/lib/dashboard-store";
@@ -31,6 +32,7 @@ interface Segment {
 
 interface Summary {
   label: string;
+  edge_status?: EdgeStatus;
   min_samples: number;
   split_at: number;
   first: number;
@@ -240,6 +242,7 @@ export function ReplayPanel() {
             {s.costs.slippage_bps_per_side} bp slippage per side. Engine {s.engine.fingerprint} (agent {s.engine.agent_version}).
             {s.open_at_end ? ` ${s.open_at_end} plan was still open at the end and is not counted.` : ""}
           </p>
+          <EdgeStatusLabel status={s.edge_status} />
           <SegmentTable s={s.out} title="Out of sample (newest 30%)" />
           <SegmentTable s={s.in} title="In sample (oldest 70%)" />
         </div>

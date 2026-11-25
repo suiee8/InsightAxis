@@ -259,6 +259,7 @@ class VerdictIn(BaseModel):
     source: str
     bias: str
     packetHash: str = Field(max_length=64)
+    engineFingerprint: str | None = Field(default=None, pattern=r"^[0-9a-f]{16}$")
 
 
 @router.post("/verdicts", status_code=201, dependencies=[Guard])
@@ -267,8 +268,12 @@ async def save_verdict(body: VerdictIn, request: Request) -> dict[str, str]:
     if len(orjson.dumps(v)) > 400_000:
         raise HTTPException(413, "the verdict is too large")
     request.app.state.ai_store.save_verdict(v)
-    request.app.state.ledger.add_verdict(v)
-    return {"id": body.id}
+    ledger = request.app.state.ledger
+    ledger.add_verdict(v)
+    note = await ledger.enroll_paper(body.id)
+    if note:
+        ledger.store.update_ledger(body.id, paper_note=note)
+    return {"id": body.id, "edgeStatus": ledger.verdict_status(v)}
 
 
 @router.get("/verdicts")
@@ -278,7 +283,9 @@ async def list_verdicts(
     venue: str | None = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> dict[str, Any]:
-    return {"verdicts": request.app.state.ai_store.list_verdicts(symbol, venue, limit)}
+    rows = request.app.state.ai_store.list_verdicts(symbol, venue, limit)
+    ledger = request.app.state.ledger
+    return {"verdicts": [v | {"edgeStatus": ledger.verdict_status(v)} for v in rows]}
 
 
 @router.get("/verdicts/{vid}")
@@ -286,4 +293,4 @@ async def get_verdict(vid: str, request: Request) -> dict[str, Any]:
     v = request.app.state.ai_store.get_verdict(vid)
     if v is None:
         raise HTTPException(404, "unknown verdict")
-    return v  # type: ignore[no-any-return]
+    return v | {"edgeStatus": request.app.state.ledger.verdict_status(v)}  # type: ignore[no-any-return]

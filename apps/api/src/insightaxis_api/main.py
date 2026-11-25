@@ -25,6 +25,7 @@ from .backtest.routes import router as backtest_router
 from .clock import ClockMonitor
 from .config import Settings, get_settings
 from .history import HistoryService
+from .ledger.edge import load_holdout
 from .ledger.replay_routes import router as replay_router
 from .ledger.routes import router as ledger_router
 from .ledger.service import LedgerService
@@ -96,7 +97,12 @@ def create_app(
                 "stored in the data directory next to the database. A copied data volume exposes them."
             )
         ledger_store = LedgerStore(settings.data_dir / "ledger.sqlite")
-        app.state.ledger = LedgerService(ledger_store, ai_store, lambda: getattr(app.state, "history", None))
+        app.state.ledger = LedgerService(
+            ledger_store,
+            ai_store,
+            lambda: getattr(app.state, "history", None),
+            load_holdout(settings.approved_holdout_file),
+        )
         tg = settings.telegram_bot_token.get_secret_value() if settings.telegram_bot_token else None
         app.state.notifier = Notifier(
             ledger_store,

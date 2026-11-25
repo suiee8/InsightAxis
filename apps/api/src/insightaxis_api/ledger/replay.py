@@ -21,6 +21,7 @@ from typing import Any
 
 import numpy as np
 
+from .paper import replay_reference
 from .resolve import HORIZON_BARS, resolve_plan
 from .risk import bootstrap_risk
 from .stats import MIN_SAMPLES, summarize
@@ -175,6 +176,7 @@ def summarize_run(res: dict[str, Any]) -> dict[str, Any]:
             "mean_cost_r": float(np.mean([t["cost_r"] for t in tr])) if tr else None,
             "overall": summarize(net_rs),
             "risk_simulation": bootstrap_risk(net_rs),
+            "paper_reference": replay_reference(net_rs) if s == "out" else None,
             "by_setup": _group(tr, "setup"),
             "by_pattern": _group(tr, "pattern"),
             "by_wave_type": _group(tr, "wave_type"),

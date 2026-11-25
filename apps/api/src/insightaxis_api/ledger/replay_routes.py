@@ -13,6 +13,7 @@ from ..models import Symbol, Venue
 from ..providers import ProviderError
 from ..security import require_token
 from ..timeframes import Timeframe
+from .edge import UNVALIDATED
 from .replay import band_of, resolve_decisions, summarize_run
 from .resolve import HORIZON_BARS
 
@@ -89,6 +90,14 @@ async def create_run(body: RunIn, request: Request) -> dict[str, Any]:
     summary.update(
         {
             "label": "replayed",
+            "edge_status": request.app.state.ledger.edge_status(
+                {
+                    "venue": body.venue,
+                    "symbol": body.symbol,
+                    "timeframe": tf.value,
+                    "engine_fingerprint": body.fingerprint,
+                }
+            ),
             "engine": {"fingerprint": body.fingerprint, "agent_version": body.agent_version},
             "costs": {"fee_bps_per_side": body.fee_bps, "slippage_bps_per_side": body.slippage_bps},
             "horizon_bars": HORIZON_BARS,
@@ -130,8 +139,11 @@ async def list_runs(
     timeframe: str | None = None,
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
 ) -> dict[str, Any]:
-    runs = request.app.state.ledger.store.runs(venue, symbol, timeframe, limit)
-    return {"runs": [{k: v for k, v in r.items()} for r in runs]}
+    service = request.app.state.ledger
+    runs = service.store.runs(venue, symbol, timeframe, limit)
+    for run in runs:
+        run["summary"]["edge_status"] = service.edge_status(run | {"engine_fingerprint": run["fingerprint"]})
+    return {"runs": runs}
 
 
 @router.get("/runs/{rid}")
@@ -142,6 +154,9 @@ async def get_run(
     r = st.run(rid)
     if r is None:
         raise HTTPException(404, "unknown run")
+    r["summary"]["edge_status"] = request.app.state.ledger.edge_status(
+        r | {"engine_fingerprint": r["fingerprint"]}
+    )
     return {**r, "trades_sample": st.run_trades(rid, trades)}
 
 
@@ -158,7 +173,11 @@ async def stats(
     In-sample numbers are included for comparison, never pooled."""
     runs = request.app.state.ledger.store.runs(venue, symbol, timeframe.value, 1)
     if not runs:
-        return {"available": False, "reason": "no replay of this market and timeframe yet"}
+        return {
+            "available": False,
+            "edge_status": UNVALIDATED,
+            "reason": "no replay of this market and timeframe yet",
+        }
     r = runs[0]
     s = r["summary"]
     band = band_of(score) if score is not None else None
@@ -176,6 +195,7 @@ async def stats(
         "available": True,
         "label": "replayed",
         "run_id": r["id"],
+        "edge_status": request.app.state.ledger.edge_status(r | {"engine_fingerprint": r["fingerprint"]}),
         "created_at": r["created_at"],
         "fingerprint": r["fingerprint"],
         "first_ts": r["first_ts"],

@@ -9,6 +9,7 @@ import numpy as np
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+from ..ledger.edge import UNVALIDATED
 from ..ledger.risk import bootstrap_risk
 from ..models import Symbol, Venue
 from ..providers import ProviderError
@@ -52,6 +53,7 @@ async def strategies() -> dict[str, Any]:
         "strategies": [
             {
                 "id": s.id,
+                "edge_status": UNVALIDATED,
                 "name": s.name,
                 "doc": s.doc,
                 "params": {k: {"default": d, "min": lo, "max": hi} for k, (d, lo, hi) in s.params.items()},
@@ -148,6 +150,7 @@ async def backtest(body: BacktestIn, request: Request) -> dict[str, Any]:
     except ValueError as e:
         raise HTTPException(422, str(e)) from None
     return {
+        "edge_status": UNVALIDATED,
         "request": {
             **body.model_dump(exclude={"walk_forward"}),
             "walk_forward": body.walk_forward.model_dump() if body.walk_forward else None,

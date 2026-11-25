@@ -116,6 +116,7 @@ When a suite is run, update its row in the same commit.
 | Phase 10.3 evidence simulation and runner | `uv run --project apps/api python -m pytest -q scripts/evidence/test_backtest_protocol.py` | `scripts/evidence/{archive_inputs,build_engine,engine_decisions,run_benchmarks,simulation,test_backtest_protocol}.*` | `c822a2d` | 8 fixture tests passed. Not re-run, unchanged since `c822a2d` on the listed paths. |
 | Phase 10.3 development run review | Compare the supplied Windows run report and selection output with the frozen protocol and trial register | `docs/{EVIDENCE-PROTOCOL.md,EVIDENCE-TRIALS.csv,phases/phase-10-results.md}` | Run reported at `0ef1337`. Review in Phase 10.3 results commit. | 21 matching fingerprints and 42 train and validation rows. No positive paired lower bound against either reference. Raw archive, input hash, trial manifest and full JSON unavailable for independent verification. |
 | Phase 10.4 paper risk | `uv run --locked --project apps/api pytest -q apps/api/tests/test_risk.py` | `ledger/risk.py`, `test_risk.py` | Phase 10.4 commit | 6 passed on seeded net-R resampling, the sizing cap, costs, loss limits, heat and correlation. |
+| Phase 10.5 paper forward and trust gate | `uv run --locked --project apps/api pytest -q apps/api/tests/test_paper.py` | `ledger/{edge,paper,service,store}.py`, `test_paper.py` | Phase 10.5 commit | 11 passed on gate boundaries, 100 comparable outcomes, drift, and live ledger enrollment and resolution with synthetic candles. |
 
 ## Phase 10 status
 
@@ -123,6 +124,7 @@ When a suite is run, update its row in the same commit.
 - 10.2 [protocol](docs/EVIDENCE-PROTOCOL.md) and [21-trial register](docs/EVIDENCE-TRIALS.csv) frozen before results.
 - 10.3 completed the development evaluation on the supplied Windows run. No configuration met the nomination rule. The [development report](docs/phases/phase-10-results.md) records all 21 configurations, the validation intervals, DSR and PBO.
 - 10.4 adds cost-aware, volatility-targeted paper sizing and seeded drawdown and ruin estimates in replay and backtest statistics. The estimates use independent resampling of observed net outcomes.
+- 10.5 shows edge status in the verdict, ledger and backtest views. Engine-only verdicts with actionable plans can enter a live paper portfolio. Comparable replay references predate the enrolled trades. The approval evidence is operator-supplied and currently absent.
 - The 10.3 run stopped after the validation report. The final holdout is sealed. The app and engine suites were not re-run, unchanged since `ca3ff8e`.
 
 ## Phase 9 status

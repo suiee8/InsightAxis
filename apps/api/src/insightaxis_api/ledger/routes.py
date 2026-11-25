@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from ..ai.routes import Guard
 from ..security import require_token
-from .risk import DAY_MS, RiskPolicy, assess_position
+from .risk import DAY_MS, FEE_BPS, SLIPPAGE_BPS, RiskPolicy, assess_position
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_token)])
 
@@ -20,7 +20,9 @@ async def ledger(
     status: Annotated[Literal["open", "resolved", "no_plan"] | None, Query()] = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
 ) -> dict[str, Any]:
-    return {"rows": request.app.state.ledger.store.ledger_rows(status, limit)}
+    service = request.app.state.ledger
+    rows = service.store.ledger_rows(status, limit)
+    return {"rows": [row | {"edge_status": service.edge_status(row)} for row in rows]}
 
 
 @router.post("/ledger/resolve", dependencies=[Guard])
@@ -59,6 +61,30 @@ async def position_risk(verdict_id: str, policy: RiskPolicy, request: Request) -
     if row["status"] != "open":
         return {"available": False, "reason": "This paper plan has already resolved."}
     now = int(time.time() * 1000)
+    paper = store.paper_position(verdict_id) or {}
     return await assess_position(
-        request.app.state.history, row, store.paper_positions(since=now - 8 * DAY_MS), policy, now
+        request.app.state.history,
+        row,
+        store.paper_positions(since=now - 8 * DAY_MS),
+        policy,
+        now,
+        fee_bps=paper.get("fee_bps", FEE_BPS),
+        slippage_bps=paper.get("slippage_bps", SLIPPAGE_BPS),
     )
+
+
+@router.get("/ledger/paper")
+async def forward_paper(
+    request: Request, replay_id: Annotated[str | None, Query(max_length=32)] = None
+) -> dict[str, Any]:
+    service = request.app.state.ledger
+    report = service.forward_report(replay_id)
+    if report is None:
+        raise HTTPException(404, "No matching paper replay reference.")
+    options = [
+        {"id": r["id"], "label": f"{r['symbol']} · {r['venue']} · {r['timeframe']}"}
+        for r in service.store.paper_replays()
+    ]
+    if service.holdout and service.holdout.passed:
+        options.insert(0, {"id": "approved", "label": "Approved holdout"})
+    return {**report, "references": options}

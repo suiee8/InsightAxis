@@ -42,10 +42,11 @@ export function allowedProxy(path: string, method: string): boolean {
  */
 const ALLOWED_V1: { re: RegExp; methods: string[] }[] = [
   { re: /^ledger$/, methods: ["GET"] },
-  { re: /^ledger\/(calibration|comparison|breakdown)$/, methods: ["GET"] },
+  { re: /^ledger\/(calibration|comparison|breakdown|paper)$/, methods: ["GET"] },
   { re: /^replay\/(runs|stats)$/, methods: ["GET"] },
   { re: /^replay\/runs\/[a-f0-9]{8,32}$/, methods: ["GET"] },
   { re: /^ledger\/resolve$/, methods: ["POST"] },
+  { re: /^ledger\/[A-Za-z0-9-]{8,64}\/risk$/, methods: ["POST"] },
   { re: /^backtest\/strategies$/, methods: ["GET"] },
   { re: /^backtest$/, methods: ["POST"] },
   { re: /^alerts\/(status|events)$/, methods: ["GET"] },

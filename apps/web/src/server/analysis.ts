@@ -1,3 +1,4 @@
+import type { EdgeStatus } from "@/components/EdgeStatus";
 import type { Bar } from "@insightaxis/indicators";
 import { analyze, engineFingerprint, MTF_ORDER, type AnalyzeInput, type DerivativesInput, type LlmClient, type LlmRequest, type LlmResult, type Verdict } from "@insightaxis/agent";
 import {
@@ -76,8 +77,10 @@ export interface RunOptions {
   save?: boolean;
 }
 
+export type LiveVerdict = Verdict & { edgeStatus: EdgeStatus };
+
 /** Loads market data, runs the analysis on the server, saves the verdict, returns it. */
-export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): Promise<Verdict> {
+export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): Promise<LiveVerdict> {
   const f = opts.fetch ?? fetch;
   const main = await getJson<CandlesResponse>(f, candlesPath(req, req.timeframe, 1000));
   if (main.stale) throw new AnalysisError("The market data provider is not answering, so only old stored bars exist. Try again when the feed is back.", 503);
@@ -139,12 +142,17 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
   } catch {
     verdict.replayStats = { available: false, reason: "replay statistics could not be read" };
   }
+  let edgeStatus: EdgeStatus = "Unvalidated";
   if (opts.save !== false) {
     try {
-      await f(`${internalApi()}/api/v1/verdicts`, { method: "POST", headers: { "content-type": "application/json", ...authHeaders() }, body: JSON.stringify(verdict), signal: AbortSignal.timeout(10_000) });
+      const saved = await f(`${internalApi()}/api/v1/verdicts`, { method: "POST", headers: { "content-type": "application/json", ...authHeaders() }, body: JSON.stringify({ ...verdict, engineFingerprint: engineFingerprint() }), signal: AbortSignal.timeout(10_000) });
+      if (saved.ok) {
+        const receipt = (await saved.json()) as { edgeStatus?: unknown };
+        if (receipt.edgeStatus === "Validated in replay" || receipt.edgeStatus === "Validated in forward paper test") edgeStatus = receipt.edgeStatus;
+      }
     } catch {
       /* the verdict is still returned; saving is best effort */
     }
   }
-  return verdict;
+  return { ...verdict, edgeStatus };
 }

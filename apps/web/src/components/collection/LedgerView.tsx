@@ -1,9 +1,13 @@
 "use client";
 
+import { edgeStatus, type EdgeStatus } from "@/components/EdgeStatus";
+import { PaperForward } from "./PaperForward";
 import { useCallback, useEffect, useState } from "react";
 
 interface Row {
   verdict_id: string;
+  edge_status?: EdgeStatus;
+  paper_note?: string | null;
   created_at: number;
   symbol: string;
   venue: string;
@@ -141,6 +145,8 @@ export function LedgerView() {
         </button>
         {note ? <span className="ai-sub" role="status">{note}</span> : null}
       </div>
+
+      <PaperForward refresh={rows} />
 
       <section className="ai-block" aria-labelledby="cal-title">
         <h2 id="cal-title">Calibration by confidence</h2>
@@ -288,6 +294,7 @@ export function LedgerView() {
                 <th scope="col">When</th>
                 <th scope="col">Market</th>
                 <th scope="col">Verdict</th>
+                <th scope="col">Edge status</th>
                 <th scope="col">Plan</th>
                 <th scope="col">Outcome</th>
                 <th scope="col">R</th>
@@ -303,9 +310,11 @@ export function LedgerView() {
                   <td>
                     {r.bias.replace("_", " ")}, {r.confidence} · {r.source === "model" && r.provider_label ? `${r.provider_label} · ${r.model}` : "engine only"}
                   </td>
+                  <td>{edgeStatus(r.edge_status)}</td>
                   <td>{r.side ? `${r.side} ${r.entry?.toPrecision(7)} / stop ${r.stop?.toPrecision(7)} / target ${r.target1?.toPrecision(7)}` : "no plan"}</td>
                   <td>
                     {r.status === "open" ? `open (${r.bars_seen} of ${r.horizon_bars} bars)` : r.status === "no_plan" ? "not scored" : `${OUTCOME[r.outcome ?? ""]}${r.ambiguous ? " (ambiguous bar)" : ""}`}
+                    {r.paper_note ? <small className="ai-sub">{r.paper_note}</small> : null}
                   </td>
                   <td>{r.r === null ? "" : `${r.r >= 0 ? "+" : ""}${r.r.toFixed(2)}R`}</td>
                 </tr>

@@ -1,3 +1,4 @@
+import { edgeStatus, PAPER_ONLY, type EdgeStatus } from "@/components/EdgeStatus";
 import { useEffect, useState } from "react";
 
 const STORAGE_KEY = "ia.risk.v1";
@@ -26,7 +27,7 @@ interface Assessment {
   constraint?: string;
 }
 
-export function PositionRisk({ verdictId, money }: { verdictId: string; money: (value: number) => string }) {
+export function PositionRisk({ verdictId, money, status }: { verdictId: string; money: (value: number) => string; status?: EdgeStatus | undefined }) {
   const [risk, setRisk] = useState(() => (typeof window === "undefined" ? DEFAULT_RISK : savedRisk()));
   const [result, setResult] = useState<{ key: string; data: Assessment } | null>(null);
   const account = Number(risk.account);
@@ -78,6 +79,7 @@ export function PositionRisk({ verdictId, money }: { verdictId: string; money: (
   return (
     <div className="vd-risk" role="group" aria-labelledby="vd-risk-title">
       <h4 id="vd-risk-title">Position size</h4>
+      {edgeStatus(status) === "Unvalidated" ? <strong>{PAPER_ONLY}</strong> : null}
       <label>
         <span>Equity</span>
         <input inputMode="decimal" value={risk.account} onChange={(e) => save({ ...risk, account: e.target.value })} placeholder="e.g. 10000" />
