@@ -116,6 +116,7 @@ When a suite is run, update its row in the same commit.
 ## Phase 10 status
 
 - 10.1 tools and fixture evidence are in [the import report](docs/phases/phase-10-data.md). Full coverage, reconciliation and the liquidation window depend on access to the Binance archive.
+- 10.2 [protocol](docs/EVIDENCE-PROTOCOL.md) and [21-trial register](docs/EVIDENCE-TRIALS.csv) frozen before results.
 - The handoff’s stop point is after the 10.3 validation report. The final holdout requires separate approval of one configuration.
 
 ## Phase 9 status
