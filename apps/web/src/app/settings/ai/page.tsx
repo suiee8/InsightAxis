@@ -15,7 +15,7 @@ export default function AiSettingsPage() {
         <h1 id="page-title" className="page-title" data-build="title">
           <span data-sample>AI</span> <em data-sample>models</em>
         </h1>
-        <p>Choose which models may write up a verdict. The numbers always come from the engines; a model only supplies the words.</p>
+        <p>Configure model providers and API keys for trade verdict writeups and analyst chat.</p>
       </section>
       <AiSettings />
     </div>

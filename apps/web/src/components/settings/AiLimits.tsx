@@ -5,34 +5,6 @@ import { api, TASKS, type EnvKey, type StatusView, type UsageView } from "./ai-a
 
 const n = (x: number | null | undefined): string => (x === null || x === undefined ? "no limit" : x.toLocaleString("en-US"));
 
-/** What leaves this machine, said once and plainly. */
-export function PrivacyNote() {
-  return (
-    <section aria-labelledby="privacy-title" className="ai-block">
-      <h2 id="privacy-title">What is sent to a provider</h2>
-      <ul className="ai-plain">
-        <li>
-          <strong>Writing a verdict:</strong> the analysis packet. That is the market name, timeframe, the measured facts (prices, indicator values, patterns, levels, the plan) and the instructions. It is
-          market data and software output, not your data.
-        </li>
-        <li>
-          <strong>Chat:</strong> the same facts of the verdict you are asking about, plus the messages you type in that chat (the last 12 turns).
-        </li>
-        <li>
-          <strong>Test connection:</strong> a few fixed test sentences. The long-context check sends a page of filler text.
-        </li>
-        <li>
-          <strong>Never sent:</strong> your account equity (it stays in this browser) or risk percentage (used by the local paper-risk API), your saved layouts and alerts, your other verdicts, and any API key but the one for the provider being called.
-        </li>
-        <li>
-          Your key goes only to the address you configured for that provider, in its auth header. It is encrypted at rest and cannot be read back, not even by this page. Providers have their own retention and
-          training policies; read them before you use one with data you care about.
-        </li>
-      </ul>
-    </section>
-  );
-}
-
 /** Today's use against the limits, and the daily budgets. */
 export function UsagePanel({ usage, onChanged }: { usage: UsageView | null; onChanged: () => Promise<void> }) {
   const [req, setReq] = useState<string | null>(null);

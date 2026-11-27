@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { EnvImport, PrivacyNote, TaskChains, UsagePanel } from "./AiLimits";
+import { EnvImport, TaskChains, UsagePanel } from "./AiLimits";
 import { api, type EnvKey, type StatusView, type UsageView } from "./ai-api";
+import { Icon } from "../icons";
 
 interface Check {
   status: "verified" | "unverified";
@@ -110,37 +111,52 @@ export function AiSettings() {
     }
   };
 
+  const activeCount = providers.filter((p) => p.enabled).length;
+  const keySetCount = providers.filter((p) => p.key_set).length;
+
   return (
     <div className="ai">
-      <p className="ai-lede">
-        Bring your own key. Keys are encrypted on the server and never sent back to the browser: after you save one, this page can only tell you that a key is set.
-        Nothing is selected for you, and nothing is marked as working until <strong>Test connection</strong> has succeeded with your key.
-      </p>
-      {masterFrom === "generated" ? (
-        <p className="ai-warn" role="note">
-          <strong>IA_MASTER_SECRET is not set.</strong> Saved keys are encrypted with a random secret kept in the data directory beside the database, so a copied data
-          volume would expose them. Set <code>IA_MASTER_SECRET</code> (see <code>.env.example</code> for a command that makes one) and restart.
-        </p>
-      ) : null}
+      {/* Executive AI Engine HUD */}
+      <div className="ai-kpi-strip">
+        <div className="kpi-card">
+          <span className="kpi-label">Active Models</span>
+          <div className="kpi-value">{activeCount} / {providers.length}</div>
+          <span className="kpi-sub">{activeCount > 0 ? "Fallback chain active" : "Engine-only analysis"}</span>
+        </div>
+
+        <div className="kpi-card">
+          <span className="kpi-label">API Keys Ready</span>
+          <div className="kpi-value">{keySetCount}</div>
+          <span className="kpi-sub">Encrypted locally</span>
+        </div>
+
+        <div className="kpi-card">
+          <span className="kpi-label">Requests Today</span>
+          <div className="kpi-value">{usage?.used.requests ?? 0}</div>
+          <span className="kpi-sub">{usage?.budgets.daily_requests ? `of ${usage.budgets.daily_requests} limit` : "No limit"}</span>
+        </div>
+
+        <div className="kpi-card">
+          <span className="kpi-label">Tokens Today</span>
+          <div className="kpi-value">{usage?.used.tokens ? usage.used.tokens.toLocaleString() : 0}</div>
+          <span className="kpi-sub">{usage?.budgets.daily_tokens ? `of ${usage.budgets.daily_tokens.toLocaleString()} limit` : "No limit"}</span>
+        </div>
+      </div>
+
       {error ? (
         <p className="vd-error" role="alert">
           {error}
         </p>
       ) : null}
 
-      {!loaded ? <p className="ai-sub loading-block">Loading…</p> : null}
-      {loaded ? <PrivacyNote /> : null}
+      {!loaded ? <p className="ai-sub loading-block">Loading providers…</p> : null}
       <section aria-labelledby="chain-title" className="ai-block" hidden={!loaded}>
         <div className="ai-head">
-          <h2 id="chain-title">Providers, in fallback order</h2>
-          <button type="button" className="ai-btn" onClick={() => setEditing("new")}>
-            Add provider
+          <h2 id="chain-title">Configured Providers</h2>
+          <button type="button" className="button primary mini-btn" onClick={() => setEditing("new")}>
+            <Icon name="plus" /> Add Provider
           </button>
         </div>
-        <p className="ai-sub">
-          The verdict is written by the first enabled provider that answers. If it fails, the next one is tried. If all fail, or none is set up, the verdict is built from the
-          engines alone.
-        </p>
         {editing === "new" ? (
           <ProviderForm
             presets={presets}
@@ -173,39 +189,6 @@ export function AiSettings() {
       {loaded ? <UsagePanel usage={usage} onChanged={reload} /> : null}
       {loaded ? <TaskChains status={status} providers={providers.map((p) => ({ id: p.id, label: p.label }))} onChanged={reload} /> : null}
       {loaded ? <EnvImport keys={envKeys} onChanged={reload} /> : null}
-
-      <section aria-labelledby="presets-title" className="ai-block" hidden={!loaded}>
-        <h2 id="presets-title">Preset documentation check</h2>
-        <p className="ai-sub">
-          Each preset&rsquo;s base URL, auth header, model-list endpoint and chat endpoint were compared with the provider&rsquo;s own documentation on{" "}
-          {presets[0]?.docs_checked ?? "the date shown"}. This is a reading of documentation, not a live call. No preset is known to work until you run Test connection with your own key.
-        </p>
-        <div className="ai-table-wrap" tabIndex={0} role="region" aria-label="Provider presets">
-          <table className="ai-table">
-            <thead>
-              <tr>
-                <th scope="col">Preset</th>
-                <th scope="col">Base URL</th>
-                <th scope="col">Auth</th>
-                <th scope="col">Model list</th>
-                <th scope="col">Chat</th>
-              </tr>
-            </thead>
-            <tbody>
-              {presets.map((pr) => (
-                <tr key={pr.id}>
-                  <th scope="row">{pr.name}</th>
-                  {["base_url", "auth", "models", "chat"].map((c) => (
-                    <td key={c} data-status={pr.checks[c]?.status} title={pr.checks[c]?.note || pr.checks[c]?.source}>
-                      {pr.checks[c]?.status === "verified" ? "documented" : "unverified"}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
     </div>
   );
 }

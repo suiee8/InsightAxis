@@ -1,27 +1,11 @@
 import type { Metadata } from "next";
-import { BacktestPanel } from "@/components/backtest/BacktestPanel";
-import { ReplayPanel } from "@/components/backtest/ReplayPanel";
-import { Icon } from "@/components/icons";
+import { BacktestHub } from "@/components/backtest/BacktestHub";
 
-export const metadata: Metadata = { title: "Backtest" };
+export const metadata: Metadata = {
+  title: "Backtest · Strategy Validation & Analyst Replay",
+  description: "Test algorithmic rules and engine verdict plans on historical market data with realistic fee and slippage models.",
+};
 
 export default function BacktestPage() {
-  return (
-    <div className="wrap">
-      <section className="page-intro">
-        <div className="kicker">
-          <Icon name="cube" />
-          Backtest
-        </div>
-        <h1 id="page-title" className="page-title" data-build="title">
-          <span data-sample>Test a</span> <em data-sample>strategy</em>
-        </h1>
-
-      </section>
-      <BacktestPanel />
-      <div className="ai">
-        <ReplayPanel />
-      </div>
-    </div>
-  );
+  return <BacktestHub />;
 }

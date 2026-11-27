@@ -64,16 +64,13 @@ export function PaperForward({ refresh }: { refresh: unknown }) {
         <>
           <p className="ai-sub">
             {report.resolved} resolved · {report.open} open
-            {report.mean_r === null ? "" : ` · ${report.mean_r.toFixed(3)}R mean after costs`}.
-            {interval ? ` Replay mean-R 95% interval [${interval[0].toFixed(3)}, ${interval[1].toFixed(3)}].` : " Select a matched replay to see its expectation."}
+            {report.mean_r === null ? "" : ` · ${report.mean_r.toFixed(3)}R mean`}.
           </p>
           {report.resolved ? <PaperCurve points={report.curve} /> : null}
           {report.drift ? (
             <p className="vd-flag" role="alert">
-              Drift alert · At trade {report.drift.trade} the paper mean was {report.drift.mean_r.toFixed(3)}R, {report.drift.direction} the replay interval.
+              Drift alert · Trade {report.drift.trade}: paper mean {report.drift.mean_r.toFixed(3)}R is {report.drift.direction} replay expectation.
             </p>
-          ) : interval ? (
-            <p className="ai-sub">Drift monitoring starts after {report.drift_min_trades} resolved trades.</p>
           ) : null}
         </>
       ) : null}
@@ -109,7 +106,7 @@ function PaperCurve({ points }: { points: Point[] }) {
         <text x="44" y="198" className="bt-axis">0 trades</text>
         <text x="736" y="198" textAnchor="end" className="bt-axis">{final?.trade} trades</text>
       </svg>
-      <p className="ai-sub">Paper equity{final?.expected != null ? " · Replay expectation (dashed) with projected mean-R bounds" : ""}. All series start at 1.</p>
+      <p className="ai-sub">Normalized paper equity curve.</p>
     </>
   );
 }

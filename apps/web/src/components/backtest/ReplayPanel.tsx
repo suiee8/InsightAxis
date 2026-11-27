@@ -176,13 +176,6 @@ export function ReplayPanel() {
   return (
     <section className="ai-block" aria-labelledby="replay-title">
       <h2 id="replay-title">Replay the analyst</h2>
-      <p className="ai-sub">
-        Runs the engine-only verdict (no model) on every bar of {sel.symbol} ({sel.venue}) as if it were live, using only the bars up to that bar, then resolves each plan with the
-        ledger&rsquo;s rules: target 1, stop, Elliott Wave invalidation or 48 bars. One trade at a time. Fees and slippage are charged on both legs. The engine&rsquo;s settings are fixed
-        constants, not fitted to these results. The newest 30% of the period is out of sample and reported apart. Groups with fewer than 30 trades say &ldquo;insufficient data&rdquo;.
-        Chart pattern hit rates use the resolved replay trades assigned to each pattern for this market and timeframe.
-        Higher timeframes (4H, 1D) come from their own history, as in a live verdict, so they are present from the first decision. Order-book, funding and macro inputs have no history, so replayed verdicts are made without them.
-      </p>
       <form
         className="ai-form bt-form"
         onSubmit={(e) => {
@@ -200,8 +193,7 @@ export function ReplayPanel() {
         </label>
         <label>
           <span>Bars of history</span>
-          <input value={bars} onChange={(e) => setBars(e.target.value)} inputMode="numeric" />
-          <small>200 to 5,000. About 20 ms per bar on the test machine: 2,000 bars took 45 seconds.</small>
+          <input value={bars} onChange={(e) => setBars(e.target.value)} inputMode="numeric" placeholder="200 to 5,000" />
         </label>
         <label>
           <span>Fee per side (basis points)</span>

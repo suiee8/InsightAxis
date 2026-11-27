@@ -229,9 +229,6 @@ export function LedgerView() {
         <div className="section-heading">
           <div>
             <h2 id="rows-title">Tracked Verdicts & Outcome Ledger</h2>
-            <p className="ai-sub">
-              Every verdict with a plan is tracked bar-by-bar until TP1, Stop Loss, Elliott Wave invalidation, or expiry ({rows[0]?.horizon_bars ?? 48} bars).
-            </p>
           </div>
           <span className="badge" data-state="live">
             {filteredRows.length} {filteredRows.length === 1 ? "Record" : "Records"}
@@ -356,9 +353,6 @@ export function LedgerView() {
       {/* Calibration by Confidence Section */}
       <section className="ai-block" aria-labelledby="cal-title">
         <h2 id="cal-title">Calibration by Confidence</h2>
-        <p className="ai-sub">
-          Confidence is assigned by structural rules (not models). Hit rates unlock once {cal.min_samples} resolved verdicts are recorded in a bucket. Currently {cal.resolved} resolved, {cal.open} open.
-        </p>
         <div className="ai-table-wrap" tabIndex={0} role="region" aria-label="Calibration by confidence">
           <table className="ai-table">
             <thead>
@@ -391,9 +385,6 @@ export function LedgerView() {
       {/* Calibration Curve Visual Meter */}
       <section className="ai-block" aria-labelledby="curve-title">
         <h2 id="curve-title">Confidence Calibration Curve</h2>
-        <p className="ai-sub">
-          Win rate by confidence score band. Higher score brackets should correlate with higher hit rates. Bands with fewer than {cal.min_samples} resolved verdicts display &ldquo;insufficient data&rdquo;.
-        </p>
         <ol className="cv" aria-label="Win rate by confidence score band">
           {(cal.curve ?? []).map((b) => (
             <li key={b.band} data-ok={b.status === "ok"}>

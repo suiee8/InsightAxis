@@ -192,10 +192,6 @@ export function BacktestPanel() {
 
   return (
     <div className="ai">
-      <p className="ai-lede">
-        Market: {sel.symbol} on {sel.venue} (change it on the dashboard). Each signal is decided when a bar closes and traded at the next bar&rsquo;s open, with the fee and slippage below on every fill.
-        Past results are not a forecast.
-      </p>
       <form
         className="ai-form bt-form"
         onSubmit={(e) => {
@@ -255,7 +251,7 @@ export function BacktestPanel() {
           : null}
         <label className="ai-check">
           <input type="checkbox" checked={wf} onChange={(e) => setWf(e.target.checked)} />
-          Walk-forward: choose settings on a train window, judge them on the next test window
+          Walk-forward optimization
         </label>
         {wf ? (
           <>
@@ -290,11 +286,11 @@ export function BacktestPanel() {
       ) : null}
       {res ? (
         <div className="bt-out" aria-live="polite">
-          <p className="ai-sub">
-            {res.data.bars} closed bars, {day(res.data.first_t)} to {day(res.data.last_t)}. Fees {res.costs.fee_bps_per_side} bp and slippage {res.costs.slippage_bps_per_side} bp per side; fills at the {res.costs.execution}.
-            {res.data.delayed ? " This market's data is delayed." : ""}
-            {res.mode === "walk_forward" ? " Curve and numbers below are out of sample: only bars the settings never saw." : ""}
-          </p>
+          <div className="bt-summary-strip">
+            <span>{res.data.bars} bars ({day(res.data.first_t)} – {day(res.data.last_t)})</span>
+            <span>Fees: {res.costs.fee_bps_per_side} bp · Slip: {res.costs.slippage_bps_per_side} bp</span>
+            {res.mode === "walk_forward" ? <span className="badge" data-state="live">Out of sample</span> : null}
+          </div>
           <Chart a={res.equity} b={res.buy_hold} />
           <p className="bt-legend">
             <span className="bt-key bt-strat-key" /> strategy <span className="bt-key bt-hold-key" /> buy and hold
