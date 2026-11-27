@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { API_URL } from "@/lib/config";
 import { useDashboard, watchKey, type WatchItem } from "@/lib/dashboard-store";
 import { useLiveQuote } from "@/lib/live-quote";
 import { getMarketClient, useMarketStore } from "@/lib/market/client";
@@ -154,76 +153,6 @@ function Watchlist() {
   );
 }
 
-interface Deriv {
-  available: boolean;
-  reason?: string;
-  symbol?: string;
-  funding_rate?: number | null;
-  next_funding_time?: number | null;
-  mark_price?: number | null;
-  open_interest?: number | null;
-  open_interest_value?: number | null;
-  fetched_at?: number;
-}
-
-/** Funding and open interest from the venue's linear perpetual (REST, refreshed every 60 s). */
-function DerivativesStrip() {
-  const sel = useDashboard((s) => s.selected);
-  const [d, setD] = useState<{ key: string; data: Deriv | null; error: string | null } | null>(null);
-  const k = watchKey(sel);
-  useEffect(() => {
-    if (sel.assetClass !== "crypto" || sel.venue === "coinbase") return;
-    let stop = false;
-    const load = async (): Promise<void> => {
-      try {
-        const res = await fetch(`${API_URL}/api/v1/derivatives?${new URLSearchParams({ venue: sel.venue, symbol: sel.symbol })}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = (await res.json()) as Deriv;
-        if (!stop) setD({ key: k, data, error: null });
-      } catch (e) {
-        if (!stop) setD({ key: k, data: null, error: e instanceof Error ? e.message : "unavailable" });
-      }
-    };
-    void load();
-    const id = setInterval(() => void load(), 60_000);
-    return () => {
-      stop = true;
-      clearInterval(id);
-    };
-  }, [k, sel.assetClass, sel.venue, sel.symbol]);
-  if (sel.assetClass !== "crypto" || sel.venue === "coinbase") return null;
-  const cur = d?.key === k ? d : null;
-  const data = cur?.data;
-  return (
-    <section className="deriv" aria-labelledby="deriv-title">
-      <h3 id="deriv-title">Derivatives context</h3>
-      {!cur ? (
-        <p>Loading funding and open interest…</p>
-      ) : cur.error ? (
-        <p>Unavailable ({cur.error}).</p>
-      ) : !data?.available ? (
-        <p>{data?.reason ?? "No perpetual for this market."}</p>
-      ) : (
-        <>
-          <dl>
-            <dt>Funding</dt>
-            <dd>{data.funding_rate !== null && data.funding_rate !== undefined ? `${(data.funding_rate * 100).toFixed(4)}%` : "—"}</dd>
-            <dt>Next funding</dt>
-            <dd>{data.next_funding_time ? new Date(data.next_funding_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}</dd>
-            <dt>Open interest</dt>
-            <dd>
-              {data.open_interest ? `${fmtCompact(data.open_interest)} ${sel.symbol.split("/")[0]}` : "—"}
-              {data.open_interest_value ? ` · ${fmtCompact(data.open_interest_value)}` : ""}
-            </dd>
-          </dl>
-          <p>
-            {venueLabel(sel.venue)} {data.symbol} · refreshed every 60 s · the analyst reads the same figures
-          </p>
-        </>
-      )}
-    </section>
-  );
-}
 
 export function Dashboard() {
   const colorMode = useDashboard((s) => s.colorMode);
@@ -241,9 +170,7 @@ export function Dashboard() {
         </div>
         <Watchlist />
         <ChartWorkspace />
-        <VerdictPanel>
-          <DerivativesStrip />
-        </VerdictPanel>
+        <VerdictPanel />
       </div>
     </div>
   );
