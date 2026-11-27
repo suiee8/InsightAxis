@@ -2,7 +2,8 @@
 
 import { edgeStatus, PAPER_ONLY, type EdgeStatus } from "@/components/EdgeStatus";
 import { PaperForward } from "./PaperForward";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Icon } from "../icons";
 
 interface Row {
   verdict_id: string;
@@ -61,17 +62,23 @@ interface Compare {
   outcomes: Bucket;
 }
 
-const OUTCOME: Record<string, string> = { tp: "target hit", sl: "stop hit", invalidated: "invalidated", expired: "expired" };
+const OUTCOME: Record<string, string> = {
+  tp: "Target hit",
+  sl: "Stop hit",
+  invalidated: "Invalidated",
+  expired: "Expired",
+};
+
 const when = (t: number): string => new Date(t).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 const pct = (x: number): string => `${(x * 100).toFixed(0)}%`;
 
 function BucketCell({ b }: { b: Bucket }) {
-  if (b.status !== "ok") return <>insufficient data ({b.n} of {b.needed ?? 30} resolved)</>;
-  if (b.mean_r === undefined) return <>n={b.n}</>;
+  if (b.status !== "ok") return <span className="bucket-muted">insufficient data ({b.n} of {b.needed ?? 30} resolved)</span>;
+  if (b.mean_r === undefined) return <span>n={b.n}</span>;
   return (
-    <>
-      {pct(b.win_rate ?? 0)} won (95% range {pct(b.win_rate_ci?.[0] ?? 0)} to {pct(b.win_rate_ci?.[1] ?? 0)}), mean {(b.mean_r ?? 0).toFixed(2)}R, n={b.n}
-    </>
+    <span className="bucket-highlight">
+      <strong>{pct(b.win_rate ?? 0)}</strong> won (95% range {pct(b.win_rate_ci?.[0] ?? 0)} to {pct(b.win_rate_ci?.[1] ?? 0)}), mean <strong>{(b.mean_r ?? 0).toFixed(2)}R</strong> (n={b.n})
+    </span>
   );
 }
 
@@ -81,7 +88,6 @@ async function get<T>(path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-/** The verdict ledger: every verdict's plan, how it ended, calibration by confidence, and the model comparison. */
 export function LedgerView() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [cal, setCal] = useState<Calibration | null>(null);
@@ -91,6 +97,11 @@ export function LedgerView() {
   const [note, setNote] = useState<string | null>(null);
   const [by, setBy] = useState("setup");
   const [groups, setGroups] = useState<Record<string, Bucket> | null>(null);
+
+  // Filters for verdicts table
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "open" | "resolved" | "with_plan">("all");
+
   useEffect(() => {
     let stop = false;
     get<{ groups: Record<string, Bucket> }>(`/breakdown?by=${by}`)
@@ -103,7 +114,11 @@ export function LedgerView() {
 
   const load = useCallback(async () => {
     try {
-      const [r, c, m] = await Promise.all([get<{ rows: Row[] }>("?limit=100"), get<Calibration>("/calibration"), get<{ rows: Compare[] }>("/comparison")]);
+      const [r, c, m] = await Promise.all([
+        get<{ rows: Row[] }>("?limit=100"),
+        get<Calibration>("/calibration"),
+        get<{ rows: Compare[] }>("/comparison"),
+      ]);
       setRows(r.rows);
       setCal(c);
       setCmp(m.rows);
@@ -114,14 +129,17 @@ export function LedgerView() {
   }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial data load
     void load();
   }, [load]);
 
   const check = async (): Promise<void> => {
     setBusy(true);
     try {
-      const res = await fetch("/api/v1/ledger/resolve", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+      const res = await fetch("/api/v1/ledger/resolve", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}",
+      });
       const j = (await res.json()) as { checked: number; resolved: number; errors: number };
       setNote(`Checked ${j.checked} open verdict${j.checked === 1 ? "" : "s"}: ${j.resolved} resolved, ${j.errors} could not be checked.`);
       await load();
@@ -130,41 +148,233 @@ export function LedgerView() {
     }
   };
 
+  const filteredRows = useMemo(() => {
+    if (!rows) return [];
+    return rows.filter((r) => {
+      const matchSearch =
+        search === "" ||
+        r.symbol.toLowerCase().includes(search.toLowerCase()) ||
+        r.venue.toLowerCase().includes(search.toLowerCase()) ||
+        r.timeframe.toLowerCase().includes(search.toLowerCase());
+
+      const matchStatus =
+        statusFilter === "all"
+          ? true
+          : statusFilter === "open"
+          ? r.status === "open"
+          : statusFilter === "resolved"
+          ? r.status === "resolved"
+          : Boolean(r.side);
+
+      return matchSearch && matchStatus;
+    });
+  }, [rows, search, statusFilter]);
+
   if (error) return <p className="vd-error">Could not load the ledger ({error}).</p>;
-  if (!rows || !cal || !cmp) return <p className="ai-sub loading-block">Loading…</p>;
+  if (!rows || !cal || !cmp) return <p className="ai-sub loading-block">Loading ledger data…</p>;
+
   return (
-    <div className="ai">
-      <p className="ai-sub">
-        Each verdict with a trade plan is followed by the bars that close after it. It ends at the target (first target), the stop, a close beyond the Elliott Wave invalidation level, or
-        after {rows[0]?.horizon_bars ?? 48} bars (expired). When a stop and a target share one bar, the stop is assumed and the row is marked ambiguous. R is profit divided by the risk to the stop.
-        Open verdicts are checked every five minutes.
-      </p>
-      <div className="ai-actions">
-        <button type="button" className="ai-btn" onClick={() => void check()} disabled={busy}>
-          {busy ? "Checking…" : "Check open verdicts now"}
-        </button>
-        {note ? <span className="ai-sub" role="status">{note}</span> : null}
+    <div className="ledger-container">
+      {/* Executive Ledger Intelligence Strip */}
+      <div className="ledger-kpi-strip">
+        <div className="kpi-card">
+          <span className="kpi-label">Resolved Trades</span>
+          <div className="kpi-value">{cal.resolved}</div>
+          <span className="kpi-sub">{cal.open} in-flight / open</span>
+        </div>
+
+        <div className="kpi-card">
+          <span className="kpi-label">High Confidence Win Rate</span>
+          <div className="kpi-value">
+            {cal.buckets.high?.status === "ok" ? pct(cal.buckets.high.win_rate ?? 0) : "Calibrating"}
+          </div>
+          <span className="kpi-sub">
+            {cal.buckets.high?.status === "ok" ? `${cal.buckets.high.mean_r?.toFixed(2)}R mean` : `${cal.buckets.high?.n ?? 0}/${cal.min_samples} samples`}
+          </span>
+        </div>
+
+        <div className="kpi-card">
+          <span className="kpi-label">Strong Gate Status</span>
+          <div className="kpi-value">
+            <span className="badge" data-state={cal.strong_gate.open ? "live" : "offline"}>
+              {cal.strong_gate.open ? "Unlocked" : "Locked"}
+            </span>
+          </div>
+          <span className="kpi-sub">{cal.strong_gate.open ? "High confidence proven" : "Awaiting proven edge"}</span>
+        </div>
+
+        <div className="kpi-card">
+          <span className="kpi-label">Ledger Audit</span>
+          <button
+            type="button"
+            className="button primary mini-btn"
+            onClick={() => void check()}
+            disabled={busy}
+          >
+            <Icon name="pulse" />
+            {busy ? "Resolving…" : "Check Open Now"}
+          </button>
+          <span className="kpi-sub">Auto-checks every 5 mins</span>
+        </div>
       </div>
 
+      {note ? (
+        <div className="ai-warn" role="status">
+          <Icon name="pulse" /> {note}
+        </div>
+      ) : null}
+
+      {/* Main Tracked Verdicts Section */}
+      <section className="ai-block" aria-labelledby="rows-title">
+        <div className="section-heading">
+          <div>
+            <h2 id="rows-title">Tracked Verdicts & Outcome Ledger</h2>
+            <p className="ai-sub">
+              Every verdict with a plan is tracked bar-by-bar until TP1, Stop Loss, Elliott Wave invalidation, or expiry ({rows[0]?.horizon_bars ?? 48} bars).
+            </p>
+          </div>
+          <span className="badge" data-state="live">
+            {filteredRows.length} {filteredRows.length === 1 ? "Record" : "Records"}
+          </span>
+        </div>
+
+        {/* Ledger Filter Toolbar */}
+        <div className="collection-control-bar">
+          <div className="collection-search-wrap">
+            <Icon name="atlas" />
+            <input
+              type="search"
+              placeholder="Filter by market (e.g. BTC, 1h, binance)…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="collection-search-input"
+              aria-label="Search ledger records"
+            />
+          </div>
+
+          <div className="filter-list" role="group" aria-label="Status filter">
+            {[
+              { id: "all", label: "All Records" },
+              { id: "open", label: "Open Positions" },
+              { id: "resolved", label: "Resolved" },
+              { id: "with_plan", label: "With Trade Plan" },
+            ].map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                aria-pressed={statusFilter === f.id}
+                onClick={() => setStatusFilter(f.id as typeof statusFilter)}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {filteredRows.length === 0 ? (
+          <p className="ai-empty">No matching verdicts found. Adjust your filters or run an analysis on the dashboard.</p>
+        ) : (
+          <div className="ai-table-wrap" tabIndex={0} role="region" aria-label="Verdict ledger table">
+            <table className="ai-table">
+              <thead>
+                <tr>
+                  <th scope="col">When</th>
+                  <th scope="col">Market</th>
+                  <th scope="col">Bias & Confidence</th>
+                  <th scope="col">Edge Status</th>
+                  <th scope="col">Planned Trade</th>
+                  <th scope="col">Outcome</th>
+                  <th scope="col">Return (R)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredRows.map((r) => {
+                  const isPositive = (r.r ?? 0) > 0;
+                  const isNegative = (r.r ?? 0) < 0;
+
+                  return (
+                    <tr key={r.verdict_id}>
+                      <td>{when(r.created_at)}</td>
+                      <th scope="row">
+                        {r.symbol} · {r.timeframe.toUpperCase()}
+                      </th>
+                      <td>
+                        <span className="inline-bias" data-bias={r.bias}>
+                          {r.bias.replace("_", " ")}
+                        </span>
+                        , {r.confidence}
+                        <small className="ai-meta">
+                          {r.source === "model" && r.provider_label ? `${r.provider_label} · ${r.model}` : "Engine only"}
+                        </small>
+                      </td>
+                      <td>{edgeStatus(r.edge_status) === "Unvalidated" ? PAPER_ONLY : edgeStatus(r.edge_status)}</td>
+                      <td>
+                        {r.side ? (
+                          <div className="plan-inline-pill">
+                            <strong>{r.side.toUpperCase()}</strong> @ {r.entry?.toFixed(2)} | Stop: {r.stop?.toFixed(2)} | TP: {r.target1?.toFixed(2)}
+                          </div>
+                        ) : (
+                          <span className="bucket-muted">No valid plan</span>
+                        )}
+                      </td>
+                      <td>
+                        {r.status === "open" ? (
+                          <span className="outcome-pill open">
+                            Open ({r.bars_seen}/{r.horizon_bars} bars)
+                          </span>
+                        ) : r.status === "no_plan" ? (
+                          <span className="outcome-pill neutral">Not scored</span>
+                        ) : (
+                          <span className={`outcome-pill ${r.outcome === "tp" ? "win" : r.outcome === "sl" ? "loss" : "neutral"}`}>
+                            {OUTCOME[r.outcome ?? ""] ?? r.outcome}
+                            {r.ambiguous ? " (ambiguous)" : ""}
+                          </span>
+                        )}
+                        {r.paper_note ? <small className="ai-sub">{r.paper_note}</small> : null}
+                      </td>
+                      <td>
+                        {r.r !== null ? (
+                          <span className={`r-pill ${isPositive ? "pos" : isNegative ? "neg" : "neutral"}`}>
+                            {r.r >= 0 ? "+" : ""}{r.r.toFixed(2)}R
+                          </span>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* Forward Paper Test Section */}
       <PaperForward refresh={rows} />
 
+      {/* Calibration by Confidence Section */}
       <section className="ai-block" aria-labelledby="cal-title">
-        <h2 id="cal-title">Calibration by confidence</h2>
+        <h2 id="cal-title">Calibration by Confidence</h2>
         <p className="ai-sub">
-          Rates are shown only after {cal.min_samples} resolved verdicts in a group. Before that the group says &ldquo;insufficient data&rdquo;. {cal.resolved} resolved, {cal.open} still open.
+          Confidence is assigned by structural rules (not models). Hit rates unlock once {cal.min_samples} resolved verdicts are recorded in a bucket. Currently {cal.resolved} resolved, {cal.open} open.
         </p>
         <div className="ai-table-wrap" tabIndex={0} role="region" aria-label="Calibration by confidence">
           <table className="ai-table">
             <thead>
               <tr>
-                <th scope="col">Confidence (by rule)</th>
-                <th scope="col">Result</th>
+                <th scope="col">Rule Confidence Band</th>
+                <th scope="col">Sample Count</th>
+                <th scope="col">Calibration Result</th>
               </tr>
             </thead>
             <tbody>
               {(["high", "medium", "low"] as const).map((k) => (
                 <tr key={k}>
-                  <th scope="row">{k}</th>
+                  <th scope="row">
+                    <span className="cv-band">{k.toUpperCase()}</span>
+                  </th>
+                  <td>{cal.buckets[k].n} verdicts</td>
                   <td>
                     <BucketCell b={cal.buckets[k]} />
                   </td>
@@ -174,15 +384,15 @@ export function LedgerView() {
           </table>
         </div>
         <p className="vd-flag" role="note" data-open={cal.strong_gate.open}>
-          <strong>Strong is {cal.strong_gate.open ? "unlocked" : "locked"}.</strong> {cal.strong_gate.reason}. A verdict is only called Strong when its rule-based confidence is high and this gate is open.
+          <strong>Strong is {cal.strong_gate.open ? "unlocked" : "locked"}.</strong> {cal.strong_gate.reason}.
         </p>
       </section>
 
+      {/* Calibration Curve Visual Meter */}
       <section className="ai-block" aria-labelledby="curve-title">
-        <h2 id="curve-title">Calibration curve</h2>
+        <h2 id="curve-title">Confidence Calibration Curve</h2>
         <p className="ai-sub">
-          Win rate by confidence score band. The score is a relative weight, so this shows whether higher scores win more often; it does not claim that a score of 70 wins 70% of the time.
-          Bands with fewer than {cal.min_samples} resolved verdicts say &ldquo;insufficient data&rdquo;.
+          Win rate by confidence score band. Higher score brackets should correlate with higher hit rates. Bands with fewer than {cal.min_samples} resolved verdicts display &ldquo;insufficient data&rdquo;.
         </p>
         <ol className="cv" aria-label="Win rate by confidence score band">
           {(cal.curve ?? []).map((b) => (
@@ -199,33 +409,40 @@ export function LedgerView() {
         </ol>
       </section>
 
+      {/* Multi-Dimensional Breakdown */}
       <section className="ai-block" aria-labelledby="bd-title">
-        <h2 id="bd-title">Breakdown of live verdicts</h2>
-        <label className="ai-sub">
-          Group by{" "}
-          <select value={by} onChange={(e) => setBy(e.target.value)}>
-            <option value="asset">asset</option>
-            <option value="timeframe">timeframe</option>
-            <option value="setup">setup type</option>
-            <option value="pattern">chart pattern</option>
-            <option value="wave_type">wave type</option>
-            <option value="provider">provider and model</option>
-            <option value="band">confidence band</option>
-            <option value="side">side</option>
-          </select>
-        </label>
+        <div className="section-heading">
+          <div>
+            <h2 id="bd-title">Dimensional Breakdown</h2>
+            <p className="ai-sub">Inspect edge across market setups, chart patterns, timeframes, or provider models.</p>
+          </div>
+          <label className="ai-sub group-by-label">
+            <span>Group by </span>
+            <select value={by} onChange={(e) => setBy(e.target.value)} className="chart-compare">
+              <option value="setup">Setup Type</option>
+              <option value="asset">Asset Class</option>
+              <option value="timeframe">Timeframe</option>
+              <option value="pattern">Chart Pattern</option>
+              <option value="wave_type">Elliott Wave Type</option>
+              <option value="provider">Provider and Model</option>
+              <option value="band">Confidence Band</option>
+              <option value="side">Side (Long vs Short)</option>
+            </select>
+          </label>
+        </div>
+
         <div className="ai-table-wrap" tabIndex={0} role="region" aria-label="Breakdown of live verdicts">
           <table className="ai-table">
             <thead>
               <tr>
-                <th scope="col">Group</th>
-                <th scope="col">Result</th>
+                <th scope="col">Dimension Group</th>
+                <th scope="col">Outcome & Win Rate</th>
               </tr>
             </thead>
             <tbody>
               {groups && Object.keys(groups).length === 0 ? (
                 <tr>
-                  <td colSpan={2}>No resolved verdicts yet.</td>
+                  <td colSpan={2}>No resolved verdicts yet for this dimension.</td>
                 </tr>
               ) : null}
               {Object.entries(groups ?? {}).map(([k, g]) => (
@@ -239,84 +456,46 @@ export function LedgerView() {
             </tbody>
           </table>
         </div>
-        <p className="ai-sub">Replayed history is kept apart from these live results: see Backtest &gt; Replay the analyst.</p>
       </section>
 
+      {/* Provider & Model Scoreboard */}
       <section className="ai-block" aria-labelledby="cmp-title">
-        <h2 id="cmp-title">Provider and model comparison</h2>
-        <p className="ai-sub">Outcomes come from the ledger. Reliability counts every call each model received, including calls whose answer was rejected by the validator.</p>
+        <h2 id="cmp-title">AI Provider & Engine Scoreboard</h2>
+        <p className="ai-sub">Audit model execution speed, validator rejections, and plan generation reliability.</p>
         <div className="ai-table-wrap" tabIndex={0} role="region" aria-label="Provider and model comparison">
           <table className="ai-table">
             <thead>
               <tr>
-                <th scope="col">Provider · model</th>
+                <th scope="col">Provider · Model</th>
                 <th scope="col">Verdicts</th>
-                <th scope="col">Calls (failed)</th>
-                <th scope="col">Rejected by validator</th>
-                <th scope="col">Mean time</th>
-                <th scope="col">Outcomes</th>
+                <th scope="col">Calls (Failed)</th>
+                <th scope="col">Validator Rejections</th>
+                <th scope="col">Mean Latency</th>
+                <th scope="col">Ledger Outcomes</th>
               </tr>
             </thead>
             <tbody>
               {cmp.length === 0 ? (
                 <tr>
-                  <td colSpan={6}>No verdicts yet.</td>
+                  <td colSpan={6}>No model requests logged yet.</td>
                 </tr>
               ) : null}
               {cmp.map((c) => (
                 <tr key={`${c.provider}|${c.model}`}>
-                  <th scope="row">{c.model ? `${c.provider} · ${c.model}` : c.provider}</th>
+                  <th scope="row">
+                    <strong>{c.model ? `${c.provider} · ${c.model}` : c.provider}</strong>
+                  </th>
                   <td>
-                    {c.verdicts} ({c.with_plan} with a plan)
+                    {c.verdicts} ({c.with_plan} with trade plan)
                   </td>
                   <td>
                     {c.calls} ({c.call_failures})
                   </td>
                   <td>{c.validation_failures}</td>
-                  <td>{c.mean_ms === null ? "n/a" : `${c.mean_ms} ms`}</td>
+                  <td>{c.mean_ms === null ? "—" : `${c.mean_ms} ms`}</td>
                   <td>
                     <BucketCell b={c.outcomes} />
                   </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section className="ai-block" aria-labelledby="rows-title">
-        <h2 id="rows-title">Verdicts</h2>
-        {rows.length === 0 ? <p className="ai-empty">No verdicts yet. Press Analyze on the dashboard.</p> : null}
-        <div className="ai-table-wrap" tabIndex={0} role="region" aria-label="Verdict ledger">
-          <table className="ai-table" hidden={rows.length === 0}>
-            <thead>
-              <tr>
-                <th scope="col">When</th>
-                <th scope="col">Market</th>
-                <th scope="col">Verdict</th>
-                <th scope="col">Edge status</th>
-                <th scope="col">Plan</th>
-                <th scope="col">Outcome</th>
-                <th scope="col">R</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.verdict_id}>
-                  <td>{when(r.created_at)}</td>
-                  <th scope="row">
-                    {r.symbol} · {r.timeframe}
-                  </th>
-                  <td>
-                    {r.bias.replace("_", " ")}, {r.confidence} · {r.source === "model" && r.provider_label ? `${r.provider_label} · ${r.model}` : "engine only"}
-                  </td>
-                  <td>{edgeStatus(r.edge_status) === "Unvalidated" ? PAPER_ONLY : edgeStatus(r.edge_status)}</td>
-                  <td>{r.side ? `${r.side} ${r.entry?.toPrecision(7)} / stop ${r.stop?.toPrecision(7)} / target ${r.target1?.toPrecision(7)}` : "no plan"}</td>
-                  <td>
-                    {r.status === "open" ? `open (${r.bars_seen} of ${r.horizon_bars} bars)` : r.status === "no_plan" ? "not scored" : `${OUTCOME[r.outcome ?? ""]}${r.ambiguous ? " (ambiguous bar)" : ""}`}
-                    {r.paper_note ? <small className="ai-sub">{r.paper_note}</small> : null}
-                  </td>
-                  <td>{r.r === null ? "" : `${r.r >= 0 ? "+" : ""}${r.r.toFixed(2)}R`}</td>
                 </tr>
               ))}
             </tbody>

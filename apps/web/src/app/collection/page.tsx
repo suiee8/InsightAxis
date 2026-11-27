@@ -1,71 +1,11 @@
 import type { Metadata } from "next";
-import { LedgerView } from "@/components/collection/LedgerView";
-import { SavedAnalyses } from "@/components/collection/SavedAnalyses";
-import { Icon, type IconName } from "@/components/icons";
+import { CollectionHub } from "@/components/collection/CollectionHub";
 
-export const metadata: Metadata = { title: "Collection" };
-
-const SECTIONS: { id: string; title: string; icon: IconName; empty: string; body: string; phase: string }[] = [
-  {
-    id: "analyses",
-    title: "Saved analyses",
-    icon: "bookmark",
-    empty: "No saved analyses",
-    body: "",
-    phase: "Live",
-  },
-  {
-    id: "layouts",
-    title: "Layouts",
-    icon: "grid",
-    empty: "No saved layouts",
-    body: "Chart layouts (1, 2 or 4 charts, drawings and indicator sets) can be saved and restored per symbol.",
-    phase: "Phase 3",
-  },
-  {
-    id: "ledger",
-    title: "Verdict ledger",
-    icon: "list",
-    empty: "The ledger is empty",
-    body: "",
-    phase: "Live",
-  },
-];
+export const metadata: Metadata = {
+  title: "Collection · Tactical Dossiers, Ledger & Layouts",
+  description: "Saved analyses, forward verdict ledger, performance calibration, and multi-chart workspace presets.",
+};
 
 export default function CollectionPage() {
-  return (
-    <div className="wrap">
-      <section className="page-intro">
-        <div className="kicker">
-          <Icon name="bookmark" />
-          Saved work
-        </div>
-        <h1 id="page-title" className="page-title" data-build="title">
-          <span data-sample>Your</span> <em data-sample>collection</em>
-        </h1>
-        <p>Saved analyses, layouts and the verdict ledger. Everything here stays on your own machine.</p>
-      </section>
-      {SECTIONS.map((s) => (
-        <section className="section" aria-labelledby={`${s.id}-title`} key={s.id}>
-          <div className="section-heading" data-build="panel">
-            <h2 id={`${s.id}-title`}>{s.title}</h2>
-            <span className="badge" data-state={s.phase === "Live" ? "live" : "planned"}>
-              {s.phase}
-            </span>
-          </div>
-          {s.id === "analyses" ? (
-            <SavedAnalyses />
-          ) : s.id === "ledger" ? (
-            <LedgerView />
-          ) : (
-            <div className="empty" data-build="panel">
-              <Icon name={s.icon} />
-              <h3>{s.empty}</h3>
-              <p>{s.body}</p>
-            </div>
-          )}
-        </section>
-      ))}
-    </div>
-  );
+  return <CollectionHub />;
 }
