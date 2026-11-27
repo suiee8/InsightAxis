@@ -162,6 +162,9 @@ function Result({ v }: { v: DisplayVerdict }) {
         </div>
       </div>
       <EdgeStatusLabel status={v.edgeStatus} />
+
+      {p ? <PlanTable v={v} money={money} /> : null}
+
       <p className="vd-uncal">Confidence and scenario weights: relative weight of the evidence, uncalibrated. Not probabilities.</p>
 
       {v.confidence === "high" && !gate?.open ? (
@@ -243,8 +246,6 @@ function Result({ v }: { v: DisplayVerdict }) {
           </ul>
         </section>
       ) : null}
-
-      {p ? <PlanTable v={v} money={money} /> : null}
 
       {v.ew?.some((e) => e.primary) ? (
         <section>

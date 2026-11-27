@@ -403,6 +403,8 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
     const map: Record<string, Parameters<LightweightEngine["keyboard"]>[0]> = {
       ArrowLeft: "left",
       ArrowRight: "right",
+      ArrowUp: "up",
+      ArrowDown: "down",
       "+": "zoomIn",
       "=": "zoomIn",
       "-": "zoomOut",

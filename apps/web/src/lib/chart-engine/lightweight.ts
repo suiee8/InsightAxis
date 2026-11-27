@@ -68,7 +68,7 @@ export interface ViewInfo {
   barSpacing: number;
 }
 
-type KeyAction = "left" | "right" | "zoomIn" | "zoomOut" | "reset";
+type KeyAction = "left" | "right" | "up" | "down" | "zoomIn" | "zoomOut" | "reset";
 export interface ChartTimeRange {
   from: number;
   to: number;
@@ -291,7 +291,10 @@ class LwcEngine implements LightweightEngine {
         vertLine: { color: CHART_CHROME.crosshair, labelBackgroundColor: CHART_CHROME.crosshairLabel, width: 1 },
         horzLine: { color: CHART_CHROME.crosshair, labelBackgroundColor: CHART_CHROME.crosshairLabel, width: 1 },
       },
-      rightPriceScale: { borderColor: CHART_CHROME.border },
+      rightPriceScale: {
+        borderColor: CHART_CHROME.border,
+        autoScale: true,
+      },
       timeScale: {
         borderColor: CHART_CHROME.border,
         timeVisible: true,
@@ -304,7 +307,19 @@ class LwcEngine implements LightweightEngine {
         tickMarkFormatter: tickMark,
       },
       localization: { timeFormatter: (t: Time) => FULL_TIME.format(new Date((t as number) * 1000)) },
-      kineticScroll: { touch: true, mouse: false },
+      handleScroll: {
+        mouseWheel: true,
+        pressedMouseMove: true,
+        horzTouchDrag: true,
+        vertTouchDrag: true,
+      },
+      handleScale: {
+        axisPressedMouseMove: true,
+        axisDoubleClickReset: true,
+        mouseWheel: true,
+        pinch: true,
+      },
+      kineticScroll: { touch: true, mouse: true },
     });
 
     // Drawings: one primitive on the price series, one controller on the host.
@@ -757,6 +772,28 @@ class LwcEngine implements LightweightEngine {
       case "right":
         scale.scrollToPosition(scale.scrollPosition() + 10, false);
         break;
+      case "up": {
+        const ps = this.chart.priceScale("right", PANE_PRICE);
+        const cur = ps.options().scaleMargins ?? { top: 0.08, bottom: 0.06 };
+        ps.applyOptions({
+          scaleMargins: {
+            top: Math.max(0.01, cur.top - 0.04),
+            bottom: Math.min(0.8, cur.bottom + 0.04),
+          },
+        });
+        break;
+      }
+      case "down": {
+        const ps = this.chart.priceScale("right", PANE_PRICE);
+        const cur = ps.options().scaleMargins ?? { top: 0.08, bottom: 0.06 };
+        ps.applyOptions({
+          scaleMargins: {
+            top: Math.min(0.8, cur.top + 0.04),
+            bottom: Math.max(0.01, cur.bottom - 0.04),
+          },
+        });
+        break;
+      }
       case "zoomIn":
         scale.applyOptions({ barSpacing: Math.min(60, opts.barSpacing * 1.25) });
         break;
@@ -766,6 +803,10 @@ class LwcEngine implements LightweightEngine {
       case "reset": {
         const n = this.t.length;
         scale.applyOptions({ barSpacing: 7 });
+        this.chart.priceScale("right", PANE_PRICE).applyOptions({
+          autoScale: true,
+          scaleMargins: { top: 0.08, bottom: 0.06 },
+        });
         // Back to the live edge with the default window and view.
         this.setWindow(Math.max(0, n - INITIAL_WINDOW), n - 1, { from: Math.max(0, n - INITIAL_VISIBLE_BARS), to: n + 6 });
         break;
