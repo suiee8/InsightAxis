@@ -96,7 +96,7 @@ export function VerdictPanel({ children }: { children?: ReactNode }) {
         {run.state === "done" ? <Result v={run.verdict} /> : null}
       </div>
       {children}
-      <div className="verdict-foot">Information only, not investment advice.</div>
+
     </aside>
   );
 }

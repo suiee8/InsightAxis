@@ -119,7 +119,7 @@ export function AskPanel({ verdictId }: { verdictId: string }) {
       ) : (
         <>
           <p className="vd-small">
-            Sends this verdict&rsquo;s facts and your messages to your chat provider. Each answer is checked against the analysis after streaming. Information only, not investment advice.
+            Sends this verdict&rsquo;s facts and your messages to your chat provider. Each answer is checked against the analysis after streaming.
           </p>
           <div className="vd-ask-log" ref={scroller} role="log" tabIndex={0} aria-live="polite" aria-label="Conversation (scrolls when long)">
             {turns.map((t, i) => (

@@ -16,7 +16,7 @@ export default function BacktestPage() {
         <h1 id="page-title" className="page-title" data-build="title">
           <span data-sample>Test a</span> <em data-sample>strategy</em>
         </h1>
-        <p>Run a rule on past bars with fees and slippage, or walk it forward so the settings are chosen on one period and judged on the next.</p>
+
       </section>
       <BacktestPanel />
       <div className="ai">
