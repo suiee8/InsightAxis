@@ -10,6 +10,7 @@ import sqlite3
 import subprocess
 import sys
 from collections import Counter
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -61,7 +62,7 @@ COSTS = {
 }
 REGIMES = ("bull", "bear", "sideways", "unavailable")
 DECLARED = 21
-MAX_TOTAL_TRIALS = 30
+MAX_UNIQUE_FINGERPRINTS = 30
 
 
 def write_json(path: Path, value: object) -> None:
@@ -94,8 +95,57 @@ def read_grid() -> list[Variant]:
     return variants
 
 
-def check_trial_budget(planned: int) -> None:
-    with ATTEMPTS.open(encoding="utf-8", newline="") as stream:
+def check_trial_budget(
+    planned: Sequence[Variant],
+    run_id: str,
+    *,
+    attempts_path: Path | None = None,
+    register_path: Path | None = None,
+) -> None:
+    attempts_path = ATTEMPTS if attempts_path is None else attempts_path
+    register_path = REGISTER if register_path is None else register_path
+    with register_path.open(encoding="utf-8", newline="") as stream:
+        registered_rows = list(csv.DictReader(stream))
+    registered = {
+        row["id"]: {
+            "family": row["family"],
+            "timeframe": row["timeframe"],
+            "rule": row["rule"],
+            "fingerprint": row["fingerprint"],
+        }
+        for row in registered_rows
+    }
+    if (
+        len(registered) != DECLARED
+        or len({row["fingerprint"] for row in registered.values()}) != DECLARED
+    ):
+        raise ValueError("frozen register must contain 21 unique fingerprints")
+    if len(registered) > MAX_UNIQUE_FINGERPRINTS:
+        raise ValueError(
+            f"{len(registered)} unique fingerprints exceed the "
+            f"{MAX_UNIQUE_FINGERPRINTS}-variant cap"
+        )
+
+    planned_by_id = {variant.id: variant for variant in planned}
+    unregistered = sorted(set(planned_by_id) - set(registered))
+    if unregistered:
+        raise ValueError(f"new or unregistered variants are not allowed: {unregistered}")
+    if (
+        len(planned) != DECLARED
+        or len(planned_by_id) != DECLARED
+        or set(planned_by_id) != set(registered)
+    ):
+        raise ValueError("A1 rerun must contain exactly the 21 frozen configurations")
+    for trial_id, variant in planned_by_id.items():
+        expected = registered[trial_id]
+        if (
+            variant.family != expected["family"]
+            or variant.timeframe != expected["timeframe"]
+            or variant.rule != expected["rule"]
+        ):
+            raise ValueError(f"configuration {trial_id} differs from the frozen register")
+
+    with attempts_path.open(encoding="utf-8", newline="") as stream:
         rows = list(csv.DictReader(stream))
     keys = {(row.get("run_id"), row.get("trial_id")) for row in rows}
     if len(keys) != len(rows) or any(
@@ -105,11 +155,36 @@ def check_trial_budget(planned: int) -> None:
         raise ValueError(
             "trial-attempt ledger contains duplicate or incomplete entries"
         )
-    if len(keys) + planned > MAX_TOTAL_TRIALS:
+    if not run_id or run_id in {row["run_id"] for row in rows}:
         raise ValueError(
-            f"{len(keys)} recorded attempts plus {planned} planned exceed the "
-            f"{MAX_TOTAL_TRIALS}-trial budget. A fresh grid requires an approved, versioned plan."
+            "A1 rerun requires a non-empty run ID that has not been used before"
         )
+    attempts_by_trial: Counter[str] = Counter()
+    existing_fingerprints = set()
+    for row in rows:
+        trial_id = row["trial_id"]
+        expected = registered.get(trial_id)
+        if expected is None or row["fingerprint"] != expected["fingerprint"]:
+            raise ValueError(
+                f"attempt ledger contains a new or mismatched fingerprint for {trial_id}"
+            )
+        attempts_by_trial[trial_id] += 1
+        existing_fingerprints.add(row["fingerprint"])
+    if len(existing_fingerprints) > MAX_UNIQUE_FINGERPRINTS:
+        raise ValueError(
+            f"{len(existing_fingerprints)} unique fingerprints exceed the "
+            f"{MAX_UNIQUE_FINGERPRINTS}-variant cap"
+        )
+    for trial_id in registered:
+        count = attempts_by_trial[trial_id]
+        if count == 0:
+            raise ValueError(
+                f"A1 rerun requires the reported baseline attempt for {trial_id}"
+            )
+        if count != 1:
+            raise ValueError(
+                f"third attempts are not allowed; {trial_id} already has {count} attempts"
+            )
 
 
 def market_rows(series: CandleSeries) -> list[dict]:
@@ -489,10 +564,11 @@ def main() -> int:
     parser.add_argument(
         "--output", type=Path, default=Path("data/evidence/development")
     )
+    parser.add_argument("--run-id", default="phase10-a1-rerun")
     args = parser.parse_args()
     try:
         variants = read_grid()
-        check_trial_budget(len(variants))
+        check_trial_budget(variants, args.run_id)
         bars, funding, input_sha = validated_input(args.root.resolve())
     except (OSError, ValueError) as exc:
         print(

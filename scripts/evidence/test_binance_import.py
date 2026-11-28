@@ -64,6 +64,40 @@ def test_microseconds_quality_flags_and_no_fill(tmp_path):
     assert report["last"] == t // 1000 + 7_200_000
 
 
+@pytest.mark.parametrize(
+    (
+        "partition_start",
+        "archive_open",
+        "archive_close",
+        "rest_open_ms",
+        "rest_close_ms",
+    ),
+    [
+        (
+            date(2024, 12, 1),
+            "1735686000000",
+            "1735689599999",
+            1735686000000,
+            1735689599999,
+        ),
+        (
+            date(2025, 1, 1),
+            "1735689600000000",
+            "1735693199999999",
+            1735689600000,
+            1735693199999,
+        ),
+    ],
+)
+def test_spot_timestamp_unit_cutover_matches_rest_fixtures(
+    partition_start, archive_open, archive_close, rest_open_ms, rest_close_ms
+):
+    open_us = importer.timestamp_us(archive_open, True, partition_start)
+    close_us = importer.timestamp_us(archive_close, True, partition_start)
+    assert open_us // 1000 == rest_open_ms
+    assert close_us // 1000 == rest_close_ms
+
+
 def test_funding_scientific_notation_preserves_the_raw_value(tmp_path):
     start = date(2022, 10, 1)
     partition = importer.Partition(

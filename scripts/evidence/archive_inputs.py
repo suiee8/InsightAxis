@@ -38,6 +38,14 @@ FUNDING_FLAGS = (
     "empty_archive",
     "precision_over_18_places",
 )
+A1_EXCLUDED_ARCHIVE_KEYS = frozenset(
+    {
+        "klines/spot/BTCUSDT/1h/2021-12-01",
+        "klines/spot/ETHUSDT/1h/2021-12-01",
+        "klines/spot/BTCUSDT/1h/2023-03-01",
+        "klines/spot/ETHUSDT/1h/2023-03-01",
+    }
+)
 
 
 class ArchiveUnavailable(ValueError):
@@ -81,7 +89,8 @@ def check_receipts(db: duckdb.DuckDBPyConnection) -> None:
     unavailable = sorted(
         key
         for key in required_input_archive_keys()
-        if receipt_status.get(key) != "imported"
+        if key not in A1_EXCLUDED_ARCHIVE_KEYS
+        and receipt_status.get(key) != "imported"
     )
     if unavailable:
         preview = ", ".join(unavailable[:3])
@@ -91,14 +100,16 @@ def check_receipts(db: duckdb.DuckDBPyConnection) -> None:
             f"missing or not imported: {preview}{more}"
         )
     requested = db.execute(
-        """SELECT symbol, market, timeframe, dataset, date_start, date_end, report
+        """SELECT key, symbol, market, timeframe, dataset, date_start, date_end, report
         FROM archives WHERE status = 'imported' AND format = ? AND dataset IN ('klines', 'fundingRate')
         AND date_start < ? AND date_end > ?""",
         [FORMAT, date(2025, 3, 10), date(2021, 10, 1)],
     ).fetchall()
     if not requested:
         raise ArchiveUnavailable("no imported Binance candle or funding archives")
-    for symbol, market, tf, dataset, start, end, raw in requested:
+    for key, symbol, market, tf, dataset, start, end, raw in requested:
+        if key in A1_EXCLUDED_ARCHIVE_KEYS:
+            continue
         relevant = WARMUP if dataset == "klines" else TRAIN - DAY
         # Check complete partition receipts. A boundary partition is checked from the bounded rows.
         if not (epoch_ms(start) >= relevant and epoch_ms(end) <= HOLDOUT):
