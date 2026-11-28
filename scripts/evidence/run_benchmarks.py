@@ -643,7 +643,9 @@ def main() -> int:
     meta = {
         "code_commit": git("rev-parse", "HEAD"),
         "strategy_calculation_commit": fingerprint_identity["code_commit"],
-        "a1_protocol_commit": git("rev-parse", "7173fa3"),
+        "a1_protocol_commit": git(
+            "rev-parse", "717fa3be94ecd1cb0e18925c9aa40fb95949dd8e"
+        ),
         "protocol_sha256": hashlib.sha256(
             PROTOCOL.read_bytes().replace(b"\r\n", b"\n")
         ).hexdigest(),
