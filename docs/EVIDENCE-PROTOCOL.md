@@ -57,3 +57,32 @@ Report the Deflated Sharpe probability using the daily, unannualized Sharpe, its
 Pick the B1 reference once by best nominal train daily Sharpe (ties by register order). Compare validation results with B0 and that B1 reference on the same daily calendar. Show the paired confidence intervals, including results that fail either comparison. If there is a configuration with positive nominal train return, positive nominal validation mean R, and a strictly positive lower paired bound against both references, nominate the one with highest nominal validation Sharpe (ties by register order). If none meets those conditions, nominate none. This nomination is a request for approval to test a single configuration. It grants no strategy any edge status.
 
 The replay trust gate requires all of the following on the approved, untouched holdout: 300 or more trades spanning 3 or more assets and 2 or more regimes, positive net mean R with a 95% bootstrap lower bound at least zero, Deflated Sharpe probability at least 0.95 using the declared trial count, positive mean R at 2× cost, and positive expectancy in at least two thirds of evaluated assets. Forward validation also needs 100 or more live-resolved paper trades inside the replay interval. Position sizing, trust-gate UI, paper testing and production reliability work follow a separate review.
+
+## Amendment A1 — data normalization and one controlled rerun
+
+Approved 2026-11-28 before any A1 data verification or rerun. This amendment changes data eligibility and run accounting only. It does not change a strategy, configuration, universe, split, cost, fill, threshold, statistic, selection rule, or trial fingerprint. The original 21 registered fingerprints remain the identities of the 21 configurations. Record the A1 protocol commit separately in every rerun's provenance; do not regenerate or replace the frozen fingerprints.
+
+### Normalization and frozen exclusions
+
+Use the existing date-aware, lossless Binance SPOT timestamp conversion: for source records dated on or after 2025-01-01, timestamps are microseconds and are converted to the evaluator's canonical time unit. Apply this source-documented rule uniformly to all SPOT symbols and intervals. Do not change any OHLCV or other source values. Verify the conversion with deterministic fixtures against Binance REST klines on either side of the cutoff.
+
+Exclude exactly these entire monthly receipt partitions from the registered data-quality/completeness scope, uniformly for all 21 configurations:
+
+| Market | Symbol | Interval | Partition start | Reason |
+| --- | --- | --- | --- | --- |
+| SPOT | BTCUSDT | 1h | 2021-12-01 | Misaligned close time |
+| SPOT | ETHUSDT | 1h | 2021-12-01 | Misaligned close time |
+| SPOT | BTCUSDT | 1h | 2023-03-01 | Misaligned close time and missing hourly interval |
+| SPOT | ETHUSDT | 1h | 2023-03-01 | Misaligned close time and missing hourly interval |
+
+This list is frozen before the rerun. Do not repair, rewrite, interpolate, or selectively drop values or rows. Preserve the source ZIPs, receipts, Parquet files, and historical outputs unchanged. The gate must identify these four keys as the only approved exclusions; every other registered receipt must be present, checksum-verified, and pass the existing integrity checks or the rerun is blocked. These SPOT 1h partitions are not consumed by the 21 strategy arrays. SPOT 4h and 1d data are separate imported intervals, not aggregates derived from SPOT 1h. A test must fail if any registered strategy attempts to load an excluded key. This amendment does not exclude any 4h, 1d, USD-M 1h, or funding input. Any future exclusion affecting a consumed series requires a separate protocol amendment defining segment boundaries, indicator warm-up, and position settlement before execution.
+
+### Attempt and variant budget
+
+The maximum is 30 distinct registered strategy fingerprints, not 30 executions. This A1 rerun is restricted to the same 21 configurations and their unchanged fingerprints. Permit exactly one additional execution of each of those 21 configurations, recorded under a new run ID and linked to its original attempt. Reject a third execution of any configuration, a new/unregistered fingerprint, a duplicate attempt key, or any plan that would exceed 30 unique fingerprints. Thus this approved rerun may produce 42 recorded execution attempts but still counts as 21 unique variants. The attempt ledger and runner must enforce these rules before any configuration starts.
+
+For the rerun report, calculate Deflated Sharpe with both N=21 unique configurations and N=42 recorded executions as a sensitivity; do not treat the duplicate executions as new strategy configurations for the 30-variant cap. Calculate PBO on the original 21-configuration set as defined above. Report old and rerun outputs side by side, including differences, without selecting between them.
+
+### Holdout integrity-only access
+
+The holdout remains sealed for every strategy, statistic, and plot. Integrity verification may inspect only source checksums, receipt metadata, row counts, and timestamp continuity; do not load or emit holdout prices, returns, trades, or derived performance. Record each holdout access with the literal classification `integrity-only`, its UTC time, scope, and check performed in the local holdout access log. If the holdout lock blocks row-count or timestamp-continuity checks, stop at source checksum and receipt verification only and record that limitation. This permission does not authorize strategy or price analysis on or after 2025-03-10.
