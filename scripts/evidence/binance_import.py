@@ -16,6 +16,7 @@ from collections import Counter
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
+from itertools import pairwise
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
@@ -342,6 +343,7 @@ def convert(archive: Path, output: Path, p: Partition) -> dict:
     first_period = last_period = None
     start, end = epoch_ms(p.start), epoch_ms(p.end)
     flow: dict[int, list[float]] = {}
+    metric_timestamps: list[int] = []
     with ZipFile(archive) as zipped:
         files = [name for name in zipped.namelist() if name.lower().endswith(".csv")]
         if len(files) != 1:
@@ -374,6 +376,7 @@ def convert(archive: Path, output: Path, p: Partition) -> dict:
                 step = STEPS.get(p.interval) if p.dataset == "klines" else None
                 if p.dataset == "metrics":
                     step = 300_000
+                    metric_timestamps.append(ts)
                 if p.dataset == "fundingRate" and record[1] > 0:
                     step = record[1] * STEPS["1h"]
                 if previous_ts is not None and step:
@@ -387,14 +390,13 @@ def convert(archive: Path, output: Path, p: Partition) -> dict:
                             flags["missing_intervals"] += (
                                 excess + step - 1
                             ) // step
-                    elif ts - previous_ts > step:
+                    elif p.dataset != "metrics" and ts - previous_ts > step:
                         flags["missing_intervals"] += (
                             ts - previous_ts - 1
                         ) // step
                 if previous_ts == ts and p.dataset in (
                     "klines",
                     "fundingRate",
-                    "metrics",
                 ):
                     flags["duplicate_timestamps"] += 1
                 if agg and previous_id is not None:
@@ -429,6 +431,16 @@ def convert(archive: Path, output: Path, p: Partition) -> dict:
                     shard += 1
     if rows:
         write_batch(rows, p, output, shard)
+    if p.dataset == "metrics" and metric_timestamps:
+        ordered_timestamps = sorted(set(metric_timestamps))
+        flags["missing_intervals"] = sum(
+            (after - before - 1) // 300_000
+            for before, after in pairwise(ordered_timestamps)
+        )
+        flags["duplicate_timestamps"] = (
+            len(metric_timestamps) - len(ordered_timestamps)
+        )
+        first, previous_ts = ordered_timestamps[0], ordered_timestamps[-1]
     expected_step = STEPS.get(p.interval) if p.dataset == "klines" else None
     if p.dataset == "metrics":
         expected_step = 300_000

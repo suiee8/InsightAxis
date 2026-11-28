@@ -149,6 +149,37 @@ def test_funding_timestamp_jitter_respects_the_schedule_tolerance(tmp_path):
     assert report["flags"].get("timestamp_reversals", 0) == 0
 
 
+def test_metrics_gap_counts_use_sorted_timestamps_without_reordering_source_rows(tmp_path):
+    start = date(2025, 3, 1)
+    partition = importer.Partition(
+        "BTCUSDT", "um", "metrics", "none", start, date(2025, 3, 2)
+    )
+    archive = tmp_path / "metrics.zip"
+    output = tmp_path / "metrics"
+    output.mkdir()
+    with ZipFile(archive, "w") as zipped:
+        zipped.writestr(
+            "metrics.csv",
+            "create_time,symbol,open_interest,open_interest_value,"
+            "top_trader_count_ratio,top_trader_sum_ratio,trader_count_ratio,"
+            "taker_volume_ratio\n"
+            "2025-03-01 00:10:00,BTCUSDT,1,1,1,1,1,1\n"
+            "2025-03-01 00:00:00,BTCUSDT,1,1,1,1,1,1\n"
+            "2025-03-01 00:05:00,BTCUSDT,1,1,1,1,1,1\n"
+            "2025-03-01 00:15:00,BTCUSDT,1,1,1,1,1,1\n"
+            "2025-03-01 00:05:00,BTCUSDT,1,1,1,1,1,1\n",
+        )
+
+    report = importer.convert(archive, output, partition)
+
+    assert report["flags"]["timestamp_reversals"] == 2
+    assert report["flags"]["duplicate_timestamps"] == 1
+    assert report["flags"]["missing_intervals"] == 0
+    assert report["first"] == importer.epoch_ms(start)
+    assert report["last"] == importer.epoch_ms(start) + 15 * 60_000
+    assert report["flags"]["missing_partition_edges"] == 284
+
+
 def test_import_resume_checksum_flow_and_audit(tmp_path, monkeypatch, capsys):
     start = date(2025, 1, 1)
     t = importer.epoch_ms(start) * 1000
