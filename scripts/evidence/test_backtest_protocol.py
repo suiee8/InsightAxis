@@ -140,6 +140,24 @@ def test_cached_result_must_match_variant_id_and_fingerprint(tmp_path):
             run_benchmarks.load_cached_trial(path, ENGINE, meta)
 
 
+def test_a1_rerun_uses_frozen_fingerprint_identity_with_runtime_provenance():
+    identity = run_benchmarks.frozen_fingerprint_identity(read_grid())
+    with run_benchmarks.REGISTER.open(encoding="utf-8", newline="") as stream:
+        expected = next(
+            row["fingerprint"]
+            for row in csv.DictReader(stream)
+            if row["id"] == ENGINE.id
+        )
+
+    meta = {
+        "evaluation_code_sha256": "a1-runtime-code",
+        "protocol_sha256": "a1-protocol",
+        "fingerprint_identity": identity,
+    }
+
+    assert run_benchmarks.trial_fingerprint(ENGINE, meta) == expected
+
+
 def test_preflight_identifies_legacy_receipt_format():
     with duckdb.connect() as db:
         db.execute("CREATE TABLE archives(format INTEGER)")

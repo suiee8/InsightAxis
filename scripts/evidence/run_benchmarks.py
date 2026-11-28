@@ -52,6 +52,7 @@ REPO = Path(__file__).resolve().parents[2]
 PROTOCOL = REPO / "docs/EVIDENCE-PROTOCOL.md"
 REGISTER = REPO / "docs/EVIDENCE-TRIALS.csv"
 ATTEMPTS = REPO / "docs/EVIDENCE-ATTEMPTS.csv"
+FINGERPRINT_SOURCE = REPO / "data/evidence/development/trial-run.json"
 SEGMENTS = {"train": (TRAIN, VALIDATION), "validation": (VALIDATION, HOLDOUT)}
 COSTS = {
     "base": Costs(),
@@ -340,13 +341,61 @@ def evaluation_code_sha() -> str:
 
 
 def trial_fingerprint(variant: Variant, meta: dict) -> str:
+    identity = meta.get("fingerprint_identity", meta)
     return digest(
         {
             **variant.__dict__,
-            "evaluation_code_sha256": meta["evaluation_code_sha256"],
-            "protocol_sha256": meta["protocol_sha256"],
+            "evaluation_code_sha256": identity["evaluation_code_sha256"],
+            "protocol_sha256": identity["protocol_sha256"],
         }
     )[:16]
+
+
+def frozen_fingerprint_identity(variants: Sequence[Variant]) -> dict:
+    source = json.loads(FINGERPRINT_SOURCE.read_text(encoding="utf-8"))
+    source_meta = source["meta"]
+    identity = {
+        "source_run_id": "windows-0ef1337",
+        "code_commit": source_meta["code_commit"],
+        "evaluation_code_sha256": source_meta["evaluation_code_sha256"],
+        "protocol_sha256": source_meta["protocol_sha256"],
+    }
+    with REGISTER.open(encoding="utf-8", newline="") as stream:
+        registered = {row["id"]: row["fingerprint"] for row in csv.DictReader(stream)}
+    for variant in variants:
+        expected = registered.get(variant.id)
+        original = source["attempted"].get(variant.id, {}).get("fingerprint")
+        if (
+            expected is None
+            or original != expected
+            or trial_fingerprint(variant, {"fingerprint_identity": identity}) != expected
+        ):
+            raise ValueError(
+                f"historical fingerprint provenance does not match the frozen register for {variant.id}"
+            )
+    return identity
+
+
+def verify_strategy_calculation_sources(commit: str) -> None:
+    paths = (
+        "scripts/evidence/simulation.py",
+        "scripts/evidence/metrics.py",
+        "scripts/evidence/build_engine.mjs",
+        "scripts/evidence/engine_decisions.ts",
+        "packages/agent/src",
+        "packages/indicators/src",
+        "packages/patterns/src",
+        "packages/ew-engine/src",
+    )
+    completed = subprocess.run(
+        ["git", "diff", "--quiet", commit, "--", *paths],
+        cwd=REPO,
+        check=False,
+    )
+    if completed.returncode:
+        raise ValueError(
+            f"strategy calculation sources differ from the registered code commit {commit}"
+        )
 
 
 def load_cached_trial(path: Path, variant: Variant, meta: dict) -> dict:
@@ -568,6 +617,8 @@ def main() -> int:
     args = parser.parse_args()
     try:
         variants = read_grid()
+        fingerprint_identity = frozen_fingerprint_identity(variants)
+        verify_strategy_calculation_sources(fingerprint_identity["code_commit"])
         check_trial_budget(variants, args.run_id)
         bars, funding, input_sha = validated_input(args.root.resolve())
     except (OSError, ValueError) as exc:
@@ -591,10 +642,13 @@ def main() -> int:
     output.mkdir(parents=True, exist_ok=True)
     meta = {
         "code_commit": git("rev-parse", "HEAD"),
+        "strategy_calculation_commit": fingerprint_identity["code_commit"],
+        "a1_protocol_commit": git("rev-parse", "7173fa3"),
         "protocol_sha256": hashlib.sha256(
             PROTOCOL.read_bytes().replace(b"\r\n", b"\n")
         ).hexdigest(),
         "evaluation_code_sha256": evaluation_code_sha(),
+        "fingerprint_identity": fingerprint_identity,
         "grid_sha256": hashlib.sha256(REGISTER.read_bytes()).hexdigest(),
         "input_sha256": input_sha,
         "seed": SEED,
