@@ -5,13 +5,16 @@ import shutil
 import subprocess
 from itertools import pairwise
 
+import duckdb
 import numpy as np
 import pytest
+import run_benchmarks
 from archive_inputs import (
     HOLDOUT,
     TRAIN,
     VALIDATION,
     ArchiveUnavailable,
+    check_receipts,
     validated_input,
 )
 from run_benchmarks import REPO, folds, read_grid, selection
@@ -27,6 +30,43 @@ from simulation import (
 )
 
 ENGINE = Variant("B3-1d", "ENGINE", "1d", "B3")
+
+
+def test_reported_attempts_block_the_grid_before_any_data_access(
+    tmp_path, monkeypatch, capsys
+):
+    output = tmp_path / "development"
+    monkeypatch.setattr("sys.argv", ["run_benchmarks.py", "--output", str(output)])
+    monkeypatch.setattr(
+        run_benchmarks, "validated_input", lambda _: pytest.fail("market data read")
+    )
+    assert run_benchmarks.main() == 2
+    assert (
+        "21 recorded attempts plus 21 planned exceed the 30-trial budget"
+        in capsys.readouterr().err
+    )
+    assert not output.exists()
+
+
+def test_cached_result_must_match_variant_id_and_fingerprint(tmp_path):
+    path = tmp_path / "result.json"
+    meta = {"evaluation_code_sha256": "code", "protocol_sha256": "protocol"}
+    fingerprint = run_benchmarks.trial_fingerprint(ENGINE, meta)
+    result = {"id": ENGINE.id, "fingerprint": fingerprint}
+    path.write_text(json.dumps(result), encoding="utf-8")
+    assert run_benchmarks.load_cached_trial(path, ENGINE, meta) == result
+    for field in result:
+        path.write_text(json.dumps({**result, field: "wrong"}), encoding="utf-8")
+        with pytest.raises(ValueError, match="does not match registered trial"):
+            run_benchmarks.load_cached_trial(path, ENGINE, meta)
+
+
+def test_preflight_identifies_legacy_receipt_format():
+    with duckdb.connect() as db:
+        db.execute("CREATE TABLE archives(format INTEGER)")
+        db.execute("INSERT INTO archives VALUES (1)")
+        with pytest.raises(ArchiveUnavailable, match=r"expected format 2, found \[1\]"):
+            check_receipts(db)
 
 
 def series(openings, highs, lows, closes, *, start=0, name="BTCUSDT", market="um"):

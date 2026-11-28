@@ -64,7 +64,6 @@ export function AiSettings() {
   const [providers, setProviders] = useState<Provider[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [masterFrom, setMasterFrom] = useState<string | null>(null);
   const [status, setStatus] = useState<StatusView | null>(null);
   const [usage, setUsage] = useState<UsageView | null>(null);
   const [envKeys, setEnvKeys] = useState<EnvKey[]>([]);
@@ -81,7 +80,6 @@ export function AiSettings() {
       ]);
       setPresets(p.presets);
       setProviders(q.providers);
-      setMasterFrom(st.master_secret);
       setStatus(st);
       setUsage(us);
       setEnvKeys(ev.keys);

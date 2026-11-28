@@ -3,6 +3,7 @@ node_modules/
 .venv/
 
 # builds
+/InsightAxis-phase-10/
 .next/
 out/
 dist/

@@ -26,16 +26,15 @@ export function CollectionHub() {
   const [activeTab, setActiveTab] = useState<TabId>("ledger");
   const chartLayout = useDashboard((s) => s.chartLayout);
 
-  const [savedCount, setSavedCount] = useState<number | null>(null);
+  const [hasSavedAnalyses, setHasSavedAnalyses] = useState<boolean | null>(null);
   const [ledgerStats, setLedgerStats] = useState<{ resolved: number; open: number; gateOpen: boolean } | null>(null);
 
   useEffect(() => {
     let stop = false;
-    // Fetch count of saved analyses
     fetch("/api/ai/verdicts?limit=1")
       .then((r) => (r.ok ? r.json() : null))
       .then((j: { verdicts?: unknown[] } | null) => {
-        if (!stop && j?.verdicts) setSavedCount(j.verdicts.length > 0 ? j.verdicts.length : 0);
+        if (!stop && j?.verdicts) setHasSavedAnalyses(j.verdicts.length > 0);
       })
       .catch(() => undefined);
 
@@ -106,7 +105,7 @@ export function CollectionHub() {
             <span className="hud-card-title">Saved Analyses</span>
             <Icon name="bookmark" />
           </div>
-          <div className="hud-card-value">{savedCount !== null ? savedCount : "—"}</div>
+          <div className="hud-card-value">{hasSavedAnalyses === null ? "—" : hasSavedAnalyses ? "Available" : "None"}</div>
           <div className="hud-card-meta">Archived dossiers & plans</div>
         </button>
 

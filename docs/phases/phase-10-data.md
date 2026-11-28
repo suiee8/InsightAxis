@@ -60,6 +60,8 @@ A later [official archive import and audit](phase-10-audit.md#archive-verificati
 
 The current importer uses receipt format 2. It accepts finite scientific notation in official numeric fields and still flags values expressed with more than 18 decimal places. Use a new `--root` when importing after a format 1 run to keep the receipts and Parquet stores separate. The original Windows experiment is identified by commit `0ef1337` and its recorded input hash.
 
+The [parallel importer](../../insightaxis-binance-parallel.py) can resume a format-2 store from the repository root. Use the existing evidence directory on Windows and one importer process per store. The [repository cleanup report](../repository-cleanup.md) lists the active Phase 10 entry points.
+
 ## Full-window Windows import
 
 The user supplied the final importer summary and excerpts from the audit for the default October 2021 through December 2025 UTC window. The Windows store at `<evidence-root>` accounted for all 11,052 planned partitions. The final invocation imported 1,975, resumed 9,016, and recorded 61 as missing.

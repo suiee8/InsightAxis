@@ -3,8 +3,10 @@
 Real-time charts for any asset, plus an analyst agent whose every number comes from a
 deterministic tool. Zero cost by default: no paid services and no API keys are needed to run it.
 
-**Status: all 8 phases are built and verified** (what was measured, and what was not, is in [PROGRESS.md](PROGRESS.md) and
-[docs/acceptance.md](docs/acceptance.md)). Working today:
+Development and verification status is in [PROGRESS.md](PROGRESS.md) and [docs/acceptance.md](docs/acceptance.md).
+Phase 10 strategy results and their limitations are in the [evidence report](docs/EVIDENCE.md).
+
+Working today:
 
 - an **Analyze** button that runs the indicator, pattern and Elliott Wave engines on the server and returns a verdict
   (bias, rule-based confidence, entry/stop/targets) in which every number comes from a tool result. A model you choose
@@ -68,7 +70,8 @@ Stop with Ctrl+C, restart later with `docker compose up`. Remove everything with
 
 ### Option B: no Docker
 
-Prerequisites: Node.js 20.9 or newer (24 recommended) and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+Prerequisites: Node.js 24 LTS and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+The development tools also support Node.js 22.12+ on the 22 release line and Node.js 26 or newer.
 uv installs Python 3.13 for you; you do not need Python. Works on Windows (PowerShell), macOS and Linux.
 
 ```bash

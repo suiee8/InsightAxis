@@ -18,7 +18,6 @@ from archive_inputs import (
     HOLDOUT,
     TRAIN,
     VALIDATION,
-    ArchiveUnavailable,
     validated_input,
 )
 from metrics import (
@@ -51,6 +50,7 @@ from simulation import (
 REPO = Path(__file__).resolve().parents[2]
 PROTOCOL = REPO / "docs/EVIDENCE-PROTOCOL.md"
 REGISTER = REPO / "docs/EVIDENCE-TRIALS.csv"
+ATTEMPTS = REPO / "docs/EVIDENCE-ATTEMPTS.csv"
 SEGMENTS = {"train": (TRAIN, VALIDATION), "validation": (VALIDATION, HOLDOUT)}
 COSTS = {
     "base": Costs(),
@@ -61,6 +61,7 @@ COSTS = {
 }
 REGIMES = ("bull", "bear", "sideways", "unavailable")
 DECLARED = 21
+MAX_TOTAL_TRIALS = 30
 
 
 def write_json(path: Path, value: object) -> None:
@@ -91,6 +92,24 @@ def read_grid() -> list[Variant]:
             "the frozen trial register must have exactly 21 unique configurations"
         )
     return variants
+
+
+def check_trial_budget(planned: int) -> None:
+    with ATTEMPTS.open(encoding="utf-8", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    keys = {(row.get("run_id"), row.get("trial_id")) for row in rows}
+    if len(keys) != len(rows) or any(
+        not row.get("run_id") or not row.get("trial_id") or not row.get("fingerprint")
+        for row in rows
+    ):
+        raise ValueError(
+            "trial-attempt ledger contains duplicate or incomplete entries"
+        )
+    if len(keys) + planned > MAX_TOTAL_TRIALS:
+        raise ValueError(
+            f"{len(keys)} recorded attempts plus {planned} planned exceed the "
+            f"{MAX_TOTAL_TRIALS}-trial budget. A fresh grid requires an approved, versioned plan."
+        )
 
 
 def market_rows(series: CandleSeries) -> list[dict]:
@@ -253,6 +272,17 @@ def trial_fingerprint(variant: Variant, meta: dict) -> str:
             "protocol_sha256": meta["protocol_sha256"],
         }
     )[:16]
+
+
+def load_cached_trial(path: Path, variant: Variant, meta: dict) -> dict:
+    result = json.loads(path.read_text(encoding="utf-8"))
+    if result.get("id") != variant.id or result.get("fingerprint") != trial_fingerprint(
+        variant, meta
+    ):
+        raise ValueError(
+            f"cached result {path} does not match registered trial {variant.id}"
+        )
+    return result
 
 
 def run_trial(
@@ -461,8 +491,10 @@ def main() -> int:
     )
     args = parser.parse_args()
     try:
+        variants = read_grid()
+        check_trial_budget(len(variants))
         bars, funding, input_sha = validated_input(args.root.resolve())
-    except ArchiveUnavailable as exc:
+    except (OSError, ValueError) as exc:
         print(
             f"BLOCKED before any trial: {exc}. Final holdout sealed.",
             file=sys.stderr,
@@ -479,7 +511,6 @@ def main() -> int:
         "packages",
         "apps/api",
     )
-    variants = read_grid()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
     meta = {
@@ -536,7 +567,7 @@ def main() -> int:
         for variant in variants:
             path = output / f"{variant.id}.json"
             if path.exists():
-                result = json.loads(path.read_text(encoding="utf-8"))
+                result = load_cached_trial(path, variant, meta)
             else:
                 state["attempted"].setdefault(
                     variant.id, {"first_start_utc": datetime.now(UTC).isoformat()}

@@ -48,7 +48,6 @@ export function PaperForward({ refresh }: { refresh: unknown }) {
   }, [reference, refresh]);
 
   const report = data?.key === reference ? data.report : null;
-  const interval = report?.reference?.mean_r_95;
   return (
     <section className="ai-block" aria-labelledby="paper-title">
       <h2 id="paper-title">Forward paper test</h2>

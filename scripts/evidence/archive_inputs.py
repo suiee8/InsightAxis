@@ -45,6 +45,14 @@ class ArchiveUnavailable(ValueError):
 
 
 def check_receipts(db: duckdb.DuckDBPyConnection) -> None:
+    formats = [
+        row[0] for row in db.execute("SELECT DISTINCT format FROM archives").fetchall()
+    ]
+    if formats and formats != [FORMAT]:
+        raise ArchiveUnavailable(
+            f"receipt format mismatch: expected format {FORMAT}, found {formats}; "
+            "use the audit tool to inspect the original store and keep receipt versions separate"
+        )
     requested = db.execute(
         """SELECT symbol, market, timeframe, dataset, date_start, date_end, report
         FROM archives WHERE status = 'imported' AND format = ? AND dataset IN ('klines', 'fundingRate')

@@ -82,10 +82,18 @@ function BucketCell({ b }: { b: Bucket }) {
   );
 }
 
-async function get<T>(path: string): Promise<T> {
-  const res = await fetch(`/api/v1/ledger${path}`);
+async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const res = await fetch(`/api/v1/ledger${path}`, { signal });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return (await res.json()) as T;
+}
+
+function fetchLedger(signal?: AbortSignal) {
+  return Promise.all([
+    get<{ rows: Row[] }>("?limit=100", signal),
+    get<Calibration>("/calibration", signal),
+    get<{ rows: Compare[] }>("/comparison", signal),
+  ]);
 }
 
 export function LedgerView() {
@@ -112,25 +120,25 @@ export function LedgerView() {
     };
   }, [by, rows]);
 
-  const load = useCallback(async () => {
-    try {
-      const [r, c, m] = await Promise.all([
-        get<{ rows: Row[] }>("?limit=100"),
-        get<Calibration>("/calibration"),
-        get<{ rows: Compare[] }>("/comparison"),
-      ]);
-      setRows(r.rows);
-      setCal(c);
-      setCmp(m.rows);
-      setError(null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load the ledger.");
-    }
+  const updateLedger = useCallback(([verdicts, calibration, comparison]: Awaited<ReturnType<typeof fetchLedger>>) => {
+    setRows(verdicts.rows);
+    setCal(calibration);
+    setCmp(comparison.rows);
   }, []);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    const controller = new AbortController();
+    fetchLedger(controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) updateLedger(result);
+      })
+      .catch((e: unknown) => {
+        if (!controller.signal.aborted) {
+          setError(e instanceof Error ? e.message : "Could not load the ledger.");
+        }
+      });
+    return () => controller.abort();
+  }, [updateLedger]);
 
   const check = async (): Promise<void> => {
     setBusy(true);
@@ -140,9 +148,12 @@ export function LedgerView() {
         headers: { "content-type": "application/json" },
         body: "{}",
       });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const j = (await res.json()) as { checked: number; resolved: number; errors: number };
+      updateLedger(await fetchLedger());
       setNote(`Checked ${j.checked} open verdict${j.checked === 1 ? "" : "s"}: ${j.resolved} resolved, ${j.errors} could not be checked.`);
-      await load();
+    } catch (e) {
+      setNote(e instanceof Error ? `Could not complete the ledger refresh (${e.message}).` : "Could not complete the ledger refresh.");
     } finally {
       setBusy(false);
     }
@@ -200,7 +211,7 @@ export function LedgerView() {
               {cal.strong_gate.open ? "Unlocked" : "Locked"}
             </span>
           </div>
-          <span className="kpi-sub">{cal.strong_gate.open ? "High confidence proven" : "Awaiting proven edge"}</span>
+          <span className="kpi-sub">{cal.strong_gate.open ? "Calibration threshold met" : "Awaiting calibration threshold"}</span>
         </div>
 
         <div className="kpi-card">
