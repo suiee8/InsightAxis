@@ -15,6 +15,7 @@ from archive_inputs import (
     VALIDATION,
     ArchiveUnavailable,
     check_receipts,
+    required_input_archive_keys,
     validated_input,
 )
 from run_benchmarks import REPO, folds, read_grid, selection
@@ -66,6 +67,22 @@ def test_preflight_identifies_legacy_receipt_format():
         db.execute("CREATE TABLE archives(format INTEGER)")
         db.execute("INSERT INTO archives VALUES (1)")
         with pytest.raises(ArchiveUnavailable, match=r"expected format 2, found \[1\]"):
+            check_receipts(db)
+
+
+def test_preflight_rejects_missing_required_spot_hourly_receipt():
+    missing_key = "klines/spot/BTCUSDT/1h/2021-10-01"
+    with duckdb.connect() as db:
+        db.execute("CREATE TABLE archives(format INTEGER, key VARCHAR, status VARCHAR)")
+        db.executemany(
+            "INSERT INTO archives VALUES (2, ?, 'imported')",
+            [
+                (key,)
+                for key in required_input_archive_keys()
+                if key != missing_key
+            ],
+        )
+        with pytest.raises(ArchiveUnavailable, match=missing_key):
             check_receipts(db)
 
 

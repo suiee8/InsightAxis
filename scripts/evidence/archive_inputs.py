@@ -9,7 +9,7 @@ from pathlib import Path
 
 import duckdb
 import numpy as np
-from binance_import import CORE, FORMAT, OTHER, STEPS, epoch_ms
+from binance_import import CORE, FORMAT, OTHER, STEPS, epoch_ms, partitions
 from simulation import CandleSeries
 
 WARMUP = epoch_ms(date(2021, 10, 1))
@@ -44,6 +44,26 @@ class ArchiveUnavailable(ValueError):
     """The pre-registered data requirements were not met."""
 
 
+def required_input_archive_keys() -> set[str]:
+    candles = partitions(
+        date(2021, 10, 1),
+        date(2025, 3, 10),
+        CORE + OTHER,
+        ("spot", "um"),
+        ("klines",),
+        None,
+    )
+    funding = partitions(
+        date(2022, 9, 1),
+        date(2025, 3, 10),
+        CORE,
+        ("um",),
+        ("fundingRate",),
+        None,
+    )
+    return {partition.key for partition in (*candles, *funding)}
+
+
 def check_receipts(db: duckdb.DuckDBPyConnection) -> None:
     formats = [
         row[0] for row in db.execute("SELECT DISTINCT format FROM archives").fetchall()
@@ -52,6 +72,23 @@ def check_receipts(db: duckdb.DuckDBPyConnection) -> None:
         raise ArchiveUnavailable(
             f"receipt format mismatch: expected format {FORMAT}, found {formats}; "
             "use the audit tool to inspect the original store and keep receipt versions separate"
+        )
+    receipt_status = dict(
+        db.execute(
+            "SELECT key, status FROM archives WHERE format = ?", [FORMAT]
+        ).fetchall()
+    )
+    unavailable = sorted(
+        key
+        for key in required_input_archive_keys()
+        if receipt_status.get(key) != "imported"
+    )
+    if unavailable:
+        preview = ", ".join(unavailable[:3])
+        more = f" (+{len(unavailable) - 3} more)" if len(unavailable) > 3 else ""
+        raise ArchiveUnavailable(
+            f"{len(unavailable)} required candle/funding archive receipts are "
+            f"missing or not imported: {preview}{more}"
         )
     requested = db.execute(
         """SELECT symbol, market, timeframe, dataset, date_start, date_end, report
