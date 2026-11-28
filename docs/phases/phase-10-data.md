@@ -59,3 +59,19 @@ Local ZIP fixtures checked archive paths, January 2025 spot microseconds, gaps a
 A later [official archive import and audit](phase-10-audit.md#archive-verification) succeeded for the documented sample through February 2025 and found candle, funding and metrics integrity gaps.
 
 The current importer uses receipt format 2. It accepts finite scientific notation in official numeric fields and still flags values expressed with more than 18 decimal places. Use a new `--root` when importing after a format 1 run to keep the receipts and Parquet stores separate. The original Windows experiment is identified by commit `0ef1337` and its recorded input hash.
+
+## Full-window Windows import
+
+The user supplied the final importer summary and excerpts from the audit for the default October 2021 through December 2025 UTC window. The Windows store at `<evidence-root>` accounted for all 11,052 planned partitions. The final invocation imported 1,975, resumed 9,016, and recorded 61 as missing.
+
+| Dataset | Planned | Imported | Missing |
+| --- | ---: | ---: | ---: |
+| Klines | 1,632 | 1,632 | 0 |
+| Funding | 102 | 102 | 0 |
+| Aggregate trades | 6,212 | 6,212 | 0 |
+| USD-M futures metrics | 3,106 | 3,045 | 61 |
+| **Total** | **11,052** | **10,991** | **61** |
+
+All 61 missing partitions are ETHUSDT USD-M daily metrics from 2021-10-01 through 2021-11-30 UTC. The audit excerpts flag two misaligned bars and one missing interval apiece for BTCUSDT and ETHUSDT spot 1h, plus outliers in some altcoin candle series. The funding audit reported interval flags for both perpetuals. The importer flags strict interval differences, and the benchmark checks the funding schedule separately with a one-minute timestamp tolerance. The Windows preflight stopped at candle validation before it reached the funding check.
+
+The Windows database, full audit JSON, and checksum and volume reconciliation totals were unavailable in the review workspace. The aggregate trade counts establish archive coverage from the supplied audit. The [earlier one-day reconciliation](phase-10-audit.md#archive-verification) remains the available evidence for agreement with kline taker-buy volume. No liquidation snapshots were part of this plan.
