@@ -7,10 +7,10 @@ import subprocess
 from datetime import date, timedelta
 from itertools import pairwise
 
+import archive_inputs
 import duckdb
 import numpy as np
 import pytest
-import archive_inputs
 import run_benchmarks
 from archive_inputs import (
     A1_EXCLUDED_ARCHIVE_KEYS,

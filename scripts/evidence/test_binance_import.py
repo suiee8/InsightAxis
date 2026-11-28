@@ -125,6 +125,30 @@ def test_funding_scientific_notation_preserves_the_raw_value(tmp_path):
     assert [row[0] for row in rates] == pytest.approx([1.3e-7, -1.3e-20], abs=0)
 
 
+def test_funding_timestamp_jitter_respects_the_schedule_tolerance(tmp_path):
+    start = date(2025, 3, 1)
+    partition = importer.Partition(
+        "BTCUSDT", "um", "fundingRate", "none", start, date(2025, 4, 1)
+    )
+    first = importer.epoch_ms(start)
+    interval = 8 * importer.STEPS["1h"]
+    timestamps = (first, first + interval + 30_000, first + 3 * interval + 60_000)
+    archive = tmp_path / "funding-jitter.zip"
+    output = tmp_path / "funding-jitter"
+    output.mkdir()
+    with ZipFile(archive, "w") as zipped:
+        zipped.writestr(
+            "funding.csv",
+            "calc_time,funding_interval_hours,last_funding_rate\n"
+            + "".join(f"{timestamp},8,0.0001\n" for timestamp in timestamps),
+        )
+
+    report = importer.convert(archive, output, partition)
+
+    assert report["flags"]["missing_intervals"] == 1
+    assert report["flags"].get("timestamp_reversals", 0) == 0
+
+
 def test_import_resume_checksum_flow_and_audit(tmp_path, monkeypatch, capsys):
     start = date(2025, 1, 1)
     t = importer.epoch_ms(start) * 1000

@@ -9,7 +9,15 @@ from pathlib import Path
 
 import duckdb
 import numpy as np
-from binance_import import CORE, FORMAT, OTHER, STEPS, epoch_ms, partitions
+from binance_import import (
+    CORE,
+    FORMAT,
+    FUNDING_TIMESTAMP_TOLERANCE_MS,
+    OTHER,
+    STEPS,
+    epoch_ms,
+    partitions,
+)
 from simulation import CandleSeries
 
 WARMUP = epoch_ms(date(2021, 10, 1))
@@ -194,7 +202,7 @@ def funding_events(
         raise ArchiveUnavailable(f"{hourly.name}: funding data unavailable")
     # The archive can report settlement a few milliseconds either side of the published hour.
     interval = np.diff(ts)
-    tolerance = 60_000
+    tolerance = FUNDING_TIMESTAMP_TOLERANCE_MS
     if (
         np.any((hours <= 0) | (hours > 24) | (np.abs(rate) >= 0.1))
         or np.any(interval <= 0)

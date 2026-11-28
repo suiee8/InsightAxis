@@ -40,6 +40,7 @@ OTHER = (
 )
 DATASETS = ("klines", "fundingRate", "metrics", "aggTrades", "liquidationSnapshot")
 STEPS = {"1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000}
+FUNDING_TIMESTAMP_TOLERANCE_MS = 60_000
 DAY = timedelta(days=1)
 BATCH = 100_000
 FORMAT = 2
@@ -375,8 +376,21 @@ def convert(archive: Path, output: Path, p: Partition) -> dict:
                     step = 300_000
                 if p.dataset == "fundingRate" and record[1] > 0:
                     step = record[1] * STEPS["1h"]
-                if previous_ts is not None and step and ts - previous_ts > step:
-                    flags["missing_intervals"] += (ts - previous_ts - 1) // step
+                if previous_ts is not None and step:
+                    if p.dataset == "fundingRate" and last_period:
+                        step = min(
+                            (last_period, step),
+                            key=lambda candidate: abs(ts - previous_ts - candidate),
+                        )
+                        excess = ts - previous_ts - step - FUNDING_TIMESTAMP_TOLERANCE_MS
+                        if excess > 0:
+                            flags["missing_intervals"] += (
+                                excess + step - 1
+                            ) // step
+                    elif ts - previous_ts > step:
+                        flags["missing_intervals"] += (
+                            ts - previous_ts - 1
+                        ) // step
                 if previous_ts == ts and p.dataset in (
                     "klines",
                     "fundingRate",
