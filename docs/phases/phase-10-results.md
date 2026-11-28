@@ -64,3 +64,11 @@ Train CSCV PBO was 30/70 (42.86%) for B1, 64/70 (91.43%) for B2, 0/70 (0%) for t
 The reported market-data results come from the supplied Windows `results.md` and `results.json` selection output. All 21 fingerprints and their order match the [frozen trial register](../EVIDENCE-TRIALS.csv). The reported input hash, full archive audit, attempted-trial manifest and JSON breakdowns and sensitivities could not be independently checked in this checkout. The earlier cloud preflight stopped before running any trial because the archive was empty after an HTTP 403. The Windows report supplies the completed development results.
 
 The verification ledger in [PROGRESS.md](../../PROGRESS.md) records fixture coverage and suite status. The development backtest was not repeated. The final holdout is sealed and there is no configuration nominated for approval.
+
+### Review of the full-window import
+
+The [full-window Windows import](phase-10-data.md#full-window-windows-import) accounted for all planned partitions. Its read-only input check stopped at `spot:BTCUSDT 1h klines 2021-12-01: misaligned_bar` before any strategy trial or input hash. This reproduces the first blocker in the [earlier archive audit](phase-10-audit.md#archive-verification). The 61 missing ETHUSDT futures metrics partitions are outside the benchmark inputs. The audit covers archive integrity, which the protocol permits across the full window.
+
+The registered runner checks the hourly spot archive receipts even though its spot simulations read 4h and 1d candles. The reported development results above still lack an independent reproduction. All 21 configurations remain Unvalidated. The review stops at 10.3 with no nomination and the final holdout sealed.
+
+Git history confirms that `489fcee` registered the 21 configurations before the results were recorded. The results commit `36aa4e2` populated the fingerprint column and added the explicit reporting rule for intervals with fewer than two occupied entry days. The exact rule therefore first appears in Git alongside the results. The run artifacts needed to establish its execution provenance remain unavailable.
