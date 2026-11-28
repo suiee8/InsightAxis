@@ -102,8 +102,13 @@ def check_receipts(db: duckdb.DuckDBPyConnection) -> None:
     requested = db.execute(
         """SELECT key, symbol, market, timeframe, dataset, date_start, date_end, report
         FROM archives WHERE status = 'imported' AND format = ? AND dataset IN ('klines', 'fundingRate')
-        AND date_start < ? AND date_end > ?""",
-        [FORMAT, date(2025, 3, 10), date(2021, 10, 1)],
+        AND date_start < ? AND date_end > ? AND date_end <= ?""",
+        [
+            FORMAT,
+            date(2025, 3, 10),
+            date(2021, 10, 1),
+            date(2025, 3, 10),
+        ],
     ).fetchall()
     if not requested:
         raise ArchiveUnavailable("no imported Binance candle or funding archives")

@@ -4,6 +4,7 @@ import csv
 import json
 import shutil
 import subprocess
+from datetime import date, timedelta
 from itertools import pairwise
 
 import duckdb
@@ -21,6 +22,7 @@ from archive_inputs import (
     required_input_archive_keys,
     validated_input,
 )
+from binance_import import month_after
 from run_benchmarks import REPO, folds, read_grid, selection
 from simulation import (
     DAY,
@@ -217,6 +219,51 @@ def test_preflight_allows_only_the_frozen_exclusion_keys_to_be_missing_or_flagge
         db.executemany(
             "INSERT INTO archives VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             flagged,
+        )
+        check_receipts(db)
+
+
+def test_preflight_does_not_read_boundary_month_holdout_receipt_report():
+    with duckdb.connect() as db:
+        db.execute(
+            """CREATE TABLE archives(
+                format INTEGER, key VARCHAR, status VARCHAR, symbol VARCHAR,
+                market VARCHAR, timeframe VARCHAR, dataset VARCHAR,
+                date_start DATE, date_end DATE, report VARCHAR
+            )"""
+        )
+        rows = []
+        boundary_key = "klines/spot/BTCUSDT/1d/2025-03-01"
+        for key in sorted(required_input_archive_keys()):
+            if key in A1_EXCLUDED_ARCHIVE_KEYS:
+                continue
+            dataset, market, symbol, timeframe, raw_start = key.split("/")
+            start = date.fromisoformat(raw_start)
+            end = (
+                month_after(start)
+                if dataset in {"klines", "fundingRate"}
+                else start + timedelta(days=1)
+            )
+            report = "not-json-with-holdout-price-fields" if key == boundary_key else (
+                json.dumps({"flags": {}})
+            )
+            rows.append(
+                (
+                    2,
+                    key,
+                    "imported",
+                    symbol,
+                    market,
+                    timeframe,
+                    dataset,
+                    start,
+                    end,
+                    report,
+                )
+            )
+        db.executemany(
+            "INSERT INTO archives VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            rows,
         )
         check_receipts(db)
 
