@@ -15,7 +15,7 @@ The audit checked the Phase 10 brief against the trial register, recorded result
 | 9 | Prior replay and chart checks reviewed. The changed replay path passed its targeted suite | Large-history timing evidence remains synthetic. No real market replay was repeated |
 | 10.1 | Official Binance archives imported and audited in a separate local store | Aggregate trade history is a sample. USD-M liquidation snapshots and exact Windows data provenance are unavailable |
 | 10.2 | Protocol, runner, metrics and 21 fingerprints match the frozen revision | No change to the registered experiment |
-| 10.3 | All 21 Windows results accounted for. None met the nomination rule | Original receipts, detailed JSON and holdout access log are unavailable for independent verification |
+| 10.3 | Recovered outputs and input snapshot checked against the frozen metadata; reported results nominate no configuration | Artifact consistency is verified, but no fresh numerical reproduction was run. Original raw ZIPs and strategy-run access log remain unavailable; source integrity blocks a valid rerun |
 | 10.4 | Sizing controls and bootstrap estimates have fixture evidence | No live risk performance or execution claim |
 | 10.5 | Trust gating and after-cost paper resolution checked with fixtures | No approved holdout and no qualifying live forward sample |
 | 10.6 | Mandatory revision capture, regression fixture, feed checks and evidence report reviewed | The feed check depends on available session schedules. Legacy run records can lack provenance |
@@ -43,7 +43,7 @@ The first audit used receipt format 1 and wrote 3,831 checksum-verified archives
 
 The funding parser was incorrectly rejecting valid scientific notation. Receipt format 2 accepts it and keeps precision reporting. A separate import of the same 82 official funding archives under `data/evidence-audit-v2` verified all checksums, recovered 42 rates for a total of 7,482 rows, and reported zero malformed rows. The archive manifest hash is identical to the funding hash above. Across both symbols, successive events were within one minute of the interval reported by either adjoining event. Existing format 1 stores stay available for the original audit. Current imports require a separate root.
 
-The confirmed BTCUSDT spot archive has a 1h close timestamp 5,637 ms before the expected end of its interval. The timestamp and validation rule were preserved. This finding and the missing March data still block a clean independent reproduction. The original registered code and fingerprints are pinned to `0ef1337`. The parser correction was applied after the reported results, and no new strategy trial was evaluated.
+The confirmed BTCUSDT spot archive has a 1h close timestamp 5,637 ms before the expected end of its interval. The timestamp and validation rule were preserved. The original snapshot has no spot 1h receipts, while the later source store contains the corroborated candle defects; the previous completeness gap explains why the original preflight passed. The new receipt-completeness check fails closed. The February-bounded source audit intentionally excluded the final nine validation days; it was not a full reproduction of the recovered March boundary-month inputs. These facts still block a clean independent reproduction. The original registered code and fingerprints are pinned to `0ef1337`. The parser correction was applied after the reported results, and no new strategy trial was evaluated.
 
 
 ## Verification and release
