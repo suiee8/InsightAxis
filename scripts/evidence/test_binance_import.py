@@ -171,6 +171,35 @@ def test_import_resume_checksum_flow_and_audit(tmp_path, monkeypatch, capsys):
         assert record["volume_reconciliation"][0]["matched"] == 2
         assert record["volume_reconciliation"][0]["mismatched"] == 1
         assert record["volume_reconciliation"][0]["incomplete"] == 1
+        checked = audit(
+            db, start, date(2025, 2, 1), None, parquet_root=root / "parquet"
+        )
+        assert checked["partition_summary"]["parquet_verified"] == 2
+        assert checked["partition_summary"]["checksums_verified"] == 2
+
+        candle_shard = root / "parquet" / p.key / "part-00000.parquet"
+        trade_shard = next((root / "parquet" / "aggTrades").rglob("part-00000.parquet"))
+        trade_shard.unlink()
+        candle_shard.write_bytes(b"wrong bytes under the expected filename")
+        checked = audit(
+            db, start, date(2025, 2, 1), None, parquet_root=root / "parquet"
+        )
+        summary = checked["partition_summary"]
+        assert summary["imported"] == summary["checksums_verified"] == 2
+        assert summary["parquet_corrupt"] == summary["parquet_unavailable"] == 1
+        assert checked["volume_reconciliation_status"] == "blocked_parquet_integrity"
+        issues = [
+            issue for group in checked["coverage"] for issue in group["parquet_issues"]
+        ]
+        assert {i["status"] for i in issues} == {"corrupt", "unavailable"}
+        assert [i["digest_mismatch"] for i in issues if i["status"] == "corrupt"] == [
+            ["part-00000.parquet"]
+        ]
+        assert [i["missing"] for i in issues if i["status"] == "unavailable"] == [
+            ["part-00000.parquet"]
+        ]
+        assert candle_shard.read_bytes() == b"wrong bytes under the expected filename"
+        assert not trade_shard.exists()
 
         def invalid_checksum(url, destination):
             if url.endswith(".CHECKSUM"):
@@ -301,3 +330,39 @@ def test_refuses_to_mix_new_parser_receipts_with_a_legacy_root(
         importer.main()
     assert error.value.code == 2
     assert "choose a new --root for format 2" in capsys.readouterr().err
+
+
+def test_receipt_only_audit_reads_legacy_format_and_localizes_flags(tmp_path):
+    database = tmp_path / "history.duckdb"
+    start, end = date(2021, 12, 1), date(2022, 1, 1)
+    key = "klines/spot/BTCUSDT/1h/2021-12-01"
+    report = {
+        "rows": 744,
+        "verified": False,
+        "flags": {"expected_rows": 744, "misaligned_bar": 1},
+    }
+    with duckdb.connect(str(database)) as db:
+        db.execute(
+            "CREATE TABLE archives(key VARCHAR, format INTEGER, status VARCHAR, report JSON)"
+        )
+        db.execute(
+            "INSERT INTO archives VALUES (?, 1, 'imported', ?)",
+            [key, json.dumps(report)],
+        )
+        db.execute(
+            "CREATE VIEW volume_flow AS SELECT error('unexpected market data read')"
+        )
+    with duckdb.connect(str(database), read_only=True) as db:
+        checked = audit(db, start, end, None, reconcile_volume=False)
+    assert checked["receipt_format"] == 1
+    assert checked["partition_summary"]["imported"] == 1
+    assert checked["partition_summary"]["checksums_unavailable"] == 1
+    assert checked["volume_reconciliation_status"] == "skipped"
+    group = next(g for g in checked["coverage"] if g.get("imported"))
+    assert group["flagged_partitions"] == [
+        {"date": "2021-12-01", "flags": {"misaligned_bar": 1}}
+    ]
+    with duckdb.connect(str(database)) as db:
+        db.execute("INSERT INTO archives VALUES ('other', 2, 'missing', '{}')")
+        with pytest.raises(ValueError, match="mixed archive receipt formats"):
+            audit(db, start, end, None, reconcile_volume=False)
