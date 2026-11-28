@@ -1,5 +1,7 @@
 # Phase 10.3 train and validation results
 
+**Historical status: run on invalid data, not evidence.** The original snapshot omitted 84 expected SPOT 1h receipts. See the [A1 rerun](phase-10-recovery.md#phase-10-a1-rerun) for the approved exclusions, exact comparison, and current evidence status.
+
 The run reported results for all 21 registered configurations, with B0–B3 first. It used code commit `0ef13373145f03a8b1eb54ddb77cc7dc010cff79` and pre-holdout input SHA-256 `2396fc49cafe9c800950b726832dc7db7bd216833ced92f50b9d37b0ded180c9`. The [protocol](../EVIDENCE-PROTOCOL.md) specifies seed `104729`, a fee of 10 bp and adverse slippage of 2 bp per side, plus historical funding for perpetuals.
 
 The train Sharpe selected `B1-EMA-4h` as the B1 reference. The B0 reference was `B0-1d`. Candidate for approval `null`. Final holdout `sealed`.
@@ -61,14 +63,14 @@ Train CSCV PBO was 30/70 (42.86%) for B1, 64/70 (91.43%) for B2, 0/70 (0%) for t
 
 ## Verification and provenance
 
-The original Windows outputs and format-1 input snapshot have now been recovered. The [recovery report](phase-10-recovery.md) records direct comparisons: the input digest and frozen evaluator/protocol/register metadata match, all 21 fingerprints match the register and individual files, and the generated result table matches all 42 tracked rows. This establishes artifact consistency, not a fresh numerical reproduction. The original raw ZIP collection and strategy-run access log remain unavailable. A separate earlier cloud preflight stopped before any trial because the archive was empty after an HTTP 403.
+At the time this historical report was prepared, the recovered Windows outputs and format-1 snapshot had been compared for artifact consistency only. The later approved A1 rerun and exact numerical comparison are documented in the [recovery report](phase-10-recovery.md#phase-10-a1-rerun). The original raw ZIP collection and original strategy-run access log remain unavailable. A separate earlier cloud preflight stopped before any trial because the archive was empty after an HTTP 403.
 
-The verification ledger in [PROGRESS.md](../../PROGRESS.md) records fixture coverage and suite status. The development backtest was not repeated. The final holdout is sealed and there is no configuration nominated for approval.
+The verification ledger in [PROGRESS.md](../../PROGRESS.md) records fixture coverage and suite status. The initial recovery did not repeat the development backtest; the later A1 rerun is documented in the recovery report. The final holdout is sealed and there is no configuration nominated for approval.
 
 ### Review of the full-window import
 
 The [later full-window format-2 import](phase-10-data.md#full-window-windows-import) accounted for all planned partitions, but its read-only preflight stopped at `spot:BTCUSDT 1h klines 2021-12-01: misaligned_bar` before any trial. Separately, the recovered original format-1 snapshot contains zero spot 1h receipts despite 84 expected. The old preflight checked only receipts that existed, so the original run could pass without those series; the new completeness check rejects that omission. The 61 missing ETHUSDT futures metrics partitions are outside the benchmark inputs. These findings do not alter the frozen protocol or justify modifying source candles.
 
-The registered runner checks the hourly spot archive receipts even though its spot simulations read 4h and 1d candles. A valid rerun is blocked by incomplete original coverage and the corroborated source candle defects. The reported development results above remain unreproduced numerically. All 21 configurations remain Unvalidated. There is no nomination and the final holdout is sealed.
+The unamended runner checked hourly spot receipts even though the strategies read separately imported 4h and 1d series. The approved A1 amendment froze exactly four defective SPOT 1h monthly partitions out of the receipt-completeness scope; no registered strategy consumes those partitions. The A1 fail-closed preflight passed, and the same 21 configurations were rerun once. Their numerical outputs match the historical outputs exactly, but the latter remain **run on invalid data, not evidence**. All 21 configurations remain Unvalidated. There is no nomination and the final holdout is sealed.
 
 Git history confirms that `489fcee` registered the 21 configurations. Runner commit `c822a2d` populated the fingerprint column and added the explicit rule for intervals with fewer than two occupied entry days. The fingerprints were regenerated at `0ef1337` after the offline import change. The results commit `36aa4e2` preserved both files. The [evidence recovery report](phase-10-recovery.md) records the recomputed hashes, recovered run artifacts and independent source checks. Original raw ZIPs and the original strategy-run access log remain unavailable.

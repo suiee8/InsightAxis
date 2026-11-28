@@ -2,7 +2,15 @@
 
 **All 21 configurations are Unvalidated.** Phase 10.3 nominated no configuration. The final holdout remains sealed. InsightAxis is a charting and analysis aid. Its signals have no validated trading edge, and the app labels unvalidated verdicts and position-size suggestions “Unvalidated: paper trading only”.
 
-The original Windows outputs and format-1 input snapshot have since been recovered. Their recorded input digest, frozen metadata, all 21 fingerprints and result-table cells are internally consistent with commit `0ef1337`. This is artifact-level verification, not a fresh numerical reproduction. The snapshot omitted 84 expected spot 1h receipts, and the later Binance archives contain corroborated candle defects; the current fail-closed preflight blocks rather than treating those results as validated evidence.
+The historical Windows results are labeled **“run on invalid data, not evidence.”** The approved A1 rerun reproduced all 21 configurations' train and validation payloads exactly, but this does not validate an edge: the original snapshot omitted 84 expected SPOT 1h receipts, and the final holdout remains sealed.
+
+## A1 rerun
+
+Run `phase10-a1-rerun-2026-11-28` completed once for each of the same 21 fingerprints. All per-trial metrics, daily returns, purged-fold returns, and aggregate selection results match the historical outputs exactly. The input SHA-256 also matches: `2396fc49cafe9c800950b726832dc7db7bd216833ced92f50b9d37b0ded180c9`. The four frozen SPOT 1h exclusions are not consumed by any of the 21 strategy inputs.
+
+The strategy calculation sources match original commit `0ef13373145f03a8b1eb54ddb77cc7dc010cff79`. The actual rerun harness commit is `b8be05a460c95c502f62cde26028343190118251`, with evaluation-code SHA-256 `f9ec60c198538ff9f46369557eff63af2653b5822a8edc985a5c47236b9e8e08`. A1 protocol commit `717fa3be94ecd1cb0e18925c9aa40fb95949dd8e` and its SHA-256 `d57d1933cdc16b776ce391674a9c8bba7a70fc593bb3a842a65b45e61030a3de` are recorded separately from the original frozen fingerprint identity. The rerun uses seed `104729`; its provenance sidecar and outputs are in `<evidence-root>\phase10-a1-rerun-2026-11-28\`. The [recovery report](phases/phase-10-recovery.md#phase-10-a1-rerun) contains the side-by-side table, DSR sensitivity, PBO, audit results, and output hashes.
+
+No result was selected between the historical and rerun outputs. Their exact match means there was no metric difference to attribute to data, calculation code, or nondeterminism. The historical results remain invalid as evidence; the rerun is still development/validation-only and all strategies remain Unvalidated.
 
 ## What was tested
 
@@ -12,9 +20,9 @@ B0 was buy-and-hold. B1 comprised Donchian breakouts and EMA crossovers on 4h an
 
 ## Results and trust status
 
-All registered results are below. Benchmark columns are 95% paired daily return intervals in basis points per day. DSR refers to validation and PBO to the family’s training splits. The [full train and validation table](phases/phase-10-results.md) includes fingerprints, trade counts, win rates, drawdowns and all other reported metrics.
+The table below preserves the historical values (**run on invalid data, not evidence**); the A1 rerun matched them exactly. Benchmark columns are 95% paired daily return intervals in basis points per day. DSR values here use N=21; DSR sensitivity at N=42 and train/validation values for both trial counts are in the [recovery report](phases/phase-10-recovery.md#phase-10-a1-rerun). PBO refers to the family's training splits. The [full train and validation table](phases/phase-10-results.md) includes fingerprints, trade counts, win rates, drawdowns and all other reported metrics.
 
-| Configuration | Train net % | Validation net % | Validation mean R (95% CI) | vs B0 (95% CI) | vs B1 (95% CI) | DSR | PBO | Edge status |
+| Configuration | Train net % | Validation net % | Validation mean R (95% CI) | vs B0 (95% CI) | vs B1 (95% CI) | DSR (N=21) | PBO | Edge status |
 | --- | ---: | ---: | --- | --- | --- | ---: | ---: | --- |
 | B0-1d | 138.815 | 35.862 | 0.359 — | [0.000, 0.000] | [-22.570, 53.937] | 0.201 | — | Unvalidated |
 | B1-DON-4h | 20.025 | 3.858 | 0.165 [-0.143, 0.518] | [-52.181, 22.712] | [-0.773, 2.246] | 0.217 | 0.429 | Unvalidated |
@@ -38,7 +46,7 @@ All registered results are below. Benchmark columns are 95% paired daily return 
 | H6-4h | -29.338 | 2.358 | 0.066 [-0.186, 0.354] | [-44.706, 16.313] | [-13.528, 18.183] | 0.074 | 0.000 | Unvalidated |
 | H6-1d | 35.336 | 10.334 | 0.591 [-0.522, 2.314] | [-41.576, 15.535] | [-15.850, 25.275] | 0.124 | 0.000 | Unvalidated |
 
-The train-selected comparator was `B1-EMA-4h`. Both B2 variants had higher realized validation net returns than both baselines, while every paired confidence interval against a distinct reference included zero. Every available validation mean-R interval included zero. B0 has no trade-level interval because it opens all trades on one day per split. Joint selection PBO was 2/70 (2.86%), with zero undefined scores. B1 family PBO was 30/70, B2 was 64/70, and the engine family was 0/70. The largest validation DSR was 0.314 for `B2-IV-1d`. None met the predeclared nomination rule.
+The train-selected comparator was `B1-EMA-4h`. Both B2 variants had higher realized validation net returns than both baselines, while every paired confidence interval against a distinct reference included zero. Every available validation mean-R interval included zero. B0 has no trade-level interval because it opens all trades on one day per split. Joint selection PBO was 2/70 (2.86%), with zero undefined scores. B1 family PBO was 30/70, B2 was 64/70, and the engine family was 0/70. The largest validation DSR was 0.314 for `B2-IV-1d` at N=21 (0.232 at N=42). None met the predeclared nomination rule.
 
 ## Trust gate and paper monitoring
 
@@ -56,8 +64,10 @@ App replay and backtest runs have a recorded run ID, data SHA-256, Git commit, c
 
 The golden fixture uses 280 frozen synthetic daily candles and hashes 161 engine decisions, including 81 trade plans. The app blocks a new verdict if its candle input is stale or gapped. The continuous-feed check covers every returned bar and the latest expected close. Session-based feeds use the provider’s reported trading periods and look for gaps inside known regular equity sessions. Without a complete historical exchange calendar, a missing whole session cannot always be distinguished from a holiday.
 
-The fixed, long-listed pair universe introduces survivorship bias. There is no historical order book, queue position or market impact. Simulated perpetual funding uses archived rates and the latest available 1h contract close as a notional proxy, with the protocol’s assumption for unknown intrabar fill times. The app’s ordinary replay and backtest tools model fees and slippage and omit funding. Sparse and correlated trades limit inferences. The recovered result JSONs and per-configuration files make the reported asset, instrument, regime and sensitivity breakdowns available for inspection, but no fresh trial execution independently reproduced them. The original raw ZIP collection and strategy-run access log remain unavailable.
+The fixed, long-listed pair universe introduces survivorship bias. There is no historical order book, queue position or market impact. Simulated perpetual funding uses archived rates and the latest available 1h contract close as a notional proxy, with the protocol’s assumption for unknown intrabar fill times. The app’s ordinary replay and backtest tools model fees and slippage and omit funding. Sparse and correlated trades limit inferences. The A1 run independently reproduced the historical train/validation payloads, but the original raw ZIP collection and original strategy-run access log remain unavailable.
 
-A separate [official archive audit](phases/phase-10-audit.md#archive-verification) imported data through February 2025. The frozen reader rejected that dataset on a kline integrity flag. The audit therefore cannot reproduce the reported Windows results or establish the original input provenance.
+A separate [official archive audit](phases/phase-10-audit.md#archive-verification) imported data through February 2025 before A1. Its unamended reader rejected that dataset on a kline integrity flag; the A1 rerun used the subsequently approved frozen exclusions and fail-closed receipt checks.
+
+Coverage remains limited: 61 ETHUSDT USD-M metrics archives are missing and are outside the registered benchmark inputs; the frozen exclusions are BTCUSDT and ETHUSDT SPOT 1h for 2021-12 and 2023-03; and aggTrades-to-kline volume reconciliation was not run. The integrity-only holdout audit verified 2,176/2,176 partitions, with no price access. It found two three-slot gaps in BTCUSDT and ETHUSDT USD-M metrics on 2025-08-29, outside the registered inputs. All strategies remain Unvalidated.
 
 The [evidence recovery report](phases/phase-10-recovery.md) inventories the recovered outputs, snapshot, receipts and hashes; independently verifies the offending Binance ZIPs against published checksums; and corroborates the timestamps and missing hour with Binance REST data. Original raw ZIPs and the strategy-run access log remain unavailable.

@@ -42,7 +42,11 @@ def copy_attempts(path, rows=None):
     source = REPO / "docs/EVIDENCE-ATTEMPTS.csv"
     if rows is None:
         with source.open(encoding="utf-8", newline="") as stream:
-            rows = list(csv.DictReader(stream))
+            rows = [
+                row
+                for row in csv.DictReader(stream)
+                if row["run_id"] == "windows-0ef1337"
+            ]
     with path.open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(
             stream,
