@@ -116,3 +116,372 @@ The optional descriptive pool gives each market equal weight in aligned daily re
 | 1d | 3× | −1.750 | [−3.057, −0.513] |
 
 These diagnostics retain the fixed application engine, original B0 and B1 rules, and the same fee and slippage on the matched days. Perpetual funding is omitted. Execution and position sizing use each strategy's documented implementation. All 21 registered configurations remain **Unvalidated**. There is no nominee.
+
+## Phase 11 market and regime slices
+
+**Exploratory, not tested.** These tables describe the saved Phase 11 engine fills at 1× costs (10 bp fee and 2 bp slippage per side, with no USD-M funding). They combine both segments of the stored replay. The full window is 1 October 2021 to 1 March 2025 UTC, end exclusive. The early window is 1 October 2021 to 1 October 2022 UTC, end exclusive. The early window requires both entry and exit before its cutoff. Open plans are outside the saved resolved-trade sample.
+
+- The regime uses the last fully closed Binance BTCUSDT spot daily candle and its close 60 days earlier. A return above +15% is bull, below −15% is bear, and the remainder is sideways. The first 61 UTC dates have insufficient lookback. The early window contains 20 bull, 113 sideways and 171 bear dates, plus those 61 unknown dates.
+- **Trades and mean net R** use the entry regime. Intervals use the existing 1,000-replicate circular five-trade block bootstrap at the nominal 95% level. The all-regime early rows include trades with unknown entry regime.
+- **Drawdown, volatility and Sharpe** use daily realized R from the saved exit bars, classified by the BTC regime at the start of each return day. Cash-flat days contribute zero. Regime drawdown is the cumulative drawdown over the selected days in date order. Volatility and Sharpe use 365-day annualization and a zero cash rate. **Exposure** is the share of selected days’ bars intersecting a saved resolved position, including its exit bar, regardless of its entry regime. A trade can enter in one regime and contribute portfolio measures in another. These measures use realized R and bar occupancy.
+- Rows with fewer than 30 resolved entries show counts only. The daily risk and exposure denominators are the stated regime days. These exploratory figures do not enter the trust gate.
+
+**Multiple comparisons.** Markets, intervals and overlapping date slices create many comparisons. Crypto pairs share market moves, and spot and perpetuals can share the same underlying asset. The nominal intervals have no multiplicity adjustment. A nominal interval excluding zero is descriptive and supplies no evidence of validation or benchmark superiority.
+
+### Benchmark availability
+
+| Strategy | Stored evidence | Requested market and regime / early-window splits |
+| --- | --- | --- |
+| B0 | Phase 11 stores the whole-window B0-1d comparator for both engine intervals, with one completed trade per market. | Unavailable from the retained result. Whole-window counts are listed below and are below 30. |
+| B1 | Phase 11 stores whole-window B1-EMA-4h and B1-EMA-1d summaries. Whole-window counts are listed below. | Unavailable. The stored comparator summaries lack the individual fills, position timestamps and daily return paths needed to assign and measure the requested slices. |
+| B2 | The published Phase 10 A1 results contain B2-EW and B2-IV train and validation aggregates. | Unavailable. There is no Phase 11 B2 result in the saved study. The October 2021–September 2022 interval was archive warm-up in Phase 10. |
+| B3 | The published Phase 10 A1 results contain B3 train and validation aggregates. | Unavailable. There is no Phase 11 B3 result in the saved study. The October 2021–September 2022 interval was archive warm-up in Phase 10. |
+
+The missing benchmark cells include trade counts, mean R and its interval, drawdown, volatility, Sharpe and exposure. The full-window benchmark counts give no information about missing slice counts. The Phase 10 publication remains available for its original periods. [Published Phase 10 A1 results](phases/phase-10-recovery.md#phase-10-a1-rerun)
+
+### Engine per-market results
+
+#### Full stored window · 4h
+
+<details>
+<summary>Bull · 4h · exploratory, not tested</summary>
+
+| Market | Trades | Selected UTC days | Mean net R [95% interval] | Drawdown (R) | Ann. vol (R) | Ann. Sharpe | Exposure |
+| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| BTC/USDT | 255 | 380 | -0.045 [-0.216, 0.116] | 26.87 | 22.05 | -0.650 | 69.2% |
+| ETH/USDT | 300 | 380 | -0.137 [-0.269, -0.008] | 41.84 | 22.03 | -1.698 | 65.4% |
+| BNB/USDT | 250 | 380 | -0.304 [-0.453, -0.151] | 72.34 | 20.28 | -3.243 | 67.2% |
+| XRP/USDT | 252 | 380 | -0.140 [-0.297, 0.053] | 48.14 | 22.23 | -1.638 | 65.4% |
+| SOL/USDT | 289 | 380 | -0.149 [-0.285, -0.013] | 55.60 | 21.73 | -1.902 | 65.7% |
+| ADA/USDT | 278 | 380 | -0.133 [-0.288, 0.044] | 51.79 | 22.04 | -1.549 | 67.7% |
+| DOGE/USDT | 287 | 380 | -0.040 [-0.230, 0.156] | 54.43 | 23.65 | -0.468 | 64.3% |
+| TRX/USDT | 267 | 380 | -0.072 [-0.240, 0.109] | 42.59 | 25.57 | -0.593 | 66.0% |
+| LINK/USDT | 249 | 380 | -0.212 [-0.364, -0.049] | 69.24 | 20.37 | -2.590 | 67.7% |
+| LTC/USDT | 273 | 380 | -0.366 [-0.495, -0.239] | 99.41 | 18.67 | -5.086 | 64.6% |
+| BCH/USDT | 236 | 380 | -0.203 [-0.356, -0.040] | 54.07 | 19.09 | -2.624 | 72.4% |
+| AVAX/USDT | 279 | 380 | -0.073 [-0.213, 0.070] | 29.05 | 19.79 | -1.022 | 66.0% |
+| BTC/USDT:USDT | 252 | 380 | -0.061 [-0.223, 0.116] | 16.85 | 21.89 | -0.471 | 72.3% |
+| ETH/USDT:USDT | 283 | 380 | -0.169 [-0.298, -0.039] | 55.24 | 21.47 | -2.141 | 64.3% |
+
+</details>
+
+<details>
+<summary>Sideways · 4h · exploratory, not tested</summary>
+
+| Market | Trades | Selected UTC days | Mean net R [95% interval] | Drawdown (R) | Ann. vol (R) | Ann. Sharpe | Exposure |
+| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| BTC/USDT | 342 | 576 | -0.118 [-0.281, 0.049] | 46.92 | 21.31 | -1.352 | 65.2% |
+| ETH/USDT | 392 | 576 | -0.171 [-0.314, -0.025] | 74.53 | 21.78 | -1.964 | 64.3% |
+| BNB/USDT | 355 | 576 | -0.174 [-0.321, -0.029] | 76.56 | 22.15 | -2.084 | 68.5% |
+| XRP/USDT | 376 | 576 | -0.170 [-0.317, -0.026] | 73.86 | 22.65 | -1.544 | 69.0% |
+| SOL/USDT | 398 | 576 | -0.067 [-0.197, 0.067] | 54.23 | 20.88 | -0.797 | 65.6% |
+| ADA/USDT | 395 | 576 | -0.071 [-0.204, 0.064] | 59.03 | 21.34 | -1.118 | 71.1% |
+| DOGE/USDT | 373 | 576 | -0.120 [-0.249, 0.028] | 62.87 | 22.11 | -1.335 | 68.5% |
+| TRX/USDT | 387 | 576 | -0.322 [-0.462, -0.177] | 132.46 | 22.19 | -3.723 | 69.1% |
+| LINK/USDT | 377 | 576 | -0.122 [-0.264, 0.025] | 43.93 | 21.44 | -1.178 | 69.4% |
+| LTC/USDT | 363 | 576 | -0.153 [-0.302, 0.002] | 74.16 | 21.91 | -1.960 | 69.6% |
+| BCH/USDT | 377 | 576 | -0.117 [-0.255, 0.018] | 42.12 | 21.15 | -1.100 | 69.6% |
+| AVAX/USDT | 438 | 576 | -0.066 [-0.189, 0.060] | 51.51 | 22.18 | -1.096 | 67.0% |
+| BTC/USDT:USDT | 366 | 576 | -0.071 [-0.235, 0.088] | 39.20 | 21.56 | -1.089 | 69.3% |
+| ETH/USDT:USDT | 398 | 576 | -0.184 [-0.343, -0.024] | 84.62 | 22.28 | -2.188 | 66.2% |
+
+</details>
+
+<details>
+<summary>Bear · 4h · exploratory, not tested</summary>
+
+| Market | Trades | Selected UTC days | Mean net R [95% interval] | Drawdown (R) | Ann. vol (R) | Ann. Sharpe | Exposure |
+| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| BTC/USDT | 164 | 230 | -0.403 [-0.573, -0.192] | 59.30 | 18.66 | -4.902 | 68.8% |
+| ETH/USDT | 170 | 230 | -0.089 [-0.270, 0.096] | 29.36 | 23.44 | -1.064 | 63.5% |
+| BNB/USDT | 171 | 230 | -0.124 [-0.314, 0.073] | 20.11 | 23.65 | -1.191 | 64.0% |
+| XRP/USDT | 142 | 230 | -0.054 [-0.282, 0.192] | 16.46 | 21.75 | -1.072 | 66.5% |
+| SOL/USDT | 163 | 230 | -0.097 [-0.284, 0.107] | 19.89 | 21.27 | -1.066 | 61.5% |
+| ADA/USDT | 151 | 230 | -0.090 [-0.287, 0.100] | 22.68 | 20.09 | -0.436 | 68.6% |
+| DOGE/USDT | 157 | 230 | 0.004 [-0.203, 0.220] | 12.58 | 23.08 | 0.098 | 66.5% |
+| TRX/USDT | 143 | 230 | -0.147 [-0.349, 0.068] | 30.03 | 19.26 | -1.459 | 73.4% |
+| LINK/USDT | 155 | 230 | -0.106 [-0.287, 0.082] | 22.85 | 18.76 | -1.808 | 62.5% |
+| LTC/USDT | 155 | 230 | -0.231 [-0.406, -0.043] | 31.40 | 20.98 | -1.961 | 62.9% |
+| BCH/USDT | 152 | 230 | -0.118 [-0.357, 0.140] | 28.29 | 21.87 | -1.603 | 71.7% |
+| AVAX/USDT | 153 | 230 | -0.093 [-0.326, 0.164] | 14.65 | 23.38 | -0.253 | 65.2% |
+| BTC/USDT:USDT | 158 | 230 | -0.260 [-0.469, -0.059] | 42.83 | 19.04 | -2.889 | 72.8% |
+| ETH/USDT:USDT | 159 | 230 | -0.113 [-0.300, 0.065] | 28.52 | 21.90 | -0.961 | 64.1% |
+
+</details>
+
+Across the 14 markets there are 11,720 eligible resolved trades, including 440 with unknown entry regime. The window excludes 0 trades whose entry was in the window and whose exit was at or after the cutoff.
+
+#### Full stored window · 1d
+
+<details>
+<summary>Bull · 1d · exploratory, not tested</summary>
+
+| Market | Trades | Selected UTC days | Mean net R [95% interval] | Drawdown (R) | Ann. vol (R) | Ann. Sharpe | Exposure |
+| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| BTC/USDT | 53 | 380 | -0.040 [-0.365, 0.328] | 7.83 | 11.15 | 0.187 | 60.8% |
+| ETH/USDT | 49 | 380 | 0.136 [-0.161, 0.479] | 6.00 | 11.54 | 0.892 | 66.8% |
+| BNB/USDT | 40 | 380 | -0.088 [-0.396, 0.240] | 9.72 | 7.58 | -0.674 | 58.2% |
+| XRP/USDT | 48 | 380 | 0.086 [-0.222, 0.407] | 5.52 | 8.43 | 0.333 | 57.9% |
+| SOL/USDT | 48 | 380 | 0.005 [-0.380, 0.467] | 8.04 | 10.36 | 0.667 | 71.3% |
+| ADA/USDT | 42 | 380 | 0.024 [-0.463, 0.505] | 8.02 | 8.51 | 0.084 | 53.4% |
+| DOGE/USDT | 43 | 380 | -0.078 [-0.450, 0.325] | 8.29 | 9.88 | -0.055 | 67.9% |
+| TRX/USDT | 44 | 380 | 0.212 [-0.182, 0.571] | 8.94 | 9.59 | 0.601 | 62.6% |
+| LINK/USDT | 36 | 380 | -0.219 [-0.646, 0.239] | 9.81 | 12.76 | 0.231 | 65.8% |
+| LTC/USDT | 46 | 380 | -0.495 [-0.697, -0.280] | 18.64 | 7.92 | -2.261 | 74.7% |
+| BCH/USDT | 36 | 380 | -0.095 [-0.427, 0.207] | 9.38 | 6.78 | -0.853 | 72.4% |
+| AVAX/USDT | 45 | 380 | 0.221 [-0.209, 0.641] | 6.25 | 11.74 | 1.475 | 67.1% |
+| BTC/USDT:USDT | 44 | 380 | -0.070 [-0.395, 0.306] | 7.63 | 10.14 | 0.432 | 63.9% |
+| ETH/USDT:USDT | 43 | 380 | 0.135 [-0.221, 0.545] | 6.05 | 10.58 | 0.733 | 71.3% |
+
+</details>
+
+<details>
+<summary>Sideways · 1d · exploratory, not tested</summary>
+
+| Market | Trades | Selected UTC days | Mean net R [95% interval] | Drawdown (R) | Ann. vol (R) | Ann. Sharpe | Exposure |
+| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| BTC/USDT | 65 | 576 | -0.008 [-0.389, 0.393] | 16.94 | 9.97 | -0.309 | 64.4% |
+| ETH/USDT | 55 | 576 | 0.169 [-0.200, 0.597] | 9.23 | 9.86 | 0.270 | 59.2% |
+| BNB/USDT | 49 | 576 | -0.148 [-0.485, 0.177] | 9.32 | 6.85 | -0.513 | 68.9% |
+| XRP/USDT | 40 | 576 | -0.264 [-0.734, 0.165] | 11.34 | 7.36 | -0.556 | 56.9% |
+| SOL/USDT | 56 | 576 | 0.011 [-0.275, 0.324] | 11.52 | 9.67 | -0.055 | 68.9% |
+| ADA/USDT | 43 | 576 | -0.085 [-0.488, 0.372] | 13.75 | 6.50 | -0.478 | 72.9% |
+| DOGE/USDT | 50 | 576 | -0.472 [-0.752, -0.188] | 30.82 | 7.43 | -2.338 | 61.8% |
+| TRX/USDT | 62 | 576 | -0.261 [-0.554, 0.057] | 18.66 | 8.39 | -1.207 | 60.9% |
+| LINK/USDT | 61 | 576 | 0.116 [-0.273, 0.535] | 18.31 | 7.35 | -0.807 | 58.0% |
+| LTC/USDT | 52 | 576 | -0.310 [-0.637, 0.006] | 20.37 | 7.23 | -1.537 | 68.6% |
+| BCH/USDT | 48 | 576 | -0.024 [-0.352, 0.331] | 8.79 | 7.43 | -0.334 | 71.2% |
+| AVAX/USDT | 48 | 576 | 0.078 [-0.350, 0.529] | 19.56 | 6.91 | -0.803 | 67.4% |
+| BTC/USDT:USDT | 61 | 576 | -0.134 [-0.463, 0.249] | 19.40 | 7.89 | -1.024 | 62.0% |
+| ETH/USDT:USDT | 45 | 576 | 0.184 [-0.273, 0.674] | 10.81 | 8.51 | 0.371 | 58.9% |
+
+</details>
+
+<details>
+<summary>Bear · 1d · exploratory, not tested</summary>
+
+| Market | Trades | Selected UTC days | Mean net R [95% interval] | Drawdown (R) | Ann. vol (R) | Ann. Sharpe | Exposure |
+| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| BTC/USDT | 23 | 230 | — | — | — | — | — |
+| ETH/USDT | 22 | 230 | — | — | — | — | — |
+| BNB/USDT | 18 | 230 | — | — | — | — | — |
+| XRP/USDT | 24 | 230 | — | — | — | — | — |
+| SOL/USDT | 21 | 230 | — | — | — | — | — |
+| ADA/USDT | 13 | 230 | — | — | — | — | — |
+| DOGE/USDT | 18 | 230 | — | — | — | — | — |
+| TRX/USDT | 13 | 230 | — | — | — | — | — |
+| LINK/USDT | 19 | 230 | — | — | — | — | — |
+| LTC/USDT | 18 | 230 | — | — | — | — | — |
+| BCH/USDT | 20 | 230 | — | — | — | — | — |
+| AVAX/USDT | 21 | 230 | — | — | — | — | — |
+| BTC/USDT:USDT | 20 | 230 | — | — | — | — | — |
+| ETH/USDT:USDT | 21 | 230 | — | — | — | — | — |
+
+</details>
+
+Across the 14 markets there are 1,623 eligible resolved trades, including 0 with unknown entry regime. The window excludes 0 trades whose entry was in the window and whose exit was at or after the cutoff.
+
+#### October 2021 to September 2022 · 4h
+
+<details>
+<summary>All · 4h · exploratory, not tested</summary>
+
+| Market | Trades | Selected UTC days | Mean net R [95% interval] | Drawdown (R) | Ann. vol (R) | Ann. Sharpe | Exposure |
+| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| BTC/USDT | 228 | 365 | -0.302 [-0.465, -0.123] | 68.79 | 17.97 | -3.828 | 63.4% |
+| ETH/USDT | 272 | 365 | -0.185 [-0.350, -0.027] | 51.33 | 22.02 | -2.288 | 59.1% |
+| BNB/USDT | 247 | 365 | -0.274 [-0.431, -0.091] | 69.33 | 22.16 | -3.053 | 60.2% |
+| XRP/USDT | 219 | 365 | -0.132 [-0.322, 0.060] | 36.12 | 20.81 | -1.391 | 65.3% |
+| SOL/USDT | 225 | 365 | -0.103 [-0.268, 0.045] | 32.80 | 18.49 | -1.249 | 60.4% |
+| ADA/USDT | 225 | 365 | 0.003 [-0.183, 0.200] | 15.60 | 20.51 | 0.030 | 64.5% |
+| DOGE/USDT | 244 | 365 | -0.054 [-0.232, 0.130] | 21.79 | 22.09 | -0.594 | 59.2% |
+| TRX/USDT | 235 | 365 | -0.239 [-0.404, -0.066] | 57.53 | 19.18 | -2.932 | 65.8% |
+| LINK/USDT | 238 | 365 | -0.173 [-0.306, -0.028] | 41.99 | 19.12 | -2.151 | 60.3% |
+| LTC/USDT | 238 | 365 | -0.212 [-0.358, -0.054] | 54.44 | 19.45 | -2.594 | 62.1% |
+| BCH/USDT | 222 | 365 | -0.104 [-0.330, 0.090] | 29.13 | 20.87 | -1.111 | 65.8% |
+| AVAX/USDT | 245 | 365 | 0.055 [-0.120, 0.246] | 15.15 | 22.25 | 0.603 | 59.0% |
+| BTC/USDT:USDT | 238 | 365 | -0.199 [-0.374, -0.027] | 47.30 | 18.73 | -2.525 | 67.4% |
+| ETH/USDT:USDT | 262 | 365 | -0.099 [-0.260, 0.048] | 26.91 | 20.91 | -1.240 | 60.6% |
+
+</details>
+
+<details>
+<summary>Bull · 4h · exploratory, not tested</summary>
+
+| Market | Trades | Selected UTC days | Mean net R [95% interval] | Drawdown (R) | Ann. vol (R) | Ann. Sharpe | Exposure |
+| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| BTC/USDT | 10 | 20 | — | — | — | — | — |
+| ETH/USDT | 16 | 20 | — | — | — | — | — |
+| BNB/USDT | 13 | 20 | — | — | — | — | — |
+| XRP/USDT | 12 | 20 | — | — | — | — | — |
+| SOL/USDT | 13 | 20 | — | — | — | — | — |
+| ADA/USDT | 17 | 20 | — | — | — | — | — |
+| DOGE/USDT | 23 | 20 | — | — | — | — | — |
+| TRX/USDT | 17 | 20 | — | — | — | — | — |
+| LINK/USDT | 14 | 20 | — | — | — | — | — |
+| LTC/USDT | 18 | 20 | — | — | — | — | — |
+| BCH/USDT | 3 | 20 | — | — | — | — | — |
+| AVAX/USDT | 10 | 20 | — | — | — | — | — |
+| BTC/USDT:USDT | 14 | 20 | — | — | — | — | — |
+| ETH/USDT:USDT | 14 | 20 | — | — | — | — | — |
+
+</details>
+
+<details>
+<summary>Sideways · 4h · exploratory, not tested</summary>
+
+| Market | Trades | Selected UTC days | Mean net R [95% interval] | Drawdown (R) | Ann. vol (R) | Ann. Sharpe | Exposure |
+| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| BTC/USDT | 69 | 113 | -0.216 [-0.552, 0.088] | 23.50 | 18.27 | -3.477 | 64.7% |
+| ETH/USDT | 94 | 113 | -0.242 [-0.508, 0.054] | 28.17 | 19.22 | -4.202 | 60.2% |
+| BNB/USDT | 63 | 113 | -0.420 [-0.683, -0.134] | 34.12 | 18.11 | -5.664 | 62.7% |
+| XRP/USDT | 68 | 113 | -0.174 [-0.466, 0.148] | 14.01 | 18.57 | -1.355 | 68.1% |
+| SOL/USDT | 66 | 113 | -0.225 [-0.476, 0.044] | 25.37 | 16.35 | -3.903 | 65.0% |
+| ADA/USDT | 65 | 113 | 0.202 [-0.137, 0.540] | 4.61 | 20.87 | 1.207 | 70.8% |
+| DOGE/USDT | 68 | 113 | -0.148 [-0.455, 0.133] | 15.84 | 20.86 | -1.683 | 62.8% |
+| TRX/USDT | 75 | 113 | -0.444 [-0.683, -0.210] | 31.98 | 20.32 | -4.748 | 67.8% |
+| LINK/USDT | 78 | 113 | -0.145 [-0.364, 0.053] | 13.78 | 19.63 | -1.803 | 71.4% |
+| LTC/USDT | 70 | 113 | -0.211 [-0.506, 0.077] | 21.73 | 18.01 | -3.146 | 69.5% |
+| BCH/USDT | 70 | 113 | -0.110 [-0.457, 0.262] | 12.37 | 21.41 | -0.855 | 64.3% |
+| AVAX/USDT | 83 | 113 | 0.152 [-0.166, 0.436] | 12.04 | 22.90 | 1.594 | 62.8% |
+| BTC/USDT:USDT | 73 | 113 | -0.111 [-0.458, 0.216] | 19.70 | 18.97 | -2.321 | 71.7% |
+| ETH/USDT:USDT | 87 | 113 | -0.151 [-0.440, 0.139] | 17.70 | 20.13 | -2.597 | 61.9% |
+
+</details>
+
+<details>
+<summary>Bear · 4h · exploratory, not tested</summary>
+
+| Market | Trades | Selected UTC days | Mean net R [95% interval] | Drawdown (R) | Ann. vol (R) | Ann. Sharpe | Exposure |
+| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| BTC/USDT | 122 | 171 | -0.333 [-0.562, -0.112] | 35.92 | 18.49 | -4.061 | 69.6% |
+| ETH/USDT | 130 | 171 | -0.048 [-0.276, 0.177] | 16.19 | 25.45 | -0.298 | 62.1% |
+| BNB/USDT | 136 | 171 | -0.145 [-0.380, 0.111] | 18.66 | 25.10 | -1.119 | 62.1% |
+| XRP/USDT | 113 | 171 | -0.014 [-0.290, 0.250] | 14.50 | 22.98 | -0.407 | 67.2% |
+| SOL/USDT | 117 | 171 | -0.098 [-0.302, 0.124] | 19.05 | 20.45 | -0.939 | 59.6% |
+| ADA/USDT | 116 | 171 | -0.030 [-0.269, 0.198] | 17.14 | 21.32 | -0.084 | 69.0% |
+| DOGE/USDT | 126 | 171 | -0.021 [-0.265, 0.222] | 12.58 | 23.82 | -0.376 | 62.1% |
+| TRX/USDT | 103 | 171 | -0.085 [-0.338, 0.157] | 19.81 | 18.67 | -1.142 | 75.0% |
+| LINK/USDT | 111 | 171 | -0.111 [-0.304, 0.090] | 14.29 | 18.71 | -1.321 | 59.9% |
+| LTC/USDT | 121 | 171 | -0.196 [-0.411, 0.013] | 25.77 | 21.25 | -1.986 | 60.8% |
+| BCH/USDT | 116 | 171 | -0.075 [-0.374, 0.230] | 15.68 | 22.53 | -1.024 | 71.7% |
+| AVAX/USDT | 117 | 171 | 0.011 [-0.260, 0.273] | 14.21 | 24.43 | 0.437 | 62.7% |
+| BTC/USDT:USDT | 121 | 171 | -0.205 [-0.475, 0.064] | 25.53 | 19.93 | -1.968 | 72.9% |
+| ETH/USDT:USDT | 126 | 171 | -0.024 [-0.233, 0.183] | 12.47 | 22.60 | 0.180 | 63.4% |
+
+</details>
+
+Across the 14 markets there are 3,338 eligible resolved trades, including 440 with unknown entry regime. The window excludes 9 trades whose entry was in the window and whose exit was at or after the cutoff.
+
+#### October 2021 to September 2022 · 1d
+
+<details>
+<summary>All · 1d · exploratory, not tested</summary>
+
+| Market | Trades | Selected UTC days | Mean net R [95% interval] | Drawdown (R) | Ann. vol (R) | Ann. Sharpe | Exposure |
+| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| BTC/USDT | 34 | 365 | -0.190 [-0.667, 0.355] | 10.38 | 8.15 | -0.792 | 46.8% |
+| ETH/USDT | 29 | 365 | — | — | — | — | — |
+| BNB/USDT | 24 | 365 | — | — | — | — | — |
+| XRP/USDT | 30 | 365 | -0.199 [-0.692, 0.419] | 12.74 | 7.01 | -0.852 | 34.8% |
+| SOL/USDT | 25 | 365 | — | — | — | — | — |
+| ADA/USDT | 19 | 365 | — | — | — | — | — |
+| DOGE/USDT | 34 | 365 | -0.581 [-0.854, -0.182] | 19.75 | 6.16 | -3.204 | 45.2% |
+| TRX/USDT | 25 | 365 | — | — | — | — | — |
+| LINK/USDT | 28 | 365 | — | — | — | — | — |
+| LTC/USDT | 23 | 365 | — | — | — | — | — |
+| BCH/USDT | 21 | 365 | — | — | — | — | — |
+| AVAX/USDT | 25 | 365 | — | — | — | — | — |
+| BTC/USDT:USDT | 31 | 365 | -0.080 [-0.638, 0.555] | 11.47 | 7.64 | -0.325 | 49.6% |
+| ETH/USDT:USDT | 26 | 365 | — | — | — | — | — |
+
+</details>
+
+<details>
+<summary>Bull · 1d · exploratory, not tested</summary>
+
+| Market | Trades | Selected UTC days | Mean net R [95% interval] | Drawdown (R) | Ann. vol (R) | Ann. Sharpe | Exposure |
+| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| BTC/USDT | 2 | 20 | — | — | — | — | — |
+| ETH/USDT | 2 | 20 | — | — | — | — | — |
+| BNB/USDT | 0 | 20 | — | — | — | — | — |
+| XRP/USDT | 0 | 20 | — | — | — | — | — |
+| SOL/USDT | 3 | 20 | — | — | — | — | — |
+| ADA/USDT | 2 | 20 | — | — | — | — | — |
+| DOGE/USDT | 5 | 20 | — | — | — | — | — |
+| TRX/USDT | 3 | 20 | — | — | — | — | — |
+| LINK/USDT | 1 | 20 | — | — | — | — | — |
+| LTC/USDT | 0 | 20 | — | — | — | — | — |
+| BCH/USDT | 1 | 20 | — | — | — | — | — |
+| AVAX/USDT | 1 | 20 | — | — | — | — | — |
+| BTC/USDT:USDT | 2 | 20 | — | — | — | — | — |
+| ETH/USDT:USDT | 2 | 20 | — | — | — | — | — |
+
+</details>
+
+<details>
+<summary>Sideways · 1d · exploratory, not tested</summary>
+
+| Market | Trades | Selected UTC days | Mean net R [95% interval] | Drawdown (R) | Ann. vol (R) | Ann. Sharpe | Exposure |
+| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| BTC/USDT | 13 | 113 | — | — | — | — | — |
+| ETH/USDT | 13 | 113 | — | — | — | — | — |
+| BNB/USDT | 10 | 113 | — | — | — | — | — |
+| XRP/USDT | 14 | 113 | — | — | — | — | — |
+| SOL/USDT | 9 | 113 | — | — | — | — | — |
+| ADA/USDT | 9 | 113 | — | — | — | — | — |
+| DOGE/USDT | 14 | 113 | — | — | — | — | — |
+| TRX/USDT | 13 | 113 | — | — | — | — | — |
+| LINK/USDT | 13 | 113 | — | — | — | — | — |
+| LTC/USDT | 11 | 113 | — | — | — | — | — |
+| BCH/USDT | 5 | 113 | — | — | — | — | — |
+| AVAX/USDT | 8 | 113 | — | — | — | — | — |
+| BTC/USDT:USDT | 12 | 113 | — | — | — | — | — |
+| ETH/USDT:USDT | 10 | 113 | — | — | — | — | — |
+
+</details>
+
+<details>
+<summary>Bear · 1d · exploratory, not tested</summary>
+
+| Market | Trades | Selected UTC days | Mean net R [95% interval] | Drawdown (R) | Ann. vol (R) | Ann. Sharpe | Exposure |
+| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| BTC/USDT | 19 | 171 | — | — | — | — | — |
+| ETH/USDT | 14 | 171 | — | — | — | — | — |
+| BNB/USDT | 14 | 171 | — | — | — | — | — |
+| XRP/USDT | 16 | 171 | — | — | — | — | — |
+| SOL/USDT | 13 | 171 | — | — | — | — | — |
+| ADA/USDT | 8 | 171 | — | — | — | — | — |
+| DOGE/USDT | 15 | 171 | — | — | — | — | — |
+| TRX/USDT | 9 | 171 | — | — | — | — | — |
+| LINK/USDT | 14 | 171 | — | — | — | — | — |
+| LTC/USDT | 12 | 171 | — | — | — | — | — |
+| BCH/USDT | 15 | 171 | — | — | — | — | — |
+| AVAX/USDT | 16 | 171 | — | — | — | — | — |
+| BTC/USDT:USDT | 17 | 171 | — | — | — | — | — |
+| ETH/USDT:USDT | 14 | 171 | — | — | — | — | — |
+
+</details>
+
+Across the 14 markets there are 374 eligible resolved trades, including 0 with unknown entry regime. The window excludes 5 trades whose entry was in the window and whose exit was at or after the cutoff.
+
+#### Stored benchmark coverage by market
+
+Counts below cover the complete Phase 11 archive at 1× costs. The benchmark split cells are unavailable.
+
+| Market | B0 at 4h comparison | B1-EMA-4h | B0 at 1d comparison | B1-EMA-1d |
+| --- | ---: | ---: | ---: | ---: |
+| BTC/USDT | 1 | 67 | 1 | 9 |
+| ETH/USDT | 1 | 74 | 1 | 12 |
+| BNB/USDT | 1 | 73 | 1 | 11 |
+| XRP/USDT | 1 | 69 | 1 | 13 |
+| SOL/USDT | 1 | 68 | 1 | 11 |
+| ADA/USDT | 1 | 62 | 1 | 8 |
+| DOGE/USDT | 1 | 66 | 1 | 10 |
+| TRX/USDT | 1 | 79 | 1 | 12 |
+| LINK/USDT | 1 | 67 | 1 | 16 |
+| LTC/USDT | 1 | 84 | 1 | 12 |
+| BCH/USDT | 1 | 68 | 1 | 16 |
+| AVAX/USDT | 1 | 54 | 1 | 9 |
+| BTC/USDT:USDT | 1 | 67 | 1 | 9 |
+| ETH/USDT:USDT | 1 | 75 | 1 | 12 |
