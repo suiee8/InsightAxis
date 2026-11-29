@@ -3,35 +3,35 @@
 Written 2026-11-22 from memory of the work and from reading git and the docs. Nothing was run to write it (no tests, builds or browser suites). Anything I am not sure of is marked "unsure".
 
 ## 1. Git state (before this file's own commit)
-- Working tree: clean. No uncommitted or untracked files. Ahead of origin: 0 (`a7721c1` was pushed on request and a fetch confirmed it). This file adds 1 unpushed commit.
+- Working tree: clean. No uncommitted or untracked files. Ahead of origin: 0 (`e1d88d322e37` was pushed on request and a fetch confirmed it). This file adds 1 unpushed commit.
 - Last 8 commits:
 ```
-a7721c1 Phase 9.2: limits and daily budgets enforced before every model call, usage counted, task models and chains, streaming chat ...
-934dc60 Phase 9.4b: replay uses each higher timeframe's own history, ETH 1h and BTC 4h replays reported in full, negative-expectancy warning ...
-16bc8b5 Phase 9.4: replay of the engine-only verdict with a 30% out-of-sample hold-out, setup labels, ledger breakdowns and calibration curve ...
-7557f28 Phase 9.1: full verdict (six-level bias, confidence 0-100 uncalibrated, per-timeframe table, scenarios, entry zone and TP1-TP3 ...)
-29934c0 Acceptance table, README Docker note, closing PROGRESS
-52914c0 Longer uv download timeout for slow connections (Docker build and npm run dev)
-f439f84 Token tests: look in an empty directory so a real data/api.token cannot change the result
-43e1bbd Closing fixes: README rewrite and large-history limits, token lookup without Docker, loopback-only dev and start
+e1d88d322e37 Phase 9.2: limits and daily budgets enforced before every model call, usage counted, task models and chains, streaming chat ...
+133ad3888008 Phase 9.4b: replay uses each higher timeframe's own history, ETH 1h and BTC 4h replays reported in full, negative-expectancy warning ...
+a5ce4aedc0d7 Phase 9.4: replay of the engine-only verdict with a 30% out-of-sample hold-out, setup labels, ledger breakdowns and calibration curve ...
+262310b53252 Phase 9.1: full verdict (six-level bias, confidence 0-100 uncalibrated, per-timeframe table, scenarios, entry zone and TP1-TP3 ...)
+256257fc726f Acceptance table, README Docker note, closing PROGRESS
+e336c036fa90 Longer uv download timeout for slow connections (Docker build and npm run dev)
+5b60bdd403ed Token tests: look in an empty directory so a real data/api.token cannot change the result
+aa8933e3de48 Closing fixes: README rewrite and large-history limits, token lookup without Docker, loopback-only dev and start
 ```
 
 ## 2. Done and committed
 | Phase | Commits |
 | --- | --- |
-| 1 Shell, streaming indicators, history API, browser-direct live feed | 3257133, 8459f49, dd7c5ac, 0ff2079, c46dd02, 787fccd (from PROGRESS.md) |
-| 2 Providers, DuckDB store, search, relay, backfill | fb2f0f9, 48edd9b, 17874a2, 02a3ea9 |
-| 3 Indicators, TA-Lib parity, drawing tools | 0b1fbef, 7a9ae93, 0fe4360 |
-| 4 Structure and pattern engines | ba55665 (unsure whether other commits belong to it) |
-| 5 Order flow, Elliott Wave engine | d509d40; Docker fix 74f9af4 (unsure about the merge 6ca11b1 and "Initial commit" 0a57e1b, which come from the remote) |
-| 6 Analyst agent, validator, BYOK settings | 86c2d81; follow-up e25038d (master-secret warning, loopback-only port test) |
-| 7 Ledger, calibration, backtest, alerts | 223ab62 |
-| 8 Access token, hardening, accessibility, performance | a40dc5e |
-| Closing tasks (README, token lookup, acceptance table) | 43e1bbd, f439f84, 52914c0, 29934c0 |
-| 9.1 Full verdict, overlay, position size, log/percent scale | 7557f28 |
-| 9.4 Replay, breakdowns, calibration curve, verdict-card stats | 16bc8b5 |
-| 9.4b Review fixes: own higher-timeframe history, 3 more replays, negative-expectancy warning | 934dc60 |
-| 9.2 Limits and budgets, task models and chains, streaming chat, privacy, presets, env import | a7721c1 |
+| 1 Shell, streaming indicators, history API, browser-direct live feed | f1569adbd755, ce94377849bf, 7bf8e8e05308, 3fdd99cb6948, dba74c596dcb, f5b38cafdb1b (from PROGRESS.md) |
+| 2 Providers, DuckDB store, search, relay, backfill | 5e1353f0f5c8, 20ddc669911a, 07e128fea2d0, 141ccc57bdf5 |
+| 3 Indicators, TA-Lib parity, drawing tools | 658d31993b26, b8fa86e4220e, 15fd0c7f7f69 |
+| 4 Structure and pattern engines | 30547231c17e (unsure whether other commits belong to it) |
+| 5 Order flow, Elliott Wave engine | 6cb9259e4696; Docker fix 74ab9c38baa9 (unsure about the merge d634e7c266ef and "Initial commit" ed068fa0c80c, which come from the remote) |
+| 6 Analyst agent, validator, BYOK settings | 5489ce5882bc; follow-up f3c73b97e655 (master-secret warning, loopback-only port test) |
+| 7 Ledger, calibration, backtest, alerts | f1b89545a945 |
+| 8 Access token, hardening, accessibility, performance | dccbe8ac9b7d |
+| Closing tasks (README, token lookup, acceptance table) | aa8933e3de48, 5b60bdd403ed, e336c036fa90, 256257fc726f |
+| 9.1 Full verdict, overlay, position size, log/percent scale | 262310b53252 |
+| 9.4 Replay, breakdowns, calibration curve, verdict-card stats | a5ce4aedc0d7 |
+| 9.4b Review fixes: own higher-timeframe history, 3 more replays, negative-expectancy warning | 133ad3888008 |
+| 9.2 Limits and budgets, task models and chains, streaming chat, privacy, presets, env import | e1d88d322e37 |
 
 Reports: `docs/phases/phase-N.md`. Verification ledger: `PROGRESS.md`.
 
@@ -43,7 +43,7 @@ Reports: `docs/phases/phase-N.md`. Verification ledger: `PROGRESS.md`.
 - Half-finished or uncommitted work: none.
 - Instructions from the user's last message:
   - (a) "Chat shows answers as 'unchecked' while streaming and replaces them with a clear warning on validation failure, with browser tests": **NOT done**, and I have no record of receiving this instruction. Current behaviour: the answer streams with no marker, and after it finishes the "Check this answer" note is added if the check found a typed number, an unknown fact or probability wording (`packages/agent/src/chat.ts` `checkChatReply`, `apps/web/src/components/dashboard/AskPanel.tsx`, `apps/web/src/server/chat.ts`). The text is not replaced.
-  - (b) Push the local commits: **done** (`29934c0..a7721c1`, confirmed after fetch).
+  - (b) Push the local commits: **done** (`256257fc726f..e1d88d322e37`, confirmed after fetch).
 
 ## 4. Known bugs, flaky tests, limits
 - `scripts/e2e/smoke.mjs`, check "Coinbase streams through the backend relay": failed once in 9.2 (24/25) and passed on rerun. Live-network timing; cause unsure.

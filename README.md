@@ -22,6 +22,8 @@ The first launch installs the locked dependencies. Open [InsightAxis](http://loc
 
 Public market feeds work without exchange credentials where the provider and network permit it. Set `IA_VENUES` before launch to select exchanges, for example `IA_VENUES=binance` in a shell environment or `$env:IA_VENUES = 'binance'` in PowerShell. For an existing verified Binance archive, set `IA_EVIDENCE_DIR` to its root. See the [archive setup](docs/phases/phase-11-full-history.md#verified-input-and-replay) and [live checklist](docs/LIVE-ACCEPTANCE.md).
 
+On a fresh checkout, `npm run typecheck` runs `next typegen` before `tsc --noEmit` in the web workspace so route types are available before TypeScript checks.
+
 ## Optional AI keys
 
 Open **AI Models**, add your provider and paste your own key there. Alternatively, copy `.env.example` to a local `.env`, set the corresponding provider variable, and import it from the AI Models page. Keep `.env`, the app data directory and the API token private. The repository includes no real API credentials. The default analysis uses the deterministic engine and makes no paid AI calls.

@@ -2,7 +2,7 @@
 
 **Historical status: run on invalid data, not evidence.** The original snapshot omitted 84 expected SPOT 1h receipts. The approved A1 rerun exactly reproduced the historical train/validation payloads for all 21 configurations; see the [A1 rerun](phase-10-recovery.md#phase-10-a1-rerun) for the full comparison and limits.
 
-The run reported results for all 21 registered configurations, with B0–B3 first. It used code commit `0ef13373145f03a8b1eb54ddb77cc7dc010cff79` and pre-holdout input SHA-256 `2396fc49cafe9c800950b726832dc7db7bd216833ced92f50b9d37b0ded180c9`. The [protocol](../EVIDENCE-PROTOCOL.md) specifies seed `104729`, a fee of 10 bp and adverse slippage of 2 bp per side, plus historical funding for perpetuals.
+The run reported results for all 21 registered configurations, with B0–B3 first. It used code commit `e40364731c987648ccef66851422862d39cb8ed4` and pre-holdout input SHA-256 `2396fc49cafe9c800950b726832dc7db7bd216833ced92f50b9d37b0ded180c9`. The [protocol](../EVIDENCE-PROTOCOL.md) specifies seed `104729`, a fee of 10 bp and adverse slippage of 2 bp per side, plus historical funding for perpetuals.
 
 The train Sharpe selected `B1-EMA-4h` as the B1 reference. The B0 reference was `B0-1d`. Candidate for approval `null`. Final holdout `sealed`.
 
@@ -77,4 +77,4 @@ The unamended runner checked hourly spot receipts even though the strategies rea
 
 Future run artifacts must persist both trade counts and average market exposure. Trade counts are present in this report; average exposure was not recorded for this run.
 
-Git history confirms that `489fcee` registered the 21 configurations. Runner commit `c822a2d` populated the fingerprint column and added the explicit rule for intervals with fewer than two occupied entry days. The fingerprints were regenerated at `0ef1337` after the offline import change. The results commit `36aa4e2` preserved both files. The [evidence recovery report](phase-10-recovery.md) records the recomputed hashes, recovered run artifacts and independent source checks. Original raw ZIPs and the original strategy-run access log remain unavailable.
+Git history confirms that `2664a5938b47` registered the 21 configurations. Runner commit `19f3d36dcbd1` populated the fingerprint column and added the explicit rule for intervals with fewer than two occupied entry days. The fingerprints were regenerated at `e40364731c98` after the offline import change. The results commit `2ccf6279ffe5` preserved both files. The [evidence recovery report](phase-10-recovery.md) records the recomputed hashes, recovered run artifacts and independent source checks. Original raw ZIPs and the original strategy-run access log remain unavailable.

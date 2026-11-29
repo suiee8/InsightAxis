@@ -2,8 +2,8 @@
   "run_id": "phase10-a1-rerun-2026-11-28",
   "result_sha256": "daff0a7b564e4b9a5f0b05dc3cffcaa844fb544f4497ff49222523e44f75ae89",
   "report_sha256": {
-    "phase-10-results.md": "24d0881376cfb995838c95285f03ea87bd6018ec7710555452d8859ead30a9f5",
-    "phase-10-recovery.md": "ce3109f9938316d5752511ca3d8d2438ff321a93fa015d44a40ea549e1782bc8"
+    "phase-10-results.md": "4731a1ad1ab90c02a421537c39f7545a64d54f76c975baddc78e3d9069a3d8c4",
+    "phase-10-recovery.md": "520ba4e2fe54f788ca43480be94d2336c0f76bc7deab990b79876e11ad8fa056"
   },
   "validation": [
     {

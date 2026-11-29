@@ -2,7 +2,7 @@
 
 ## Active Phase 10 files
 
-Run the application and evidence tools from the repository root. The nested `InsightAxis-phase-10/` tree was a tracked copy of the application with its own manifests, lockfiles, Dockerfiles, tests, and research scripts. Of its 382 files, 352 were byte-identical to root files, 28 differed, and two had no root counterpart. The cleanup keeps the current root application, reconciles the research safeguards, and removes the nested checkout. The duplicate's historical contents and its draft data-eligibility amendment remain available at Git commit `fffcba2`. The draft changed which receipts could block the benchmark, so that rule was excluded from the active reader.
+Run the application and evidence tools from the repository root. The nested `InsightAxis-phase-10/` tree was a tracked copy of the application with its own manifests, lockfiles, Dockerfiles, tests, and research scripts. Of its 382 files, 352 were byte-identical to root files, 28 differed, and two had no root counterpart. The cleanup keeps the current root application, reconciles the research safeguards, and removes the nested checkout. The duplicate's historical contents and its draft data-eligibility amendment remain available at Git commit `fffcba2` ([private snapshot reference](provenance-commit-map.md#originals-without-a-rewritten-counterpart)). The draft changed which receipts could block the benchmark, so that rule was excluded from the active reader.
 
 | Purpose | Active location |
 | --- | --- |
@@ -10,7 +10,7 @@ Run the application and evidence tools from the repository root. The nested `Ins
 | Read-only archive and Parquet audit | [Audit command](../scripts/evidence/audit_import.py) and [data instructions](phases/phase-10-data.md) |
 | Registered experiment and prior attempts | [Protocol](EVIDENCE-PROTOCOL.md), [trial register](EVIDENCE-TRIALS.csv), and [attempt ledger](EVIDENCE-ATTEMPTS.csv) |
 | Historical results and current status | [Results](phases/phase-10-results.md), [recovery report](phases/phase-10-recovery.md), and [edge status for all configurations](EVIDENCE.md) |
-| Registered reproduction source | Git commit `0ef1337` |
+| Registered reproduction source | Git commit `e40364731c98` |
 
 The attempt ledger accounts for 21 reported prior attempts. The full 21-configuration runner now stops before opening evidence because 42 total attempts would exceed the 30-trial cap. The cached-result reader checks the strategy ID and fingerprint before reuse, and the benchmark reader explains receipt-format mismatches. The registered dates, costs, inputs, significance thresholds and holdout gate are preserved. The complete 10.3 results still lack an independent reproduction, and all 21 configurations remain **Unvalidated**.
 
@@ -18,7 +18,7 @@ The attempt ledger accounts for 21 reported prior attempts. The full 21-configur
 
 | Area | Result |
 | --- | --- |
-| Checkout | Incorporated the upstream root parallel importer at `5dcdc5f`. The root lockfiles and workspace paths resolve without a nested project. The old directory name is ignored to prevent accidental re-addition. |
+| Checkout | Incorporated the upstream root parallel importer at `15f1af1510c4`. The root lockfiles and workspace paths resolve without a nested project. The old directory name is ignored to prevent accidental re-addition. |
 | Native setup | The manifest and launcher now match the locked test toolchain's Node versions. Recommend Node 24 LTS. First launch uses `npm ci` and locked uv sync. Verified a clean npm install and local startup. On Linux, stopping the launcher now releases both ports by terminating the child process groups. |
 | Collection and settings | Fixed the ledger's React lint error and handled failed resolve requests without displaying undefined counts. Saved analyses show presence, since the overview only checks for one saved item. The ledger distinguishes its calibration threshold from evidence-backed edge status. Removed two unused values. |
 | Test suite | 129 web unit tests and 11 targeted Phase 10 fixture tests passed. The latter cover blocking a fresh grid before data access, legacy receipt diagnostics, and rejecting mismatched cached results. |

@@ -121,10 +121,10 @@ The verified metrics ZIPs contain 700,370 data rows in format 2. The CSVs contai
 
 | Field | Original reported or registered | Recovered or verified |
 | --- | --- | --- |
-| Git revision | `0ef13373145f03a8b1eb54ddb77cc7dc010cff79` | Exact match in both recovered manifests |
-| Evaluation code SHA-256 | `bc5c1dfa5b6ff576e40030f7d0ce0ceb2cd46f767ae12d82c51ba3358de21c4b` | Independently recomputed from the `0ef1337` Git tree; exact match |
-| Protocol SHA-256 (LF normalized) | `49eda426daf7b4ceccc8e1144a573b4f4c77b4311ad5148117e2cc92dca763eb` | Independently recomputed from `0ef1337`; exact match |
-| Register SHA-256 (Git bytes) | `ec293932158a6d3dfe0eb7721171dfd09b5183acf94ee2a2c06c6941cc03a414` | Independently recomputed from `0ef1337`; exact match |
+| Git revision | `e40364731c987648ccef66851422862d39cb8ed4` | Exact match in both recovered manifests |
+| Evaluation code SHA-256 | `bc5c1dfa5b6ff576e40030f7d0ce0ceb2cd46f767ae12d82c51ba3358de21c4b` | Independently recomputed from the `e40364731c98` Git tree; exact match |
+| Protocol SHA-256 (LF normalized) | `49eda426daf7b4ceccc8e1144a573b4f4c77b4311ad5148117e2cc92dca763eb` | Independently recomputed from `e40364731c98`; exact match |
+| Register SHA-256 (Git bytes) | `ec293932158a6d3dfe0eb7721171dfd09b5183acf94ee2a2c06c6941cc03a414` | Independently recomputed from `e40364731c98`; exact match |
 | Input SHA-256 | `2396fc49cafe9c800950b726832dc7db7bd216833ced92f50b9d37b0ded180c9` | Frozen input validator recomputed this exact value from `phase10-inputs\history.duckdb` |
 | Trial count / attempt manifest | 21 declared configurations | 21 results and 21 attempts; `trial-run.json` metadata exactly equals `results.json` metadata |
 | Fingerprints | 21 frozen fingerprints | All 21 independently recomputed from commit, protocol, and grid; each matches the register, attempt manifest, aggregate JSON, and individual JSON |
@@ -158,7 +158,7 @@ All 21 recovered configuration fingerprints match the frozen register:
 | H6-4h | `b81ecd0a77cca3e6` |
 | H6-1d | `d6c6dedbeaf3734d` |
 
-The original grid was committed at `489fcee`. The explicit sparse-sample rule was added at runner commit `c822a2d`, the final fingerprints were regenerated at `0ef1337`, and `36aa4e2` recorded the development results. The protocol and register bytes are identical at the last two commits.
+The original grid was committed at `2664a5938b47`. The explicit sparse-sample rule was added at runner commit `19f3d36dcbd1`, the final fingerprints were regenerated at `e40364731c98`, and `2ccf6279ffe5` recorded the development results. The protocol and register bytes are identical at the last two commits.
 
 At the initial recovery stage, the recovered `results.json` and per-trial JSONs were compared directly without executing the strategy runner. Each individual JSON matched its aggregate counterpart on common fields; the aggregate added cross-trial DSR/PBO and paired-comparison metrics. That established consistency among recovered artifacts, not numerical reproduction. The A1 numerical rerun and exact comparison are recorded in the section below. The original results remain intact.
 
@@ -176,7 +176,7 @@ The approved run ID `phase10-a1-rerun-2026-11-28` completed once for each of the
 
 ### Provenance and comparison
 
-The fail-closed A1 preflight passed. The strategy calculation sources match original commit `0ef13373145f03a8b1eb54ddb77cc7dc010cff79`. The runtime harness commit was `b8be05a460c95c502f62cde26028343190118251`, with evaluation-code SHA-256 `f9ec60c198538ff9f46369557eff63af2653b5822a8edc985a5c47236b9e8e08`. A1 protocol commit `717fa3be94ecd1cb0e18925c9aa40fb95949dd8e` was recorded in the run metadata; its SHA-256 is `d57d1933cdc16b776ce391674a9c8bba7a70fc593bb3a842a65b45e61030a3de`. The unchanged fingerprint identity retains the original evaluator SHA-256 `bc5c1dfa5b6ff576e40030f7d0ce0ceb2cd46f767ae12d82c51ba3358de21c4b` and original protocol SHA-256 `49eda426daf7b4ceccc8e1144a573b4f4c77b4311ad5148117e2cc92dca763eb`. Seed `104729`, the 10 bp fee and 2 bp slippage per side, the 0.5x/2x/3x and target-first sensitivities, and historical funding match the frozen protocol. The input SHA-256 `2396fc49cafe9c800950b726832dc7db7bd216833ced92f50b9d37b0ded180c9` is equal to the recovered run's.
+The fail-closed A1 preflight passed. The strategy calculation sources match original commit `e40364731c987648ccef66851422862d39cb8ed4`. The runtime harness commit was `2240d5271f8c4c6010167261a65b5574bbb8003c`, with evaluation-code SHA-256 `f9ec60c198538ff9f46369557eff63af2653b5822a8edc985a5c47236b9e8e08`. A1 protocol commit `6bd6e55f34ea784379192f99219a5259b6d22bd7` was recorded in the run metadata; its SHA-256 is `d57d1933cdc16b776ce391674a9c8bba7a70fc593bb3a842a65b45e61030a3de`. The unchanged fingerprint identity retains the original evaluator SHA-256 `bc5c1dfa5b6ff576e40030f7d0ce0ceb2cd46f767ae12d82c51ba3358de21c4b` and original protocol SHA-256 `49eda426daf7b4ceccc8e1144a573b4f4c77b4311ad5148117e2cc92dca763eb`. Seed `104729`, the 10 bp fee and 2 bp slippage per side, the 0.5x/2x/3x and target-first sensitivities, and historical funding match the frozen protocol. The input SHA-256 `2396fc49cafe9c800950b726832dc7db7bd216833ced92f50b9d37b0ded180c9` is equal to the recovered run's.
 
 The historical outputs are **run on invalid data, not evidence**. Every per-trial metrics object, daily nominal return series, purged-train return series, fingerprint and aggregate selection result compares exactly equal between the historical JSON and the A1 rerun. The table gives the requested base-cost trade count, mean R after costs, and 95% interval by configuration and split; every row matches exactly. There was no metric difference to attribute to data, calculation code, or nondeterminism. No choice was made between old and new results. The exact match is explained by the four A1-excluded partitions being `klines/spot/BTCUSDT/1h/2021-12-01`, `klines/spot/ETHUSDT/1h/2021-12-01`, `klines/spot/BTCUSDT/1h/2023-03-01`, and `klines/spot/ETHUSDT/1h/2023-03-01`. None is consumed by the 21 strategies; all registered strategy arrays and their input digest remain unchanged.
 
