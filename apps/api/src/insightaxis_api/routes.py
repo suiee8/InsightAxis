@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, WebSocket
 
 from . import __version__
 from .clock import SKEW_WARN_MS
-from .feed_integrity import verdict_block
+from .feed_integrity import PRE_HOLDOUT_END_MS, PRECOMPUTE_BARS, historical_replay_block, verdict_block
 from .history import HistoryService
 from .models import (
     Candle,
@@ -123,13 +123,21 @@ async def candles(
     end: Annotated[int | None, Query(ge=0, description="Page backwards: bars with ts <= end")] = None,
     since: Annotated[int | None, Query(ge=0, description="Backfill: bars with ts >= since")] = None,
     format: Annotated[Literal["columns", "rows"], Query()] = "columns",
+    pre_holdout: bool = False,
 ) -> CandlesResponse:
     if end is not None and since is not None:
         raise HTTPException(422, "use either end (paging back) or since (backfill), not both")
     provider = _provider(request, venue)
+    if pre_holdout:
+        if end is not None or since is not None:
+            raise HTTPException(422, "The pre-holdout window has a fixed end.")
+        end = PRE_HOLDOUT_END_MS - timeframe.ms - 1
+        limit = min(limit, PRECOMPUTE_BARS)
     limit = min(limit, request.app.state.settings.max_candles_per_request)
     history: HistoryService = request.app.state.history
     res = await _guard(history.get(venue, symbol, timeframe, limit=limit, end=end, since=since), "history")
+    if pre_holdout and (block := historical_replay_block(res, provider)):
+        raise HTTPException(422, block)
     if since is not None and len(res.bars) > 5 * limit:
         raise HTTPException(413, "backfill range too large; reload history instead")
 

@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..ai.routes import Guard
+from ..feed_integrity import PRE_HOLDOUT_END_MS, PRECOMPUTE_BARS, historical_replay_block
 from ..models import Symbol, Venue
 from ..provenance import candles_sha256, json_sha256, record, require_code_commit, source_sha256
 from ..providers import ProviderError
@@ -55,6 +56,7 @@ class RunIn(BaseModel):
     agent_version: str = Field(max_length=20)
     decision_input_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     decision_code_commit: str | None = Field(default=None, pattern=r"^[0-9a-f]{40}$")
+    pre_holdout: bool = False
     decisions: list[DecisionIn] = Field(min_length=1, max_length=MAX_DECISIONS)
 
 
@@ -65,11 +67,28 @@ async def create_run(body: RunIn, request: Request) -> dict[str, Any]:
     first = min(d["createdAt"] for d in ds)
     if body.venue not in request.app.state.providers:
         raise HTTPException(404, f"venue {body.venue} is not enabled")
+    if body.pre_holdout and (
+        len(ds) > PRECOMPUTE_BARS
+        or any(d["createdAt"] >= PRE_HOLDOUT_END_MS or d["barT"] + tf.ms != d["createdAt"] for d in ds)
+    ):
+        raise HTTPException(422, "Decisions are outside the bounded pre-holdout replay contract.")
     revision = require_code_commit()
     try:
-        res = await request.app.state.history.get(
-            body.venue, body.symbol, tf, limit=len(ds) + HORIZON_BARS + 10, since=first - tf.ms
-        )
+        history = request.app.state.history
+        if body.pre_holdout:
+            res = await history.get(
+                body.venue, body.symbol, tf, limit=PRECOMPUTE_BARS, end=PRE_HOLDOUT_END_MS - tf.ms - 1
+            )
+            provider = request.app.state.providers[body.venue]
+            if block := historical_replay_block(res, provider):
+                raise HTTPException(422, block)
+            expected = res.bars.ts[-len(ds) :].tolist()
+            if [d["barT"] for d in ds] != expected:
+                raise HTTPException(422, "Decision bars do not match the bounded resolution window.")
+        else:
+            res = await history.get(
+                body.venue, body.symbol, tf, limit=len(ds) + HORIZON_BARS + 10, since=first - tf.ms
+            )
     except ProviderError as e:
         raise HTTPException(502, "the market data provider failed") from e
     b = res.bars
@@ -121,6 +140,7 @@ async def create_run(body: RunIn, request: Request) -> dict[str, Any]:
     summary.update(
         {
             "label": "replayed",
+            "pre_holdout": body.pre_holdout,
             "edge_status": request.app.state.ledger.edge_status(
                 {
                     "venue": body.venue,

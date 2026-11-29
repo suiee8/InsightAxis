@@ -105,6 +105,8 @@ export interface ReplayInput {
   /** Decide every `step` bars (1 = every bar). */
   step?: number;
   onProgress?: (done: number, total: number) => void;
+  /** Optional scheduling yield for background jobs. It cannot change inputs or decisions. */
+  yieldControl?: () => Promise<void>;
 }
 
 /** The per-timeframe table rows that add evidence for this chart timeframe: higher, and a whole multiple of its bar. */
@@ -149,6 +151,7 @@ export async function replayDecisions(input: ReplayInput): Promise<ReplayDecisio
       plan: v.plan ? { side: v.plan.side, entry: v.plan.entry, stop: v.plan.stop, target1: v.plan.targets[0] as number, rr1: v.plan.rr[0] as number, invalidation: v.plan.invalidation } : null,
     });
     done++;
+    if (input.yieldControl && done % 8 === 0) await input.yieldControl();
     if (input.onProgress && done % 100 === 0) input.onProgress(done, total);
   }
   return out;

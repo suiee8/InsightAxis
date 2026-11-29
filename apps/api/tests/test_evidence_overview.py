@@ -1,0 +1,92 @@
+from __future__ import annotations
+
+from insightaxis_api.feed_integrity import PRE_HOLDOUT_END_MS
+from insightaxis_api.timeframes import Timeframe
+
+from .conftest import AUTH
+
+PARAMS = {"venue": "binance", "symbol": "BTC/USDT", "timeframe": "4h"}
+PATH = "/api/v1/evidence/stats"
+
+
+def test_typed_stats_contract_separates_paper_and_pre_holdout_replay(client):
+    assert client.get(PATH, params=PARAMS).status_code == 401
+    request = client.get(PATH, params=PARAMS, headers=AUTH)
+    assert request.status_code == 200
+    empty = request.json()
+    assert empty["replay_id"] is None
+    assert empty["replay"]["resolved"] == empty["paper"]["resolved"] == 0
+    assert empty["replay"]["sharpe_95"] is None
+    assert empty["replay"]["exposure_fraction"] is None
+
+    store = client.app.state.ledger.store
+    first = PRE_HOLDOUT_END_MS - 100_000
+    run = PARAMS | {
+        "fingerprint": "a" * 16,
+        "agent_version": "test",
+        "fee_bps": 10,
+        "slippage_bps": 2,
+        "first_ts": first - 10,
+        "split_ts": first,
+        "last_ts": first + 100,
+        "decisions": 35,
+        "summary": {
+            "pre_holdout": True,
+            "provenance": {"resolution_last_ts": first + 100},
+            "out": {"decisions": {"decisions": 33}},
+        },
+    }
+    trades = [
+        {
+            "created_at": first + i * 3,
+            "exit_ts": first + i * 3 + 1,
+            "r": 1.0 if i % 2 else -0.5,
+            "segment": "out",
+        }
+        for i in range(32)
+    ]
+    rid = store.add_run(run, [*trades, trades[0] | {"segment": "in", "r": 99}])
+    store.add_run(run | {"last_ts": PRE_HOLDOUT_END_MS}, [])
+    store.add_run(run | {"summary": {"pre_holdout": False}}, [])
+    actual = client.get(PATH, params=PARAMS, headers=AUTH).json()
+    assert actual["replay_id"] == rid
+    assert actual["paper"] == empty["paper"]
+    stats = actual["replay"]
+    assert stats["resolved"] == 32
+    assert stats["mean_r"] == 0.25
+    assert stats["drawdown_r"] == 0.5
+    assert stats["exposure_fraction"] == 0.32
+    assert stats["volatility_r"] > 0
+    assert stats["sharpe_95"][0] < stats["sharpe"] < stats["sharpe_95"][1]
+    assert stats["regime_coverage"] == {"bull": 0, "bear": 0, "sideways": 0, "unknown": 32}
+
+
+def test_historical_fetch_and_resolution_never_request_holdout(client, fake):
+    query = PARAMS | {"pre_holdout": True, "limit": 400}
+    r = client.get("/api/v1/candles", params=query)
+    assert r.status_code == 200, r.text
+    end = PRE_HOLDOUT_END_MS - Timeframe.H4.ms - 1
+    assert r.json()["count"] == 400
+    assert all(call[-1] <= end for call in fake.range_calls)
+    assert fake.latest_calls == 0
+
+    before = len(fake.range_calls)
+    decision = {
+        "barT": PRE_HOLDOUT_END_MS - Timeframe.H4.ms,
+        "createdAt": PRE_HOLDOUT_END_MS,
+        "bias": "neutral",
+        "confidence": "low",
+        "confidenceScore": 10,
+        "setup": "none",
+        "pattern": "none",
+        "waveType": "none",
+    }
+    body = PARAMS | {
+        "fingerprint": "a" * 16,
+        "agent_version": "test",
+        "pre_holdout": True,
+        "decisions": [decision],
+    }
+    assert client.post("/api/v1/replay/runs", headers=AUTH, json=body).status_code == 422
+    assert client.get("/api/v1/candles", params=query | {"end": PRE_HOLDOUT_END_MS}).status_code == 422
+    assert len(fake.range_calls) == before

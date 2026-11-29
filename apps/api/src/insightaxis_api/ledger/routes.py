@@ -8,10 +8,20 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from ..ai.routes import Guard
+from ..models import Symbol, Venue
 from ..security import require_token
+from ..timeframes import Timeframe
+from .overview import EvidenceOverview, evidence_overview
 from .risk import DAY_MS, FEE_BPS, SLIPPAGE_BPS, RiskPolicy, assess_position
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_token)])
+
+
+@router.get("/evidence/stats")
+def evidence_stats(request: Request, venue: Venue, symbol: Symbol, timeframe: Timeframe) -> EvidenceOverview:
+    return evidence_overview(
+        request.app.state.ledger.store, venue, symbol, timeframe.value, int(time.time() * 1000)
+    )
 
 
 @router.get("/ledger")

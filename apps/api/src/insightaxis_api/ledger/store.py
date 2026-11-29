@@ -269,6 +269,16 @@ class LedgerStore:
         row = self._one("SELECT * FROM paper_positions WHERE verdict_id = ?", (vid,))
         return dict(row) if row else None
 
+    def evidence_paper_positions(self, venue: str, symbol: str, timeframe: str) -> list[dict[str, Any]]:
+        return [
+            dict(row)
+            for row in self._all(
+                """SELECT l.*, p.net_r FROM paper_positions p JOIN ledger l USING (verdict_id)
+                   WHERE l.venue = ? AND l.symbol = ? AND l.timeframe = ?""",
+                (venue, symbol, timeframe),
+            )
+        ]
+
     def paper_replays(self) -> list[dict[str, Any]]:
         rows = self._all(
             """SELECT r.* FROM replay_runs r WHERE EXISTS
@@ -507,6 +517,17 @@ class LedgerStore:
     def run(self, rid: str) -> dict[str, Any] | None:
         r = self._one("SELECT * FROM replay_runs WHERE id = ?", (rid,))
         return self._run(r) if r else None
+
+    def pre_holdout_run(self, venue: str, symbol: str, timeframe: str, cutoff: int) -> dict[str, Any] | None:
+        row = self._one(
+            """SELECT * FROM replay_runs
+               WHERE venue=? AND symbol=? AND timeframe=? AND last_ts<?
+                 AND json_extract(summary, '$.pre_holdout') = 1
+                 AND json_extract(summary, '$.provenance.resolution_last_ts') < ?
+               ORDER BY created_at DESC, id DESC LIMIT 1""",
+            (venue, symbol, timeframe, cutoff, cutoff),
+        )
+        return self._run(row) if row else None
 
     def run_trades(self, rid: str, limit: int = 2000) -> list[dict[str, Any]]:
         rows = self._all(
