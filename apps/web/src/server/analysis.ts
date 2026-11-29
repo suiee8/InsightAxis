@@ -150,7 +150,7 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
   // Replayed history of this market and setup, for the card. Never part of the packet a model sees.
   if (!paper) try {
     const q = new URLSearchParams({ venue: req.venue, symbol: req.symbol, timeframe: req.timeframe, setup: verdict.setup, score: String(verdict.confidenceScore) });
-    const st = await getJson<Record<string, unknown>>(f, `/api/v1/replay/stats?${q}`, 8000);
+    const st = await getJson<Record<string, unknown>>(f, `/api/v1/evidence/stats/replay-breakdown?${q}`, 8000);
     verdict.replayStats = { ...st, engineMatches: st.available ? st.fingerprint === engineFingerprint() : null };
   } catch {
     verdict.replayStats = { available: false, reason: "replay statistics could not be read" };

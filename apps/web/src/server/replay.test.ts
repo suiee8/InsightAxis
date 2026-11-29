@@ -124,7 +124,7 @@ describe("replay stats on a verdict", () => {
       (async (input: string | URL | Request): Promise<Response> => {
         const u = new URL(String(input));
         if (u.pathname === "/api/v1/candles") return new Response(JSON.stringify({ instrument: inst, delayed: false, stale: false, columns: columns(300, 2) }));
-        if (u.pathname === "/api/v1/replay/stats") return stats === null ? new Response("{}", { status: 500 }) : new Response(JSON.stringify(stats));
+        if (u.pathname === "/api/v1/evidence/stats/replay-breakdown") return stats === null ? new Response("{}", { status: 500 }) : new Response(JSON.stringify(stats));
         return new Response(JSON.stringify({ detail: "no" }), { status: 404 });
       }) as typeof fetch;
     const req = { venue: "binance", symbol: "BTC/USDT", timeframe: "1h" as const };

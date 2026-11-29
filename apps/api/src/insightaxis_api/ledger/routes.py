@@ -13,6 +13,7 @@ from ..models import Symbol, Venue
 from ..security import require_token
 from ..timeframes import Timeframe
 from .overview import EvidenceOverview, PaperTracking, evidence_overview, paper_tracking
+from .replay_routes import replay_breakdown
 from .risk import DAY_MS, FEE_BPS, SLIPPAGE_BPS, RiskPolicy, assess_position
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_token)])
@@ -86,16 +87,19 @@ async def resolve_now(request: Request) -> dict[str, int]:
 
 
 @router.get("/ledger/calibration")
+@router.get("/evidence/stats/calibration")
 async def calibration(request: Request) -> dict[str, Any]:
     return request.app.state.ledger.calibration()  # type: ignore[no-any-return]
 
 
 @router.get("/ledger/comparison")
+@router.get("/evidence/stats/comparison")
 async def comparison(request: Request) -> dict[str, Any]:
     return {"min_samples": 30, "rows": request.app.state.ledger.comparison()}
 
 
 @router.get("/ledger/breakdown")
+@router.get("/evidence/stats/breakdown")
 async def ledger_breakdown(
     request: Request, by: Annotated[str, Query(max_length=20)] = "setup"
 ) -> dict[str, Any]:
@@ -129,6 +133,7 @@ async def position_risk(verdict_id: str, policy: RiskPolicy, request: Request) -
 
 
 @router.get("/ledger/paper")
+@router.get("/evidence/stats/paper")
 async def forward_paper(
     request: Request, replay_id: Annotated[str | None, Query(max_length=32)] = None
 ) -> dict[str, Any]:
@@ -143,6 +148,22 @@ async def forward_paper(
     if service.holdout and service.holdout.passed:
         options.insert(0, {"id": "approved", "label": "Approved holdout"})
     return {**report, "references": options}
+
+
+@router.get("/evidence/stats/replay-breakdown")
+async def evidence_replay_breakdown(
+    request: Request,
+    venue: Venue,
+    symbol: Symbol,
+    timeframe: Timeframe,
+    setup: Annotated[str | None, Query(max_length=60)] = None,
+    score: Annotated[float | None, Query(ge=0, le=100)] = None,
+) -> dict[str, Any]:
+    from ..feed_integrity import PRE_HOLDOUT_END_MS
+
+    service = request.app.state.ledger
+    run = service.store.pre_holdout_run(venue, symbol, timeframe.value, PRE_HOLDOUT_END_MS)
+    return replay_breakdown(service, run, setup, score)
 
 
 @router.get("/ledger/run-provenance/{run_id}")

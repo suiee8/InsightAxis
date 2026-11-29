@@ -6,6 +6,7 @@ import { ReplayPanel } from "./ReplayPanel";
 import { useDashboard } from "@/lib/dashboard-store";
 import { Icon } from "../icons";
 import { venueLabel } from "../dashboard/FeedBadge";
+import { EvidenceStatsPanel } from "@/components/evidence/EvidenceStatsPanel";
 
 export function BacktestHub() {
   const [tab, setTab] = useState<"strategy" | "replay">("strategy");
@@ -56,6 +57,8 @@ export function BacktestHub() {
           </button>
         </div>
       </div>
+
+      <EvidenceStatsPanel title="Backtest evidence" />
 
       {/* Main Content View */}
       <div className="backtest-main-view">

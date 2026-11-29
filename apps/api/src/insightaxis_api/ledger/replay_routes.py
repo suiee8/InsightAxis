@@ -224,12 +224,17 @@ async def stats(
     """The newest replay of this market: out-of-sample overall, for this setup and for this confidence band.
     In-sample numbers are included for comparison, never pooled."""
     runs = request.app.state.ledger.store.runs(venue, symbol, timeframe.value, 1)
-    if not runs:
+    return replay_breakdown(request.app.state.ledger, runs[0] if runs else None, setup, score)
+
+
+def replay_breakdown(
+    service: Any, r: dict[str, Any] | None, setup: str | None, score: float | None
+) -> dict[str, Any]:
+    if r is None:
         return {
             "available": False,
             "reason": "no replay of this market and timeframe yet",
         }
-    r = runs[0]
     s = r["summary"]
     band = band_of(score) if score is not None else None
 
@@ -246,7 +251,7 @@ async def stats(
         "available": True,
         "label": "replayed",
         "run_id": r["id"],
-        "edge_status": request.app.state.ledger.edge_status(r | {"engine_fingerprint": r["fingerprint"]}),
+        "edge_status": service.edge_status(r | {"engine_fingerprint": r["fingerprint"]}),
         "created_at": r["created_at"],
         "fingerprint": r["fingerprint"],
         "first_ts": r["first_ts"],

@@ -83,7 +83,8 @@ function BucketCell({ b }: { b: Bucket }) {
 }
 
 async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
-  const res = await fetch(`/api/v1/ledger${path}`, { signal });
+  const base = path.startsWith("?") ? "/api/v1/ledger" : "/api/v1/evidence/stats";
+  const res = await fetch(`${base}${path}`, { signal });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return (await res.json()) as T;
 }

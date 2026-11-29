@@ -17,3 +17,9 @@ Paper tracking is opt-in for each continuously traded market and timeframe. The 
 A catch-up label counts missed intervals when a current observation succeeds after a gap. The scheduler does not backdate verdicts or paper entries. Failed data-quality checks remain visible and leave the observation eligible to retry. A stable verdict ID lets a worker resume after a saved observation. For the automatic logging path, the live candle lookback must fit after the sealed Phase 10 interval; the worker rejects a market when its full warmup would cross it. The elapsed clock measures wall time since first enabling this market, and is hidden while paused.
 
 Verification: 31 affected API tests and 20 affected web tests passed, including claim deduplication, catch-up counts, holdout warmup rejection, persisted clock and retry-safe receipt IDs. Web typecheck and Ruff passed.
+
+## 11.5 Page integration
+
+Dashboard, the Analyze result, Collection, Backtest and AI Models use the same market-scoped evidence panel. It presents replay and live paper separately, shows resolved and open counts, explains missing samples and offers one-click replay, paper tracking, and retry. Collection's existing paper, calibration, comparison and breakdown views and Analyze's replay breakdown read under the evidence stats API. Manual Backtest and Replay tools retain their explicit run controls and result views.
+
+Verification: 18 replay and stats API tests and 9 affected web tests passed. Web lint and typecheck passed. Seeded browser checks follow enrichment.

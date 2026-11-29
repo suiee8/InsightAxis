@@ -10,6 +10,7 @@ import { OVERLAY_GROUPS, type Verdict } from "@insightaxis/agent";
 import { useDashboard } from "@/lib/dashboard-store";
 import { overlayKey, useVerdictOverlay } from "@/lib/verdict-overlay-store";
 import { Icon } from "../icons";
+import { EvidenceStatsPanel } from "@/components/evidence/EvidenceStatsPanel";
 
 type DisplayVerdict = Verdict & { edgeStatus?: EdgeStatus };
 type Run = { state: "idle" } | { state: "running" } | { state: "error"; message: string } | { state: "done"; verdict: DisplayVerdict };
@@ -314,6 +315,7 @@ function Result({ v }: { v: DisplayVerdict }) {
       ) : null}
 
       <ReplayBlock v={v} />
+      <EvidenceStatsPanel title="Analyze evidence" />
       <AskPanel verdictId={v.id} />
 
       <OverlayControls />

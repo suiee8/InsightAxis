@@ -28,7 +28,7 @@ export function PaperForward({ refresh }: { refresh: unknown }) {
     const load = async () => {
       try {
         const query = reference ? `?replay_id=${encodeURIComponent(reference)}` : "";
-        const response = await fetch(`/api/v1/ledger/paper${query}`, { signal: controller.signal, cache: "no-store" });
+        const response = await fetch(`/api/v1/evidence/stats/paper${query}`, { signal: controller.signal, cache: "no-store" });
         if (!response.ok) throw new Error("Paper test unavailable");
         const report = (await response.json()) as ForwardReport;
         if (!controller.signal.aborted) {

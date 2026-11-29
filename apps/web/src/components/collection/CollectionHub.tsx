@@ -6,6 +6,7 @@ import { SavedAnalyses } from "./SavedAnalyses";
 import { LayoutStudio } from "./LayoutStudio";
 import { useDashboard } from "@/lib/dashboard-store";
 import { Icon, type IconName } from "../icons";
+import { EvidenceStatsPanel } from "@/components/evidence/EvidenceStatsPanel";
 
 type TabId = "ledger" | "analyses" | "layouts";
 
@@ -39,7 +40,7 @@ export function CollectionHub() {
       .catch(() => undefined);
 
     // Fetch calibration overview
-    fetch("/api/v1/ledger/calibration")
+    fetch("/api/v1/evidence/stats/calibration")
       .then((r) => (r.ok ? r.json() : null))
       .then((j: { resolved?: number; open?: number; strong_gate?: { open: boolean } } | null) => {
         if (!stop && j) {
@@ -72,6 +73,8 @@ export function CollectionHub() {
           Tactical trading dossiers, forward paper ledger, performance calibration, and multi-chart workspace presets. Everything stays local on your machine.
         </p>
       </section>
+
+      <EvidenceStatsPanel title="Collection evidence" />
 
       {/* Top HUD: Executive KPI Strip */}
       <section className="collection-hud" aria-label="Collection quick overview">

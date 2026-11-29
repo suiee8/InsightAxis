@@ -10,6 +10,7 @@ import { usePalette } from "../search/CommandPalette";
 import { ChartWorkspace } from "./ChartWorkspace";
 import { StreamBadge, venueLabel } from "./FeedBadge";
 import { VerdictPanel } from "./VerdictPanel";
+import { EvidenceStatsPanel } from "@/components/evidence/EvidenceStatsPanel";
 
 const CLASS_LABEL: Record<string, string> = {
   crypto: "Crypto",
@@ -172,6 +173,7 @@ export function Dashboard() {
         <ChartWorkspace />
         <VerdictPanel />
       </div>
+      <EvidenceStatsPanel title="Dashboard evidence" />
     </div>
   );
 }
