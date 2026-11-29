@@ -221,10 +221,15 @@ async def list_runs(
     venue: str | None = None,
     symbol: str | None = None,
     timeframe: str | None = None,
+    verified: bool = False,
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
 ) -> dict[str, Any]:
     service = request.app.state.ledger
-    runs = service.store.runs(venue, symbol, timeframe, limit)
+    if verified and venue and symbol and timeframe:
+        run = service.store.pre_holdout_run(venue, symbol, timeframe, PRE_HOLDOUT_END_MS)
+        runs = [run] if run else []
+    else:
+        runs = service.store.runs(venue, symbol, timeframe, limit)
     for run in runs:
         run["summary"]["edge_status"] = service.edge_status(run | {"engine_fingerprint": run["fingerprint"]})
     return {"runs": runs}

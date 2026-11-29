@@ -10,6 +10,8 @@ const NAV = [
   { href: "/atlas", label: "Atlas", match: (p: string) => p.startsWith("/atlas") },
   { href: "/collection", label: "Collection", match: (p: string) => p.startsWith("/collection") },
   { href: "/backtest", label: "Backtest", match: (p: string) => p.startsWith("/backtest") },
+  { href: "/evidence", label: "Evidence", match: (p: string) => p.startsWith("/evidence") },
+  { href: "/data-health", label: "Data health", match: (p: string) => p.startsWith("/data-health") },
   { href: "/settings/ai", label: "AI models", match: (p: string) => p.startsWith("/settings") },
 ];
 

@@ -54,7 +54,7 @@ interface Result {
   costs: { fee_bps_per_side: number; slippage_bps_per_side: number; execution: string };
 }
 
-const TFS = ["1m", "5m", "15m", "30m", "1h", "4h", "1d"];
+const TFS = ["4h", "1d"];
 const pct = (x: number | null | undefined, d = 1): string => (x === null || x === undefined || !Number.isFinite(x) ? "n/a" : `${(x * 100).toFixed(d)}%`);
 const day = (t: number): string => new Date(t).toLocaleString([], { dateStyle: "short", timeStyle: "short" });
 
@@ -127,14 +127,14 @@ export function BacktestPanel() {
   const dtf = useDashboard((s) => s.tf);
   const [list, setList] = useState<Strategy[]>([]);
   const [sid, setSid] = useState("ema_cross");
-  const [tf, setTf] = useState<string>(TFS.includes(dtf) ? dtf : "1h");
-  const [bars, setBars] = useState("2000");
+  const [tf, setTf] = useState<string>(TFS.includes(dtf) ? dtf : "4h");
+  const [bars, setBars] = useState("400");
   const [fee, setFee] = useState("10");
   const [slip, setSlip] = useState("2");
   const [short, setShort] = useState(false);
   const [wf, setWf] = useState(true);
-  const [train, setTrain] = useState("600");
-  const [test, setTest] = useState("200");
+  const [train, setTrain] = useState("240");
+  const [test, setTest] = useState("80");
   const [score, setScore] = useState("sharpe");
   const [vals, setVals] = useState<Record<string, string>>({});
   const [grid, setGrid] = useState<Record<string, string>>({});
@@ -219,8 +219,8 @@ export function BacktestPanel() {
           </select>
         </label>
         <label>
-          <span>Bars of history</span>
-          <input value={bars} onChange={(e) => setBars(e.target.value)} inputMode="numeric" />
+          <span>Verified archive bars (200–400)</span>
+          <input type="number" min={200} max={400} value={bars} onChange={(e) => setBars(e.target.value)} />
         </label>
         <label>
           <span>Fee per side (basis points)</span>

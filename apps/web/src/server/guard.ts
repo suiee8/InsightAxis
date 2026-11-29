@@ -41,6 +41,7 @@ export function allowedProxy(path: string, method: string): boolean {
  * are not here: only the web server may report a fired alert or change a rule's state.
  */
 const ALLOWED_V1: { re: RegExp; methods: string[] }[] = [
+  { re: /^evidence\/health$/, methods: ["GET"] },
   { re: /^evidence\/stats(?:\/(calibration|comparison|breakdown|paper|replay-breakdown))?$/, methods: ["GET"] },
   { re: /^evidence\/paper\/watch$/, methods: ["POST"] },
   { re: /^ledger$/, methods: ["GET"] },

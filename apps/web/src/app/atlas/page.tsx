@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BullStage } from "@/components/BullStage";
+import { EvidenceStatsPanel } from "@/components/evidence/EvidenceStatsPanel";
 import { Heatmap } from "@/components/Heatmap";
 import { Icon } from "@/components/icons";
 import { AtlasCatalogue } from "./AtlasCatalogue";
@@ -24,6 +25,7 @@ export default function AtlasPage() {
         </div>
         <BullStage />
       </section>
+      <EvidenceStatsPanel title="Atlas evidence" />
       <AtlasCatalogue />
       <section className="section" aria-labelledby="heatmap-title">
         <div className="section-heading" data-build="panel">

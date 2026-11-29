@@ -59,7 +59,7 @@ interface Run {
   summary: Summary;
 }
 
-const TFS = ["5m", "15m", "30m", "1h", "4h", "1d"];
+const TFS = ["4h", "1d"];
 const day = (t: number): string => new Date(t).toLocaleString([], { dateStyle: "short", timeStyle: "short" });
 const pct = (x: number): string => `${(x * 100).toFixed(0)}%`;
 
@@ -128,17 +128,12 @@ function SegmentTable({ s, title }: { s: Segment; title: string }) {
 export function ReplayPanel() {
   const sel = useDashboard((s) => s.selected);
   const dtf = useDashboard((s) => s.tf);
-  const [tf, setTf] = useState<string>(TFS.includes(dtf) ? dtf : "1h");
-  const [bars, setBars] = useState("2000");
-  const [fee, setFee] = useState("10");
-  const [slip, setSlip] = useState("2");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [tf, setTf] = useState<string>(TFS.includes(dtf) ? dtf : "4h");
   const [runs, setRuns] = useState<Run[]>([]);
   const [shown, setShown] = useState<Run | null>(null);
 
   const load = useCallback(async () => {
-    const r = await fetch(`/api/v1/replay/runs?${new URLSearchParams({ venue: sel.venue, symbol: sel.symbol, timeframe: tf })}`);
+    const r = await fetch(`/api/v1/replay/runs?${new URLSearchParams({ venue: sel.venue, symbol: sel.symbol, timeframe: tf, verified: "true" })}`);
     if (r.ok) {
       const j = (await r.json()) as { runs: Run[] };
       setRuns(j.runs);
@@ -151,69 +146,17 @@ export function ReplayPanel() {
     void load();
   }, [load]);
 
-  const run = async (): Promise<void> => {
-    setBusy(true);
-    setError(null);
-    try {
-      const r = await fetch("/api/replay", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ venue: sel.venue, symbol: sel.symbol, timeframe: tf, bars: Number(bars), fee_bps: Number(fee), slippage_bps: Number(slip) }),
-      });
-      const j = (await r.json()) as { detail?: string; id?: string };
-      if (!r.ok) throw new Error(j.detail ?? `HTTP ${r.status}`);
-      await load();
-      const full = await fetch(`/api/v1/replay/runs/${j.id}?trades=0`);
-      if (full.ok) setShown((await full.json()) as Run);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "The replay failed.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const s = shown?.summary;
   return (
     <section className="ai-block" aria-labelledby="replay-title">
       <h2 id="replay-title">Replay the analyst</h2>
-      <form
-        className="ai-form bt-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void run();
-        }}
-      >
-        <label>
-          <span>Timeframe</span>
-          <select value={tf} onChange={(e) => setTf(e.target.value)}>
-            {TFS.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span>Bars of history</span>
-          <input value={bars} onChange={(e) => setBars(e.target.value)} inputMode="numeric" placeholder="200 to 5,000" />
-        </label>
-        <label>
-          <span>Fee per side (basis points)</span>
-          <input value={fee} onChange={(e) => setFee(e.target.value)} inputMode="decimal" />
-        </label>
-        <label>
-          <span>Slippage per side (basis points)</span>
-          <input value={slip} onChange={(e) => setSlip(e.target.value)} inputMode="decimal" />
-        </label>
-        <div className="ai-actions">
-          <button type="submit" className="ai-btn" data-primary disabled={busy}>
-            {busy ? "Replaying…" : "Run replay"}
-          </button>
-        </div>
-      </form>
-      {error ? (
-        <p className="vd-error" role="alert">
-          {error}
-        </p>
-      ) : null}
+      <p className="ai-sub">Archived engine-only replays. Use the shared evidence panel above to queue a bounded replay.</p>
+      <label className="ai-sub">
+        Saved run interval{" "}
+        <select value={tf} onChange={(e) => setTf(e.target.value)}>
+          {TFS.map((t) => <option key={t}>{t}</option>)}
+        </select>
+      </label>
       {runs.length > 1 ? (
         <label className="ai-sub">
           Earlier runs:{" "}

@@ -8,6 +8,13 @@ export interface EvidenceSeries {
   open: number;
   decisions: number;
   mean_r: number | null;
+  mean_r_95: [number, number] | null;
+  win_rate: number | null;
+  win_95: [number, number] | null;
+  annualized_daily_volatility_r: number | null;
+  profit_factor: number | null;
+  average_holding_hours: number | null;
+  regime_days: Record<"bull" | "bear" | "sideways" | "unknown", number>;
   drawdown_r: number | null;
   volatility_r: number | null;
   sharpe: number | null;
@@ -29,6 +36,18 @@ interface EvidenceStats {
   min_sharpe_trades: number;
   replay: EvidenceSeries;
   paper: EvidenceSeries;
+  replay_provenance: {
+    venue_data: string;
+    fingerprint: string;
+    code_commit: string;
+    data_sha256: string;
+    archive_receipt_sha256: string;
+    first_ms: number;
+    last_ms: number;
+    fee_bps: number;
+    slippage_bps: number;
+  } | null;
+  stress: Record<string, EvidenceSeries>;
   market_state: {
     close: number;
     closed_at: number;
@@ -41,6 +60,8 @@ interface EvidenceStats {
     elapsed_ms: number | null;
     last_kind: "live" | "catch_up" | null;
     missed_bars: number;
+    catch_up_rows: number;
+    estimated_remaining_ms: number | null;
     last_error: string | null;
   };
 }
@@ -57,14 +78,33 @@ async function readJson<T>(url: string, init?: RequestInit): Promise<T> {
 
 const fmtR = (value: number | null) => value === null ? "Unavailable" : `${value.toFixed(2)}R`;
 const fmtPct = (value: number) => `${(value * 100).toFixed(1)}%`;
-const fmtHits = (level: KeyLevelRate) => level.rate === null ? "0 eligible trades" : `${level.hits}/${level.eligible} (${fmtPct(level.rate)})`;
+const fmtHits = (level: KeyLevelRate) => level.rate === null ? `${level.eligible} of 30 collected` : `${level.hits}/${level.eligible} (${fmtPct(level.rate)})`;
+
+const coverage = (counts: EvidenceSeries["regime_coverage"]) =>
+  Object.entries(counts).map(([label, n]) => `${n} ${label}`).join(" · ");
+const utcDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+const interval = (value: [number, number] | null, format: (n: number) => string) =>
+  value ? ` (95% CI ${value.map(format).join(" to ")})` : "";
 
 function Measures({ series, minimum }: { series: EvidenceSeries; minimum: number }) {
-  if (!series.resolved) return null;
+  if (series.resolved < minimum) return (
+    <>
+      <p className="ai-sub">{series.resolved} of {minimum} trades collected. Mean R, win rate, drawdown, volatility and Sharpe are unavailable.</p>
+      {series.exposure_fraction === null ? null : (
+        <dl className="evidence-measures">
+          <div><dt>Observed time exposed</dt><dd>{fmtPct(series.exposure_fraction)}</dd></div>
+          <div><dt>BTC regime days</dt><dd>{coverage(series.regime_days)}</dd></div>
+          <div><dt>Trades by BTC regime</dt><dd>{coverage(series.regime_coverage)}</dd></div>
+        </dl>
+      )}
+    </>
+  );
   return (
     <dl className="evidence-measures">
-      <div><dt>Mean after costs</dt><dd>{fmtR(series.mean_r)}</dd></div>
+      <div><dt>Mean after costs</dt><dd>{fmtR(series.mean_r)}{interval(series.mean_r_95, fmtR)}</dd></div>
       <div><dt>Max drawdown</dt><dd>{fmtR(series.drawdown_r)}</dd></div>
+      <div><dt>Win rate</dt><dd>{series.win_rate === null ? "Unavailable" : fmtPct(series.win_rate)}{interval(series.win_95, fmtPct)}</dd></div>
+      <div><dt>Annualized daily R volatility</dt><dd>{fmtR(series.annualized_daily_volatility_r)}</dd></div>
       <div><dt>Volatility per trade</dt><dd>{fmtR(series.volatility_r)}</dd></div>
       <div>
         <dt>Sharpe per trade</dt>
@@ -73,7 +113,7 @@ function Measures({ series, minimum }: { series: EvidenceSeries; minimum: number
         </dd>
       </div>
       <div><dt>Time exposed</dt><dd>{series.exposure_fraction === null ? "Unavailable" : fmtPct(series.exposure_fraction)}</dd></div>
-      <div><dt>BTC regime coverage</dt><dd>{series.regime_coverage.bull} bull · {series.regime_coverage.bear} bear · {series.regime_coverage.sideways} sideways · {series.regime_coverage.unknown} unknown</dd></div>
+      <div><dt>BTC regime coverage</dt><dd>{coverage(series.regime_coverage)}</dd></div>
       <div><dt>Target 1 hit</dt><dd>{fmtHits(series.target1)}</dd></div>
       <div><dt>Stop hit</dt><dd>{fmtHits(series.stop)}</dd></div>
     </dl>
@@ -82,7 +122,9 @@ function Measures({ series, minimum }: { series: EvidenceSeries; minimum: number
 
 export function EvidenceStatsPanel({ title = "Market evidence" }: { title?: string }) {
   const market = useDashboard((s) => s.selected);
-  const timeframe = useDashboard((s) => s.tf);
+  const chartTimeframe = useDashboard((s) => s.tf);
+  const [scope, setScope] = useState<"4h" | "1d" | null>(null);
+  const timeframe = scope ?? (chartTimeframe === "1d" ? "1d" : "4h");
   const key = new URLSearchParams({ venue: market.venue, symbol: market.symbol, timeframe }).toString();
   const titleId = useId();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
@@ -135,7 +177,13 @@ export function EvidenceStatsPanel({ title = "Market evidence" }: { title?: stri
     <section className="evidence-panel" data-testid="evidence-panel" aria-labelledby={titleId}>
       <header>
         <h2 id={titleId}>{title}</h2>
-        <p className="ai-sub">{market.symbol} · {market.venue} · {timeframe}</p>
+        <p className="ai-sub">{market.symbol} · {market.venue}</p>
+        <label className="ai-sub">Evidence interval{" "}
+          <select value={timeframe} onChange={(e) => setScope(e.target.value === "1d" ? "1d" : "4h")}>
+            <option value="4h">4h</option>
+            <option value="1d">1d</option>
+          </select>
+        </label>
       </header>
       {!current ? <p role="status">Loading evidence…</p> : null}
       {current?.error ? <p role="status">Could not load evidence ({current.error}). <button className="button mini-btn" onClick={() => setVersion((v) => v + 1)}>Retry</button></p> : null}
@@ -150,9 +198,24 @@ export function EvidenceStatsPanel({ title = "Market evidence" }: { title?: stri
         <div className="evidence-streams">
           <div>
             <h3>Pre-holdout replay</h3>
-            <p className="ai-sub">{data.replay_id ? `${data.replay.resolved} resolved out-of-sample trades · ${data.replay.decisions} decisions` : "0 completed bounded replays for this market."}</p>
+            <p className="ai-sub" data-testid="replay-count">{data.replay_id ? `${data.replay.resolved} resolved out-of-sample trades · ${data.replay.decisions} decisions` : "0 completed bounded replays for this market."}</p>
             {data.replay_id && !data.replay.resolved ? <p className="ai-sub">Replay finished with zero resolved out-of-sample trades.</p> : null}
             <Measures series={data.replay} minimum={data.min_sharpe_trades} />
+            {data.replay_provenance ? (
+              <details>
+                <summary>Cost stress and provenance</summary>
+                <p className="ai-sub">{data.replay_provenance.venue_data} · {utcDay(data.replay_provenance.first_ms)} to {utcDay(data.replay_provenance.last_ms)} UTC · engine {data.replay_provenance.fingerprint}</p>
+                <p className="ai-sub">{data.replay_provenance.fee_bps} bp fee + {data.replay_provenance.slippage_bps} bp slippage per side. Perpetual funding omitted.</p>
+                <dl className="evidence-measures">
+                  {Object.entries(data.stress).map(([label, series]) => (
+                    <div key={label}><dt>{label} costs</dt><dd>{series.resolved} resolved · mean {fmtR(series.mean_r)} · Sharpe {series.sharpe?.toFixed(2) ?? "Unavailable"}</dd></div>
+                  ))}
+                  <div><dt>Code commit</dt><dd><code>{data.replay_provenance.code_commit}</code></dd></div>
+                  <div><dt>Data SHA-256</dt><dd><code>{data.replay_provenance.data_sha256}</code></dd></div>
+                  <div><dt>Receipt SHA-256</dt><dd><code>{data.replay_provenance.archive_receipt_sha256}</code></dd></div>
+                </dl>
+              </details>
+            ) : null}
             {!data.replay_id || job?.status === "failed" ? (
               <button className="button mini-btn" type="button" disabled={command?.pending || job?.status === "running" || job?.status === "busy"} onClick={() => void submit("replay")}>Queue pre-holdout replay</button>
             ) : null}
@@ -161,10 +224,11 @@ export function EvidenceStatsPanel({ title = "Market evidence" }: { title?: stri
           </div>
           <div>
             <h3>Forward paper</h3>
-            <p className="ai-sub">{data.paper.resolved} resolved · {data.paper.open} open paper positions.</p>
+            <p className="ai-sub" data-testid="paper-clock">Forward clock · {data.paper.resolved} of 100 live trades resolved · {data.paper.open} open.</p>
             {!data.paper.resolved ? <p className="ai-sub">{data.tracking.enabled ? "Waiting for eligible live plans to resolve." : "Start logging to collect prospective observations."}</p> : null}
-            {data.tracking.elapsed_ms !== null ? <p className="ai-sub">Forward clock · {Math.floor(data.tracking.elapsed_ms / 3_600_000)}h {Math.floor(data.tracking.elapsed_ms / 60_000) % 60}m since first enabled.</p> : null}
-            {data.tracking.missed_bars > 0 ? <p className="ai-sub">Catch-up · {data.tracking.missed_bars} missed intervals skipped.</p> : null}
+            {data.tracking.elapsed_ms !== null ? <p className="ai-sub">Tracking for {Math.floor(data.tracking.elapsed_ms / 3_600_000)}h {Math.floor(data.tracking.elapsed_ms / 60_000) % 60}m since first enabled.</p> : null}
+            <p className="ai-sub">Estimated time to 100 · {data.tracking.estimated_remaining_ms === null ? "Waiting for a live resolution rate" : `${Math.ceil(data.tracking.estimated_remaining_ms / 86_400_000)} days at the observed rate`}.</p>
+            {data.tracking.missed_bars > 0 ? <p className="ai-sub">Catch-up · {data.tracking.catch_up_rows} closed bars recorded across {data.tracking.missed_bars} missed intervals. Catch-up adds zero live trades.</p> : null}
             {data.tracking.last_error ? <p className="ai-sub" role="status">{data.tracking.last_error}</p> : null}
             <Measures series={data.paper} minimum={data.min_sharpe_trades} />
             <button className="button mini-btn" type="button" disabled={command?.pending} onClick={() => void submit("paper", !data.tracking.enabled)}>

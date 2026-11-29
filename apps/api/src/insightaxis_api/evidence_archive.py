@@ -138,11 +138,13 @@ class EvidenceArchive:
                 }
                 for market, symbol, tf, first, end, count, verified, flagged in db.execute(
                     """SELECT market,symbol,timeframe,min(date_start),max(date_end),count(*),
-                       count_if(json_extract(report,'$.verified')='true'),
-                       count_if(CAST(json_extract(report,'$.flags.misaligned_bar') AS INTEGER)>0
-                             OR CAST(json_extract(report,'$.flags.missing_intervals') AS INTEGER)>0)
+                       count_if(json_extract(report,'$.verified')='true' AND
+                                regexp_full_match(json_extract_string(report,'$.source_sha256'), ?)),
+                       count_if(list_contains(list_transform(?,
+                           lambda flag: COALESCE(TRY_CAST(json_extract(report,'$.flags.' || flag)
+                              AS BIGINT), 0) > 0), true))
                        FROM archives WHERE dataset='klines' AND format=2 AND status='imported' AND date_end<=?
                        GROUP BY market,symbol,timeframe ORDER BY market,symbol,timeframe""",
-                    (self.end,),
+                    (SHA256.pattern, sorted(CANDLE_FLAGS), self.end),
                 ).fetchall()
             ]

@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import time
+from datetime import date
 from typing import Annotated, Any, Literal
 
+import duckdb
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from ..ai.routes import Guard
+from ..evidence_archive import ARCHIVE_BARS, ArchiveUnavailable
 from ..models import Symbol, Venue
 from ..security import require_token
 from ..timeframes import Timeframe
@@ -29,6 +32,39 @@ def evidence_stats(request: Request, venue: Venue, symbol: Symbol, timeframe: Ti
         timeframe.value,
         int(time.time() * 1000),
     )
+
+
+class ArchiveCoverage(BaseModel):
+    market: str
+    symbol: str
+    timeframe: str
+    first: date
+    end: date
+    receipts: int
+    checksum_verified: int
+    flagged: int
+
+
+class ArchiveHealth(BaseModel):
+    status: Literal["available", "unavailable"]
+    end_exclusive: date
+    max_bars: int = ARCHIVE_BARS
+    detail: str | None = None
+    series: list[ArchiveCoverage] = Field(default_factory=list)
+
+
+@router.get("/evidence/health")
+def archive_health(request: Request) -> ArchiveHealth:
+    archive = request.app.state.archive
+    try:
+        series = archive.inventory()
+    except ArchiveUnavailable as exc:
+        return ArchiveHealth(status="unavailable", end_exclusive=archive.end, detail=str(exc))
+    except duckdb.Error:
+        return ArchiveHealth(
+            status="unavailable", end_exclusive=archive.end, detail="Archive receipts could not be read."
+        )
+    return ArchiveHealth(status="available", end_exclusive=archive.end, series=series)
 
 
 class PaperWatchIn(BaseModel):

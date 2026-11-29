@@ -96,8 +96,8 @@ export function VerdictPanel({ children }: { children?: ReactNode }) {
         ) : null}
         {run.state === "done" ? <Result v={run.verdict} /> : null}
       </div>
+      <EvidenceStatsPanel title="Analyze evidence" />
       {children}
-
     </aside>
   );
 }
@@ -315,7 +315,6 @@ function Result({ v }: { v: DisplayVerdict }) {
       ) : null}
 
       <ReplayBlock v={v} />
-      <EvidenceStatsPanel title="Analyze evidence" />
       <AskPanel verdictId={v.id} />
 
       <OverlayControls />
