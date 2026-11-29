@@ -384,7 +384,7 @@ class LedgerStore:
             missed = max(0, (bar - start) // step)
             if missed and cache is not None:
                 # Catch-up records are stored observations of closed bars, with no historical verdict or position.
-                available = cache.read(*market, max(start, bar - 200 * step), bar)
+                available = cache.read(*market, max(start, bar - 200 * step), bar - 1)
                 recorded = int(time.time() * 1000)
                 self._db.executemany(
                     "INSERT OR IGNORE INTO paper_catchup VALUES (?,?,?,?,?,'catch_up')",
