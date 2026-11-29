@@ -67,5 +67,4 @@ pattern engines (4); Elliott Wave (5); agent and Settings > AI Models (6); ledge
    optional extra. Say so if you prefer otherwise.
 3. **Template license**: confirm you have rights to the template's images and meshes for any
    public deployment.
-4. **Git identity**: commits use a repo-local identity "Kiro build agent
-   <161082197+suiee8@users.noreply.github.com>". Set your own with `git config user.name/user.email`.
+4. **Git identity**: set the author name and email for local commits with Git configuration.

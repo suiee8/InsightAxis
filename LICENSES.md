@@ -68,7 +68,7 @@ See the [locked dependency inventory](docs/dependency-licenses.md) for direct, t
 | TradingView Advanced Charts | Proprietary (licensed to companies for public web projects) | Optional engine behind a feature flag, off by default; requires your own license and files. |
 
 
-## Artwork
+## Design template
 
 The visual style is inspired by Facet’s Crystal Observatory. This release uses original geometric artwork and icon paths, newly written shared styles, and platform fonts. It contains no assets from the template.
 

@@ -2,15 +2,19 @@
 
 InsightAxis is a local-first market charting and technical-analysis app. It combines live exchange charts, deterministic indicators and pattern analysis, a verdict ledger, paper tracking, and a browser for historical evidence. An optional AI provider can explain a verdict grounded in the engine output.
 
+**No strategy shows a validated trading edge.** See the [evidence report](docs/EVIDENCE.md).
+
 | Atlas | Evidence |
 | --- | --- |
 | ![InsightAxis Atlas market browser](docs/screenshots/atlas.png) | ![InsightAxis Evidence page](docs/screenshots/evidence.png) |
 
 ## Run locally without Docker
 
-Install Node.js 24 LTS, npm and [uv](https://docs.astral.sh/uv/). Clone the repository and run the following from its root.
+Install Node.js 24 LTS, npm and [uv](https://docs.astral.sh/uv/). Then run the following.
 
 ```sh
+git clone https://github.com/suiee8/InsightAxis.git
+cd InsightAxis
 npm run dev
 ```
 
@@ -22,10 +26,16 @@ Public market feeds work without exchange credentials where the provider and net
 
 Open **AI Models**, add your provider and paste your own key there. Alternatively, copy `.env.example` to a local `.env`, set the corresponding provider variable, and import it from the AI Models page. Keep `.env`, the app data directory and the API token private. The repository includes no real API credentials. The default analysis uses the deterministic engine and makes no paid AI calls.
 
+## Phases 9?11
+
+- [Phase 9](docs/phases/phase-9.md) added the verdict log and chart overlays, setup replay and calibration, additional pattern studies, and configurable AI providers with cost and privacy controls.
+- [Phase 10](docs/phases/phase-10-results.md) documented the preregistered benchmark and validation comparisons, archive audit, and evidence protocol.
+- [Phase 11](docs/phases/phase-11.md) added verified archive replay, archive health, matched-window benchmarks, and forward paper tracking. The evidence views keep archive replay, paper outcomes, and generic backtests distinct.
+
 ## Evidence and limitations
 
-**InsightAxis has no validated trading edge.** All 21 registered configurations remain Unvalidated. The final holdout is sealed. The stored Phase 11 engine replay showed no demonstrated risk-adjusted outperformance against both matched benchmarks. Archive coverage, the cost and funding assumptions, correlated markets and the limits of exploratory slices are documented in the [evidence report](docs/EVIDENCE.md). A clean install starts without imported market history or live paper outcomes.
+The final holdout is sealed. The stored Phase 11 engine replay showed no demonstrated risk-adjusted outperformance against both matched benchmarks. Archive coverage, the cost and funding assumptions, correlated markets and the limits of exploratory slices are documented in the [evidence report](docs/EVIDENCE.md). A clean install starts without imported market history or live paper outcomes.
 
 Exchange feeds can be stale, unavailable or restricted by region. Candles do not resolve intrabar price order, historical execution can differ from live execution, and a paper trade is an observation rather than a real fill. The app is for research and charting. **Not financial advice.**
 
-The visual style takes inspiration from Facet’s Crystal Observatory. The release contains original artwork and interface styling with no assets from the template. The project proposes MIT for its own code. Third-party packages and data have separate terms. [Licences and data notices](LICENSES.md)
+The visual style takes inspiration from Facet’s Crystal Observatory. The release contains original artwork and interface styling with no assets from the template. Project code uses the [MIT license](LICENSE). Third-party packages and data have separate terms. [Licences and data notices](LICENSES.md)

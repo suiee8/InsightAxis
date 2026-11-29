@@ -20,14 +20,16 @@ __pycache__/
 
 # data (local caches, DuckDB/Parquet history, SQLite ledger)
 data/
+/evidence/
+/evidence-v*/
+/evidence-metrics*/
 *.duckdb
 *.duckdb.wal
 *.sqlite
 *.sqlite-journal
 
 # secrets: .env holds the master encryption secret and optional provider keys
-.env
-.env.*
+.env*
 !.env.example
 
 # test / bench artifacts
@@ -50,6 +52,8 @@ Thumbs.db
 *.sqlite-shm
 api.token
 master.key
+master-key*
+master-secret*
 vapid.pem
 
 # Database backups and exports
@@ -58,6 +62,12 @@ vapid.pem
 *.sqlite3-*
 *.duckdb.tmp
 *.zip
+*.7z
+*.bundle
+backup/
+backups/
+backup-*/
+PRE-REWRITE-*/
 
 # Local credential stores and key material
 secrets/
