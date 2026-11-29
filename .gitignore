@@ -51,3 +51,18 @@ Thumbs.db
 api.token
 master.key
 vapid.pem
+
+# Database backups and exports
+*.db
+*.sqlite3
+*.sqlite3-*
+*.duckdb.tmp
+*.zip
+
+# Local credential stores and key material
+secrets/
+.envrc
+*.pem
+*.key
+*.p12
+*.pfx
