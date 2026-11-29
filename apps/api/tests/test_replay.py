@@ -273,6 +273,8 @@ class TestHttp:
         assert incomplete.status_code == 422
         complete = rc.post("/api/v1/replay/runs", json=full | {"decisions": http_decisions(281)})
         assert complete.status_code == 201, complete.text
+        retry = rc.post("/api/v1/replay/runs", json=full | {"decisions": http_decisions(281)})
+        assert retry.json()["id"] == complete.json()["id"]
         s = rc.get(
             "/api/v1/replay/stats?venue=binance&symbol=BTC/USDT&timeframe=4h&setup=trend%20continuation&score=45"
         ).json()

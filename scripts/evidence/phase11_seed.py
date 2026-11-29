@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
+import sys
 import time
 from pathlib import Path
 from urllib.parse import urlencode
@@ -24,11 +25,15 @@ def request(base: str, path: str, data: dict | None = None) -> dict:
 def memory_kib(roots: list[int]) -> int:
     processes = [
         tuple(map(int, line.split()))
-        for line in subprocess.check_output(["ps", "-eo", "pid=,ppid=,rss="], text=True).splitlines()
+        for line in subprocess.check_output(
+            ["ps", "-eo", "pid=,ppid=,rss="], text=True
+        ).splitlines()
     ]
     descendants = set(roots)
     while True:
-        found = {pid for pid, parent, _ in processes if parent in descendants} - descendants
+        found = {
+            pid for pid, parent, _ in processes if parent in descendants
+        } - descendants
         if not found:
             return sum(rss for pid, _, rss in processes if pid in descendants)
         descendants.update(found)
@@ -38,13 +43,38 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default="http://127.0.0.1:18130")
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--pids", type=int, nargs="+", required=True, help="API and web process tree roots")
-    parser.add_argument("--commit", required=True, help="Exact deployed replay source revision")
+    parser.add_argument(
+        "--pids",
+        type=int,
+        nargs="+",
+        required=True,
+        help="API and web process tree roots",
+    )
+    parser.add_argument(
+        "--commit", required=True, help="Exact deployed replay source revision"
+    )
+    parser.add_argument("--archive", type=Path)
+    parser.add_argument("--ledger", type=Path)
+    parser.add_argument("--study-report", type=Path)
+    parser.add_argument("--archive-end", default="2025-03-01")
     args = parser.parse_args()
+    study = (args.archive, args.ledger, args.study_report)
+    if any(study) and not all(study):
+        parser.error(
+            "Set --archive, --ledger and --study-report together for automatic benchmark reporting."
+        )
+    if all(study) and not args.ledger.is_file():
+        parser.error("Start the API and select its existing ledger before seeding.")
     output = args.output
     output.parent.mkdir(parents=True, exist_ok=True)
     failures = 0
-    symbols = sorted(MARKETS, key=lambda symbol: (symbol.split("/")[0] not in {"BTC", "ETH"}, MARKETS.index(symbol)))
+    symbols = sorted(
+        MARKETS,
+        key=lambda symbol: (
+            symbol.split("/")[0] not in {"BTC", "ETH"},
+            MARKETS.index(symbol),
+        ),
+    )
     for symbol in symbols:
         for timeframe in ("4h", "1d"):
             scope = {"venue": "binance", "symbol": symbol, "timeframe": timeframe}
@@ -77,9 +107,16 @@ def main() -> int:
                     else:
                         raise TimeoutError("Replay did not finish within 900 seconds.")
                     value = request(args.url, stats)
-                    if value["replay_id"] is None or value["replay_provenance"]["code_commit"] != args.commit:
-                        raise RuntimeError("Expected committed replay was not returned.")
-                run = request(args.url, f'/api/v1/replay/runs/{value["replay_id"]}?trades=0')
+                    if (
+                        value["replay_id"] is None
+                        or value["replay_provenance"]["code_commit"] != args.commit
+                    ):
+                        raise RuntimeError(
+                            "Expected committed replay was not returned."
+                        )
+                run = request(
+                    args.url, f"/api/v1/replay/runs/{value['replay_id']}?trades=0"
+                )
                 row.update(
                     status="reused" if reused else "done",
                     run_id=value["replay_id"],
@@ -89,7 +126,10 @@ def main() -> int:
             except (OSError, RuntimeError, KeyError, ValueError) as exc:
                 row.update(status="failed", detail=str(exc))
                 failures += 1
-            row.update(seconds=round(time.monotonic() - started, 3), peak_rss_mib=round(peak / 1024, 2))
+            row.update(
+                seconds=round(time.monotonic() - started, 3),
+                peak_rss_mib=round(peak / 1024, 2),
+            )
             with output.open("a", encoding="utf-8") as stream:
                 stream.write(json.dumps(row, allow_nan=False) + "\n")
             print(
@@ -97,7 +137,25 @@ def main() -> int:
                 f"{row['peak_rss_mib']} MiB {row.get('detail', row.get('run_id'))}",
                 flush=True,
             )
-    return bool(failures)
+    if failures:
+        return 1
+    if all(study):
+        return subprocess.run(
+            [
+                sys.executable,
+                str(Path(__file__).with_name("phase11_full_statistics.py")),
+                "--archive",
+                str(args.archive),
+                "--ledger",
+                str(args.ledger),
+                "--report",
+                str(args.study_report),
+                "--end",
+                args.archive_end,
+            ],
+            check=False,
+        ).returncode
+    return 0
 
 
 if __name__ == "__main__":

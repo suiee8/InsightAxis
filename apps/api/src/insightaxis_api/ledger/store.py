@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import sqlite3
 import threading
 import time
@@ -596,7 +597,21 @@ class LedgerStore:
 
     def add_run(self, run: dict[str, Any], trades: list[dict[str, Any]]) -> str:
         rid = uuid.uuid4().hex[:16]
+        if run["summary"].get("full_window"):
+            meta = run["summary"]["provenance"]
+            identity = [
+                run["venue"],
+                run["symbol"],
+                run["timeframe"],
+                run["fingerprint"],
+                meta["code_commit"],
+                meta["data_sha256"],
+            ]
+            rid = hashlib.sha256(orjson.dumps(identity)).hexdigest()[:16]
         with self._lock, self._db:
+            self._db.execute("BEGIN IMMEDIATE")
+            if self._db.execute("SELECT 1 FROM replay_runs WHERE id=?", (rid,)).fetchone():
+                return rid
             self._db.execute(
                 "INSERT INTO replay_runs (id,created_at,venue,symbol,timeframe,fingerprint,agent_version,fee_bps,slippage_bps,"
                 "first_ts,last_ts,split_ts,decisions,trades,summary) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",

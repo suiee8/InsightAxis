@@ -58,7 +58,15 @@ def test_typed_stats_contract_separates_paper_and_pre_holdout_replay(client):
         "1x": summarize_evidence(trades, first, first + 100, decisions=33).model_dump()
     }
     rid = store.add_run(run, [*trades, trades[0] | {"segment": "in", "r": 99}])
-    store.add_run(run | {"last_ts": PRE_HOLDOUT_END_MS}, [])
+    store.add_run(
+        run
+        | {
+            "last_ts": PRE_HOLDOUT_END_MS,
+            "summary": run["summary"]
+            | {"provenance": run["summary"]["provenance"] | {"data_sha256": "d" * 64}},
+        },
+        [],
+    )
     store.add_run(run | {"summary": {"pre_holdout": False}}, [])
     actual = client.get(PATH, params=PARAMS, headers=AUTH).json()
     assert actual["replay_id"] == rid

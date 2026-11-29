@@ -12,7 +12,7 @@ The server accepts one full-history job at a time per web process. It saves deci
 
 Set `IA_EVIDENCE_DIR` to the read-only archive root and `IA_REPLAY_CHECKPOINT_DIR` to a durable writable directory on the web server. Keep the writable API `IA_DATA_DIR` separate. With the production API and web running on Linux, launch [the serial seeder](../../scripts/evidence/phase11_seed.py) with its URL, API and web PIDs, and the exact deployed `IA_CODE_COMMIT`. Use the same command after interruption. The production web server can also queue one market from its evidence panel. For Docker, bind-mount a writable checkpoint directory into the web container and set `IA_REPLAY_CHECKPOINT_DIR` to that in-container path.
 
-After seed completion, attach matched comparison statistics to the same ledger from the repository root.
+Set the seeder's `--archive`, `--ledger` and `--study-report` together to attach matched comparisons after the last seed. To attach them separately, use the following command from the repository root.
 
 ```bash
 uv run --locked --project apps/api python scripts/evidence/phase11_full_statistics.py \
