@@ -76,6 +76,7 @@ export interface RunOptions {
   now?: number;
   sample?: typeof sampleBook;
   save?: boolean;
+  paperVerdictId?: string;
 }
 
 // The live analyst uses inputs that the ordinary closed-bar replay does not have.
@@ -89,7 +90,9 @@ export type LiveVerdict = Verdict & { edgeStatus: EdgeStatus };
 /** Loads market data, runs the analysis on the server, saves the verdict, returns it. */
 export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): Promise<LiveVerdict> {
   const f = opts.fetch ?? fetch;
-  const main = await getJson<CandlesResponse>(f, candlesPath(req, req.timeframe, 1000));
+  const paper = Boolean(opts.paperVerdictId);
+  const scope = paper ? "&paper_live=true" : "";
+  const main = await getJson<CandlesResponse>(f, candlesPath(req, req.timeframe, 1000) + scope);
   if (main.verdict_block) throw new AnalysisError(main.verdict_block, 503);
   if (main.stale) throw new AnalysisError("The market data provider is not answering, so only old stored bars exist. Try again when the feed is back.", 503);
   if (!main.columns) throw new AnalysisError("The API returned no candles.");
@@ -104,11 +107,11 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
     await Promise.all(
       MTF_ORDER.filter((tf) => tf !== req.timeframe).map(async (tf) => {
         try {
-          const r = await getJson<CandlesResponse>(f, candlesPath(req, tf, 300), 20_000);
+          const r = await getJson<CandlesResponse>(f, candlesPath(req, tf, 300) + scope, 20_000);
           if (r.verdict_block || r.stale) throw new AnalysisError(r.verdict_block ?? `${tf} feed is stale.`, 503);
           return r.columns ? { timeframe: tf as string, bars: toBars(r.columns).bars } : null;
         } catch (e) {
-          if (e instanceof AnalysisError && e.status === 503) throw e;
+          if (paper || (e instanceof AnalysisError && e.status === 503)) throw e;
           return null;
         }
       }),
@@ -132,7 +135,7 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
   if (isBinanceSpot(instrument)) fetchers.book = () => (opts.sample ?? sampleBook)(binanceStreamSymbol(instrument.symbol));
 
   let toolCalling = false;
-  let llm: LlmClient | null = opts.llm === undefined ? apiLlm(f) : opts.llm;
+  let llm: LlmClient | null = paper ? null : opts.llm === undefined ? apiLlm(f) : opts.llm;
   if (llm) {
     try {
       const st = await getJson<{ configured: number; tools_eligible: number }>(f, "/api/v1/ai/status", 8000);
@@ -145,7 +148,7 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
 
   const verdict = await analyze({ instrument, timeframe: req.timeframe, tfMs: timeframeMs(req.timeframe), bars, lastPrice, mtf, strongGate, fetchers, ...(opts.now ? { now: opts.now } : {}), llm, toolCalling });
   // Replayed history of this market and setup, for the card. Never part of the packet a model sees.
-  try {
+  if (!paper) try {
     const q = new URLSearchParams({ venue: req.venue, symbol: req.symbol, timeframe: req.timeframe, setup: verdict.setup, score: String(verdict.confidenceScore) });
     const st = await getJson<Record<string, unknown>>(f, `/api/v1/replay/stats?${q}`, 8000);
     verdict.replayStats = { ...st, engineMatches: st.available ? st.fingerprint === engineFingerprint() : null };
@@ -153,14 +156,18 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
     verdict.replayStats = { available: false, reason: "replay statistics could not be read" };
   }
   let edgeStatus: EdgeStatus = "Unvalidated";
+  if (opts.paperVerdictId) verdict.id = opts.paperVerdictId;
   if (opts.save !== false) {
     try {
       const saved = await f(`${internalApi()}/api/v1/verdicts`, { method: "POST", headers: { "content-type": "application/json", ...authHeaders() }, body: JSON.stringify({ ...verdict, engineFingerprint: LIVE_ENGINE_FINGERPRINT, paperReferenceFingerprint: engineFingerprint() }), signal: AbortSignal.timeout(10_000) });
       if (saved.ok) {
         const receipt = (await saved.json()) as { edgeStatus?: unknown };
         if (receipt.edgeStatus === "Validated in replay" || receipt.edgeStatus === "Validated in forward paper test") edgeStatus = receipt.edgeStatus;
+      } else if (paper) {
+        throw new AnalysisError(`Could not save paper verdict: HTTP ${saved.status}`);
       }
-    } catch {
+    } catch (error) {
+      if (paper) throw error;
       /* the verdict is still returned; saving is best effort */
     }
   }

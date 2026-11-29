@@ -9,3 +9,11 @@ The typed `GET /api/v1/evidence/stats` response selects a market and keeps the l
 The application background replay accepts one market at a time in a process. The job uses the unchanged decisions and fee model of the existing application replay, with up to 400 bars per timeframe. Fetch and resolution requests share the server-enforced cutoff before 2025-03-10 UTC. Historical bars must be closed, aligned, finite, continuous and reach the last eligible bucket. Gaps, unsupported market sessions and insufficient history block the job. Jobs are process-local, while completed runs persist in the ledger. No registered Phase 10 variant was evaluated.
 
 Verification includes the typed response contract, a fixture proving provider calls stop before the holdout boundary and boundary decisions are refused, and the existing web replay, engine golden and agent suites.
+
+## 11.3 Prospective logging
+
+Paper tracking is opt-in for each continuously traded market and timeframe. The web process claims at most one due observation per 15-second cycle. SQLite persists tracking, expiring leases, the forward clock, completed observation cursor and catch-up counts. The existing engine-only analysis, paper risk enrollment and resolver handle each fresh verdict. The existing trust gate remains unchanged.
+
+A catch-up label counts missed intervals when a current observation succeeds after a gap. The scheduler does not backdate verdicts or paper entries. Failed data-quality checks remain visible and leave the observation eligible to retry. A stable verdict ID lets a worker resume after a saved observation. For the automatic logging path, the live candle lookback must fit after the sealed Phase 10 interval; the worker rejects a market when its full warmup would cross it. The elapsed clock measures wall time since first enabling this market, and is hidden while paused.
+
+Verification: 31 affected API tests and 20 affected web tests passed, including claim deduplication, catch-up counts, holdout warmup rejection, persisted clock and retry-safe receipt IDs. Web typecheck and Ruff passed.

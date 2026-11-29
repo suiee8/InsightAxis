@@ -7,7 +7,7 @@ from typing import Any, Literal
 import numpy as np
 from pydantic import BaseModel, Field
 
-from ..feed_integrity import PRE_HOLDOUT_END_MS
+from ..feed_integrity import HOLDOUT_END_MS, PRE_HOLDOUT_END_MS
 from .stats import MIN_SAMPLES
 from .store import LedgerStore
 
@@ -45,6 +45,24 @@ class EvidenceOverview(BaseModel):
     min_sharpe_trades: int = MIN_SAMPLES
     replay: EvidenceSeries
     paper: EvidenceSeries
+    tracking: PaperTracking
+
+
+class PaperTracking(BaseModel):
+    enabled: bool = False
+    started_at: int | None = None
+    elapsed_ms: int | None = None
+    last_kind: Literal["live", "catch_up"] | None = None
+    missed_bars: int = 0
+    last_error: str | None = None
+    last_verdict_id: str | None = None
+
+
+def paper_tracking(store: LedgerStore, market: tuple[str, str, str], now: int) -> PaperTracking:
+    watch = store.paper_watch(market)
+    if not watch:
+        return PaperTracking()
+    return PaperTracking(**watch, elapsed_ms=max(0, now - watch["started_at"]) if watch["enabled"] else None)
 
 
 def _exposure(rows: list[dict[str, Any]], first: int | None, last: int | None) -> float | None:
@@ -126,7 +144,11 @@ def evidence_overview(
             run["last_ts"],
             decisions=run["summary"]["out"]["decisions"].get("decisions", 0),
         )
-    positions = store.evidence_paper_positions(venue, symbol, timeframe)
+    positions = [
+        p
+        for p in store.evidence_paper_positions(venue, symbol, timeframe)
+        if p["created_at"] >= HOLDOUT_END_MS
+    ]
     paper = summarize_evidence(
         positions, min((p["created_at"] for p in positions), default=None), now if positions else None
     )
@@ -137,4 +159,5 @@ def evidence_overview(
         replay_id=run["id"] if run else None,
         replay=replay,
         paper=paper,
+        tracking=paper_tracking(store, (venue, symbol, timeframe), now),
     )

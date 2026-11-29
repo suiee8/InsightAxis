@@ -13,6 +13,7 @@ from .timeframes import Timeframe, last_closed_open
 
 CRYPTO_GRACE_MS = 10_000
 PRE_HOLDOUT_END_MS = 1_741_564_800_000  # 2025-03-10 UTC, exclusive
+HOLDOUT_END_MS = 1_767_225_600_000  # 2026-01-01 UTC, exclusive
 PRECOMPUTE_BARS = 400
 CONTINUOUS_EQUITY_SESSIONS = {"America/New_York", "America/Toronto", "Europe/London"}
 

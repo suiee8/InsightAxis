@@ -11,6 +11,7 @@ from typing import Any
 
 import orjson
 
+from ..timeframes import Timeframe, last_closed_open
 from .replay import cost_r
 
 SCHEMA = """
@@ -39,6 +40,14 @@ CREATE TABLE IF NOT EXISTS paper_positions (
 CREATE TABLE IF NOT EXISTS paper_revision (singleton INTEGER PRIMARY KEY CHECK (singleton = 1), revision INTEGER NOT NULL);
 INSERT OR IGNORE INTO paper_revision VALUES (1, 0);
 CREATE INDEX IF NOT EXISTS paper_replay ON paper_positions (replay_id);
+CREATE TABLE IF NOT EXISTS paper_watch (
+  venue TEXT NOT NULL, symbol TEXT NOT NULL, timeframe TEXT NOT NULL,
+  enabled INTEGER NOT NULL, started_at INTEGER NOT NULL, last_bar INTEGER NOT NULL,
+  checked_at INTEGER NOT NULL, missed_bars INTEGER NOT NULL DEFAULT 0,
+  last_kind TEXT, last_error TEXT, last_verdict_id TEXT,
+  lease_id TEXT, lease_until INTEGER, lease_bar INTEGER,
+  PRIMARY KEY (venue, symbol, timeframe)
+);
 CREATE TABLE IF NOT EXISTS alert_rules (
   id TEXT PRIMARY KEY,
   label TEXT NOT NULL,
@@ -278,6 +287,85 @@ class LedgerStore:
                 (venue, symbol, timeframe),
             )
         ]
+
+    def paper_watch(self, market: tuple[str, str, str]) -> dict[str, Any] | None:
+        row = self._one("SELECT * FROM paper_watch WHERE venue=? AND symbol=? AND timeframe=?", market)
+        return dict(row) if row else None
+
+    def set_paper_watch(self, market: tuple[str, str, str], enabled: bool, now: int) -> None:
+        with self._lock, self._db:
+            self._db.execute("BEGIN IMMEDIATE")
+            current = self._db.execute(
+                "SELECT enabled FROM paper_watch WHERE venue=? AND symbol=? AND timeframe=?", market
+            ).fetchone()
+            if (current and bool(current["enabled"]) == enabled) or (not current and not enabled):
+                return
+            if (
+                enabled
+                and self._db.execute("SELECT count(*) FROM paper_watch WHERE enabled=1").fetchone()[0] >= 20
+            ):
+                raise ValueError("At most 20 markets can be tracked.")
+            self._db.execute(
+                """INSERT INTO paper_watch (venue,symbol,timeframe,enabled,started_at,last_bar,checked_at)
+                   VALUES (?,?,?,?,?,?,0)
+                   ON CONFLICT (venue,symbol,timeframe) DO UPDATE SET enabled=excluded.enabled,
+                   last_bar=excluded.last_bar, lease_id=NULL, lease_until=NULL, lease_bar=NULL, last_error=NULL""",
+                (*market, enabled, now, last_closed_open(Timeframe(market[2]), now)),
+            )
+
+    def claim_paper_watch(self, now: int) -> dict[str, Any] | None:
+        with self._lock, self._db:
+            self._db.execute("BEGIN IMMEDIATE")
+            watches = self._db.execute(
+                """SELECT * FROM paper_watch WHERE enabled=1 AND checked_at<=?
+                   AND (lease_until IS NULL OR lease_until<=?) ORDER BY checked_at,venue,symbol,timeframe""",
+                (now - 30_000, now),
+            )
+            for row in watches:
+                tf = Timeframe(row["timeframe"])
+                bar = last_closed_open(tf, now, settle_ms=10_000)
+                if bar <= row["last_bar"]:
+                    continue
+                lease = uuid.uuid4().hex
+                self._db.execute(
+                    """UPDATE paper_watch SET checked_at=?,lease_id=?,lease_until=?,lease_bar=?
+                       WHERE venue=? AND symbol=? AND timeframe=?""",
+                    (now, lease, now + 180_000, bar, row["venue"], row["symbol"], row["timeframe"]),
+                )
+                return {k: row[k] for k in ("venue", "symbol", "timeframe")} | {
+                    "bar": bar,
+                    "lease_id": lease,
+                }
+        return None
+
+    def finish_paper_watch(self, lease: str, bar: int, verdict_id: str | None, error: str | None) -> bool:
+        with self._lock, self._db:
+            self._db.execute("BEGIN IMMEDIATE")
+            row = self._db.execute(
+                "SELECT * FROM paper_watch WHERE lease_id=? AND enabled=1", (lease,)
+            ).fetchone()
+            if row is None or bar != row["lease_bar"] or bar <= row["last_bar"]:
+                return False
+            market = row["venue"], row["symbol"], row["timeframe"]
+            if error is not None:
+                self._db.execute(
+                    "UPDATE paper_watch SET last_error=?,lease_id=NULL,lease_until=NULL,lease_bar=NULL WHERE lease_id=?",
+                    (error, lease),
+                )
+                return True
+            saved = self._db.execute(
+                "SELECT 1 FROM ledger WHERE verdict_id=? AND venue=? AND symbol=? AND timeframe=?",
+                (verdict_id, *market),
+            ).fetchone()
+            if not saved:
+                return False
+            missed = max(0, (bar - row["last_bar"]) // Timeframe(row["timeframe"]).ms - 1)
+            self._db.execute(
+                """UPDATE paper_watch SET last_bar=?,last_kind=?,missed_bars=missed_bars+?,last_verdict_id=?,
+                   last_error=NULL,lease_id=NULL,lease_until=NULL,lease_bar=NULL WHERE lease_id=?""",
+                (bar, "catch_up" if missed else "live", missed, verdict_id, lease),
+            )
+            return True
 
     def paper_replays(self) -> list[dict[str, Any]]:
         rows = self._all(

@@ -11,7 +11,13 @@ from fastapi import APIRouter, HTTPException, Query, Request, WebSocket
 
 from . import __version__
 from .clock import SKEW_WARN_MS
-from .feed_integrity import PRE_HOLDOUT_END_MS, PRECOMPUTE_BARS, historical_replay_block, verdict_block
+from .feed_integrity import (
+    HOLDOUT_END_MS,
+    PRE_HOLDOUT_END_MS,
+    PRECOMPUTE_BARS,
+    historical_replay_block,
+    verdict_block,
+)
 from .history import HistoryService
 from .models import (
     Candle,
@@ -34,7 +40,7 @@ from .providers import (
     now_ms,
 )
 from .providers.exchange_assets import EXCHANGE_ASSETS
-from .timeframes import Timeframe
+from .timeframes import Timeframe, last_closed_open
 
 router = APIRouter()
 _STARTED = time.monotonic()
@@ -124,6 +130,7 @@ async def candles(
     since: Annotated[int | None, Query(ge=0, description="Backfill: bars with ts >= since")] = None,
     format: Annotated[Literal["columns", "rows"], Query()] = "columns",
     pre_holdout: bool = False,
+    paper_live: bool = False,
 ) -> CandlesResponse:
     if end is not None and since is not None:
         raise HTTPException(422, "use either end (paging back) or since (backfill), not both")
@@ -134,12 +141,23 @@ async def candles(
         end = PRE_HOLDOUT_END_MS - timeframe.ms - 1
         limit = min(limit, PRECOMPUTE_BARS)
     limit = min(limit, request.app.state.settings.max_candles_per_request)
+    if paper_live:
+        if end is not None or since is not None or provider.session_factor(symbol) != 1:
+            raise HTTPException(422, "Live paper logging requires the latest bars of a continuous market.")
+        since = last_closed_open(timeframe, now_ms(), provider.settle_ms) - (limit - 1) * timeframe.ms
+        if since < HOLDOUT_END_MS:
+            raise HTTPException(422, "The live paper warmup would cross the sealed holdout.")
     history: HistoryService = request.app.state.history
     res = await _guard(history.get(venue, symbol, timeframe, limit=limit, end=end, since=since), "history")
     if pre_holdout and (block := historical_replay_block(res, provider)):
         raise HTTPException(422, block)
     if since is not None and len(res.bars) > 5 * limit:
         raise HTTPException(413, "backfill range too large; reload history instead")
+    if paper_live and (len(res.bars) != limit or (block := verdict_block(res, provider))):
+        raise HTTPException(
+            422,
+            block if len(res.bars) == limit else f"Live paper {timeframe.value} needs {limit} closed bars.",
+        )
 
     ts = [int(x) for x in res.bars.ts]
     cols = {

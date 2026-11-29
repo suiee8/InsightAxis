@@ -6,12 +6,13 @@ import time
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from pydantic import BaseModel, Field
 
 from ..ai.routes import Guard
 from ..models import Symbol, Venue
 from ..security import require_token
 from ..timeframes import Timeframe
-from .overview import EvidenceOverview, evidence_overview
+from .overview import EvidenceOverview, PaperTracking, evidence_overview, paper_tracking
 from .risk import DAY_MS, FEE_BPS, SLIPPAGE_BPS, RiskPolicy, assess_position
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_token)])
@@ -22,6 +23,50 @@ def evidence_stats(request: Request, venue: Venue, symbol: Symbol, timeframe: Ti
     return evidence_overview(
         request.app.state.ledger.store, venue, symbol, timeframe.value, int(time.time() * 1000)
     )
+
+
+class PaperWatchIn(BaseModel):
+    venue: Venue
+    symbol: Symbol
+    timeframe: Timeframe
+    enabled: bool
+
+
+class PaperWatchFinish(BaseModel):
+    lease_id: str = Field(pattern=r"^[a-f0-9]{32}$")
+    bar: int
+    verdict_id: str | None = Field(default=None, max_length=64)
+    error: str | None = Field(default=None, max_length=240)
+
+
+@router.post("/evidence/paper/watch", dependencies=[Guard])
+def set_paper_watch(body: PaperWatchIn, request: Request) -> PaperTracking:
+    provider = request.app.state.providers.get(body.venue)
+    if body.enabled and (provider is None or provider.session_factor(body.symbol) != 1):
+        raise HTTPException(422, "Choose an enabled, continuously traded market.")
+    store = request.app.state.ledger.store
+    market = body.venue, body.symbol, body.timeframe.value
+    now = int(time.time() * 1000)
+    try:
+        store.set_paper_watch(market, body.enabled, now)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    return paper_tracking(store, market, now)
+
+
+@router.post("/evidence/paper/claim", dependencies=[Guard])
+def claim_paper_watch(request: Request) -> dict[str, Any] | None:
+    return request.app.state.ledger.store.claim_paper_watch(int(time.time() * 1000))  # type: ignore[no-any-return]
+
+
+@router.post("/evidence/paper/finish", dependencies=[Guard])
+def finish_paper_watch(body: PaperWatchFinish, request: Request) -> dict[str, bool]:
+    if (body.verdict_id is None) == (body.error is None):
+        raise HTTPException(422, "Supply exactly one verdict receipt or error.")
+    store = request.app.state.ledger.store
+    if not store.finish_paper_watch(body.lease_id, body.bar, body.verdict_id, body.error):
+        raise HTTPException(409, "The observation claim is no longer current or the verdict was unavailable.")
+    return {"saved": True}
 
 
 @router.get("/ledger")
