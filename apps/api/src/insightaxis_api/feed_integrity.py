@@ -9,38 +9,23 @@ import numpy as np
 
 from .history import HistoryResult
 from .providers import Provider
+from .store import Bars
 from .timeframes import Timeframe, last_closed_open
 
 CRYPTO_GRACE_MS = 10_000
 PRE_HOLDOUT_END_MS = 1_741_564_800_000  # 2025-03-10 UTC, exclusive
 HOLDOUT_END_MS = 1_767_225_600_000  # 2026-01-01 UTC, exclusive
-PRECOMPUTE_BARS = 400
 CONTINUOUS_EQUITY_SESSIONS = {"America/New_York", "America/Toronto", "Europe/London"}
 
 
-def historical_replay_block(res: HistoryResult, provider: Provider) -> str | None:
-    """Gate the bounded research window without treating old bars as a stale live feed."""
-    bars = res.bars
-    if provider.session_factor(res.instrument.symbol) != 1:
-        return "Pre-holdout replay requires a continuously traded market."
-    if res.stale or res.forming is not None or len(bars) < 300:
-        return f"Pre-holdout {res.tf.value} history needs at least 300 closed bars; found {len(bars)}."
-    if (
-        int(bars.ts[-1]) + res.tf.ms >= PRE_HOLDOUT_END_MS
-        or (bars.ts % res.tf.ms != 0).any()
-        or (np.diff(bars.ts) != res.tf.ms).any()
-        or int(bars.ts[-1]) != ((PRE_HOLDOUT_END_MS - res.tf.ms - 1) // res.tf.ms) * res.tf.ms
-    ):
-        return f"Pre-holdout {res.tf.value} history does not continuously cover the bounded window."
-    if (
-        not np.isfinite([bars.o, bars.h, bars.l, bars.c, bars.v]).all()
-        or (bars.l <= 0).any()
-        or (bars.v < 0).any()
-        or (bars.l > np.minimum(bars.o, bars.c)).any()
-        or (bars.h < np.maximum(bars.o, bars.c)).any()
-    ):
-        return f"Pre-holdout {res.tf.value} history contains invalid OHLCV."
-    return None
+def valid_ohlcv(bars: Bars) -> bool:
+    return bool(
+        np.isfinite([bars.o, bars.h, bars.l, bars.c, bars.v]).all()
+        and (bars.l > 0).all()
+        and (bars.v >= 0).all()
+        and (bars.l <= np.minimum(bars.o, bars.c)).all()
+        and (bars.h >= np.maximum(bars.o, bars.c)).all()
+    )
 
 
 def verdict_block(res: HistoryResult, provider: Provider) -> str | None:

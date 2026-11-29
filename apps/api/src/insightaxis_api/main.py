@@ -24,6 +24,7 @@ from .alerts.routes import router as alerts_router
 from .backtest.routes import router as backtest_router
 from .clock import ClockMonitor
 from .config import Settings, get_settings
+from .evidence_archive import EvidenceArchive
 from .history import HistoryService
 from .ledger.edge import load_holdout
 from .ledger.replay_routes import router as replay_router
@@ -68,6 +69,7 @@ def create_app(
         st = store or CandleStore(settings.db_path)
         app.state.providers = provs
         app.state.store = st
+        app.state.archive = EvidenceArchive(settings.evidence_dir, settings.evidence_end)
         app.state.history = HistoryService(st, provs)
         app.state.search = SymbolSearch(provs)
         app.state.clock = ClockMonitor(provs, interval_s=clock_interval_s)

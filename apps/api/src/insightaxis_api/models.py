@@ -97,5 +97,6 @@ class CandlesResponse(BaseModel):
     instrument: InstrumentOut
     format: Literal["columns", "rows"]
     count: int
+    receipt_sha256: str | None = None
     columns: CandleColumns | None = None
     rows: list[Candle] | None = None

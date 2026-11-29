@@ -70,6 +70,7 @@ export interface CandlesResponse {
   delayed: boolean;
   stale?: boolean;
   verdict_block?: string;
+  receipt_sha256?: string;
   columns: CandlesPayload | null;
 }
 

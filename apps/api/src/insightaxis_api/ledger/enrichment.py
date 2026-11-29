@@ -82,6 +82,6 @@ def key_level_rate(rows: list[dict[str, Any]], level: str, outcome: str) -> KeyL
     return KeyLevelRate(
         eligible=n,
         hits=hits,
-        rate=hits / n if n else None,
+        rate=hits / n if n >= MIN_SAMPLES else None,
         rate_95=wilson(hits, n) if n >= MIN_SAMPLES else None,
     )

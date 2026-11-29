@@ -11,7 +11,7 @@ from ..feed_integrity import HOLDOUT_END_MS, PRE_HOLDOUT_END_MS
 from ..store import Bars, CandleStore
 from ..timeframes import Timeframe
 from .enrichment import KeyLevelRate, MarketSnapshot, btc_history, btc_regime, key_level_rate, market_snapshot
-from .stats import MIN_SAMPLES
+from .stats import MIN_SAMPLES, wilson
 from .store import LedgerStore
 
 
@@ -29,14 +29,38 @@ class EvidenceSeries(BaseModel):
     first_ms: int | None = None
     last_ms: int | None = None
     mean_r: float | None = None
+    mean_r_95: tuple[float, float] | None = None
+    win_rate: float | None = None
+    win_95: tuple[float, float] | None = None
+    profit_factor: float | None = None
+    sample_size: Literal["insufficient", "low", "adequate", "strong"] = "insufficient"
     drawdown_r: float | None = None
     volatility_r: float | None = None
+    annualized_daily_volatility_r: float | None = None
     sharpe: float | None = None
     sharpe_95: tuple[float, float] | None = None
     exposure_fraction: float | None = None
+    average_holding_hours: float | None = None
+    mean_cost_r: float | None = None
+    equity_r: list[float] = Field(default_factory=list)
+    r_histogram: dict[str, int] = Field(default_factory=dict)
     regime_coverage: RegimeCoverage = Field(default_factory=RegimeCoverage)
+    regime_days: RegimeCoverage = Field(default_factory=RegimeCoverage)
     target1: KeyLevelRate = Field(default_factory=KeyLevelRate)
     stop: KeyLevelRate = Field(default_factory=KeyLevelRate)
+
+
+class ReplayProvenance(BaseModel):
+    source: Literal["Replayed"] = "Replayed"
+    venue_data: str = "Binance verified archive"
+    fingerprint: str
+    code_commit: str
+    data_sha256: str
+    archive_receipt_sha256: str
+    first_ms: int
+    last_ms: int
+    fee_bps: float
+    slippage_bps: float
 
 
 class EvidenceOverview(BaseModel):
@@ -48,6 +72,8 @@ class EvidenceOverview(BaseModel):
     min_sharpe_trades: int = MIN_SAMPLES
     replay: EvidenceSeries
     paper: EvidenceSeries
+    replay_provenance: ReplayProvenance | None = None
+    stress: dict[str, EvidenceSeries] = Field(default_factory=dict)
     tracking: PaperTracking
     market_state: MarketSnapshot | None = None
 
@@ -99,6 +125,12 @@ def summarize_evidence(
     for row in resolved:
         category = btc_regime(reference, row["created_at"]) if reference is not None else "unknown"
         setattr(regimes, category, getattr(regimes, category) + 1)
+    regime_days = RegimeCoverage()
+    day = Timeframe.D1.ms
+    if first is not None and last is not None:
+        for start in range(first - first % day, last, day):
+            label = btc_regime(reference, max(first, start)) if reference is not None else "unknown"
+            setattr(regime_days, label, getattr(regime_days, label) + 1)
     series = EvidenceSeries(
         resolved=len(resolved),
         open=sum(row["exit_ts"] is None for row in rows),
@@ -107,33 +139,62 @@ def summarize_evidence(
         decisions=decisions,
         exposure_fraction=_exposure(rows, first, last),
         regime_coverage=regimes,
+        regime_days=regime_days,
         target1=key_level_rate(resolved, "target1", "tp"),
         stop=key_level_rate(resolved, "stop", "sl"),
     )
-    if not resolved:
+    if len(resolved) < MIN_SAMPLES:
         return series
+    series.sample_size = "strong" if len(resolved) >= 300 else "adequate" if len(resolved) >= 100 else "low"
     values = np.array([row["net_r"] for row in resolved], dtype=float)
     curve = np.r_[0.0, values.cumsum()]
+    series.equity_r = curve[np.linspace(0, len(curve) - 1, min(300, len(curve)), dtype=int)].tolist()
+    series.r_histogram = dict(
+        zip(
+            ("below -2", "-2 to -1", "-1 to 0", "0 to 1", "1 to 2", "2 and above"),
+            np.histogram(values, [-np.inf, -2, -1, 0, 1, 2, np.inf])[0].tolist(),
+            strict=True,
+        )
+    )
     series.mean_r = float(values.mean())
     series.drawdown_r = float((np.maximum.accumulate(curve) - curve).max())
-    if len(values) < 2:
-        return series
+    wins = int(np.count_nonzero(values > 0))
+    series.win_rate, series.win_95 = wins / len(values), wilson(wins, len(values))
+    losses = float(-values[values < 0].sum())
+    series.profit_factor = float(values[values > 0].sum()) / losses if losses > 0 else None
+    series.average_holding_hours = (
+        float(np.mean([max(0, row["exit_ts"] - row["created_at"]) for row in resolved])) / 3_600_000
+    )
+    if all(row.get("cost_r") is not None for row in resolved):
+        series.mean_cost_r = float(np.mean([row["cost_r"] for row in resolved]))
+    if first is not None and last is not None and last // day > first // day:
+        daily = np.zeros(last // day - first // day + 1)
+        for row in resolved:
+            bucket = row["exit_ts"] // day - first // day
+            if 0 <= bucket < len(daily):
+                daily[bucket] += row["net_r"]
+        series.annualized_daily_volatility_r = float(daily.std(ddof=1) * np.sqrt(365))
     series.volatility_r = float(values.std(ddof=1))
-    if len(values) >= MIN_SAMPLES and series.volatility_r > 0:
+    if series.volatility_r > 0:
         series.sharpe = series.mean_r / series.volatility_r
-        # Circular blocks preserve short runs of correlated, consecutive trades.
-        rng = np.random.default_rng(104729)
-        offsets = np.arange(5)
-        ratios: list[float] = []
-        for _ in range(10):
-            starts = rng.integers(0, len(values), size=(100, (len(values) + 4) // 5, 1))
-            sample = values[((starts + offsets) % len(values)).reshape(100, -1)[:, : len(values)]]
-            std = sample.std(axis=1, ddof=1)
-            good = std > 0
-            ratios.extend((sample[good].mean(axis=1) / std[good]).tolist())
-        if ratios:
-            lo, hi = np.percentile(ratios, [2.5, 97.5])
-            series.sharpe_95 = float(lo), float(hi)
+    # Circular blocks preserve short runs of correlated, consecutive trades.
+    rng = np.random.default_rng(104729)
+    offsets = np.arange(5)
+    ratios: list[float] = []
+    means: list[float] = []
+    for _ in range(10):
+        starts = rng.integers(0, len(values), size=(100, (len(values) + 4) // 5, 1))
+        sample = values[((starts + offsets) % len(values)).reshape(100, -1)[:, : len(values)]]
+        mean = sample.mean(axis=1)
+        means.extend(mean.tolist())
+        std = sample.std(axis=1, ddof=1)
+        good = std > 0
+        ratios.extend((mean[good] / std[good]).tolist())
+    lo, hi = np.percentile(means, [2.5, 97.5])
+    series.mean_r_95 = float(lo), float(hi)
+    if ratios:
+        lo, hi = np.percentile(ratios, [2.5, 97.5])
+        series.sharpe_95 = float(lo), float(hi)
     return series
 
 
@@ -142,18 +203,22 @@ def evidence_overview(
 ) -> EvidenceOverview:
     run = store.pre_holdout_run(venue, symbol, timeframe, PRE_HOLDOUT_END_MS)
     replay = EvidenceSeries(resolved=0)
+    provenance = None
+    stress = {}
     if run:
-        rows = [
-            row | {"net_r": row["r"]}
-            for row in store.run_trades(run["id"], limit=400)
-            if row["segment"] == "out"
-        ]
-        replay = summarize_evidence(
-            rows,
-            run["split_ts"],
-            run["last_ts"],
-            decisions=run["summary"]["out"]["decisions"].get("decisions", 0),
-            reference=btc_history(cache, run["split_ts"], run["last_ts"], pre_holdout=True),
+        summary = run["summary"]
+        stress = {key: EvidenceSeries.model_validate(value) for key, value in summary["stress"].items()}
+        replay = stress["1x"]
+        meta = summary["provenance"]
+        provenance = ReplayProvenance(
+            fingerprint=run["fingerprint"],
+            code_commit=meta["code_commit"],
+            data_sha256=meta["data_sha256"],
+            archive_receipt_sha256=meta["archive_receipt_sha256"],
+            first_ms=run["split_ts"],
+            last_ms=run["last_ts"],
+            fee_bps=run["fee_bps"],
+            slippage_bps=run["slippage_bps"],
         )
     positions = [
         p
@@ -176,6 +241,8 @@ def evidence_overview(
         replay_id=run["id"] if run else None,
         replay=replay,
         paper=paper,
+        replay_provenance=provenance,
+        stress=stress,
         tracking=paper_tracking(store, (venue, symbol, timeframe), now),
         market_state=snapshot,
     )

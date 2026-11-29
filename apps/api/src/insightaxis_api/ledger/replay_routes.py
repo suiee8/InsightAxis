@@ -3,18 +3,21 @@ labelled "replayed" and never mixed with the live ledger."""
 
 from __future__ import annotations
 
+import asyncio
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..ai.routes import Guard
-from ..feed_integrity import PRE_HOLDOUT_END_MS, PRECOMPUTE_BARS, historical_replay_block
+from ..evidence_archive import ARCHIVE_BARS, ArchiveUnavailable
+from ..feed_integrity import PRE_HOLDOUT_END_MS
 from ..models import Symbol, Venue
 from ..provenance import candles_sha256, json_sha256, record, require_code_commit, source_sha256
-from ..providers import ProviderError
 from ..security import require_token
+from ..store import Bars
 from ..timeframes import Timeframe
+from .overview import summarize_evidence
 from .replay import band_of, resolve_decisions, summarize_run
 from .resolve import HORIZON_BARS
 
@@ -56,7 +59,9 @@ class RunIn(BaseModel):
     agent_version: str = Field(max_length=20)
     decision_input_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     decision_code_commit: str | None = Field(default=None, pattern=r"^[0-9a-f]{40}$")
-    pre_holdout: bool = False
+    pre_holdout: bool = True
+    archive_receipt_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    higher_receipts: dict[str, str] = Field(default_factory=dict, max_length=4)
     decisions: list[DecisionIn] = Field(min_length=1, max_length=MAX_DECISIONS)
 
 
@@ -64,36 +69,36 @@ class RunIn(BaseModel):
 async def create_run(body: RunIn, request: Request) -> dict[str, Any]:
     tf = body.timeframe
     ds = [d.model_dump() for d in body.decisions]
-    first = min(d["createdAt"] for d in ds)
-    if body.venue not in request.app.state.providers:
-        raise HTTPException(404, f"venue {body.venue} is not enabled")
-    if body.pre_holdout and (
-        len(ds) > PRECOMPUTE_BARS
+    if (
+        not body.pre_holdout
+        or len(ds) > ARCHIVE_BARS
         or any(d["createdAt"] >= PRE_HOLDOUT_END_MS or d["barT"] + tf.ms != d["createdAt"] for d in ds)
     ):
         raise HTTPException(422, "Decisions are outside the bounded pre-holdout replay contract.")
     revision = require_code_commit()
     try:
-        history = request.app.state.history
-        if body.pre_holdout:
-            res = await history.get(
-                body.venue, body.symbol, tf, limit=PRECOMPUTE_BARS, end=PRE_HOLDOUT_END_MS - tf.ms - 1
+        b, archive_receipt_sha = await asyncio.to_thread(
+            request.app.state.archive.read, body.venue, body.symbol, tf, ARCHIVE_BARS
+        )
+    except ArchiveUnavailable as e:
+        raise HTTPException(422, str(e)) from None
+    if body.archive_receipt_sha256 != archive_receipt_sha:
+        raise HTTPException(422, "Decision and resolution archive receipt manifests differ.")
+    if [d["barT"] for d in ds] != b.ts[-len(ds) :].tolist():
+        raise HTTPException(422, "Decision bars do not match the bounded resolution window.")
+    expected_higher = {}
+    if tf is Timeframe.H4:
+        # The fixed engine requests three hundred warm-up bars plus coverage for the chart.
+        daily_limit = (ARCHIVE_BARS * tf.ms + Timeframe.D1.ms - 1) // Timeframe.D1.ms + 300
+        try:
+            _, daily_receipt = await asyncio.to_thread(
+                request.app.state.archive.read, body.venue, body.symbol, Timeframe.D1, daily_limit
             )
-            provider = request.app.state.providers[body.venue]
-            if block := historical_replay_block(res, provider):
-                raise HTTPException(422, block)
-            expected = res.bars.ts[-len(ds) :].tolist()
-            if [d["barT"] for d in ds] != expected:
-                raise HTTPException(422, "Decision bars do not match the bounded resolution window.")
-        else:
-            res = await history.get(
-                body.venue, body.symbol, tf, limit=len(ds) + HORIZON_BARS + 10, since=first - tf.ms
-            )
-    except ProviderError as e:
-        raise HTTPException(502, "the market data provider failed") from e
-    b = res.bars
-    if len(b) == 0:
-        raise HTTPException(422, "no bars after the first decision")
+        except ArchiveUnavailable as e:
+            raise HTTPException(422, str(e)) from None
+        expected_higher["1d"] = daily_receipt
+    if body.higher_receipts != expected_higher:
+        raise HTTPException(422, "Higher timeframe archive receipt manifests differ.")
     try:
         out = resolve_decisions(
             ds,
@@ -132,15 +137,42 @@ async def create_run(body: RunIn, request: Request) -> dict[str, Any]:
         submitted_decisions_sha256=submitted_sha,
         decision_input_sha256=body.decision_input_sha256,
         decision_code_commit=body.decision_code_commit,
+        archive_receipt_sha256=archive_receipt_sha,
+        higher_receipts=body.higher_receipts,
         resolution_rows=len(b),
         resolution_first_ts=int(b.ts[0]),
         resolution_last_ts=int(b.ts[-1]),
     )
     summary = summarize_run(out)
+    try:
+        reference, _ = await asyncio.to_thread(
+            request.app.state.archive.read, "binance", "BTC/USDT", Timeframe.D1, ARCHIVE_BARS
+        )
+    except ArchiveUnavailable:
+        reference = Bars.empty()
+    oos = [trade for trade in out["trades"] if trade["segment"] == "out"]
+    summary["stress"] = {
+        f"{multiple}x": summarize_evidence(
+            [
+                trade
+                | {
+                    "net_r": trade["r_gross"] - multiple * trade["cost_r"],
+                    "cost_r": multiple * trade["cost_r"],
+                }
+                for trade in oos
+            ],
+            out["split_at"],
+            out["last"],
+            decisions=summary["out"]["decisions"].get("decisions", 0),
+            reference=reference,
+        ).model_dump()
+        for multiple in (1, 2, 3)
+    }
     summary.update(
         {
             "label": "replayed",
-            "pre_holdout": body.pre_holdout,
+            "pre_holdout": True,
+            "archive_verified": True,
             "edge_status": request.app.state.ledger.edge_status(
                 {
                     "venue": body.venue,

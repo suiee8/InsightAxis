@@ -9,11 +9,11 @@ import numpy as np
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+from ..evidence_archive import ARCHIVE_BARS, ArchiveUnavailable
 from ..ledger.edge import UNVALIDATED
 from ..ledger.risk import bootstrap_risk
 from ..models import Symbol, Venue
 from ..provenance import candles_sha256, json_sha256, record, require_code_commit, source_sha256
-from ..providers import ProviderError
 from ..security import require_token
 from ..timeframes import Timeframe
 from .strategies import STRATEGIES
@@ -39,7 +39,7 @@ class BacktestIn(BaseModel):
     venue: Venue
     symbol: Symbol
     timeframe: Timeframe
-    bars: int = Field(default=2000, ge=MIN_BARS, le=20000)
+    bars: int = Field(default=ARCHIVE_BARS, ge=MIN_BARS, le=ARCHIVE_BARS)
     strategy: str
     params: dict[str, float] = Field(default_factory=dict)
     allow_short: bool = False
@@ -70,18 +70,16 @@ async def strategies() -> dict[str, Any]:
 async def backtest(body: BacktestIn, request: Request) -> dict[str, Any]:
     if body.strategy not in STRATEGIES:
         raise HTTPException(422, f"unknown strategy {body.strategy!r}")
-    if body.venue not in request.app.state.providers:
-        raise HTTPException(404, f"venue {body.venue} is not enabled")
     unknown = body.params.keys() - STRATEGIES[body.strategy].params.keys()
     if unknown:
         raise HTTPException(422, f"unknown parameters {sorted(unknown)} for {body.strategy}")
     revision = require_code_commit()
-    limit = min(body.bars, request.app.state.settings.max_candles_per_request)
     try:
-        res = await request.app.state.history.get(body.venue, body.symbol, body.timeframe, limit=limit)
-    except ProviderError as e:
-        raise HTTPException(502, "the market data provider failed") from e
-    b = res.bars
+        b, receipt_sha256 = await asyncio.to_thread(
+            request.app.state.archive.read, body.venue, body.symbol, body.timeframe, body.bars
+        )
+    except ArchiveUnavailable as e:
+        raise HTTPException(422, str(e)) from None
     if len(b) < MIN_BARS:
         raise HTTPException(422, f"only {len(b)} closed bars available; need at least {MIN_BARS}")
     arrays = {"o": b.o, "h": b.h, "l": b.l, "c": b.c}
@@ -178,6 +176,7 @@ async def backtest(body: BacktestIn, request: Request) -> dict[str, Any]:
         engine_fingerprint=fingerprint,
         cost_model=costs,
         code_sha256=code_sha,
+        archive_receipt_sha256=receipt_sha256,
         rows=len(b),
         first_ts=ts[0],
         last_ts=ts[-1],
@@ -192,8 +191,8 @@ async def backtest(body: BacktestIn, request: Request) -> dict[str, Any]:
             "bars": len(b),
             "first_t": ts[0],
             "last_t": ts[-1],
-            "source": res.instrument.venue,
-            "delayed": res.instrument.delayed,
+            "source": "verified Binance archive",
+            "delayed": False,
         },
         "costs": costs,
         **result,

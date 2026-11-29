@@ -11,13 +11,8 @@ from fastapi import APIRouter, HTTPException, Query, Request, WebSocket
 
 from . import __version__
 from .clock import SKEW_WARN_MS
-from .feed_integrity import (
-    HOLDOUT_END_MS,
-    PRE_HOLDOUT_END_MS,
-    PRECOMPUTE_BARS,
-    historical_replay_block,
-    verdict_block,
-)
+from .evidence_archive import ARCHIVE_BARS, ArchiveUnavailable
+from .feed_integrity import HOLDOUT_END_MS, verdict_block
 from .history import HistoryService
 from .models import (
     Candle,
@@ -134,12 +129,54 @@ async def candles(
 ) -> CandlesResponse:
     if end is not None and since is not None:
         raise HTTPException(422, "use either end (paging back) or since (backfill), not both")
-    provider = _provider(request, venue)
     if pre_holdout:
-        if end is not None or since is not None:
-            raise HTTPException(422, "The pre-holdout window has a fixed end.")
-        end = PRE_HOLDOUT_END_MS - timeframe.ms - 1
-        limit = min(limit, PRECOMPUTE_BARS)
+        if end is not None or since is not None or paper_live or format != "columns":
+            raise HTTPException(422, "Historical evidence uses its fixed window and column format.")
+        try:
+            bars, receipt_sha = await asyncio.to_thread(
+                request.app.state.archive.read, venue, symbol, timeframe, min(limit, ARCHIVE_BARS)
+            )
+        except ArchiveUnavailable as e:
+            raise HTTPException(422, str(e)) from None
+        base, quote = symbol.split(":")[0].split("/")
+        instrument = InstrumentOut(
+            venue=venue,
+            symbol=symbol,
+            name=base,
+            asset_class="crypto",
+            market_type="perp" if ":" in symbol else "spot",
+            base=base,
+            quote=quote,
+            exchange=venue,
+            delayed=False,
+            transport="direct",
+            timeframes=["4h", "1d"],
+        )
+        return CandlesResponse(
+            venue=venue,
+            symbol=symbol,
+            timeframe=timeframe,
+            source="verified Binance archive",
+            delayed=False,
+            fetched_at=now_ms(),
+            has_more=False,
+            stale=False,
+            instrument=instrument,
+            format="columns",
+            count=len(bars),
+            receipt_sha256=receipt_sha,
+            columns=CandleColumns(
+                ts=bars.ts.tolist(),
+                o=bars.o.tolist(),
+                h=bars.h.tolist(),
+                l=bars.l.tolist(),
+                c=bars.c.tolist(),
+                v=bars.v.tolist(),
+                bv=[None if v != v else v for v in bars.buy_volume().tolist()],
+                is_closed=[True] * len(bars),
+            ),
+        )
+    provider = _provider(request, venue)
     limit = min(limit, request.app.state.settings.max_candles_per_request)
     if paper_live:
         if end is not None or since is not None or provider.session_factor(symbol) != 1:
@@ -149,8 +186,6 @@ async def candles(
             raise HTTPException(422, "The live paper warmup would cross the sealed holdout.")
     history: HistoryService = request.app.state.history
     res = await _guard(history.get(venue, symbol, timeframe, limit=limit, end=end, since=since), "history")
-    if pre_holdout and (block := historical_replay_block(res, provider)):
-        raise HTTPException(422, block)
     if since is not None and len(res.bars) > 5 * limit:
         raise HTTPException(413, "backfill range too large; reload history instead")
     if paper_live and (len(res.bars) != limit or (block := verdict_block(res, provider))):

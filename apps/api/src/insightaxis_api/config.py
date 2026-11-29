@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
@@ -34,6 +35,8 @@ class Settings(BaseSettings):
     ccxt_timeout_ms: int = Field(default=10_000, ge=1000, le=60_000)
     max_candles_per_request: int = Field(default=5000, ge=10, le=20_000)
     data_dir: Path = Path("data")
+    evidence_dir: Path | None = None
+    evidence_end: date = date(2025, 3, 1)
     # Backend relay (fallback live feed for venues the browser cannot reach).
     relay_max_clients: int = Field(default=50, ge=1)
     relay_max_streams_per_client: int = Field(default=24, ge=1)
