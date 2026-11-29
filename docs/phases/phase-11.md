@@ -23,3 +23,11 @@ Verification: 31 affected API tests and 20 affected web tests passed, including 
 Dashboard, the Analyze result, Collection, Backtest and AI Models use the same market-scoped evidence panel. It presents replay and live paper separately, shows resolved and open counts, explains missing samples and offers one-click replay, paper tracking, and retry. Collection's existing paper, calibration, comparison and breakdown views and Analyze's replay breakdown read under the evidence stats API. Manual Backtest and Replay tools retain their explicit run controls and result views.
 
 Verification: 18 replay and stats API tests and 9 affected web tests passed. Web lint and typecheck passed. Seeded browser checks follow enrichment.
+
+## 11.4 Descriptive enrichment
+
+Regime coverage labels a trade by BTC's trailing 60-day return at the time of the trade, using continuous, closed Binance daily candles already in the application cache. Above +15% is bull, below −15% is bear, and the middle is sideways. Missing or noncontinuous history gives unknown. Historical and live cache reads are bounded on opposite sides of the sealed interval.
+
+The market-state snapshot shows the cached close, its timestamp, the adjacent-bar move when present and the BTC regime. Key-level base rates count recorded target-1 and stop outcomes among resolved positions that had those levels. These are descriptive observed frequencies with denominators and optional Wilson intervals. Enrichment attaches only to the stats response and changes no engine input, plan, sizing or edge status.
+
+Verification: five enrichment and shared-contract tests, web typecheck, lint and Ruff passed.

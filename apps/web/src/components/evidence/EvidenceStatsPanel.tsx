@@ -14,6 +14,14 @@ export interface EvidenceSeries {
   sharpe_95: [number, number] | null;
   exposure_fraction: number | null;
   regime_coverage: Record<"bull" | "bear" | "sideways" | "unknown", number>;
+  target1: KeyLevelRate;
+  stop: KeyLevelRate;
+}
+
+interface KeyLevelRate {
+  eligible: number;
+  hits: number;
+  rate: number | null;
 }
 
 interface EvidenceStats {
@@ -21,6 +29,12 @@ interface EvidenceStats {
   min_sharpe_trades: number;
   replay: EvidenceSeries;
   paper: EvidenceSeries;
+  market_state: {
+    close: number;
+    closed_at: number;
+    change_fraction: number | null;
+    btc_regime: "bull" | "bear" | "sideways" | "unknown";
+  } | null;
   tracking: {
     enabled: boolean;
     started_at: number | null;
@@ -42,6 +56,8 @@ async function readJson<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 const fmtR = (value: number | null) => value === null ? "Unavailable" : `${value.toFixed(2)}R`;
+const fmtPct = (value: number) => `${(value * 100).toFixed(1)}%`;
+const fmtHits = (level: KeyLevelRate) => level.rate === null ? "0 eligible trades" : `${level.hits}/${level.eligible} (${fmtPct(level.rate)})`;
 
 function Measures({ series, minimum }: { series: EvidenceSeries; minimum: number }) {
   if (!series.resolved) return null;
@@ -56,7 +72,10 @@ function Measures({ series, minimum }: { series: EvidenceSeries; minimum: number
           {series.sharpe_95 ? ` (95% CI ${series.sharpe_95.map((n) => n.toFixed(2)).join(" to ")})` : ""}
         </dd>
       </div>
-      <div><dt>Time exposed</dt><dd>{series.exposure_fraction === null ? "Unavailable" : `${(series.exposure_fraction * 100).toFixed(1)}%`}</dd></div>
+      <div><dt>Time exposed</dt><dd>{series.exposure_fraction === null ? "Unavailable" : fmtPct(series.exposure_fraction)}</dd></div>
+      <div><dt>BTC regime coverage</dt><dd>{series.regime_coverage.bull} bull · {series.regime_coverage.bear} bear · {series.regime_coverage.sideways} sideways · {series.regime_coverage.unknown} unknown</dd></div>
+      <div><dt>Target 1 hit</dt><dd>{fmtHits(series.target1)}</dd></div>
+      <div><dt>Stop hit</dt><dd>{fmtHits(series.stop)}</dd></div>
     </dl>
   );
 }
@@ -120,6 +139,13 @@ export function EvidenceStatsPanel({ title = "Market evidence" }: { title?: stri
       </header>
       {!current ? <p role="status">Loading evidence…</p> : null}
       {current?.error ? <p role="status">Could not load evidence ({current.error}). <button className="button mini-btn" onClick={() => setVersion((v) => v + 1)}>Retry</button></p> : null}
+      {data?.market_state ? (
+        <p className="ai-sub">
+          Cached close {data.market_state.close.toLocaleString(undefined, { maximumFractionDigits: 8 })}
+          {data.market_state.change_fraction !== null ? ` · ${fmtPct(data.market_state.change_fraction)} vs prior bar` : ""}
+          {" · "}{new Date(data.market_state.closed_at).toLocaleString()} · BTC regime {data.market_state.btc_regime}
+        </p>
+      ) : data ? <p className="ai-sub">0 cached recent closes for the market snapshot.</p> : null}
       {data ? (
         <div className="evidence-streams">
           <div>

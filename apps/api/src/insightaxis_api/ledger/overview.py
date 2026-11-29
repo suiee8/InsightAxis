@@ -8,10 +8,11 @@ import numpy as np
 from pydantic import BaseModel, Field
 
 from ..feed_integrity import HOLDOUT_END_MS, PRE_HOLDOUT_END_MS
+from ..store import Bars, CandleStore
+from ..timeframes import Timeframe
+from .enrichment import KeyLevelRate, MarketSnapshot, btc_history, btc_regime, key_level_rate, market_snapshot
 from .stats import MIN_SAMPLES
 from .store import LedgerStore
-
-Regime = Literal["bull", "bear", "sideways", "unknown"]
 
 
 class RegimeCoverage(BaseModel):
@@ -34,6 +35,8 @@ class EvidenceSeries(BaseModel):
     sharpe_95: tuple[float, float] | None = None
     exposure_fraction: float | None = None
     regime_coverage: RegimeCoverage = Field(default_factory=RegimeCoverage)
+    target1: KeyLevelRate = Field(default_factory=KeyLevelRate)
+    stop: KeyLevelRate = Field(default_factory=KeyLevelRate)
 
 
 class EvidenceOverview(BaseModel):
@@ -46,6 +49,7 @@ class EvidenceOverview(BaseModel):
     replay: EvidenceSeries
     paper: EvidenceSeries
     tracking: PaperTracking
+    market_state: MarketSnapshot | None = None
 
 
 class PaperTracking(BaseModel):
@@ -80,7 +84,12 @@ def _exposure(rows: list[dict[str, Any]], first: int | None, last: int | None) -
 
 
 def summarize_evidence(
-    rows: list[dict[str, Any]], first: int | None, last: int | None, *, decisions: int = 0
+    rows: list[dict[str, Any]],
+    first: int | None,
+    last: int | None,
+    *,
+    decisions: int = 0,
+    reference: Bars | None = None,
 ) -> EvidenceSeries:
     resolved = sorted(
         (row for row in rows if row["net_r"] is not None and np.isfinite(row["net_r"])),
@@ -88,8 +97,7 @@ def summarize_evidence(
     )
     regimes = RegimeCoverage()
     for row in resolved:
-        name = row.get("regime")
-        category = name if name in ("bull", "bear", "sideways") else "unknown"
+        category = btc_regime(reference, row["created_at"]) if reference is not None else "unknown"
         setattr(regimes, category, getattr(regimes, category) + 1)
     series = EvidenceSeries(
         resolved=len(resolved),
@@ -99,6 +107,8 @@ def summarize_evidence(
         decisions=decisions,
         exposure_fraction=_exposure(rows, first, last),
         regime_coverage=regimes,
+        target1=key_level_rate(resolved, "target1", "tp"),
+        stop=key_level_rate(resolved, "stop", "sl"),
     )
     if not resolved:
         return series
@@ -128,7 +138,7 @@ def summarize_evidence(
 
 
 def evidence_overview(
-    store: LedgerStore, venue: str, symbol: str, timeframe: str, now: int
+    store: LedgerStore, cache: CandleStore, venue: str, symbol: str, timeframe: str, now: int
 ) -> EvidenceOverview:
     run = store.pre_holdout_run(venue, symbol, timeframe, PRE_HOLDOUT_END_MS)
     replay = EvidenceSeries(resolved=0)
@@ -143,15 +153,22 @@ def evidence_overview(
             run["split_ts"],
             run["last_ts"],
             decisions=run["summary"]["out"]["decisions"].get("decisions", 0),
+            reference=btc_history(cache, run["split_ts"], run["last_ts"], pre_holdout=True),
         )
     positions = [
         p
         for p in store.evidence_paper_positions(venue, symbol, timeframe)
         if p["created_at"] >= HOLDOUT_END_MS
     ]
-    paper = summarize_evidence(
-        positions, min((p["created_at"] for p in positions), default=None), now if positions else None
+    first_paper = min((p["created_at"] for p in positions), default=None)
+    snapshot = market_snapshot(cache, venue, symbol, Timeframe(timeframe), now)
+    first_reference = min(
+        p for p in (first_paper, snapshot.closed_at if snapshot else None, now) if p is not None
     )
+    live_reference = btc_history(cache, first_reference, now, pre_holdout=False)
+    if snapshot:
+        snapshot.btc_regime = btc_regime(live_reference, snapshot.closed_at)
+    paper = summarize_evidence(positions, first_paper, now if positions else None, reference=live_reference)
     return EvidenceOverview(
         venue=venue,
         symbol=symbol,
@@ -160,4 +177,5 @@ def evidence_overview(
         replay=replay,
         paper=paper,
         tracking=paper_tracking(store, (venue, symbol, timeframe), now),
+        market_state=snapshot,
     )

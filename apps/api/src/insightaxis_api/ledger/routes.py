@@ -22,7 +22,12 @@ router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_token)])
 @router.get("/evidence/stats")
 def evidence_stats(request: Request, venue: Venue, symbol: Symbol, timeframe: Timeframe) -> EvidenceOverview:
     return evidence_overview(
-        request.app.state.ledger.store, venue, symbol, timeframe.value, int(time.time() * 1000)
+        request.app.state.ledger.store,
+        request.app.state.store,
+        venue,
+        symbol,
+        timeframe.value,
+        int(time.time() * 1000),
     )
 
 
