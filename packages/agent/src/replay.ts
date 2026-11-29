@@ -104,6 +104,9 @@ export interface ReplayInput {
   higher?: { timeframe: string; bars: readonly Bar[] }[];
   /** Decide every `step` bars (1 = every bar). */
   step?: number;
+  /** Resume at the first uncommitted decision using the same complete input window. */
+  completed?: readonly ReplayDecision[];
+  checkpoint?: (decisions: readonly ReplayDecision[], total: number) => Promise<void>;
   onProgress?: (done: number, total: number) => void;
   /** Optional scheduling yield for background jobs. It cannot change inputs or decisions. */
   yieldControl?: () => Promise<void>;
@@ -124,11 +127,11 @@ export async function replayDecisions(input: ReplayInput): Promise<ReplayDecisio
   const higher = higherTimeframes(timeframe, tfMs).map(({ timeframe: tf, ms }) => {
     return { timeframe: tf, ms, bars: own ? [...(own.get(tf) ?? [])] : resample(bars, tfMs, ms) };
   });
-  const out: ReplayDecision[] = [];
+  const out: ReplayDecision[] = [...(input.completed ?? [])];
   const startK = MIN_BARS - 1;
   const total = Math.max(0, Math.ceil((bars.length - startK) / step));
-  let done = 0;
-  for (let k = startK; k < bars.length; k += step) {
+  let done = out.length;
+  for (let k = startK + done * step; k < bars.length; k += step) {
     const bar = bars[k] as Bar;
     const close = bar.t + tfMs;
     const prefix = bars.slice(Math.max(0, k - REPLAY_WINDOW + 1), k + 1);
@@ -151,6 +154,7 @@ export async function replayDecisions(input: ReplayInput): Promise<ReplayDecisio
       plan: v.plan ? { side: v.plan.side, entry: v.plan.entry, stop: v.plan.stop, target1: v.plan.targets[0] as number, rr1: v.plan.rr[0] as number, invalidation: v.plan.invalidation } : null,
     });
     done++;
+    if (input.checkpoint && (done % 128 === 0 || done === total)) await input.checkpoint(out, total);
     if (input.yieldControl && done % 8 === 0) await input.yieldControl();
     if (input.onProgress && done % 100 === 0) input.onProgress(done, total);
   }

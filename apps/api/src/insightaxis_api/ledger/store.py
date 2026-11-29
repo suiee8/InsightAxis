@@ -642,6 +642,7 @@ class LedgerStore:
                WHERE venue=? AND symbol=? AND timeframe=? AND last_ts<?
                  AND json_extract(summary, '$.pre_holdout') = 1
                  AND json_extract(summary, '$.archive_verified') = 1
+                 AND json_extract(summary, '$.full_window') = 1
                  AND json_type(summary, '$.stress') = 'object'
                  AND json_extract(summary, '$.provenance.resolution_last_ts') < ?
                ORDER BY created_at DESC, id DESC LIMIT 1""",

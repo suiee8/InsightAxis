@@ -125,16 +125,19 @@ async def candles(
     since: Annotated[int | None, Query(ge=0, description="Backfill: bars with ts >= since")] = None,
     format: Annotated[Literal["columns", "rows"], Query()] = "columns",
     pre_holdout: bool = False,
+    full_window: bool = False,
     paper_live: bool = False,
 ) -> CandlesResponse:
     if end is not None and since is not None:
         raise HTTPException(422, "use either end (paging back) or since (backfill), not both")
+    if full_window and not pre_holdout:
+        raise HTTPException(422, "The full window is available only from the verified archive.")
     if pre_holdout:
         if end is not None or since is not None or paper_live or format != "columns":
             raise HTTPException(422, "Historical evidence uses its fixed window and column format.")
         try:
             bars, receipt_sha = await asyncio.to_thread(
-                request.app.state.archive.read, venue, symbol, timeframe, min(limit, ARCHIVE_BARS)
+                request.app.state.archive.read, venue, symbol, timeframe, None if full_window else min(limit, ARCHIVE_BARS)
             )
         except ArchiveUnavailable as e:
             raise HTTPException(422, str(e)) from None

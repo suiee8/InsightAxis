@@ -3,9 +3,9 @@ import { AnalysisError } from "@/server/analysis";
 import { sameOrigin } from "@/server/guard";
 import { parseReplay, PRECOMPUTE_BARS, runReplay } from "@/server/replay";
 
-export const maxDuration = 300;
+export const maxDuration = 900;
 
-type Job = { status: "running" | "done" | "failed"; detail?: string };
+type Job = { status: "running" | "done" | "failed"; detail?: string; completed?: number; total?: number };
 type Jobs = { active: string | null; byMarket: Map<string, Job> };
 const globalJobs = globalThis as typeof globalThis & { insightAxisReplayJobs?: Jobs };
 const jobs = globalJobs.insightAxisReplayJobs ??= { active: null, byMarket: new Map() };
@@ -35,7 +35,9 @@ export async function POST(req: Request): Promise<Response> {
   if (jobs.byMarket.size > 32) jobs.byMarket.delete(jobs.byMarket.keys().next().value as string);
   after(async () => {
     try {
-      await runReplay(parsed, fetch, true);
+      await runReplay(parsed, fetch, true, {
+        progress: (completed, total) => jobs.byMarket.set(key, { status: "running", completed, total }),
+      });
       jobs.byMarket.set(key, { status: "done" });
     } catch (error) {
       const detail = error instanceof AnalysisError ? error.message : "Pre-holdout replay failed unexpectedly.";

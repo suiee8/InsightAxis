@@ -1,4 +1,4 @@
-"""Read bounded Phase 11 candle windows from verified Phase 10 archive receipts."""
+"""Read Phase 11 candle windows from verified Phase 10 archive receipts."""
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from .timeframes import Timeframe
 ARCHIVE_MARKET = "binance"
 ARCHIVE_TIMEFRAMES = (Timeframe.H4, Timeframe.D1)
 ARCHIVE_BARS = 400
+ARCHIVE_START = date(2021, 10, 1)
 # This is the candle integrity gate in the registered Phase 10 reader.
 CANDLE_FLAGS = frozenset(
     {
@@ -59,23 +60,28 @@ class EvidenceArchive:
             raise ArchiveUnavailable("The evidence archive end must be a complete month before the holdout.")
         return self.root / "history.duckdb"
 
-    def read(self, venue: str, symbol: str, tf: Timeframe, limit: int) -> tuple[Bars, str]:
+    def read(self, venue: str, symbol: str, tf: Timeframe, limit: int | None) -> tuple[Bars, str]:
         if venue != ARCHIVE_MARKET or symbol not in MARKETS or tf not in ARCHIVE_TIMEFRAMES:
             raise ArchiveUnavailable("Verified replay requires an imported Binance market at 4h or 1d.")
-        if not 1 <= limit <= ARCHIVE_BARS:
+        if limit is not None and not 1 <= limit <= ARCHIVE_BARS:
             raise ArchiveUnavailable(f"Evidence windows are limited to {ARCHIVE_BARS} bars.")
         db_path = self._database()
         assert self.root is not None
         market = "um" if ":" in symbol else "spot"
         archived = symbol.split(":")[0].replace("/", "")
         end = epoch_ms(self.end)
-        start = end - limit * tf.ms
+        start = epoch_ms(ARCHIVE_START) if limit is None else end - limit * tf.ms
+        limit = (end - start) // tf.ms
+        if limit <= 0:
+            raise ArchiveUnavailable("The archive end precedes the registered candle window.")
         first = datetime.fromtimestamp(start / 1000, UTC).date().replace(day=1)
         scope = f"klines/{market}/{archived}/{tf}"
         parts: list[str] = []
         sources: list[tuple[str, str]] = []
         try:
-            with duckdb.connect(str(db_path), read_only=True) as db:
+            with duckdb.connect(
+                str(db_path), read_only=True, config={"memory_limit": "256MB", "threads": "2"}
+            ) as db:
                 month = first
                 while month < self.end:
                     key = f"{scope}/{month}"

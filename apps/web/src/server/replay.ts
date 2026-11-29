@@ -1,6 +1,8 @@
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { setImmediate } from "node:timers/promises";
-import { AGENT_VERSION, engineFingerprint, higherTimeframes, REPLAY_MTF_BARS, replayDecisions, type MtfSource } from "@insightaxis/agent";
+import { AGENT_VERSION, engineFingerprint, higherTimeframes, REPLAY_MTF_BARS, replayDecisions, type MtfSource, type ReplayDecision } from "@insightaxis/agent";
 import { AnalysisError, internalApi } from "./analysis";
 import { parseRequest, timeframeMs, toBars, toInstrument, type CandlesResponse, type Timeframe } from "./analysis-input";
 import { serverRevision } from "./revision";
@@ -12,8 +14,8 @@ export const PRECOMPUTE_BARS = 400;
 const PRE_HOLDOUT_END = Date.UTC(2025, 2, 10);
 /** Upper bound on bars fetched for one higher timeframe. */
 const REPLAY_MAX_HIGHER = 5000;
-const candlesUrl = (req: { venue: string; symbol: string }, tf: string, limit: number, preHoldout: boolean): string =>
-  `${internalApi()}/api/v1/candles?venue=${encodeURIComponent(req.venue)}&symbol=${encodeURIComponent(req.symbol)}&timeframe=${tf}&limit=${limit}${preHoldout ? "&pre_holdout=true" : ""}`;
+const candlesUrl = (req: { venue: string; symbol: string }, tf: string, limit: number, preHoldout: boolean, full = false): string =>
+  `${internalApi()}/api/v1/candles?venue=${encodeURIComponent(req.venue)}&symbol=${encodeURIComponent(req.symbol)}&timeframe=${tf}&limit=${limit}${preHoldout ? "&pre_holdout=true" : ""}${full ? "&full_window=true" : ""}`;
 
 export interface ReplayRequest {
   venue: string;
@@ -47,14 +49,17 @@ export function parseReplay(raw: unknown): ReplayRequest | string {
  * Replays the engine-only verdict over the market's history and asks the API to resolve and store the run.
  * No model is called, so nothing a provider could have learned from leaks in, and nothing is spent.
  */
-export async function runReplay(req: ReplayRequest, f: typeof fetch = fetch, preHoldout = true): Promise<unknown> {
+export async function runReplay(
+  req: ReplayRequest, f: typeof fetch = fetch, preHoldout = true,
+  full?: { progress: (done: number, total: number) => void },
+): Promise<unknown> {
   if (preHoldout && (req.venue !== "binance" || !["4h", "1d"].includes(req.timeframe) ||
       req.mtf_source !== "own" || req.fee_bps !== 10 || req.slippage_bps !== 2)) {
     throw new AnalysisError("Select an imported Binance market at 4h or 1d. Replay uses the fixed engine and declared costs.", 422);
   }
   const revision = serverRevision();
   if (!revision) throw new AnalysisError("Replay provenance needs a Git commit. Set IA_CODE_COMMIT to the 40-character source revision.", 503);
-  const url = candlesUrl(req, req.timeframe, preHoldout ? PRECOMPUTE_BARS : req.bars, preHoldout);
+  const url = candlesUrl(req, req.timeframe, preHoldout ? PRECOMPUTE_BARS : req.bars, preHoldout, !!full);
   const res = await f(url, { headers: authHeaders(), signal: AbortSignal.timeout(60_000), cache: "no-store" });
   if (!res.ok) {
     const body = await res.json().catch(() => null) as { detail?: string } | null;
@@ -77,7 +82,7 @@ export async function runReplay(req: ReplayRequest, f: typeof fetch = fetch, pre
     higher = [];
     for (const h of higherTimeframes(req.timeframe, tfMs)) {
       const need = Math.min(REPLAY_MAX_HIGHER, Math.ceil((bars.length * tfMs) / h.ms) + REPLAY_MTF_BARS);
-      const hr = await f(candlesUrl(req, h.timeframe, need, preHoldout), { headers: authHeaders(), signal: AbortSignal.timeout(60_000), cache: "no-store" });
+      const hr = await f(candlesUrl(req, h.timeframe, need, preHoldout, !!full), { headers: authHeaders(), signal: AbortSignal.timeout(60_000), cache: "no-store" });
       // A venue without this timeframe gives an empty row, as in a live verdict; the engine then sees it as unavailable.
       const hb = hr.ok ? ((await hr.json()) as CandlesResponse) : null;
       const got = hb?.columns && !hb.stale ? toBars(hb.columns).bars : [];
@@ -91,13 +96,46 @@ export async function runReplay(req: ReplayRequest, f: typeof fetch = fetch, pre
   const decisionInput = { instrument, timeframe: req.timeframe, tfMs, bars, ...(higher ? { higher } : {}) };
   const decisionInputHash = createHash("sha256").update(JSON.stringify(decisionInput)).digest("hex");
   const t0 = Date.now();
-  const decisions = await replayDecisions(preHoldout ? { ...decisionInput, yieldControl: () => setImmediate() } : decisionInput);
+  const root = process.env.IA_REPLAY_CHECKPOINT_DIR ?? join(process.cwd(), ".next", "cache", "archive-replay");
+  const key = createHash("sha256").update(JSON.stringify([req, revision, decisionInputHash, body.receipt_sha256, higherInfo])).digest("hex");
+  const checkpointFile = join(root, key + ".json");
+  let completed: ReplayDecision[] = [];
+  if (full) {
+    await mkdir(root, { recursive: true });
+    try {
+      completed = JSON.parse(await readFile(checkpointFile, "utf8")) as ReplayDecision[];
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+    if (!Array.isArray(completed) || completed.length > bars.length - 119 ||
+        completed.some((d, i) => d.barT !== bars[i + 119]?.t)) {
+      throw new AnalysisError("Replay checkpoint does not match this input.", 422);
+    }
+    full.progress(completed.length, bars.length - 119);
+  }
+  const maxRss = Number(process.env.IA_REPLAY_RSS_MIB ?? 1250) * 1024 ** 2;
+  const decisions = await replayDecisions({
+    ...decisionInput,
+    completed,
+    yieldControl: preHoldout ? async () => {
+      if (full && process.memoryUsage.rss() > maxRss) {
+        throw new AnalysisError("Replay paused at its RAM limit. The latest checkpoint was kept.", 503);
+      }
+      await setImmediate();
+    } : undefined,
+    checkpoint: full && (async (snapshot, total) => {
+      const temp = checkpointFile + ".tmp";
+      await writeFile(temp, JSON.stringify(snapshot), { mode: 0o600 });
+      await rename(temp, checkpointFile);
+      full.progress(snapshot.length, total);
+    }),
+  });
   const ms = Date.now() - t0;
   const send = (): Promise<Response> =>
     f(`${internalApi()}/api/v1/replay/runs`, {
       method: "POST",
       headers: { "content-type": "application/json", ...authHeaders() },
-      body: JSON.stringify({ venue: req.venue, symbol: req.symbol, timeframe: req.timeframe, fee_bps: req.fee_bps, slippage_bps: req.slippage_bps, fingerprint: engineFingerprint(req.mtf_source), agent_version: AGENT_VERSION, decision_input_sha256: decisionInputHash, decision_code_commit: revision, decisions, ...(preHoldout ? { pre_holdout: true, archive_receipt_sha256: body.receipt_sha256, higher_receipts: Object.fromEntries(higherInfo.map(h => [h.timeframe, h.receipt_sha256])) } : {}) }),
+      body: JSON.stringify({ venue: req.venue, symbol: req.symbol, timeframe: req.timeframe, fee_bps: req.fee_bps, slippage_bps: req.slippage_bps, fingerprint: engineFingerprint(req.mtf_source), agent_version: AGENT_VERSION, decision_input_sha256: decisionInputHash, decision_code_commit: revision, decisions, ...(preHoldout ? { pre_holdout: true, ...(full ? { full_window: true } : {}), archive_receipt_sha256: body.receipt_sha256, higher_receipts: Object.fromEntries(higherInfo.map(h => [h.timeframe, h.receipt_sha256])) } : {}) }),
       signal: AbortSignal.timeout(120_000),
     });
   // The replay blocks the event loop for tens of seconds after the candles request, so fetch's idle timer cannot

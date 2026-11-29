@@ -44,7 +44,8 @@ def main() -> int:
     output = args.output
     output.parent.mkdir(parents=True, exist_ok=True)
     failures = 0
-    for symbol in MARKETS:
+    symbols = sorted(MARKETS, key=lambda symbol: (symbol.split("/")[0] not in {"BTC", "ETH"}, MARKETS.index(symbol)))
+    for symbol in symbols:
         for timeframe in ("4h", "1d"):
             scope = {"venue": "binance", "symbol": symbol, "timeframe": timeframe}
             key = urlencode(scope)
@@ -64,7 +65,7 @@ def main() -> int:
                 )
                 if not reused:
                     request(args.url, "/api/evidence/replay", scope)
-                    deadline = started + 300
+                    deadline = started + 900
                     while time.monotonic() < deadline:
                         time.sleep(0.4)
                         peak = max(peak, memory_kib(args.pids))
@@ -74,7 +75,7 @@ def main() -> int:
                         if job["status"] == "done":
                             break
                     else:
-                        raise TimeoutError("Replay did not finish within 300 seconds.")
+                        raise TimeoutError("Replay did not finish within 900 seconds.")
                     value = request(args.url, stats)
                     if value["replay_id"] is None or value["replay_provenance"]["code_commit"] != args.commit:
                         raise RuntimeError("Expected committed replay was not returned.")

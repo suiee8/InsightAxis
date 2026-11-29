@@ -22,7 +22,8 @@ from .replay import band_of, resolve_decisions, summarize_run
 from .resolve import HORIZON_BARS
 
 router = APIRouter(prefix="/api/v1/replay", dependencies=[Depends(require_token)])
-MAX_DECISIONS = 6000
+MAX_DECISIONS = 12_000
+ARCHIVE_FINGERPRINT = "31d9c93011551bf2"
 
 
 class PlanIn(BaseModel):
@@ -60,6 +61,7 @@ class RunIn(BaseModel):
     decision_input_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     decision_code_commit: str | None = Field(default=None, pattern=r"^[0-9a-f]{40}$")
     pre_holdout: bool = True
+    full_window: bool = False
     archive_receipt_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     higher_receipts: dict[str, str] = Field(default_factory=dict, max_length=4)
     decisions: list[DecisionIn] = Field(min_length=1, max_length=MAX_DECISIONS)
@@ -71,20 +73,32 @@ async def create_run(body: RunIn, request: Request) -> dict[str, Any]:
     ds = [d.model_dump() for d in body.decisions]
     if (
         not body.pre_holdout
-        or len(ds) > ARCHIVE_BARS
+        or (not body.full_window and len(ds) > ARCHIVE_BARS)
         or any(d["createdAt"] >= PRE_HOLDOUT_END_MS or d["barT"] + tf.ms != d["createdAt"] for d in ds)
     ):
         raise HTTPException(422, "Decisions are outside the bounded pre-holdout replay contract.")
+    if body.full_window and (
+        body.fingerprint != ARCHIVE_FINGERPRINT
+        or body.fee_bps != 10
+        or body.slippage_bps != 2
+        or not body.decision_input_sha256
+        or not body.decision_code_commit
+    ):
+        raise HTTPException(
+            422, "Full-history replay requires the fixed engine, declared costs and provenance."
+        )
     revision = require_code_commit()
+    limit = None if body.full_window else ARCHIVE_BARS
     try:
         b, archive_receipt_sha = await asyncio.to_thread(
-            request.app.state.archive.read, body.venue, body.symbol, tf, ARCHIVE_BARS
+            request.app.state.archive.read, body.venue, body.symbol, tf, limit
         )
     except ArchiveUnavailable as e:
         raise HTTPException(422, str(e)) from None
     if body.archive_receipt_sha256 != archive_receipt_sha:
         raise HTTPException(422, "Decision and resolution archive receipt manifests differ.")
-    if [d["barT"] for d in ds] != b.ts[-len(ds) :].tolist():
+    expected = b.ts[119:] if body.full_window else b.ts[-len(ds) :]
+    if [d["barT"] for d in ds] != expected.tolist():
         raise HTTPException(422, "Decision bars do not match the bounded resolution window.")
     expected_higher = {}
     if tf is Timeframe.H4:
@@ -92,7 +106,11 @@ async def create_run(body: RunIn, request: Request) -> dict[str, Any]:
         daily_limit = (ARCHIVE_BARS * tf.ms + Timeframe.D1.ms - 1) // Timeframe.D1.ms + 300
         try:
             _, daily_receipt = await asyncio.to_thread(
-                request.app.state.archive.read, body.venue, body.symbol, Timeframe.D1, daily_limit
+                request.app.state.archive.read,
+                body.venue,
+                body.symbol,
+                Timeframe.D1,
+                None if body.full_window else daily_limit,
             )
         except ArchiveUnavailable as e:
             raise HTTPException(422, str(e)) from None
@@ -146,7 +164,7 @@ async def create_run(body: RunIn, request: Request) -> dict[str, Any]:
     summary = summarize_run(out)
     try:
         reference, _ = await asyncio.to_thread(
-            request.app.state.archive.read, "binance", "BTC/USDT", Timeframe.D1, ARCHIVE_BARS
+            request.app.state.archive.read, "binance", "BTC/USDT", Timeframe.D1, limit
         )
     except ArchiveUnavailable:
         reference = Bars.empty()
@@ -170,7 +188,8 @@ async def create_run(body: RunIn, request: Request) -> dict[str, Any]:
     }
     summary.update(
         {
-            "label": "replayed",
+            "label": "replayed" if body.full_window else "bounded smoke run",
+            "full_window": body.full_window,
             "pre_holdout": True,
             "archive_verified": True,
             "edge_status": request.app.state.ledger.edge_status(
@@ -260,8 +279,9 @@ async def stats(
 ) -> dict[str, Any]:
     """The newest replay of this market: out-of-sample overall, for this setup and for this confidence band.
     In-sample numbers are included for comparison, never pooled."""
-    runs = request.app.state.ledger.store.runs(venue, symbol, timeframe.value, 1)
-    return replay_breakdown(request.app.state.ledger, runs[0] if runs else None, setup, score)
+    service = request.app.state.ledger
+    run = service.store.pre_holdout_run(venue, symbol, timeframe.value, PRE_HOLDOUT_END_MS)
+    return replay_breakdown(service, run, setup, score)
 
 
 def replay_breakdown(
