@@ -139,6 +139,27 @@ These diagnostics retain the fixed application engine, original B0 and B1 rules,
 
 The missing benchmark cells include trade counts, mean R and its interval, drawdown, volatility, Sharpe and exposure. The full-window benchmark counts give no information about missing slice counts. The Phase 10 publication remains available for its original periods. [Published Phase 10 A1 results](phases/phase-10-recovery.md#phase-10-a1-rerun)
 
+### Engine sign consistency by regime
+
+**Exploratory, not tested.** Each count and median uses market scopes with at least 30 resolved trades in that entry regime at 1× costs. Each qualifying scope has equal weight in the median. A positive interval requires its lower 95% bound to be strictly above zero. An em dash indicates that no market qualifies for the median.
+
+| Window | Timeframe | Entry regime | Markets with n ≥ 30 | Mean net R > 0 | 95% interval entirely > 0 | Median mean net R |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| Full stored | 4h | Bull | 14 | 0 | 0 | -0.138 |
+| Full stored | 4h | Sideways | 14 | 0 | 0 | -0.121 |
+| Full stored | 4h | Bear | 14 | 1 | 0 | -0.110 |
+| Full stored | 1d | Bull | 14 | 7 | 0 | -0.018 |
+| Full stored | 1d | Sideways | 14 | 5 | 0 | -0.054 |
+| Full stored | 1d | Bear | 0 | 0 | 0 | — |
+| Oct 2021–Sep 2022 | 4h | Bull | 0 | 0 | 0 | — |
+| Oct 2021–Sep 2022 | 4h | Sideways | 14 | 2 | 0 | -0.162 |
+| Oct 2021–Sep 2022 | 4h | Bear | 14 | 1 | 0 | -0.080 |
+| Oct 2021–Sep 2022 | 1d | Bull | 0 | 0 | 0 | — |
+| Oct 2021–Sep 2022 | 1d | Sideways | 0 | 0 | 0 | — |
+| Oct 2021–Sep 2022 | 1d | Bear | 0 | 0 | 0 | — |
+
+The nominal 95% intervals have no adjustment for the many comparisons across regimes, markets, timeframes and overlapping windows. Crypto markets are correlated, including spot and perpetual scopes on the same asset, so market counts cannot be treated as independent evidence. This summary stays outside the trust gate.
+
 ### Engine per-market results
 
 #### Full stored window · 4h
