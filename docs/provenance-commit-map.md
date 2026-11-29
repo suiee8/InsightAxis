@@ -55,6 +55,6 @@ For citations to the older local lineage, the table maps through the prior publi
 
 | Original citation | Availability |
 | --- | --- |
-| `159ac9b` | Original object unavailable in the saved repositories and from GitHub |
-| `571d8a76b5f3bad56ef9f508300f4485b1b9c849` | Original object unavailable in the saved repositories and from GitHub |
-| `fffcba2159d93f24d24453b3c82aef379da74993` | Preserved in the private pre-rewrite bundle; no rewritten counterpart |
+| `159ac9b` | original commit not recoverable |
+| `571d8a76b5f3bad56ef9f508300f4485b1b9c849` | original commit not recoverable |
+| `fffcba2159d93f24d24453b3c82aef379da74993` | original preserved only in the private local bundle |
