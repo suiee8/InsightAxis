@@ -3,7 +3,6 @@
 Written 2026-11-22 from memory of the work and from reading git and the docs. Nothing was run to write it (no tests, builds or browser suites). Anything I am not sure of is marked "unsure".
 
 ## 1. Git state (before this file's own commit)
-- Branch: `main`. Remote: `https://example.invalid/original-repository` (private; checked only by an anonymous API request returning 404, not on the repo page).
 - Working tree: clean. No uncommitted or untracked files. Ahead of origin: 0 (`a7721c1` was pushed on request and a fetch confirmed it). This file adds 1 unpushed commit.
 - Last 8 commits:
 ```

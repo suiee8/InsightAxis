@@ -5,7 +5,6 @@ import { EvidenceStatsPanel } from "@/components/evidence/EvidenceStatsPanel";
 
 export const metadata: Metadata = { title: "Evidence" };
 
-const phase10 = "https://example.invalid/original-repository/blob/b430d76/docs";
 
 export default function EvidencePage() {
   return (
@@ -55,8 +54,8 @@ export default function EvidencePage() {
           <p className="ai-sub">Published results SHA-256 <code>{published.result_sha256}</code></p>
         </details>
         <ul>
-          <li><a href={phase10 + "/phases/phase-10-recovery.md#phase-10-a1-rerun"}>A1 results for all 21 configurations and benchmarks B0–B3</a></li>
-          <li><a href={phase10 + "/EVIDENCE-PROTOCOL.md"}>Registered protocol and trust criteria</a></li>
+          <li>A1 results for all 21 configurations and benchmarks B0–B3 are in <code>docs/phases/phase-10-recovery.md</code>.</li>
+          <li>The registered protocol and trust criteria are in <code>docs/EVIDENCE-PROTOCOL.md</code>.</li>
         </ul>
       </section>
     </main>

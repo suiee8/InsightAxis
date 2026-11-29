@@ -189,14 +189,14 @@ try {
   const keyStorage = await d.page.evaluate(() => Object.keys(localStorage));
   check("browser storage holds only UI preferences", keyStorage.every((k) => k.startsWith("ia.")), keyStorage.join(","));
 
-  check("Ambient animation is enabled", (await d.page.locator("#starfield").count()) === 1);
+  check("Decorative backdrop is present", (await d.page.locator("#starfield").count()) === 1);
   await d.ctx.close();
 
   // ---- Atlas: bull artwork and heatmap --------------------------------------------------------
   const a = await newPage({ viewport: { width: 1440, height: 900 } });
   await a.page.goto(`${BASE}/atlas`, { waitUntil: "domcontentloaded" });
-  const bull = await a.page.waitForFunction(() => document.querySelector(".bull-stage img")?.naturalWidth > 0).catch(() => null);
-  check("Atlas bull artwork loads", Boolean(bull));
+  const artwork = await a.page.locator(".bull-stage svg path").count();
+  check("Original Atlas artwork renders", artwork > 1);
   await a.page.goto(`${BASE}/atlas`, { waitUntil: "domcontentloaded" });
   await a.page.waitForSelector(".tile", { timeout: 30000 }).catch(() => {});
   const tiles = await a.page.locator(".tile").count();

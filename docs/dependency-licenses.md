@@ -583,3 +583,5 @@ This inventory covers the npm and Python lockfiles, including development, optio
 | `websockets` | 17.4 | BSD-3-Clause |
 | `yarl` | 1.25.1 | Apache-2.0 |
 | `yfinance` | 1.8.0 | Apache Software License |
+
+Hatchling, the Python build backend declared in `apps/api/pyproject.toml`, uses MIT. The backend is installed in an isolated build environment. [Hatchling project](https://pypi.org/project/hatchling/)
