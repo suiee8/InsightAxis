@@ -4,6 +4,8 @@
 
 The historical Windows results are labeled **“run on invalid data, not evidence.”** The approved A1 rerun reproduced the original train and validation payloads for all 21 configurations exactly: per-trial metrics, daily nominal returns, purged-train returns, and aggregate selection results. It did not produce or reproduce holdout results, recreate the original Windows execution environment, or recover the original raw ZIP set or strategy-run access log. This reproduction does not validate an edge: the original snapshot omitted 84 expected SPOT 1h receipts, and the final holdout remains sealed.
 
+The release history omits private template and machine-local material. Original experiment commit IDs and artifact hashes below identify the recorded private runs. A historical commit ID may require the maintainer's original audit mirror. Published metrics and study status are preserved here.
+
 ## A1 rerun
 
 Run `phase10-a1-rerun-2026-11-28` completed once for each of the same 21 fingerprints. All per-trial metrics, daily nominal returns, purged-train returns, and aggregate selection results match the historical outputs exactly. No holdout results were run or reproduced. The input SHA-256 also matches: `2396fc49cafe9c800950b726832dc7db7bd216833ced92f50b9d37b0ded180c9`. The four frozen SPOT 1h exclusions are not consumed by any of the 21 strategy inputs.
