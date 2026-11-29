@@ -1,5 +1,7 @@
 # Phase 11 — App evidence and real-data acceptance
 
+This report records the original 400-candle acceptance. The [full-history follow-up](phase-11-full-history.md) records the current default evidence views and matched benchmark comparisons.
+
 The final holdout is sealed. The 21 registered configurations remain Unvalidated, with no nomination. This phase seeded the existing application replay engine from verified Binance archives and exercised the app in headless Chromium.
 
 | Section | Current status | Local commits |

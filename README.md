@@ -5,7 +5,7 @@ deterministic tool. Zero cost by default: no paid services and no API keys are n
 
 Development and verification status is in [PROGRESS.md](PROGRESS.md) and [docs/acceptance.md](docs/acceptance.md).
 The [evidence report](docs/EVIDENCE.md) records the registered Phase 10 results and the Phase 11 real-data replay.
-The [Phase 11 verification report](docs/phases/phase-11.md) covers seeded markets, screenshots, timings, and specific feature and evidence limits. All 21 registered configurations remain Unvalidated.
+The [Phase 11 full-history report](docs/phases/phase-11-full-history.md) covers seeded markets, risk comparisons and browser evidence. The [live acceptance checklist](docs/LIVE-ACCEPTANCE.md) covers local feeds and paper logging. All 21 registered configurations remain Unvalidated.
 
 Working today:
 
@@ -46,7 +46,7 @@ Security model: [docs/security.md](docs/security.md). Market-data providers: [do
 
 Set `IA_EVIDENCE_DIR` to the verified Binance archive root containing `history.duckdb` and `parquet`. In PowerShell, use `$env:IA_EVIDENCE_DIR = '<evidence-root>'` before starting the API. For Docker, use a read-only bind mount and set the value to the corresponding container path. The app uses the complete archive months before `IA_EVIDENCE_END`, which defaults to 1 March 2025 UTC.
 
-Open **Data health** to see coverage and **Evidence** to browse imported markets and queue the fixed bounded 4h or 1d replay. **Start paper logging** enables prospective tracking for the displayed continuous market and interval. Replay and catch-up add zero to the forward clock. The live chart and live paper logging require an enabled feed. See the [seed and acceptance steps](docs/phases/phase-11.md#run-on-a-configured-machine).
+Open **Data health** to see coverage and **Evidence** to browse imported markets and queue the fixed full-history 4h or 1d replay. **Start paper logging** enables prospective tracking for the displayed continuous market and interval. Replay and catch-up add zero to the forward clock. The live chart and live paper logging require an enabled feed. See the [seed and acceptance steps](docs/phases/phase-11-full-history.md#verified-input-and-replay).
 
 ## 5-minute quickstart
 
