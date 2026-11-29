@@ -10,7 +10,9 @@ from pydantic import BaseModel, Field
 from ..feed_integrity import HOLDOUT_END_MS, PRE_HOLDOUT_END_MS
 from ..store import Bars, CandleStore
 from ..timeframes import Timeframe
+from .edge import MIN_FORWARD
 from .enrichment import KeyLevelRate, MarketSnapshot, btc_history, btc_regime, key_level_rate, market_snapshot
+from .paper import DRIFT_MIN_TRADES, paper_report
 from .stats import MIN_SAMPLES, wilson
 from .store import LedgerStore
 
@@ -86,6 +88,12 @@ class PaperTracking(BaseModel):
     missed_bars: int = 0
     catch_up_rows: int = 0
     estimated_remaining_ms: int | None = None
+    forward_target: int = MIN_FORWARD
+    drift_status: Literal["needs_reference", "needs_live_trades", "within_reference", "outside_reference"] = (
+        "needs_reference"
+    )
+    drift_min_trades: int = DRIFT_MIN_TRADES
+    comparable_resolved: int = 0
     last_error: str | None = None
     last_verdict_id: str | None = None
 
@@ -239,8 +247,18 @@ def evidence_overview(
     tracking = paper_tracking(store, (venue, symbol, timeframe), now)
     if tracking.elapsed_ms and paper.resolved:
         tracking.estimated_remaining_ms = int(
-            tracking.elapsed_ms * max(100 - paper.resolved, 0) / paper.resolved
+            tracking.elapsed_ms * max(tracking.forward_target - paper.resolved, 0) / paper.resolved
         )
+    if run:
+        matched = [p for p in positions if p["replay_id"] == run["id"]]
+        comparison = paper_report(matched, run) if run["summary"].get("out") else None
+        if comparison:
+            tracking.comparable_resolved = comparison["resolved"]
+            if comparison["reference"]:
+                if comparison["resolved"] < tracking.drift_min_trades:
+                    tracking.drift_status = "needs_live_trades"
+                else:
+                    tracking.drift_status = "outside_reference" if comparison["drift"] else "within_reference"
     return EvidenceOverview(
         venue=venue,
         symbol=symbol,

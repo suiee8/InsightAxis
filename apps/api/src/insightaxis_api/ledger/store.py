@@ -290,7 +290,7 @@ class LedgerStore:
         return [
             dict(row)
             for row in self._all(
-                """SELECT l.*, p.net_r FROM paper_positions p JOIN ledger l USING (verdict_id)
+                """SELECT l.*, p.net_r, p.replay_id, p.gross_risk FROM paper_positions p JOIN ledger l USING (verdict_id)
                    WHERE l.venue = ? AND l.symbol = ? AND l.timeframe = ?""",
                 (venue, symbol, timeframe),
             )

@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from ..ai.routes import Guard
-from ..evidence_archive import ARCHIVE_BARS, ArchiveUnavailable
+from ..evidence_archive import ARCHIVE_BARS, MARKETS, ArchiveUnavailable
 from ..models import Symbol, Venue
 from ..security import require_token
 from ..timeframes import Timeframe
@@ -50,6 +50,7 @@ class ArchiveHealth(BaseModel):
     end_exclusive: date
     max_bars: int = ARCHIVE_BARS
     detail: str | None = None
+    replay_symbols: list[str] = Field(default_factory=list)
     series: list[ArchiveCoverage] = Field(default_factory=list)
 
 
@@ -64,7 +65,13 @@ def archive_health(request: Request) -> ArchiveHealth:
         return ArchiveHealth(
             status="unavailable", end_exclusive=archive.end, detail="Archive receipts could not be read."
         )
-    return ArchiveHealth(status="available", end_exclusive=archive.end, series=series)
+    available = {(row["market"], row["symbol"]) for row in series if row["timeframe"] in {"4h", "1d"}}
+    symbols = [
+        symbol
+        for symbol in MARKETS
+        if ("um" if ":" in symbol else "spot", symbol.split(":")[0].replace("/", "")) in available
+    ]
+    return ArchiveHealth(status="available", end_exclusive=archive.end, series=series, replay_symbols=symbols)
 
 
 class PaperWatchIn(BaseModel):

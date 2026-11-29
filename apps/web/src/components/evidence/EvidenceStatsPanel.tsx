@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { useDashboard } from "@/lib/dashboard-store";
 
@@ -62,6 +63,10 @@ interface EvidenceStats {
     missed_bars: number;
     catch_up_rows: number;
     estimated_remaining_ms: number | null;
+    forward_target: number;
+    drift_status: "needs_reference" | "needs_live_trades" | "within_reference" | "outside_reference";
+    drift_min_trades: number;
+    comparable_resolved: number;
     last_error: string | null;
   };
 }
@@ -74,6 +79,19 @@ async function readJson<T>(url: string, init?: RequestInit): Promise<T> {
   const body = await response.json();
   if (!response.ok) throw new Error(typeof body?.detail === "string" ? body.detail : `HTTP ${response.status}`);
   return body as T;
+}
+
+const requests = new Map<string, Promise<[EvidenceStats, ReplayJob]>>();
+function loadScope(key: string) {
+  const active = requests.get(key);
+  if (active) return active;
+  const signal = AbortSignal.timeout(10_000);
+  const request = Promise.all([
+    readJson<EvidenceStats>(`/api/v1/evidence/stats?${key}`, { signal }),
+    readJson<ReplayJob>(`/api/evidence/replay?${key}`, { signal }),
+  ]).finally(() => requests.delete(key));
+  requests.set(key, request);
+  return request;
 }
 
 const fmtR = (value: number | null) => value === null ? "Unavailable" : `${value.toFixed(2)}R`;
@@ -120,8 +138,11 @@ function Measures({ series, minimum }: { series: EvidenceSeries; minimum: number
   );
 }
 
-export function EvidenceStatsPanel({ title = "Market evidence" }: { title?: string }) {
-  const market = useDashboard((s) => s.selected);
+export function EvidenceStatsPanel({ title = "Market evidence", browseArchive = false }: { title?: string; browseArchive?: boolean }) {
+  const selected = useDashboard((s) => s.selected);
+  const [archivedMarket, setArchivedMarket] = useState("");
+  const [archiveSymbols, setArchiveSymbols] = useState<string[]>([]);
+  const market = archivedMarket ? { venue: "binance", symbol: archivedMarket } : selected;
   const chartTimeframe = useDashboard((s) => s.tf);
   const [scope, setScope] = useState<"4h" | "1d" | null>(null);
   const timeframe = scope ?? (chartTimeframe === "1d" ? "1d" : "4h");
@@ -134,14 +155,20 @@ export function EvidenceStatsPanel({ title = "Market evidence" }: { title?: stri
   const command = action?.key === key ? action : null;
 
   useEffect(() => {
+    if (!browseArchive) return;
+    const controller = new AbortController();
+    void readJson<{ replay_symbols: string[] }>("/api/v1/evidence/health", { signal: controller.signal })
+      .then((health) => setArchiveSymbols(health.replay_symbols))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [browseArchive]);
+
+  useEffect(() => {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     const refresh = async () => {
       try {
-        const [data, job] = await Promise.all([
-          readJson<EvidenceStats>(`/api/v1/evidence/stats?${key}`, { signal: controller.signal }),
-          readJson<ReplayJob>(`/api/evidence/replay?${key}`, { signal: controller.signal }),
-        ]);
+        const [data, job] = await loadScope(key);
         if (!controller.signal.aborted) setSnapshot({ key, data, job });
       } catch (error) {
         if (!controller.signal.aborted) setSnapshot({ key, error: error instanceof Error ? error.message : "Evidence unavailable." });
@@ -178,6 +205,14 @@ export function EvidenceStatsPanel({ title = "Market evidence" }: { title?: stri
       <header>
         <h2 id={titleId}>{title}</h2>
         <p className="ai-sub">{market.symbol} · {market.venue}</p>
+        {browseArchive && archiveSymbols.length ? (
+          <label className="ai-sub">Archive market{" "}
+            <select value={archivedMarket} onChange={(e) => setArchivedMarket(e.target.value)}>
+              <option value="">Follow workspace market</option>
+              {archiveSymbols.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>)}
+            </select>
+          </label>
+        ) : null}
         <label className="ai-sub">Evidence interval{" "}
           <select value={timeframe} onChange={(e) => setScope(e.target.value === "1d" ? "1d" : "4h")}>
             <option value="4h">4h</option>
@@ -193,7 +228,7 @@ export function EvidenceStatsPanel({ title = "Market evidence" }: { title?: stri
           {data.market_state.change_fraction !== null ? ` · ${fmtPct(data.market_state.change_fraction)} vs prior bar` : ""}
           {" · "}{new Date(data.market_state.closed_at).toLocaleString()} · BTC regime {data.market_state.btc_regime}
         </p>
-      ) : data ? <p className="ai-sub">0 cached recent closes for the market snapshot.</p> : null}
+      ) : data ? <p className="ai-sub">0 cached recent closes for the live market snapshot.</p> : null}
       {data ? (
         <div className="evidence-streams">
           <div>
@@ -220,14 +255,20 @@ export function EvidenceStatsPanel({ title = "Market evidence" }: { title?: stri
               <button className="button mini-btn" type="button" disabled={command?.pending || job?.status === "running" || job?.status === "busy"} onClick={() => void submit("replay")}>Queue pre-holdout replay</button>
             ) : null}
             {job?.status === "running" || job?.status === "busy" ? <p className="ai-sub" role="status">A bounded replay is running. Only one market can run at a time.</p> : null}
-            {job?.detail ? <p className="ai-sub" role="status">{job.detail}</p> : null}
+            {job?.detail ? <p className="ai-sub" role="status">{job.detail} <Link href="/data-health">View archive coverage</Link></p> : null}
           </div>
           <div>
             <h3>Forward paper</h3>
-            <p className="ai-sub" data-testid="paper-clock">Forward clock · {data.paper.resolved} of 100 live trades resolved · {data.paper.open} open.</p>
+            <p className="ai-sub" data-testid="paper-clock">Forward clock · {data.paper.resolved} of {data.tracking.forward_target} live trades resolved · {data.paper.open} open.</p>
             {!data.paper.resolved ? <p className="ai-sub">{data.tracking.enabled ? "Waiting for eligible live plans to resolve." : "Start logging to collect prospective observations."}</p> : null}
             {data.tracking.elapsed_ms !== null ? <p className="ai-sub">Tracking for {Math.floor(data.tracking.elapsed_ms / 3_600_000)}h {Math.floor(data.tracking.elapsed_ms / 60_000) % 60}m since first enabled.</p> : null}
-            <p className="ai-sub">Estimated time to 100 · {data.tracking.estimated_remaining_ms === null ? "Waiting for a live resolution rate" : `${Math.ceil(data.tracking.estimated_remaining_ms / 86_400_000)} days at the observed rate`}.</p>
+            <p className="ai-sub">Estimated time to {data.tracking.forward_target} · {data.tracking.estimated_remaining_ms === null ? "Waiting for a live resolution rate" : `${Math.ceil(data.tracking.estimated_remaining_ms / 86_400_000)} days at the observed rate`}.</p>
+            <p className="ai-sub">Drift · {{
+              needs_reference: "Awaiting a replay interval from at least 30 resolved trades",
+              needs_live_trades: `${data.tracking.comparable_resolved} of ${data.tracking.drift_min_trades} comparable live trades collected`,
+              within_reference: "Within replay interval",
+              outside_reference: "Crossed the replay interval",
+            }[data.tracking.drift_status]}.</p>
             {data.tracking.missed_bars > 0 ? <p className="ai-sub">Catch-up · {data.tracking.catch_up_rows} closed bars recorded across {data.tracking.missed_bars} missed intervals. Catch-up adds zero live trades.</p> : null}
             {data.tracking.last_error ? <p className="ai-sub" role="status">{data.tracking.last_error}</p> : null}
             <Measures series={data.paper} minimum={data.min_sharpe_trades} />
