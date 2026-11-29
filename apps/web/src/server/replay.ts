@@ -113,7 +113,9 @@ export async function runReplay(
     }
     full.progress(completed.length, bars.length - 119);
   }
-  const maxRss = Number(process.env.IA_REPLAY_RSS_MIB ?? 1250) * 1024 ** 2;
+  const rssMib = Number(process.env.IA_REPLAY_RSS_MIB ?? 1250);
+  if (full && (!Number.isFinite(rssMib) || rssMib <= 0)) throw new AnalysisError("IA_REPLAY_RSS_MIB must be positive.", 503);
+  const maxRss = rssMib * 1024 ** 2;
   const decisions = await replayDecisions({
     ...decisionInput,
     completed,

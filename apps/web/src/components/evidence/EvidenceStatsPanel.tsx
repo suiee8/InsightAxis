@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { WindowComparison, type WindowStudy } from "./WindowComparison";
 import { useEffect, useId, useState } from "react";
 import { useDashboard } from "@/lib/dashboard-store";
 
@@ -34,6 +35,7 @@ interface KeyLevelRate {
 
 interface EvidenceStats {
   replay_id: string | null;
+  window_study: WindowStudy | null;
   min_sharpe_trades: number;
   replay: EvidenceSeries;
   paper: EvidenceSeries;
@@ -71,7 +73,7 @@ interface EvidenceStats {
   };
 }
 
-type ReplayJob = { status: "idle" | "busy" | "running" | "done" | "failed"; detail?: string };
+type ReplayJob = { status: "idle" | "busy" | "running" | "done" | "failed"; detail?: string; completed?: number; total?: number };
 type Snapshot = { key: string; data?: EvidenceStats; job?: ReplayJob; error?: string };
 
 async function readJson<T>(url: string, init?: RequestInit): Promise<T> {
@@ -138,7 +140,7 @@ function Measures({ series, minimum }: { series: EvidenceSeries; minimum: number
   );
 }
 
-export function EvidenceStatsPanel({ title = "Market evidence", browseArchive = false }: { title?: string; browseArchive?: boolean }) {
+export function EvidenceStatsPanel({ title = "Market evidence", browseArchive = false, comparison = false }: { title?: string; browseArchive?: boolean; comparison?: boolean }) {
   const selected = useDashboard((s) => s.selected);
   const [archivedMarket, setArchivedMarket] = useState("");
   const [archiveSymbols, setArchiveSymbols] = useState<string[]>([]);
@@ -233,7 +235,7 @@ export function EvidenceStatsPanel({ title = "Market evidence", browseArchive = 
         <div className="evidence-streams">
           <div>
             <h3>Pre-holdout replay</h3>
-            <p className="ai-sub" data-testid="replay-count">{data.replay_id ? `${data.replay.resolved} resolved out-of-sample trades · ${data.replay.decisions} decisions` : "0 completed bounded replays for this market."}</p>
+            <p className="ai-sub" data-testid="replay-count">{data.replay_id ? `${data.replay.resolved} resolved ${data.window_study ? "full-window" : "out-of-sample"} trades · ${data.replay.decisions} decisions` : "0 completed full-history replays for this market."}</p>
             {data.replay_id && !data.replay.resolved ? <p className="ai-sub">Replay finished with zero resolved out-of-sample trades.</p> : null}
             <Measures series={data.replay} minimum={data.min_sharpe_trades} />
             {data.replay_provenance ? (
@@ -252,9 +254,9 @@ export function EvidenceStatsPanel({ title = "Market evidence", browseArchive = 
               </details>
             ) : null}
             {!data.replay_id || job?.status === "failed" ? (
-              <button className="button mini-btn" type="button" disabled={command?.pending || job?.status === "running" || job?.status === "busy"} onClick={() => void submit("replay")}>Queue pre-holdout replay</button>
+              <button className="button mini-btn" type="button" disabled={command?.pending || job?.status === "running" || job?.status === "busy"} onClick={() => void submit("replay")}>Queue full-history replay</button>
             ) : null}
-            {job?.status === "running" || job?.status === "busy" ? <p className="ai-sub" role="status">A bounded replay is running. Only one market can run at a time.</p> : null}
+            {job?.status === "running" || job?.status === "busy" ? <p className="ai-sub" role="status">{job.total ? `Replay decisions checkpointed: ${job.completed ?? 0} of ${job.total}.` : "One archive replay runs at a time."}</p> : null}
             {job?.detail ? <p className="ai-sub" role="status">{job.detail} <Link href="/data-health">View archive coverage</Link></p> : null}
           </div>
           <div>
@@ -278,6 +280,8 @@ export function EvidenceStatsPanel({ title = "Market evidence", browseArchive = 
           </div>
         </div>
       ) : null}
+      {comparison && data?.window_study ? <WindowComparison study={data.window_study} /> : null}
+      {comparison && data?.replay_id && !data.window_study ? <p className="ai-sub">Daily benchmark comparison is pending for this window.</p> : null}
       {command?.error ? <p className="ai-sub" role="alert">{command.error}</p> : null}
     </section>
   );

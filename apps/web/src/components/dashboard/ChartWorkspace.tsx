@@ -8,10 +8,11 @@ import { useDashboard, watchKey, type WatchItem } from "@/lib/dashboard-store";
 import { getMarketClient } from "@/lib/market/client";
 import { streamKey, TIMEFRAMES, type Timeframe } from "@/lib/market/types";
 import { ChartPanel } from "./ChartPanel";
+import { LiveOff } from "./LiveOff";
 import { BarReplay } from "./BarReplay";
 import { StreamBadge, venueLabel } from "./FeedBadge";
 
-export function ChartWorkspace() {
+export function ChartWorkspace({ liveVenues }: { liveVenues: string[] }) {
   const count = useDashboard((s) => s.chartLayout);
   const setCount = useDashboard((s) => s.setChartLayout);
   const additional = useDashboard((s) => s.additionalCharts);
@@ -33,7 +34,7 @@ export function ChartWorkspace() {
       <div className="chart-grid" hidden={replay}>
         <ChartPanel sync={count > 1 ? sync : undefined} />
         {additional.slice(0, count - 1).map((chart, index) => (
-          <AdditionalChart key={index} {...chart} index={index} sync={sync} />
+          <AdditionalChart key={index} {...chart} index={index} sync={sync} live={liveVenues.includes(chart.market.venue)} />
         ))}
       </div>
       {replay ? <BarReplay key={streamKey(replayStream)} {...replayStream} /> : null}
@@ -41,7 +42,7 @@ export function ChartWorkspace() {
   );
 }
 
-function AdditionalChart({ market, timeframe, index, sync }: { market: WatchItem; timeframe: Timeframe; index: number; sync: ChartSync }) {
+function AdditionalChart({ market, timeframe, index, sync, live }: { market: WatchItem; timeframe: Timeframe; index: number; sync: ChartSync; live: boolean }) {
   const watchlist = useDashboard((s) => s.watchlist);
   const setChart = useDashboard((s) => s.setAdditionalChart);
   const options = watchlist.some((item) => watchKey(item) === watchKey(market)) ? watchlist : [market, ...watchlist];
@@ -60,7 +61,7 @@ function AdditionalChart({ market, timeframe, index, sync }: { market: WatchItem
         </select>
         <StreamBadge streamKey={streamKey(ref)} venue={market.venue} />
       </div>
-      <AdditionalPlot key={streamKey(ref)} venue={ref.venue} symbol={ref.symbol} timeframe={ref.tf} sync={sync} />
+      {live ? <AdditionalPlot key={streamKey(ref)} venue={ref.venue} symbol={ref.symbol} timeframe={ref.tf} sync={sync} /> : <LiveOff label="Live chart" />}
     </section>
   );
 }

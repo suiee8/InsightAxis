@@ -31,6 +31,15 @@ CREATE TABLE IF NOT EXISTS ledger (
   bars_seen INTEGER NOT NULL DEFAULT 0,
   checked_at INTEGER, resolved_at INTEGER
 );
+CREATE TABLE IF NOT EXISTS replay_pools (
+  timeframe TEXT PRIMARY KEY,
+  body TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS collection_annotations (
+  verdict_id TEXT PRIMARY KEY REFERENCES ledger (verdict_id),
+  tags TEXT NOT NULL,
+  notes TEXT NOT NULL
+);
 CREATE INDEX IF NOT EXISTS ledger_status ON ledger (status, created_at);
 CREATE TABLE IF NOT EXISTS paper_positions (
   verdict_id TEXT PRIMARY KEY REFERENCES ledger (verdict_id),
@@ -180,6 +189,22 @@ class LedgerStore:
         q += " ORDER BY created_at DESC LIMIT ?"
         args.append(limit)
         return [dict(r) | {"ambiguous": bool(r["ambiguous"])} for r in self._all(q, tuple(args))]
+
+    def collection_annotations(self) -> dict[str, dict[str, Any]]:
+        return {
+            row["verdict_id"]: {"tags": orjson.loads(row["tags"]), "notes": row["notes"]}
+            for row in self._all("SELECT verdict_id,tags,notes FROM collection_annotations")
+        }
+
+    def annotate_verdict(self, vid: str, tags: list[str], notes: str) -> bool:
+        return bool(
+            self._exec(
+                """INSERT INTO collection_annotations (verdict_id,tags,notes)
+               SELECT verdict_id,?,? FROM ledger WHERE verdict_id=?
+               ON CONFLICT (verdict_id) DO UPDATE SET tags=excluded.tags,notes=excluded.notes""",
+                (orjson.dumps(tags).decode(), notes, vid),
+            )
+        )
 
     def pending_resolutions(self, limit: int = 2000) -> list[dict[str, Any]]:
         return [
@@ -603,7 +628,7 @@ class LedgerStore:
                 self._insert_provenance(rid, "replay", context, provenance)
             # Keep the newest runs per market.
             old = self._db.execute(
-                "SELECT id FROM replay_runs WHERE venue=? AND symbol=? AND timeframe=? AND NOT EXISTS                 (SELECT 1 FROM paper_positions WHERE replay_id = replay_runs.id) ORDER BY created_at DESC LIMIT -1 OFFSET ?",
+                "SELECT id FROM replay_runs WHERE venue=? AND symbol=? AND timeframe=? AND NOT (coalesce(json_extract(summary, '$.archive_verified'),0)=1 AND coalesce(json_extract(summary, '$.full_window'),0)=0) AND NOT EXISTS                 (SELECT 1 FROM paper_positions WHERE replay_id = replay_runs.id) ORDER BY created_at DESC LIMIT -1 OFFSET ?",
                 (run["venue"], run["symbol"], run["timeframe"], MAX_RUNS_PER_MARKET),
             ).fetchall()
             for (oid,) in old:
@@ -615,6 +640,8 @@ class LedgerStore:
     def _run(r: sqlite3.Row) -> dict[str, Any]:
         d = dict(r)
         d["summary"] = orjson.loads(d["summary"])
+        if d["summary"].get("archive_verified") and not d["summary"].get("full_window"):
+            d["summary"]["label"] = "bounded smoke run"
         return d
 
     def runs(
@@ -635,6 +662,23 @@ class LedgerStore:
     def run(self, rid: str) -> dict[str, Any] | None:
         r = self._one("SELECT * FROM replay_runs WHERE id = ?", (rid,))
         return self._run(r) if r else None
+
+    def save_window_study(self, run_id: str, study: dict[str, Any]) -> None:
+        self._exec(
+            "UPDATE replay_runs SET summary=json_set(summary,'$.window_study',json(?)) WHERE id=?",
+            (orjson.dumps(study).decode(), run_id),
+        )
+
+    def save_replay_pool(self, timeframe: str, study: dict[str, Any]) -> None:
+        self._exec(
+            """INSERT INTO replay_pools(timeframe,body) VALUES(?,?)
+               ON CONFLICT(timeframe) DO UPDATE SET body=excluded.body""",
+            (timeframe, orjson.dumps(study).decode()),
+        )
+
+    def replay_pool(self, timeframe: str) -> dict[str, Any] | None:
+        row = self._one("SELECT body FROM replay_pools WHERE timeframe=?", (timeframe,))
+        return orjson.loads(row[0]) if row else None
 
     def pre_holdout_run(self, venue: str, symbol: str, timeframe: str, cutoff: int) -> dict[str, Any] | None:
         row = self._one(

@@ -41,8 +41,8 @@ export function allowedProxy(path: string, method: string): boolean {
  * are not here: only the web server may report a fired alert or change a rule's state.
  */
 const ALLOWED_V1: { re: RegExp; methods: string[] }[] = [
-  { re: /^evidence\/health$/, methods: ["GET"] },
-  { re: /^evidence\/stats(?:\/(calibration|comparison|breakdown|paper|replay-breakdown))?$/, methods: ["GET"] },
+  { re: /^evidence\/(health|live-venues)$/, methods: ["GET"] },
+  { re: /^evidence\/stats(?:\/(calibration|comparison|breakdown|paper|pool|replay-breakdown))?$/, methods: ["GET"] },
   { re: /^evidence\/paper\/watch$/, methods: ["POST"] },
   { re: /^ledger$/, methods: ["GET"] },
   { re: /^ledger\/(calibration|comparison|breakdown|paper)$/, methods: ["GET"] },
@@ -50,6 +50,7 @@ const ALLOWED_V1: { re: RegExp; methods: string[] }[] = [
   { re: /^replay\/runs\/[a-f0-9]{8,32}$/, methods: ["GET"] },
   { re: /^ledger\/run-provenance\/[a-f0-9]{16,32}$/, methods: ["GET"] },
   { re: /^ledger\/resolve$/, methods: ["POST"] },
+  { re: /^ledger\/[A-Za-z0-9-]{8,64}\/annotation$/, methods: ["PUT"] },
   { re: /^ledger\/[A-Za-z0-9-]{8,64}\/risk$/, methods: ["POST"] },
   { re: /^backtest\/strategies$/, methods: ["GET"] },
   { re: /^backtest$/, methods: ["POST"] },

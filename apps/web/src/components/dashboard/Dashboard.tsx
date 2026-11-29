@@ -10,6 +10,7 @@ import { usePalette } from "../search/CommandPalette";
 import { ChartWorkspace } from "./ChartWorkspace";
 import { StreamBadge, venueLabel } from "./FeedBadge";
 import { VerdictPanel } from "./VerdictPanel";
+import { LiveOff } from "./LiveOff";
 import { EvidenceStatsPanel } from "@/components/evidence/EvidenceStatsPanel";
 
 const CLASS_LABEL: Record<string, string> = {
@@ -33,7 +34,7 @@ const fmtPct = (x: number): string => `${x >= 0 ? "+" : ""}${x.toFixed(2)}%`;
 const fmtCompact = (x: number): string => x.toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 2 });
 const displaySymbol = (w: WatchItem): string => (w.marketType === "perp" ? w.symbol.split(":")[0] + " perp" : w.symbol);
 
-function SymbolHeader() {
+function SymbolHeader({ live }: { live: boolean }) {
   const sel = useDashboard((s) => s.selected);
   const tf = useDashboard((s) => s.tf);
   const ticker = useMarketStore((s) => s.tickers[watchKey(sel)]);
@@ -50,7 +51,7 @@ function SymbolHeader() {
           <Icon name="cube" />
           {venueLabel(sel.venue)} · {sel.marketType === "perp" ? "Perpetual" : sel.marketType === "future" ? "Futures" : sel.marketType === "spot" ? "Spot" : "Cash"} ·{" "}
           {CLASS_LABEL[sel.assetClass] ?? sel.assetClass}
-          <StreamBadge streamKey={key} venue={sel.venue} />
+          {live ? <StreamBadge streamKey={key} venue={sel.venue} /> : null}
         </div>
         <h1 className="dash-title" data-build="title">
           <span data-sample>{displaySymbol(sel)}</span>
@@ -60,7 +61,7 @@ function SymbolHeader() {
           </button>
         </h1>
       </div>
-      <div className="quote" aria-live="off">
+      {live ? <div className="quote" aria-live="off">
         <div className="quote-row">
           <span className="quote-last" aria-label={`Last price ${fmtPrice(last)}`}>
             {fmtPrice(last)}
@@ -93,12 +94,12 @@ function SymbolHeader() {
             </div>
           ) : null}
         </dl>
-      </div>
+      </div> : null}
     </header>
   );
 }
 
-function Watchlist() {
+function Watchlist({ venues }: { venues: string[] | null }) {
   const sel = useDashboard((s) => s.selected);
   const select = useDashboard((s) => s.select);
   const watchlist = useDashboard((s) => s.watchlist);
@@ -108,8 +109,8 @@ function Watchlist() {
   const tickers = useMarketStore((s) => s.tickers);
   useEffect(() => {
     const client = getMarketClient();
-    client.setTickers(watchlist.map((w) => ({ venue: w.venue, symbol: w.symbol, marketType: w.marketType })));
-  }, [watchlist]);
+    client.setTickers(watchlist.filter((w) => venues?.includes(w.venue)).map((w) => ({ venue: w.venue, symbol: w.symbol, marketType: w.marketType })));
+  }, [venues, watchlist]);
   useEffect(() => () => getMarketClient().setTickers([]), []);
   return (
     <aside className="panel watchlist" aria-labelledby="watch-title" data-build="card">
@@ -117,10 +118,14 @@ function Watchlist() {
         <h2 id="watch-title">Watchlist</h2>
         <span className="count">{watchlist.length}</span>
       </div>
+      {venues?.length === 0 ? <LiveOff label="Watchlist live quotes" /> : null}
+      {!!venues?.length && watchlist.some((item) => !venues.includes(item.venue)) ?
+        <p className="ai-sub">For disabled rows, add their exchange to <code>IA_VENUES</code> and restart the API.</p> : null}
       <ul className="wl-list">
         {watchlist.map((w) => {
           const k = watchKey(w);
-          const t = tickers[k];
+          const enabled = venues?.includes(w.venue);
+          const t = enabled ? tickers[k] : undefined;
           const chg = t && t.ref ? ((t.last - t.ref) / t.ref) * 100 : null;
           return (
             <li key={k} className="wl-row">
@@ -129,7 +134,7 @@ function Watchlist() {
                   {displaySymbol(w)}
                   {w.venue !== "binance" ? <span className="wl-tag">{w.venue === "yahoo" ? "delayed" : venueLabel(w.venue)}</span> : null}
                 </span>
-                <span className="wl-last">{fmtPrice(t?.last)}</span>
+                <span className="wl-last">{venues && !enabled ? "Feed disabled" : fmtPrice(t?.last)}</span>
                 <span className="wl-name">{w.name}</span>
                 <span className="wl-chg" data-dir={chg === null ? undefined : chg >= 0 ? "up" : "down"}>
                   {chg === null ? "—" : fmtPct(chg)}
@@ -157,23 +162,42 @@ function Watchlist() {
 
 export function Dashboard() {
   const colorMode = useDashboard((s) => s.colorMode);
+  const selectedVenue = useDashboard((s) => s.selected.venue);
+  const [venues, setVenues] = useState<string[] | null>(null);
+  const [feedError, setFeedError] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch("/api/v1/evidence/live-venues", { signal: controller.signal, cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Live configuration unavailable");
+        return response.json() as Promise<{ venues: string[] }>;
+      })
+      .then((result) => setVenues(result.venues))
+      .catch(() => { if (!controller.signal.aborted) setFeedError(true); });
+    return () => controller.abort();
+  }, []);
+  const live = venues?.includes(selectedVenue) ?? false;
   const [sidePanel, setSidePanel] = useState<"watchlist" | "verdict">("verdict");
   useEffect(() => {
     void useDashboard.persist.rehydrate();
   }, []);
   return (
     <div className={colorMode === "classic" ? "wrap-wide classic" : "wrap-wide"}>
-      <SymbolHeader />
+      <SymbolHeader live={live} />
       <div className="dash-grid" data-side-panel={sidePanel}>
         <div className="dash-panel-toggle filter-list" role="group" aria-label="Dashboard panel">
           <button type="button" aria-pressed={sidePanel === "watchlist"} onClick={() => setSidePanel("watchlist")}>Watchlist</button>
           <button type="button" aria-pressed={sidePanel === "verdict"} onClick={() => setSidePanel("verdict")}>Analyst verdict</button>
         </div>
-        <Watchlist />
-        <ChartWorkspace />
-        <VerdictPanel />
+        <Watchlist venues={venues} />
+        {live ? <ChartWorkspace liveVenues={venues ?? []} /> : (
+          <section className="panel chart-panel" aria-label="Live chart">
+            {venues ? <LiveOff label="Live chart" /> : <p className="ai-sub">{feedError ? "Live feed configuration unavailable. Check the API and reload." : "Checking live chart availability…"}</p>}
+          </section>
+        )}
+        <VerdictPanel live={live} disabledKnown={venues !== null} />
       </div>
-      <EvidenceStatsPanel title="Dashboard evidence" />
+      <EvidenceStatsPanel title="Dashboard evidence" comparison />
     </div>
   );
 }

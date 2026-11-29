@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 from insightaxis_api.config import Settings
 from insightaxis_api.evidence_archive import ARCHIVE_BARS, ArchiveUnavailable, epoch_ms
 from insightaxis_api.ledger.replay import band_of, cost_r, resolve_decisions, summarize_run
+from insightaxis_api.ledger.replay_routes import ARCHIVE_FINGERPRINT
 from insightaxis_api.ledger.stats import MIN_SAMPLES, breakdown, curve, score_band
 from insightaxis_api.ledger.store import LedgerStore
 from insightaxis_api.main import create_app
@@ -175,7 +176,7 @@ class ReplayArchiveFixture:
     def read(self, venue, symbol, tf, limit):
         if venue != "binance":
             raise ArchiveUnavailable("unavailable market")
-        times = range(ARCHIVE_END - limit * tf.ms, ARCHIVE_END, tf.ms)
+        times = range(ARCHIVE_END - (ARCHIVE_BARS if limit is None else limit) * tf.ms, ARCHIVE_END, tf.ms)
         rows = []
         for t in times:
             c = 100 + (t - ARCHIVE_FIRST) // tf.ms
@@ -234,12 +235,12 @@ BODY = {
 
 
 class TestHttp:
-    def test_a_run_is_resolved_on_real_store_bars_stored_and_labelled_replayed(self, rc: TestClient) -> None:
+    def test_bounded_smoke_runs_stay_saved_but_outside_default_stats(self, rc: TestClient) -> None:
         r = rc.post("/api/v1/replay/runs", json={**BODY, "decisions": http_decisions(300)})
         assert r.status_code == 201, r.text
         j = r.json()
         s = j["summary"]
-        assert s["label"] == "replayed" and s["engine"]["fingerprint"] == "0123456789abcdef"
+        assert s["label"] == "bounded smoke run" and s["engine"]["fingerprint"] == "0123456789abcdef"
         assert s["costs"] == {"fee_bps_per_side": 10, "slippage_bps_per_side": 2}
         proof = rc.get(f"/api/v1/ledger/run-provenance/{j['id']}").json()
         assert proof["kind"] == "replay" and proof["provenance"] == s["provenance"]
@@ -253,13 +254,25 @@ class TestHttp:
         assert all(t["r"] < t["r_gross"] for t in sample)
         listed = rc.get("/api/v1/replay/runs?symbol=BTC/USDT").json()["runs"]
         assert listed[0]["id"] == j["id"]
+        assert not rc.get(
+            "/api/v1/replay/stats", params={k: BODY[k] for k in ("venue", "symbol", "timeframe")}
+        ).json()["available"]
 
     def test_stats_for_the_verdict_card(self, rc: TestClient) -> None:
         assert rc.get("/api/v1/replay/stats?venue=binance&symbol=BTC/USDT&timeframe=4h").json() == {
             "available": False,
             "reason": "no replay of this market and timeframe yet",
         }
-        rc.post("/api/v1/replay/runs", json={**BODY, "decisions": http_decisions(300)})
+        full = BODY | {
+            "full_window": True,
+            "fingerprint": ARCHIVE_FINGERPRINT,
+            "decision_input_sha256": "a" * 64,
+            "decision_code_commit": "b" * 40,
+        }
+        incomplete = rc.post("/api/v1/replay/runs", json=full | {"decisions": http_decisions(280)})
+        assert incomplete.status_code == 422
+        complete = rc.post("/api/v1/replay/runs", json=full | {"decisions": http_decisions(281)})
+        assert complete.status_code == 201, complete.text
         s = rc.get(
             "/api/v1/replay/stats?venue=binance&symbol=BTC/USDT&timeframe=4h&setup=trend%20continuation&score=45"
         ).json()

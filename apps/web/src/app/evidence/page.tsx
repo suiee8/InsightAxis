@@ -1,3 +1,4 @@
+import { ReplayPool } from "@/components/evidence/ReplayPool";
 import published from "./phase10-validation.json";
 import type { Metadata } from "next";
 import { EvidenceStatsPanel } from "@/components/evidence/EvidenceStatsPanel";
@@ -13,7 +14,8 @@ export default function EvidencePage() {
         <h1 className="page-title">Trading evidence</h1>
         <p>All 21 registered configurations remain Unvalidated. The final holdout is sealed.</p>
       </section>
-      <EvidenceStatsPanel title="Replayed and forward evidence" browseArchive />
+      <EvidenceStatsPanel title="Replayed and forward evidence" browseArchive comparison />
+      <ReplayPool />
       <section className="evidence-panel">
         <h2>Trust gate</h2>
         <p>The sealed final holdout has no approved evidence record. The validation criteria are awaiting holdout results.</p>
@@ -28,7 +30,7 @@ export default function EvidencePage() {
       <section className="evidence-panel">
         <h2>Registered benchmarks and strategies</h2>
         <p>The approved Phase 10 A1 comparison found no strategy with demonstrated after-cost outperformance over both B0 and B1. There is no nomination.</p>
-        <p>Phase 11 replay uses a bounded pre-holdout window and reports risk in R. The registered benchmarks use their original train and validation windows and portfolio-return metrics.</p>
+        <p>Phase 11 reports performance over the verified pre-holdout archive and includes matched-window diagnostic benchmarks above. The registered benchmarks use their original train and validation windows and portfolio-return metrics.</p>
         <p>21 unique fingerprints and 42 recorded attempts. Combined train and validation covered a net-bull market without a sustained bear period. Validation lasted 297 days. B0 and B2 are subject to survivor selection. H5 made no decision changes, and H1 on 1d made almost none.</p>
         <p>Original operator identity, complete raw ZIP collection and original access log remain unrecovered.</p>
         <details open>

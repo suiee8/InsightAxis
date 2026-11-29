@@ -11,11 +11,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from ..ai.routes import Guard
-from ..evidence_archive import ARCHIVE_BARS, MARKETS, ArchiveUnavailable
+from ..evidence_archive import ARCHIVE_START, MARKETS, ArchiveUnavailable
 from ..models import Symbol, Venue
 from ..security import require_token
 from ..timeframes import Timeframe
-from .overview import EvidenceOverview, PaperTracking, evidence_overview, paper_tracking
+from .overview import EvidenceOverview, PaperTracking, PooledScope, evidence_overview, paper_tracking
 from .replay_routes import replay_breakdown
 from .risk import DAY_MS, FEE_BPS, SLIPPAGE_BPS, RiskPolicy, assess_position
 
@@ -34,6 +34,14 @@ def evidence_stats(request: Request, venue: Venue, symbol: Symbol, timeframe: Ti
     )
 
 
+@router.get("/evidence/stats/pool")
+def evidence_pool(request: Request, timeframe: Literal["4h", "1d"]) -> PooledScope:
+    value = request.app.state.ledger.store.replay_pool(timeframe)
+    if value is None:
+        raise HTTPException(404, "Pool is available after all matching full-window scopes complete.")
+    return PooledScope.model_validate(value)
+
+
 class ArchiveCoverage(BaseModel):
     market: str
     symbol: str
@@ -48,7 +56,7 @@ class ArchiveCoverage(BaseModel):
 class ArchiveHealth(BaseModel):
     status: Literal["available", "unavailable"]
     end_exclusive: date
-    max_bars: int = ARCHIVE_BARS
+    start_inclusive: date = ARCHIVE_START
     detail: str | None = None
     replay_symbols: list[str] = Field(default_factory=list)
     series: list[ArchiveCoverage] = Field(default_factory=list)
@@ -128,7 +136,31 @@ async def ledger(
 ) -> dict[str, Any]:
     service = request.app.state.ledger
     rows = service.store.ledger_rows(status, limit)
-    return {"rows": [row | {"edge_status": service.edge_status(row)} for row in rows]}
+    annotations = service.store.collection_annotations()
+    return {
+        "rows": [
+            row | {"edge_status": service.edge_status(row), "annotation": annotations.get(row["verdict_id"])}
+            for row in rows
+        ]
+    }
+
+
+class CollectionAnnotation(BaseModel):
+    tags: list[Annotated[str, Field(max_length=32)]] = Field(max_length=12)
+    notes: str = Field(max_length=4000)
+
+
+@router.put("/ledger/{verdict_id}/annotation", dependencies=[Guard])
+def annotate_verdict(verdict_id: str, body: CollectionAnnotation, request: Request) -> CollectionAnnotation:
+    tags = list(dict.fromkeys(tag.strip() for tag in body.tags if tag.strip()))
+    if not request.app.state.ledger.store.annotate_verdict(verdict_id, tags, body.notes):
+        raise HTTPException(404, "Unknown verdict.")
+    return CollectionAnnotation(tags=tags, notes=body.notes)
+
+
+@router.get("/evidence/live-venues")
+def live_venues(request: Request) -> dict[str, list[str]]:
+    return {"venues": sorted(request.app.state.providers)}
 
 
 @router.post("/ledger/resolve", dependencies=[Guard])

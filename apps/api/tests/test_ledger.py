@@ -378,3 +378,30 @@ class TestHttp:
     def test_a_plan_with_the_stop_on_the_wrong_side_is_recorded_without_a_plan(self, lc: TestClient) -> None:
         lc.post("/api/v1/verdicts", json=verdict("bad", T_NOW - 3 * MIN, entry=100, stop=105, t1=110))
         assert lc.get("/api/v1/ledger").json()["rows"][0]["status"] == "no_plan"
+
+
+def test_collection_annotations_preserve_verdict_provenance(client):
+    store = client.app.state.ledger.store
+    row = {
+        "verdict_id": "annotated-verdict",
+        "created_at": 1234,
+        "symbol": "BTC/USDT",
+        "venue": "binance",
+        "timeframe": "4h",
+        "bias": "neutral",
+        "confidence": "low",
+        "source": "engine",
+        "packet_hash": "original-packet",
+        "horizon_bars": 48,
+        "status": "no_plan",
+    }
+    store.add_ledger(row)
+    endpoint = "/api/v1/ledger/annotated-verdict/annotation"
+    new = {"tags": ["  setup  ", "setup", "  "], "notes": "Review, then check the data."}
+    assert client.put(endpoint, json=new).status_code == 401
+    response = client.put(endpoint, headers=AUTH, json=new)
+    assert response.json() == {"tags": ["setup"], "notes": new["notes"]}
+    included = client.get("/api/v1/ledger", headers=AUTH).json()["rows"][0]
+    assert included["annotation"] == response.json()
+    assert included["packet_hash"] == row["packet_hash"]
+    assert included["verdict_id"] == row["verdict_id"]

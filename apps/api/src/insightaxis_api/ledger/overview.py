@@ -65,6 +65,41 @@ class ReplayProvenance(BaseModel):
     slippage_bps: float
 
 
+class DailyRisk(BaseModel):
+    calendar_days: int
+    n: int
+    trades: int | None = None
+    exposure: float | None = None
+    drawdown: float | None = None
+    drawdown_95: tuple[float, float] | None = None
+    annualized_vol: float | None = None
+    annualized_vol_95: tuple[float, float] | None = None
+    sharpe: float | None = None
+    sharpe_95: tuple[float, float] | None = None
+    delta_sharpe_95: tuple[float, float] | None = None
+    delta_bps_per_day_95: tuple[float, float] | None = None
+
+
+class WindowStudy(BaseModel):
+    start_ms: int
+    end_ms: int
+    benchmark_code_commit: str
+    benchmark_source_sha256: str
+    daily_receipt_sha256: str
+    primary_receipt_sha256: str
+    comparisons: dict[str, dict[str, DailyRisk]]
+
+
+class PooledScope(BaseModel):
+    markets: int
+    expected_markets: int
+    block_days: int
+    calendar_blocks: int
+    start_ms: int
+    end_ms: int
+    stress: dict[str, DailyRisk]
+
+
 class EvidenceOverview(BaseModel):
     venue: str
     symbol: str
@@ -76,6 +111,7 @@ class EvidenceOverview(BaseModel):
     paper: EvidenceSeries
     replay_provenance: ReplayProvenance | None = None
     stress: dict[str, EvidenceSeries] = Field(default_factory=dict)
+    window_study: WindowStudy | None = None
     tracking: PaperTracking
     market_state: MarketSnapshot | None = None
 
@@ -215,9 +251,12 @@ def evidence_overview(
     replay = EvidenceSeries(resolved=0)
     provenance = None
     stress = {}
+    study = None
     if run:
         summary = run["summary"]
-        stress = {key: EvidenceSeries.model_validate(value) for key, value in summary["stress"].items()}
+        study = summary.get("window_study")
+        selected = study["full_stress"] if study else summary["stress"]
+        stress = {key: EvidenceSeries.model_validate(value) for key, value in selected.items()}
         replay = stress["1x"]
         meta = summary["provenance"]
         provenance = ReplayProvenance(
@@ -225,8 +264,8 @@ def evidence_overview(
             code_commit=meta["code_commit"],
             data_sha256=meta["data_sha256"],
             archive_receipt_sha256=meta["archive_receipt_sha256"],
-            first_ms=run["split_ts"],
-            last_ms=run["last_ts"],
+            first_ms=study["start_ms"] if study else run["split_ts"],
+            last_ms=study["end_ms"] if study else run["last_ts"],
             fee_bps=run["fee_bps"],
             slippage_bps=run["slippage_bps"],
         )
@@ -268,6 +307,7 @@ def evidence_overview(
         paper=paper,
         replay_provenance=provenance,
         stress=stress,
+        window_study=WindowStudy.model_validate(study) if study else None,
         tracking=tracking,
         market_state=snapshot,
     )

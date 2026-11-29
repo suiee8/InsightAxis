@@ -53,6 +53,18 @@ describe("replay decisions", () => {
     expect(a.every((d) => d.createdAt === d.barT + HOUR)).toBe(true);
   });
 
+  it("resumes from the saved decision prefix without changing the fixed engine output", async () => {
+    const expected = await run();
+    const first = expected.slice(0, 4);
+    let persisted = 0;
+    const resumed = await replayDecisions({
+      instrument: binanceSpot, timeframe: "1h", tfMs: HOUR, bars, step: 25, completed: first,
+      checkpoint: async (output, total) => { persisted = output.length; expect(total).toBe(expected.length); },
+    });
+    expect(resumed).toEqual(expected);
+    expect(persisted).toBe(expected.length);
+  });
+
   it("no lookahead: changing bars after a decision does not change it", async () => {
     const a = await run();
     const k = 300;

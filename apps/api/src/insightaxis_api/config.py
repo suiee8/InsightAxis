@@ -52,7 +52,7 @@ class Settings(BaseSettings):
     ai_timeout_s: float = Field(default=60.0, ge=5.0, le=300.0)
 
     # Largest request body any route accepts (bytes).
-    max_body_bytes: int = Field(default=4_000_000, ge=10_000)
+    max_body_bytes: int = Field(default=1_500_000, ge=10_000)
     # Access token for routes that use stored keys or change data (all but market data).
     # Unset: a random one is created in `api_token_file` on first start. The web server reads the same value.
     api_token: SecretStr | None = None

@@ -27,6 +27,9 @@ try {
   await mkdir(target, { recursive: true });
   const stats = await fetch(`${base}/api/v1/evidence/stats?${byScope}`).then((r) => r.json());
   assert.ok(stats.replay_id && stats.replay_provenance.archive_receipt_sha256, "Expected a verified stored replay");
+  const full = Boolean(stats.window_study);
+  const expected = (data) => `${data.replay.resolved} resolved ${data.window_study ? "full-window" : "out-of-sample"} trades · ${data.replay.decisions} decisions`;
+  if (process.env.IA_ACCEPTANCE_FULL === "1") assert.ok(full, "Expected a matched full-window run");
   const health = await fetch(`${base}/api/v1/evidence/health`).then((r) => r.json());
   assert.ok(health.status === "available" && health.series.length > 0, "Expected stored Binance archive coverage");
   for (const [name, path, heading] of routes) {
@@ -42,7 +45,7 @@ try {
       const panel = page.getByRole("region", { name: heading });
       const count = panel.getByTestId("replay-count");
       await count.waitFor({ timeout: 10_000 });
-      assert.equal(await count.textContent(), `${stats.replay.resolved} resolved out-of-sample trades · ${stats.replay.decisions} decisions`);
+      assert.equal(await count.textContent(), expected(stats));
       assert.equal(
         await panel.getByTestId("paper-clock").textContent(),
         `Forward clock · ${stats.paper.resolved} of ${stats.tracking.forward_target} live trades resolved · ${stats.paper.open} open.`,
@@ -60,9 +63,25 @@ try {
       const selector = page.getByLabel("Archive market");
       await selector.selectOption("ETH/USDT:USDT");
       const eth = await fetch(`${base}/api/v1/evidence/stats?${new URLSearchParams({ venue: "binance", symbol: "ETH/USDT:USDT", timeframe: "4h" })}`).then((r) => r.json());
-      await page.getByTestId("replay-count").filter({ hasText: `${eth.replay.resolved} resolved out-of-sample trades · ${eth.replay.decisions} decisions` }).waitFor({ timeout: 10_000 });
+      await page.getByTestId("replay-count").filter({ hasText: expected(eth) }).waitFor({ timeout: 10_000 });
       await selector.selectOption("");
-      await page.getByText(`${stats.replay.resolved} resolved out-of-sample trades · ${stats.replay.decisions} decisions`, { exact: true }).waitFor();
+      await page.getByText(expected(stats), { exact: true }).waitFor();
+    }
+    if (full && ["dashboard", "analyze", "backtest"].includes(name)) {
+      const panel = page.getByRole("region", { name: heading });
+      await panel.getByText("Matched-window B0 and B1 comparison", { exact: true }).click();
+      const table = panel.getByRole("region", { name: "Matched strategy comparison" });
+      await table.getByText("B1-EMA-4h", { exact: true }).waitFor();
+      await table.getByText("B0-1d", { exact: true }).waitFor();
+    }
+    if (full && ["dashboard", "analyze"].includes(name)) {
+      for (const label of ["Live chart disabled.", "Watchlist live quotes disabled.", "Live Analyze verdict disabled."]) {
+        await page.getByText(label, { exact: false }).waitFor();
+      }
+    }
+    if (full && name === "evidence") {
+      await page.getByRole("button", { name: "Load pool" }).click();
+      await page.getByRole("region", { name: "Pooled risk metrics" }).waitFor();
     }
     const screenshot = join(target, name + ".png");
     if (name === "analyze") {

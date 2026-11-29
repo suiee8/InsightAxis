@@ -12,13 +12,15 @@ import { overlayKey, useVerdictOverlay } from "@/lib/verdict-overlay-store";
 import { Icon } from "../icons";
 import { EvidenceStatsPanel } from "@/components/evidence/EvidenceStatsPanel";
 
+import { LiveOff } from "./LiveOff";
+
 type DisplayVerdict = Verdict & { edgeStatus?: EdgeStatus };
 type Run = { state: "idle" } | { state: "running" } | { state: "error"; message: string } | { state: "done"; verdict: DisplayVerdict };
 
 const when = (t: number): string => new Date(t).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 
 
-export function VerdictPanel({ children }: { children?: ReactNode }) {
+export function VerdictPanel({ children, live = true, disabledKnown = false }: { children?: ReactNode; live?: boolean; disabledKnown?: boolean }) {
   const sel = useDashboard((s) => s.selected);
   const tf = useDashboard((s) => s.tf);
   const [run, setRun] = useState<Run>({ state: "idle" });
@@ -82,12 +84,13 @@ export function VerdictPanel({ children }: { children?: ReactNode }) {
     <aside className="panel verdict" aria-labelledby="verdict-title" data-build="card">
       <div className="panel-head">
         <h2 id="verdict-title">Analyst verdict</h2>
-        <button type="button" className="vd-run" onClick={() => void analyze()} disabled={running} aria-busy={running}>
+        <button type="button" className="vd-run" onClick={() => void analyze()} disabled={running || !live} aria-busy={running}>
           {running ? "Analyzing…" : run.state === "done" ? "Analyze again" : "Analyze"}
         </button>
       </div>
       <div aria-live="polite" className="vd-body">
-        {run.state === "idle" ? <Idle providers={providers} /> : null}
+        {!live ? (disabledKnown ? <LiveOff label="Live Analyze verdict" /> : <p className="ai-sub">Waiting for the live chart configuration.</p>)
+          : run.state === "idle" ? <Idle providers={providers} /> : null}
         {running ? <p className="vd-note">Running the tools on the server, then asking the model to write it up. This can take up to a minute.</p> : null}
         {run.state === "error" ? (
           <p className="vd-error" role="alert">
@@ -96,7 +99,7 @@ export function VerdictPanel({ children }: { children?: ReactNode }) {
         ) : null}
         {run.state === "done" ? <Result v={run.verdict} /> : null}
       </div>
-      <EvidenceStatsPanel title="Analyze evidence" />
+      <EvidenceStatsPanel title="Analyze evidence" comparison />
       {children}
     </aside>
   );

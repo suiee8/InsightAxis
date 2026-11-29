@@ -34,6 +34,7 @@ def test_typed_stats_contract_separates_paper_and_pre_holdout_replay(client):
         "summary": {
             "pre_holdout": True,
             "archive_verified": True,
+            "full_window": True,
             "provenance": {
                 "resolution_last_ts": first + 100,
                 "code_commit": "a" * 40,
@@ -100,3 +101,10 @@ def test_historical_fetch_and_resolution_never_request_holdout(client, fake):
     assert client.post("/api/v1/replay/runs", headers=AUTH, json=body).status_code == 422
     assert client.get("/api/v1/candles", params=query | {"end": PRE_HOLDOUT_END_MS}).status_code == 422
     assert len(fake.range_calls) == before
+
+
+def test_pool_requires_every_scope_and_live_configuration_is_explicit(client):
+    result = client.get("/api/v1/evidence/stats/pool?timeframe=4h", headers=AUTH)
+    assert result.status_code == 404
+    assert "all matching full-window scopes" in result.json()["detail"]
+    assert client.get("/api/v1/evidence/live-venues", headers=AUTH).json() == {"venues": ["binance"]}

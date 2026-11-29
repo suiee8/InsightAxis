@@ -35,6 +35,7 @@ from .providers import (
     now_ms,
 )
 from .providers.exchange_assets import EXCHANGE_ASSETS
+from .security import require_token
 from .timeframes import Timeframe, last_closed_open
 
 router = APIRouter()
@@ -133,11 +134,17 @@ async def candles(
     if full_window and not pre_holdout:
         raise HTTPException(422, "The full window is available only from the verified archive.")
     if pre_holdout:
+        if full_window:
+            require_token(request)
         if end is not None or since is not None or paper_live or format != "columns":
             raise HTTPException(422, "Historical evidence uses its fixed window and column format.")
         try:
             bars, receipt_sha = await asyncio.to_thread(
-                request.app.state.archive.read, venue, symbol, timeframe, None if full_window else min(limit, ARCHIVE_BARS)
+                request.app.state.archive.read,
+                venue,
+                symbol,
+                timeframe,
+                None if full_window else min(limit, ARCHIVE_BARS),
             )
         except ArchiveUnavailable as e:
             raise HTTPException(422, str(e)) from None

@@ -6,7 +6,7 @@ type Coverage = {
   market: string; symbol: string; timeframe: string; first: string; end: string;
   receipts: number; checksum_verified: number; flagged: number;
 };
-type Health = { status: "available" | "unavailable"; end_exclusive: string; max_bars: number; detail: string | null; series: Coverage[] };
+type Health = { status: "available" | "unavailable"; end_exclusive: string; start_inclusive: string; detail: string | null; series: Coverage[] };
 
 export function ArchiveInventory() {
   const [state, setState] = useState<{ value?: Health; error?: string } | null>(null);
@@ -33,7 +33,7 @@ export function ArchiveInventory() {
       {error ? <p role="status">0 verified series available. {error} <button className="button mini-btn" onClick={() => { setState(null); setRevision((n) => n + 1); }}>Retry</button></p> : null}
       {data?.status === "available" ? (
         <>
-          <p data-testid="archive-count">{data.series.length} stored series · archive ends before {data.end_exclusive} UTC. Each replay verifies up to {data.max_bars} candles.</p>
+          <p data-testid="archive-count">{data.series.length} stored series · full replay verifies complete months from {data.start_inclusive} to {data.end_exclusive} UTC, end exclusive.</p>
           <div className="ai-table-wrap" role="region" aria-label="Verified archive coverage" tabIndex={0}>
             <table className="ai-table">
               <thead><tr><th scope="col">Pair</th><th scope="col">Market</th><th scope="col">Interval</th><th scope="col">First month</th><th scope="col">End exclusive</th><th scope="col">ZIP checksums verified</th><th scope="col">Flagged receipts</th></tr></thead>

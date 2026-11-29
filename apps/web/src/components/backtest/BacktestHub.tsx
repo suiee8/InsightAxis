@@ -58,7 +58,7 @@ export function BacktestHub() {
         </div>
       </div>
 
-      <EvidenceStatsPanel title="Backtest evidence" />
+      <EvidenceStatsPanel title="Backtest evidence" comparison />
 
       {/* Main Content View */}
       <div className="backtest-main-view">

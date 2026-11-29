@@ -1,12 +1,17 @@
 "use client";
 
 import { edgeStatus, PAPER_ONLY, type EdgeStatus } from "@/components/EdgeStatus";
+import { RecordAnnotation, type Annotation } from "./RecordAnnotation";
 import { PaperForward } from "./PaperForward";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Icon } from "../icons";
 
 interface Row {
   verdict_id: string;
+  setup: string | null;
+  annotation: Annotation | null;
+  packet_hash: string;
+  engine_fingerprint: string | null;
   edge_status?: EdgeStatus;
   paper_note?: string | null;
   created_at: number;
@@ -91,10 +96,31 @@ async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
 
 function fetchLedger(signal?: AbortSignal) {
   return Promise.all([
-    get<{ rows: Row[] }>("?limit=100", signal),
+    get<{ rows: Row[] }>("?limit=500", signal),
     get<Calibration>("/calibration", signal),
     get<{ rows: Compare[] }>("/comparison", signal),
   ]);
+}
+
+const filters = [["symbol", "Asset"], ["timeframe", "Timeframe"], ["setup", "Setup"], ["outcome", "Outcome"], ["source", "Source"]] as const;
+
+function exportRows(rows: Row[]) {
+  const keys = ["verdict_id", "created_at", "venue", "symbol", "timeframe", "setup", "source", "provider_label", "model", "status", "outcome", "r", "packet_hash", "engine_fingerprint"] as const;
+  const cell = (value: unknown) => {
+    const text = String(value ?? "");
+    const safe = typeof value === "string" && /^[\s=+@-]/.test(text) ? "'" + text : text;
+    return '"' + safe.replaceAll('"', '""') + '"';
+  };
+  const lines = [
+    [...keys, "tags", "notes"].join(","),
+    ...rows.map((row) => [...keys.map((key) => row[key]), row.annotation?.tags.join(", "), row.annotation?.notes].map(cell).join(",")),
+  ];
+  const url = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+  const download = document.createElement("a");
+  download.href = url;
+  download.download = "insightaxis-collection.csv";
+  download.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function LedgerView() {
@@ -108,6 +134,7 @@ export function LedgerView() {
   const [groups, setGroups] = useState<Record<string, Bucket> | null>(null);
 
   // Filters for verdicts table
+  const [scopes, setScopes] = useState<Record<string, string>>({});
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "open" | "resolved" | "with_plan">("all");
 
@@ -178,9 +205,9 @@ export function LedgerView() {
           ? r.status === "resolved"
           : Boolean(r.side);
 
-      return matchSearch && matchStatus;
+      return matchSearch && matchStatus && filters.every(([key]) => !scopes[key] || (r[key] ?? "__none") === scopes[key]);
     });
-  }, [rows, search, statusFilter]);
+  }, [rows, scopes, search, statusFilter]);
 
   if (error) return <p className="vd-error">Could not load the ledger ({error}).</p>;
   if (!rows || !cal || !cmp) return <p className="ai-sub loading-block">Loading ledger data…</p>;
@@ -261,6 +288,18 @@ export function LedgerView() {
             />
           </div>
 
+          {filters.map(([key, label]) => (
+            <label key={key}>{label}{" "}
+              <select value={scopes[key] ?? ""} onChange={(event) => setScopes({ ...scopes, [key]: event.target.value })}>
+                <option value="">All</option>
+                {Array.from(new Set(rows.map((row) => row[key] ?? "__none"))).sort().map((value) => (
+                  <option key={value} value={value}>{value === "__none" ? "None recorded" : OUTCOME[value] ?? value}</option>
+                ))}
+              </select>
+            </label>
+          ))}
+          <button className="button mini-btn" disabled={!filteredRows.length} onClick={() => exportRows(filteredRows)}>Export visible CSV</button>
+
           <div className="filter-list" role="group" aria-label="Status filter">
             {[
               { id: "all", label: "All Records" },
@@ -294,6 +333,7 @@ export function LedgerView() {
                   <th scope="col">Planned Trade</th>
                   <th scope="col">Outcome</th>
                   <th scope="col">Return (R)</th>
+                  <th scope="col">Saved details</th>
                 </tr>
               </thead>
               <tbody>
@@ -349,6 +389,16 @@ export function LedgerView() {
                         ) : (
                           "—"
                         )}
+                      </td>
+                      <td>
+                        <RecordAnnotation id={r.verdict_id} initial={r.annotation} saved={(annotation) =>
+                          setRows((existing) => existing?.map((row) => row.verdict_id === r.verdict_id ? { ...row, annotation } : row) ?? null)} />
+                        <details><summary>Provenance</summary>
+                          <small className="ai-meta">{r.venue} · {r.setup ?? "No setup"} · {r.source}</small>
+                          <small className="ai-meta">Verdict {r.verdict_id}</small>
+                          <small className="ai-meta">Packet {r.packet_hash}</small>
+                          <small className="ai-meta">Engine {r.engine_fingerprint ?? "Unrecorded"}</small>
+                        </details>
                       </td>
                     </tr>
                   );

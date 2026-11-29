@@ -143,8 +143,10 @@ class BodyLimitMiddleware:
         if scope["type"] != "http" or scope["method"] in ("GET", "HEAD", "OPTIONS"):
             await self.app(scope, receive, send)
             return
+        archive_upload = scope["method"] == "POST" and scope["path"] == "/api/v1/replay/runs"
+        limit = max(self.max, 4_000_000) if archive_upload else self.max
         declared = dict(scope["headers"]).get(b"content-length")
-        if declared is not None and declared.isdigit() and int(declared) > self.max:
+        if declared is not None and declared.isdigit() and int(declared) > limit:
             await self._refuse(send)
             return
         seen = 0
@@ -155,7 +157,7 @@ class BodyLimitMiddleware:
             msg = await receive()
             if msg["type"] == "http.request":
                 seen += len(msg.get("body", b""))
-                if seen > self.max:
+                if seen > limit:
                     refused = True
                     return {"type": "http.request", "body": b"", "more_body": False}
             return msg
