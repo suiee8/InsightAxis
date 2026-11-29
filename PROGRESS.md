@@ -9,14 +9,8 @@ The ledger below says what passed, where, and which paths it covers.
 
 ## Release blockers
 
-These must be done before the repository is ever made public or released. Nothing here is optional.
+Use the separately prepared release repository for publication. Confirm the project licence and review author metadata before publishing. Historical evidence still cites the original private commit IDs.
 
-1. **Third-party template.** `docs/design/reference-template/` (the template's code, images and meshes) states no license.
-   Before the repo is made public:
-   - remove `docs/design/reference-template/` and any copied template assets from the whole git history (`git filter-repo`), not only from the latest commit;
-   - replace them with original assets (the shipped UI keeps only what we wrote: CSS, the shader port, icon paths, the crystal geometry);
-   - confirm in writing that we have rights to anything derived from the template that remains.
-   Until then the repository stays private.
 ## Phases
 
 | Phase | Scope | Status | Commits |

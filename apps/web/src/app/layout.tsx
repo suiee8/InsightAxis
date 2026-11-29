@@ -28,7 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a className="skip" href="#main">
           Skip to content
         </a>
-        <AmbientLayer part="starfield" />
+        <AmbientLayer />
         <div className="shell">
           <Mast />
           <main id="main" tabIndex={-1}>
@@ -37,7 +37,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Footer />
           <div className="sr-only" id="announce" aria-live="polite" aria-atomic="true" />
         </div>
-        <AmbientLayer part="assembly" />
         <CommandPalette />
       </body>
     </html>

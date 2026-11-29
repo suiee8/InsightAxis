@@ -43,3 +43,11 @@ Thumbs.db
 
 # logs
 *.log
+
+# Private runtime files and exchange archive formats
+*.parquet
+*.sqlite-wal
+*.sqlite-shm
+api.token
+master.key
+vapid.pem

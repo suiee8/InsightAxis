@@ -1,8 +1,8 @@
 # Licenses
 
-InsightAxis's own code is MIT. Every dependency below is MIT-compatible unless the
-"How it is used" column says it is kept out of the core. Versions are the ones pinned in
-`package-lock.json` and `apps/api/uv.lock` as of Phase 1.
+[MIT](LICENSE) is the release candidate licence for InsightAxis's own material and matches the package declarations. Maintainer confirmation is pending. MIT preserves the copyright and permission notice and includes a warranty and liability disclaimer. Apache-2.0 adds an express patent grant, patent termination and additional redistribution requirements including relevant NOTICE material and marking modified files. Choosing Apache-2.0 would require updating the project declarations and confirming contributor rights. Either choice leaves each dependency licence and its obligations in place.
+
+See the [locked dependency inventory](docs/dependency-licenses.md) for direct, transitive, platform and development packages. The tables below highlight runtime and distribution considerations.
 
 ## Shipped in the app
 
@@ -14,8 +14,6 @@ InsightAxis's own code is MIT. Every dependency below is MIT-compatible unless t
 | Tailwind CSS | 4.3.3 | MIT | Styling utilities |
 | Zustand | 5.1.0 | MIT | Client state |
 | fancy-canvas | 2.1.0 | MIT | Canvas types used by the drawing primitive (already a dependency of Lightweight Charts) |
-| three.js | 0.187.0 | MIT | Interactive sculpture in the Atlas |
-| @react-three/fiber | 9.8.2 | MIT | React renderer for three.js |
 | TradingView Lightweight Charts™ | 5.2.1 | Apache-2.0 | Chart engine. NOTICE: "TradingView Lightweight Charts™ Copyright (c) 2025 TradingView, Inc. https://www.tradingview.com/". The in-chart logo is off; the attribution link is in the site footer, as the license allows. |
 | FastAPI | 0.165.0 | MIT | API |
 | Starlette | 1.10.0 | BSD-3-Clause | ASGI toolkit (via FastAPI) |
@@ -23,6 +21,8 @@ InsightAxis's own code is MIT. Every dependency below is MIT-compatible unless t
 | Pydantic / pydantic-settings | 2.14.4 / 2.16.3 | MIT | Schemas, validation, settings |
 | ccxt | 4.5.93 | MIT | Exchange history (REST); backend relay fallback from Phase 2 |
 | aiohttp | 3.14.5 | Apache-2.0 AND MIT | HTTP client used by ccxt |
+| cryptography | 50.0.2 | Apache-2.0 OR BSD-3-Clause | Credential encryption and Web Push support. Bundled components carry their own notices. |
+| certifi | 2026.11.20 | MPL-2.0 | Certificate bundle used by the HTTP stack. Preserve its notices when redistributing. |
 | orjson | 3.13.0 | MPL-2.0 AND (Apache-2.0 OR MIT) | JSON log encoding (unmodified library; MPL file-level copyleft does not reach our code) |
 | numpy | 2.5.5 | BSD-3-Clause (+ bundled permissive) | Numerics |
 | Polars | 2.1.0 | MIT | Columnar computation (Phase 2+) |
@@ -33,7 +33,6 @@ InsightAxis's own code is MIT. Every dependency below is MIT-compatible unless t
 | yfinance | 1.8.0 | Apache-2.0 | Yahoo Finance history, search and quotes. The library is Apache-2.0; **Yahoo's data is for personal use** under Yahoo's terms and is not licensed for redistribution. Charts mark it as delayed. |
 | pandas | 3.1.1 | BSD-3-Clause | Used by yfinance and for DuckDB upserts |
 | websockets | 17.4 | BSD-3-Clause | Uvicorn WebSocket support (relay) |
-| Latin Modern Roman 10 Italic | (from template) | GUST Font License (LPPL 1.3c based) | Display italics. Served unmodified as `public/fonts/lm-roman-10-italic.otf` with `GUST-FONT-LICENSE.txt` next to it. |
 
 ## Development and test only (not shipped)
 
@@ -68,9 +67,14 @@ InsightAxis's own code is MIT. Every dependency below is MIT-compatible unless t
 | technicalindicators | MIT | Possible cross-check; the streaming engine is in-house (`packages/indicators`). |
 | TradingView Advanced Charts | Proprietary (licensed to companies for public web projects) | Optional engine behind a feature flag, off by default; requires your own license and files. |
 
-## Design template
 
-The visual design comes from the "Crystal Observatory" template supplied for this project
-(kept for reference under `docs/design/reference-template/`). The template package does not
-state a license for its code, images or meshes; confirm you hold rights to use them before
-any public deployment. Its bundled font license (GUST) is reproduced as noted above.
+## Artwork
+
+The visual style is inspired by Facet’s Crystal Observatory. This release uses original geometric artwork and icon paths, newly written shared styles, and platform fonts. It contains no assets from the template.
+
+## Data and services
+
+- **Binance public data.** The app can fetch exchange history and public archive files. Binance service terms and the [Binance Public Data project](https://github.com/binance/binance-public-data) govern their respective service and archive access. The project’s software licence grants no separate rights to redistribute exchange data. [Binance terms](https://www.binance.com/en/terms)
+- **Yahoo Finance.** The optional legacy connection is intended for personal use and shows delayed data. The yfinance package licence applies to the library. Yahoo’s separate terms apply to quotes and history. [Yahoo terms](https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html)
+- **Repository contents.** The repository contains no market data files. The tracked evidence reports contain aggregate findings and provenance, and the tracked numerical test fixtures contain generated inputs. Imported archives, data stores and credentials live in local, ignored paths.
+- **Optional tools.** AGPL/GPL tools above are outside the core dependency graph. MPL components such as orjson, certifi and optional development tools have file-level obligations. Retain their licence and copyright notices when distributing those components. For binary bundles review licence and NOTICE files from the exact wheels and npm packages you ship.

@@ -62,7 +62,6 @@ Reports: `docs/phases/phase-N.md`. Verification ledger: `PROGRESS.md`.
 - Docker: changing `apps/api/pyproject.toml` or `uv.lock` invalidates the dependency layer and the API image rebuild took over an hour on this machine's connection. Avoid touching them unless needed (ruff per-file ignores can go in a file-level `# ruff: noqa`).
 
 ## 5. Open decisions and risks
-- **Third-party template licence in git history.** `docs/design/reference-template/` has no stated licence and is tracked and in history. Release blocker in PROGRESS.md: it must be removed from the whole history (`git filter-repo`) and replaced before the repo goes public. Until then the repo must stay private. Not done.
 - **No real provider has ever been called.** All provider tests use mocks. Presets are documentation checks only. The user said they will test real providers and report the attempt log. Streaming and token-count formats are untested against real services.
 - **Replay results are negative after costs** on BTC 1h, ETH 1h and BTC 4h, in sample and out of sample (`docs/phases/phase-9.md` 9.4b, `docs/phases/replay-results-9.4b.txt`). No engine change may be tuned against them.
 - Confidence (0-100) and scenario weights are uncalibrated relative weights. "Strong" stays locked until the ledger's calibration gate opens (needs resolved live verdicts; none exist on a new machine).
