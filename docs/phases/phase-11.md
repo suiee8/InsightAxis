@@ -31,3 +31,23 @@ Regime coverage labels a trade by BTC's trailing 60-day return at the time of th
 The market-state snapshot shows the cached close, its timestamp, the adjacent-bar move when present and the BTC regime. Key-level base rates count recorded target-1 and stop outcomes among resolved positions that had those levels. These are descriptive observed frequencies with denominators and optional Wilson intervals. Enrichment attaches only to the stats response and changes no engine input, plan, sizing or edge status.
 
 Verification: five enrichment and shared-contract tests, web typecheck, lint and Ruff passed.
+
+## 11.6 Acceptance
+
+The acceptance API uses a new temporary store and a deterministic synthetic provider. Fixture runs and paper outcomes are for UI verification only. No live market result, Phase 10 strategy attempt, or holdout read was performed. The fixture refuses to serve timestamps in the sealed window. The production Next build ran against this API with Chromium headless.
+
+| Surface | Evidence-ready time | Capture |
+| --- | ---: | --- |
+| Dashboard | 666 ms | `dashboard.png` |
+| Analyze result | 632 ms from clicking Analyze | `analyze.png` |
+| Collection | 411 ms | `collection.png` |
+| Backtest | 414 ms | `backtest.png` |
+| AI Models | 389 ms | `ai-models.png` |
+
+The page timings measure navigation to visible replay and paper counts in one local browser context. These measurements cover the fixture and machine used for the test. They do not characterize production network latency. The browser also verified start/pause of paper tracking and completion of a bounded ETH fixture replay, with the stored result strictly before the cutoff. Existing paper trust-gate tests passed unchanged. Live exchange uptime and future paper collection depend on the deployment and its data providers.
+
+To repeat locally, build Next with `NEXT_PUBLIC_API_URL=http://127.0.0.1:18131` and `NEXT_PUBLIC_BINANCE_WS_URL=ws://127.0.0.1:1`. From the root, start the fixture in a disposable directory with `PYTHONPATH=. uv run --project apps/api python scripts/e2e/phase11_seed.py --data-dir <empty-directory>`. Start the bundled web server on port 18130 with `IA_INTERNAL_API_URL=http://127.0.0.1:18131`, `IA_API_TOKEN=phase11-synthetic-fixture-api-token`, and `IA_BINANCE_DEPTH_WS_URL=ws://127.0.0.1:1`. Run `node scripts/e2e/phase11.mjs` with Chromium installed. The captures and timing JSON default to `artifacts/phase-11`.
+
+One Docker Compose rebuild produced both images with TLS verification enabled and a temporary cloud CA secret for dependency downloads. A separate Compose smoke verified API health, the production Collection page and the token-protected stats proxy on a fresh empty ledger.
+
+The existing Phase 10 data foundation remains separate. No Windows data store was copied into this environment. A live installation starts with its own counts, and the evidence panel points users to the relevant replay or paper action.
