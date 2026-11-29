@@ -6,7 +6,7 @@ import asyncio
 from typing import Annotated, Any, Literal
 
 import numpy as np
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..evidence_archive import ARCHIVE_BARS, ArchiveUnavailable
@@ -16,6 +16,8 @@ from ..models import Symbol, Venue
 from ..provenance import candles_sha256, json_sha256, record, require_code_commit, source_sha256
 from ..security import require_token
 from ..timeframes import Timeframe
+from .engine import bars_per_year
+from .performance import summarize_portfolio_performance
 from .strategies import STRATEGIES
 from .walkforward import run_single, walk_forward
 
@@ -101,6 +103,13 @@ async def backtest(body: BacktestIn, request: Request) -> dict[str, Any]:
             return {
                 "mode": "single",
                 "metrics": m,
+                "shared_performance": summarize_portfolio_performance(
+                    sim.equity,
+                    bars_per_year=bars_per_year(tf_ms),
+                    trade_count=m["trades"],
+                    exposure=m["exposure"],
+                    exposure_method="fraction of bars with an open position",
+                ),
                 "risk_simulation": bootstrap_risk(sim.trades["ret"].to_list(), basis="entry equity"),
                 "equity": [{"t": ts[i], "v": float(sim.equity[i])} for i in _pick(len(ts))],
                 "buy_hold": [{"t": ts[i], "v": float(b.c[i] / b.c[0])} for i in _pick(len(ts))],
@@ -129,6 +138,13 @@ async def backtest(body: BacktestIn, request: Request) -> dict[str, Any]:
         return {
             "mode": "walk_forward",
             **out,
+            "shared_performance": summarize_portfolio_performance(
+                eq,
+                bars_per_year=bars_per_year(tf_ms),
+                trade_count=out["oos"]["trades"],
+                exposure=out["oos"]["exposure"],
+                exposure_method="unweighted mean of test-fold exposure",
+            ),
             "equity": [{"t": ts[idx[i]], "v": float(eq[i])} for i in pts],
             "buy_hold": [{"t": ts[idx[i]], "v": float(b.c[idx[i]] / bh0)} for i in pts],
             "fold_times": [
@@ -157,6 +173,8 @@ async def backtest(body: BacktestIn, request: Request) -> dict[str, Any]:
         "backtest/walkforward.py",
         "backtest/routes.py",
         "ledger/risk.py",
+        "backtest/performance.py",
+        "ledger/temporal_risk.py",
     )
     effective_params = {k: body.params.get(k, d) for k, (d, _, _) in STRATEGIES[body.strategy].params.items()}
     fingerprint = json_sha256(
@@ -181,6 +199,7 @@ async def backtest(body: BacktestIn, request: Request) -> dict[str, Any]:
         first_ts=ts[0],
         last_ts=ts[-1],
     )
+    provenance["shared_performance"] = result["shared_performance"]
     run_id = request.app.state.ledger.store.add_backtest_provenance(params, provenance)
     return {
         "id": run_id,
@@ -203,3 +222,25 @@ def _pick(n: int) -> list[int]:
     if n <= MAX_POINTS:
         return list(range(n))
     return [int(i) for i in np.unique(np.linspace(0, n - 1, MAX_POINTS).astype(int))]
+
+
+@router.get("/stats/generic-backtest")
+def backtest_statistics(request: Request, run_id: Annotated[str, Query(min_length=8, max_length=32)]) -> dict[str, Any]:
+    record = request.app.state.ledger.store.run_provenance(run_id)
+    if record is None or record["kind"] != "backtest":
+        raise HTTPException(404, "No matching generic backtest run was found.")
+    provenance = record["provenance"]
+    performance = provenance.get("shared_performance")
+    return {
+        "contract_version": "1",
+        "population": {
+            "source": "generic-backtest",
+            "population_id": run_id,
+            "status": "ok" if performance is not None else "insufficient",
+            "sample_count": performance["trade_count"] if performance is not None else 0,
+            "data_sha256": provenance.get("data_sha256"),
+            "reason": None if performance is not None else "This historical run did not store portfolio statistics.",
+        },
+        "cost_basis": "net-of-costs",
+        "performance": performance,
+    }

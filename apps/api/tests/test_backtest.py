@@ -279,6 +279,17 @@ class TestRoute:
         assert j["metrics"]["trades"] > 0 and len(j["equity"]) <= 800 and j["equity"][0]["v"] == 1.0
         t = j["trades"][0]
         assert t["entry_t"] < t["exit_t"]
+        stats = bc.get(f"/api/v1/stats/generic-backtest?run_id={j['id']}")
+        assert stats.status_code == 200
+        saved = stats.json()
+        assert saved["population"]["population_id"] == j["id"]
+        assert saved["cost_basis"] == "net-of-costs"
+        assert saved["performance"] == j["shared_performance"]
+        assert saved["performance"]["trade_count"] == j["metrics"]["trades"]
+        assert saved["performance"]["max_drawdown"]["value"] == pytest.approx(j["metrics"]["max_drawdown"])
+        assert saved["performance"]["sharpe"]["interval_95"] is not None
+        assert saved["performance"]["average_market_exposure"]["value"] == pytest.approx(j["metrics"]["exposure"])
+        assert bc.get("/api/v1/stats/generic-backtest?run_id=missing-run").status_code == 404
 
     def test_winning_only_run_is_json_serializable(self, bc: TestClient, monkeypatch) -> None:
         def winning_only(arrays, *args, **kwargs):
@@ -322,6 +333,8 @@ class TestRoute:
         assert j["mode"] == "walk_forward" and len(j["folds"]) == (400 - 300) // 100 + 1
         assert len(j["fold_times"]) == len(j["folds"]) and j["oos"]["trades"] >= 0
         assert all(f["train"][1] + 1 == f["test"][0] for f in j["folds"])
+        assert j["shared_performance"]["trade_count"] == j["oos"]["trades"]
+        assert j["shared_performance"]["average_market_exposure"]["value"] == pytest.approx(j["oos"]["exposure"])
 
     def test_errors(self, bc: TestClient) -> None:
         post = bc.post
