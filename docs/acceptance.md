@@ -24,3 +24,7 @@ All numbers are from one laptop (Core i5-1235U, 8 GB, Windows, Docker Desktop, h
 ## Phase 11 real data
 
 The [Phase 11 report](phases/phase-11.md#real-data-screenshots-and-performance) records eight production screenshots and evidence-ready timings against 28 stored Binance replays. All eight measured under two seconds on localhost. Live exchange delivery, prospective accrual and laptop memory are outside those measurements.
+
+## Phase 11 full-history follow-up
+
+The [full-history report](phases/phase-11-full-history.md#execution-and-verification) records the replacement evidence-ready timings, complete coverage and remaining gaps. The [local live checklist](LIVE-ACCEPTANCE.md) covers the parts that require enabled exchanges and a running or sleeping laptop.

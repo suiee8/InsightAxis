@@ -31,7 +31,7 @@ These must be done before the repository is ever made public or released. Nothin
 | 8 | Performance, accessibility, hardening | Done; report `docs/phases/phase-8.md`, security model `docs/security.md` | see git log |
 | 9 | Full verdict and replay evidence, AI limits and chat, chart tools, patterns, and large-history performance | 9.1, 9.4, 9.2, 9.5 and 9.3 delivered with the limits below. 9.6 reached the timing targets in the synthetic cloud benchmark. Report `docs/phases/phase-9.md` | see git log |
 | 10 | Evidence and reliability | 10.1 format-2 import audited read-only: 10,991/11,052 receipts imported with source checksums verified; pre-holdout Parquet audit verified 8,815/8,815 imported partitions, and integrity-only holdout audit verified 2,176/2,176. The 61 missing metrics archives and candle defects remain disclosed. 10.2 registered. 10.3 A1 rerun completed once for each of the same 21 configurations; every result payload exactly matches the historical run. 10.4–10.6 tested in scope. All strategies Unvalidated; holdout sealed | A1 run `phase10-a1-rerun-2026-11-28`, see the Phase 10 commits |
-| 11 | Shared evidence statistics, paper logging and app surfaces | 28 verified Binance replay jobs completed, covering all imported markets at 4h and 1d. Eight real-data browser captures and two-second checks passed. Paper clock and catch-up tested. Advanced enrichment and some page features remain open. | [Phase 11 report](docs/phases/phase-11.md) |
+| 11 | Shared evidence statistics, paper logging and app surfaces | 28 full-history Binance replay jobs and matched B0/B1 comparisons completed. The eight full-data captures met two seconds. Collection filters, tags, notes, export and live-off states implemented. No validated edge. | [Phase 11 full-history report](docs/phases/phase-11-full-history.md) |
 
 ## Phase 8 list (owner: Phase 8, set 2026-11-22)
 | ID | Item | Acceptance |
@@ -135,6 +135,7 @@ When a suite is run, update its row in the same commit.
 
 | Phase 11 real data | Serial bounded production replay and restart reuse pass | [Phase 11 real-data report](docs/phases/phase-11.md) | `571d8a7` replay source | 28 completed, 28 reused, 247 resolved across scopes, 0 holdout reads. 52.117 s total and 589.08 MiB sampled peak process-tree RSS. |
 | Phase 11 real-data acceptance | Named API and web tests, production browser captures | [Phase 11 verification](docs/phases/phase-11.md#verification) | `d243fe8` UI | 76 targeted API tests and 10 replay and scheduler tests. All eight surfaces showed evidence in 449–780 ms. One final Docker rebuild and isolated Compose smoke passed. Live provider performance is unmeasured. |
+| Phase 11 full-window follow-up | 28 verified replays, matched benchmark study, restart reuse and eight real-data browser captures | [Full-history report](docs/phases/phase-11-full-history.md) | `ecf3eb3` engine job and `82f514b` study | 13,343 resolved trades. 21m 50s serial replay, 635 MiB sampled peak, 28 receipts reused. Typed and browser checks passed. No engine scope proved superiority to both B0 and B1. |
 
 ## Phase 10 status
 

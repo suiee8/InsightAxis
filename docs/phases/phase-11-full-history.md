@@ -37,3 +37,24 @@ Collection supports tags and notes keyed by the original verdict ID, filters for
 Dashboard disables live requests for unsupported chart and watchlist venues and gives the configuration value. Analyze shows the same disabled state. [Local live acceptance](../LIVE-ACCEPTANCE.md) covers the chart, watchlist, Analyze, paper tracking, restart and sleep.
 
 The targeted API run passed 116 tests. The web replay and paper scheduler suites passed 10, and the agent replay suite passed 12, including equivalence of resumed and uninterrupted decision prefixes. [Earlier acceptance](phase-11.md) records the underlying holdout and trust-gate checks.
+
+## Execution and verification
+
+The serial replay finished all 28 jobs from code `ecf3eb3`. Jobs took 21m 50.238s in total. Four-hour jobs took 81.311–87.735 s each. Daily jobs took 8.708–10.662 s each. The largest sampled combined API and web RSS was 635.0 MiB. New services loaded the same SQLite ledger, and the seeder reused all 28 completed runs without enqueueing work. A targeted engine test verified equivalence after an in-progress decision prefix. A laptop sleep or hard shutdown was outside the measured run.
+
+The matched study for all 28 scopes used code `82f514b`. Each timeframe’s pool includes all 14 market scopes. The exact evidence export includes `seed-jobs.csv` for job times and peaks, `market-risk.csv` for 1×/2×/3× per-scope Engine/B0/B1 risk, and `full-window-statistics.json` and `replay-runs.jsonl` for the study and replay receipts. The study SHA-256 is `390cc9612fafd3eb369e6df5be92321deb3b0d8c718ae0de8749d4e34fdd5ba6`. The replay export SHA-256 is `aa45a0bbdc05fb9971075edad01c2f9d821733f637465874d151022e3571b76a`. The scoped risk conclusions and pooled intervals are in [EVIDENCE.md](../EVIDENCE.md#phase-11-full-history-follow-up).
+
+The real-data capture used the production build with live connections disabled. These are localhost measurements from navigation until the actual evidence count appeared. The browser verified matching API counts, the B0/B1 comparison on the three requested surfaces, the live-off notices, archive market selection and the optional pool.
+
+| Surface | Evidence ready | Capture and remaining gaps |
+| --- | ---: | --- |
+| Dashboard | 792 ms | `dashboard.png`. Live chart and watchlist quotes are disabled. The matched comparison is present. The live counter is 0 of 100. |
+| Analyze | 1,889 ms | `analyze.png`. Live verdict and current setup context need an enabled feed. The historical matched comparison is present. |
+| Collection | 420 ms | `collection.png`. No prospective verdicts or saved analyses were present in the acceptance ledger. The export requires at least one matching row. Annotation persistence and provenance preservation passed the API test. |
+| Backtest | 495 ms | `backtest.png`. Manual strategy results require a user-run test. The saved engine and B0/B1 comparisons are present. |
+| AI Models | 503 ms | `ai-models.png`. Provider and usage panels remain empty because the run used no AI providers. |
+| Evidence | 444 ms | `evidence.png`. Matched and pooled evidence is populated. Final holdout and forward results are absent. |
+| Data Health | 474 ms | `data-health.png`. The verified coverage ends on 1 March. Aggregate-trade reconciliation and the known incomplete metrics inputs remain outstanding. |
+| Atlas | 505 ms | `atlas.png`. Historical evidence is visible. Current market listings and the heatmap need live feeds. |
+
+The incremental receipt-idempotence check passed 19 affected API tests after the first targeted run. Ruff, targeted ESLint, web typecheck and the production builds passed. Git inspection confirmed the Phase 10 protocol, trial register, attempts, benchmark simulator and trust-gate source match the prior registered source. Live exchanges, laptop RAM and real sleep/catch-up remain local acceptance items. [Live acceptance checklist](../LIVE-ACCEPTANCE.md)

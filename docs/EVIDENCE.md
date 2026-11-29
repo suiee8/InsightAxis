@@ -90,3 +90,29 @@ The fixed engine fingerprint `31d9c93011551bf2` completed all 28 verified Binanc
 The 247 trades are a coverage count across related markets and intervals. No single scope reached 30 resolved trades. Drawdown, volatility, Sharpe and its 95% interval, mean R and its 95% interval, and win rates are therefore withheld at every cost setting. Exposure is observed time across resolved-trade intervals. The BTC regime labels have no bear coverage. Further risk-adjusted comparisons have insufficient evidence.
 
 The 61 missing ETHUSDT USD-M metrics archives are outside the registered strategy inputs and outside this replay. The four A1 hourly exclusions remain in place. Aggregate-trade volume reconciliation remains outstanding. All 21 configurations stay Unvalidated, and there is no nominee. See the [Phase 11 real-data report](phases/phase-11.md) for run provenance, the per-job export and browser measurements.
+
+## Phase 11 full-history follow-up
+
+**No engine scope demonstrated risk-adjusted outperformance against both matched B0 and B1 at 1×, 2× or 3× costs.** No paired 95% Sharpe intervals had positive lower bounds against both references. The same holds for the paired average daily return intervals. The only 1× scope with a higher point Sharpe than both was ETHUSDT USD-M 1d. Its engine Sharpe was 0.303 versus 0.230 for B0 and −0.351 for B1. The paired Sharpe differences had 95% intervals of [−1.385, 1.722] and [−0.630, 2.033]. At 2× costs, its point Sharpe fell below B0.
+
+All 28 market and interval scopes passed the archive gate. The stored candles cover 1 October 2021 to 1 March 2025 UTC, end exclusive. The cloud store has no verified candles for 1–9 March 2025. No holdout records were read. The 400-candle receipts are retained as smoke runs.
+
+| Interval | Markets | Resolved trades, total | Resolved per market | Time exposed | Max drawdown | Annualized daily volatility | Per-trade Sharpe |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4h | 14 | 11,720 | 788–905 | 63.5%–69.9% | 85.60–204.37 R | 20.51–22.68 R | −0.176 to −0.045 |
+| 1d | 14 | 1,623 | 98–141 | 50.4%–64.4% | 10.03–38.67 R | 6.93–10.90 R | −0.256 to 0.087 |
+
+All rows are at standard costs and ranges are across markets. Each scope has 380 bull, 230 bear, 576 sideways and 61 unclassified BTC regime days. Exposure counts primary candles intersecting resolved positions. The completed-trade sample clears 30 for every market. Per-market risk with confidence intervals and the three cost settings is in the study export described in the [Phase 11 full-history report](phases/phase-11-full-history.md).
+
+The optional descriptive pool gives each market equal weight in aligned daily realized R and resamples the same seven-day blocks across markets. The raw counts above are not independent observations. Each pool contains 1,247 dates and 178 non-overlapping seven-day blocks, and effective sample size remains uncertain.
+
+| Pool | Cost | Annualized Sharpe | 95% interval |
+| --- | --- | ---: | --- |
+| 4h | 1× | −3.647 | [−5.126, −2.195] |
+| 4h | 2× | −7.207 | [−8.828, −5.612] |
+| 4h | 3× | −10.554 | [−12.267, −8.917] |
+| 1d | 1× | −0.642 | [−1.946, 0.507] |
+| 1d | 2× | −1.197 | [−2.496, −0.002] |
+| 1d | 3× | −1.750 | [−3.057, −0.513] |
+
+These diagnostics retain the fixed application engine, original B0 and B1 rules, and the same fee and slippage on the matched days. Perpetual funding is omitted. Execution and position sizing use each strategy's documented implementation. All 21 registered configurations remain **Unvalidated**. There is no nominee.
