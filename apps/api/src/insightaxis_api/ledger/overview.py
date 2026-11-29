@@ -84,6 +84,8 @@ class PaperTracking(BaseModel):
     elapsed_ms: int | None = None
     last_kind: Literal["live", "catch_up"] | None = None
     missed_bars: int = 0
+    catch_up_rows: int = 0
+    estimated_remaining_ms: int | None = None
     last_error: str | None = None
     last_verdict_id: str | None = None
 
@@ -234,6 +236,11 @@ def evidence_overview(
     if snapshot:
         snapshot.btc_regime = btc_regime(live_reference, snapshot.closed_at)
     paper = summarize_evidence(positions, first_paper, now if positions else None, reference=live_reference)
+    tracking = paper_tracking(store, (venue, symbol, timeframe), now)
+    if tracking.elapsed_ms and paper.resolved:
+        tracking.estimated_remaining_ms = int(
+            tracking.elapsed_ms * max(100 - paper.resolved, 0) / paper.resolved
+        )
     return EvidenceOverview(
         venue=venue,
         symbol=symbol,
@@ -243,6 +250,6 @@ def evidence_overview(
         paper=paper,
         replay_provenance=provenance,
         stress=stress,
-        tracking=paper_tracking(store, (venue, symbol, timeframe), now),
+        tracking=tracking,
         market_state=snapshot,
     )

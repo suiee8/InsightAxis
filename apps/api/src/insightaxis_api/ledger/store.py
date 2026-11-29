@@ -11,6 +11,8 @@ from typing import Any
 
 import orjson
 
+from ..feed_integrity import HOLDOUT_END_MS
+from ..store import CandleStore
 from ..timeframes import Timeframe, last_closed_open
 from .replay import cost_r
 
@@ -47,6 +49,12 @@ CREATE TABLE IF NOT EXISTS paper_watch (
   last_kind TEXT, last_error TEXT, last_verdict_id TEXT,
   lease_id TEXT, lease_until INTEGER, lease_bar INTEGER,
   PRIMARY KEY (venue, symbol, timeframe)
+);
+CREATE TABLE IF NOT EXISTS paper_catchup (
+  venue TEXT NOT NULL, symbol TEXT NOT NULL, timeframe TEXT NOT NULL,
+  bar INTEGER NOT NULL, recorded_at INTEGER NOT NULL,
+  kind TEXT NOT NULL CHECK (kind = 'catch_up'),
+  PRIMARY KEY (venue, symbol, timeframe, bar)
 );
 CREATE TABLE IF NOT EXISTS alert_rules (
   id TEXT PRIMARY KEY,
@@ -289,7 +297,12 @@ class LedgerStore:
         ]
 
     def paper_watch(self, market: tuple[str, str, str]) -> dict[str, Any] | None:
-        row = self._one("SELECT * FROM paper_watch WHERE venue=? AND symbol=? AND timeframe=?", market)
+        row = self._one(
+            """SELECT w.*, (SELECT count(*) FROM paper_catchup c
+                WHERE (c.venue,c.symbol,c.timeframe)=(w.venue,w.symbol,w.timeframe)) AS catch_up_rows
+                FROM paper_watch w WHERE venue=? AND symbol=? AND timeframe=?""",
+            market,
+        )
         return dict(row) if row else None
 
     def set_paper_watch(self, market: tuple[str, str, str], enabled: bool, now: int) -> None:
@@ -338,7 +351,14 @@ class LedgerStore:
                 }
         return None
 
-    def finish_paper_watch(self, lease: str, bar: int, verdict_id: str | None, error: str | None) -> bool:
+    def finish_paper_watch(
+        self,
+        lease: str,
+        bar: int,
+        verdict_id: str | None,
+        error: str | None,
+        cache: CandleStore | None = None,
+    ) -> bool:
         with self._lock, self._db:
             self._db.execute("BEGIN IMMEDIATE")
             row = self._db.execute(
@@ -359,7 +379,17 @@ class LedgerStore:
             ).fetchone()
             if not saved:
                 return False
-            missed = max(0, (bar - row["last_bar"]) // Timeframe(row["timeframe"]).ms - 1)
+            step = Timeframe(row["timeframe"]).ms
+            start = max(row["last_bar"] + step, HOLDOUT_END_MS)
+            missed = max(0, (bar - start) // step)
+            if missed and cache is not None:
+                # Catch-up records are stored observations of closed bars, with no historical verdict or position.
+                available = cache.read(*market, max(start, bar - 200 * step), bar)
+                recorded = int(time.time() * 1000)
+                self._db.executemany(
+                    "INSERT OR IGNORE INTO paper_catchup VALUES (?,?,?,?,?,'catch_up')",
+                    ((*market, int(t), recorded) for t in available.ts if (bar - t) % step == 0),
+                )
             self._db.execute(
                 """UPDATE paper_watch SET last_bar=?,last_kind=?,missed_bars=missed_bars+?,last_verdict_id=?,
                    last_error=NULL,lease_id=NULL,lease_until=NULL,lease_bar=NULL WHERE lease_id=?""",

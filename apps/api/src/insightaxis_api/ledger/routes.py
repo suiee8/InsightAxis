@@ -70,7 +70,9 @@ def finish_paper_watch(body: PaperWatchFinish, request: Request) -> dict[str, bo
     if (body.verdict_id is None) == (body.error is None):
         raise HTTPException(422, "Supply exactly one verdict receipt or error.")
     store = request.app.state.ledger.store
-    if not store.finish_paper_watch(body.lease_id, body.bar, body.verdict_id, body.error):
+    if not store.finish_paper_watch(
+        body.lease_id, body.bar, body.verdict_id, body.error, request.app.state.store
+    ):
         raise HTTPException(409, "The observation claim is no longer current or the verdict was unavailable.")
     return {"saved": True}
 
