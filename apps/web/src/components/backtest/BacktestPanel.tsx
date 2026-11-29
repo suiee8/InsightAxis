@@ -143,10 +143,20 @@ export function BacktestPanel() {
   const [res, setRes] = useState<Result | null>(null);
 
   useEffect(() => {
-    fetch("/api/v1/backtest/strategies")
-      .then((r) => r.json())
-      .then((j: { strategies: Strategy[] }) => setList(j.strategies))
-      .catch(() => setError("Could not load the strategy list."));
+    const controller = new AbortController();
+    fetch("/api/v1/backtest/strategies", { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const { strategies } = await response.json() as { strategies?: Strategy[] };
+        if (!Array.isArray(strategies)) throw new Error("Invalid strategy list");
+        setList(strategies);
+      })
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted) {
+          setError(`Could not load the strategy list (${cause instanceof Error ? cause.message : "unavailable"}).`);
+        }
+      });
+    return () => controller.abort();
   }, []);
 
   const s = list.find((x) => x.id === sid);

@@ -123,7 +123,7 @@ function exportRows(rows: Row[]) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function LedgerView() {
+export function LedgerView({ onCalibration }: { onCalibration: (calibration: Calibration | null) => void }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [cal, setCal] = useState<Calibration | null>(null);
   const [cmp, setCmp] = useState<Compare[] | null>(null);
@@ -139,20 +139,24 @@ export function LedgerView() {
   const [statusFilter, setStatusFilter] = useState<"all" | "open" | "resolved" | "with_plan">("all");
 
   useEffect(() => {
-    let stop = false;
-    get<{ groups: Record<string, Bucket> }>(`/breakdown?by=${by}`)
-      .then((j) => !stop && setGroups(j.groups))
-      .catch(() => !stop && setGroups({}));
-    return () => {
-      stop = true;
-    };
+    if (!rows) return;
+    const controller = new AbortController();
+    get<{ groups: Record<string, Bucket> }>(`/breakdown?by=${by}`, controller.signal)
+      .then(({ groups }) => {
+        if (!controller.signal.aborted) setGroups(groups);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setGroups({});
+      });
+    return () => controller.abort();
   }, [by, rows]);
 
   const updateLedger = useCallback(([verdicts, calibration, comparison]: Awaited<ReturnType<typeof fetchLedger>>) => {
     setRows(verdicts.rows);
     setCal(calibration);
     setCmp(comparison.rows);
-  }, []);
+    onCalibration(calibration);
+  }, [onCalibration]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -163,10 +167,11 @@ export function LedgerView() {
       .catch((e: unknown) => {
         if (!controller.signal.aborted) {
           setError(e instanceof Error ? e.message : "Could not load the ledger.");
+          onCalibration(null);
         }
       });
     return () => controller.abort();
-  }, [updateLedger]);
+  }, [onCalibration, updateLedger]);
 
   const check = async (): Promise<void> => {
     setBusy(true);

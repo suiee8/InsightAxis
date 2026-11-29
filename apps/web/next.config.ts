@@ -10,6 +10,7 @@ const binanceWs = process.env.NEXT_PUBLIC_BINANCE_WS_URL ?? "wss://stream.binanc
 const bybitWs = process.env.NEXT_PUBLIC_BYBIT_WS_URL ?? "wss://stream.bybit.com";
 const relayWs = process.env.NEXT_PUBLIC_RELAY_WS_URL ?? apiUrl.replace(/^http/, "ws");
 const isDev = process.env.NODE_ENV !== "production";
+const devPort = process.env.IA_DEV_WEB_PORT ?? "3000";
 
 // Browser network allowlist: our API plus the public exchange WebSockets the live feed uses.
 const connectSrc = [
@@ -19,7 +20,7 @@ const connectSrc = [
   binanceWs,
   bybitWs,
   "wss://data-stream.binance.vision",
-  ...(isDev ? ["ws://localhost:3000", "ws://127.0.0.1:3000"] : []),
+  ...(isDev ? [`ws://localhost:${devPort}`, `ws://127.0.0.1:${devPort}`] : []),
 ].join(" ");
 
 const securityHeaders = [

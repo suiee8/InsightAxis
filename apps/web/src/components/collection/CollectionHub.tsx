@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { LedgerView } from "./LedgerView";
 import { SavedAnalyses } from "./SavedAnalyses";
 import { LayoutStudio } from "./LayoutStudio";
@@ -27,35 +27,26 @@ export function CollectionHub() {
   const [activeTab, setActiveTab] = useState<TabId>("ledger");
   const chartLayout = useDashboard((s) => s.chartLayout);
 
-  const [hasSavedAnalyses, setHasSavedAnalyses] = useState<boolean | null>(null);
+  const [savedAnalyses, setSavedAnalyses] = useState<"loading" | "available" | "empty" | "unavailable">("loading");
   const [ledgerStats, setLedgerStats] = useState<{ resolved: number; open: number; gateOpen: boolean } | null>(null);
+  const [ledgerUnavailable, setLedgerUnavailable] = useState(false);
+  const onCalibration = useCallback((data: { resolved: number; open: number; strong_gate: { open: boolean } } | null) => {
+    setLedgerUnavailable(data === null);
+    if (data) setLedgerStats({ resolved: data.resolved, open: data.open, gateOpen: data.strong_gate.open });
+  }, []);
 
   useEffect(() => {
-    let stop = false;
-    fetch("/api/ai/verdicts?limit=1")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j: { verdicts?: unknown[] } | null) => {
-        if (!stop && j?.verdicts) setHasSavedAnalyses(j.verdicts.length > 0);
+    const controller = new AbortController();
+    fetch("/api/ai/verdicts?limit=1", { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Saved analyses unavailable");
+        const { verdicts } = await response.json() as { verdicts: unknown[] };
+        if (!controller.signal.aborted) setSavedAnalyses(verdicts.length > 0 ? "available" : "empty");
       })
-      .catch(() => undefined);
-
-    // Fetch calibration overview
-    fetch("/api/v1/evidence/stats/calibration")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j: { resolved?: number; open?: number; strong_gate?: { open: boolean } } | null) => {
-        if (!stop && j) {
-          setLedgerStats({
-            resolved: j.resolved ?? 0,
-            open: j.open ?? 0,
-            gateOpen: j.strong_gate?.open ?? false,
-          });
-        }
-      })
-      .catch(() => undefined);
-
-    return () => {
-      stop = true;
-    };
+      .catch(() => {
+        if (!controller.signal.aborted) setSavedAnalyses("unavailable");
+      });
+    return () => controller.abort();
   }, []);
 
   return (
@@ -93,7 +84,7 @@ export function CollectionHub() {
             {ledgerStats ? `${ledgerStats.resolved + ledgerStats.open}` : "—"}
           </div>
           <div className="hud-card-meta">
-            {ledgerStats ? `${ledgerStats.resolved} resolved · ${ledgerStats.open} in-flight` : "Loading ledger…"}
+            {ledgerUnavailable ? "Ledger unavailable" : ledgerStats ? `${ledgerStats.resolved} resolved · ${ledgerStats.open} in-flight` : "Loading ledger…"}
           </div>
         </button>
 
@@ -108,7 +99,7 @@ export function CollectionHub() {
             <span className="hud-card-title">Saved Analyses</span>
             <Icon name="bookmark" />
           </div>
-          <div className="hud-card-value">{hasSavedAnalyses === null ? "—" : hasSavedAnalyses ? "Available" : "None"}</div>
+          <div className="hud-card-value">{{ loading: "—", available: "Available", empty: "None", unavailable: "Unavailable" }[savedAnalyses]}</div>
           <div className="hud-card-meta">Archived dossiers & plans</div>
         </button>
 
@@ -125,7 +116,7 @@ export function CollectionHub() {
           </div>
           <div className="hud-card-value">
             <span className="badge" data-state={ledgerStats?.gateOpen ? "live" : "offline"}>
-              {ledgerStats?.gateOpen ? "Strong Unlocked" : "Strong Locked"}
+              {ledgerUnavailable ? "Unavailable" : !ledgerStats ? "Loading" : ledgerStats.gateOpen ? "Strong Unlocked" : "Strong Locked"}
             </span>
           </div>
           <div className="hud-card-meta">
@@ -184,7 +175,7 @@ export function CollectionHub() {
       {/* Active Tab Panel */}
       <main className="collection-main" id={`panel-${activeTab}`} role="tabpanel" aria-labelledby={`tab-${activeTab}`}>
         {activeTab === "ledger" ? (
-          <LedgerView />
+          <LedgerView onCalibration={onCalibration} />
         ) : activeTab === "analyses" ? (
           <SavedAnalyses />
         ) : (

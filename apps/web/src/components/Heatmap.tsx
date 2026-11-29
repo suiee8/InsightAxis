@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { API_URL } from "@/lib/config";
 import { useDashboard, type WatchItem } from "@/lib/dashboard-store";
 
@@ -16,7 +16,14 @@ interface Tile {
   asset_class?: WatchItem["assetClass"];
 }
 
-type Universe = "crypto" | "global";
+type Universe = "crypto" | "global" | "derivatives";
+export type MarketClass = "crypto" | "equity" | "etf" | "forex" | "commodity" | "derivatives";
+type HeatmapData = { tiles: Tile[]; fetched_at: number; missing?: string[] };
+const PERPETUALS = {
+  "binance:BTC/USDT:USDT": "Bitcoin perpetual · Binance",
+  "bybit:BTC/USDT:USDT": "Bitcoin perpetual · Bybit",
+  "bybit:ETH/USDT:USDT": "Ether perpetual · Bybit",
+};
 const EXCHANGE_FILTERS = [
   ["all", "All"], ["equity", "Stocks"], ["etf", "ETFs"], ["forex", "FX"], ["commodity", "Commodities"],
 ] as const;
@@ -29,71 +36,114 @@ function shade(chg: number | null, classic: boolean): { background: string; bord
   return chg >= 0 ? { background: `rgba(241,245,251,${0.04 + k * 0.26})` } : { background: `rgba(120,128,140,${0.03 + k * 0.17})`, borderStyle: "dashed" };
 }
 
-export function Heatmap() {
-  const [universe, setUniverse] = useState<Universe>("crypto");
+export function Heatmap({ marketClass }: { marketClass?: MarketClass } = {}) {
+  const root = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  const [tab, setTab] = useState<"crypto" | "global">("crypto");
+  const universe: Universe = !marketClass ? tab : marketClass === "crypto" || marketClass === "derivatives" ? marketClass : "global";
   const [category, setCategory] = useState<(typeof EXCHANGE_FILTERS)[number][0]>("all");
-  const [data, setData] = useState<{ u: Universe; tiles: Tile[]; delayed: boolean; at: number; missing: string[] } | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [data, setData] = useState<Partial<Record<Universe, HeatmapData>>>({});
+  const [errors, setErrors] = useState<Partial<Record<Universe, string>>>({});
   const select = useDashboard((s) => s.select);
   const colorMode = useDashboard((s) => s.colorMode);
   const router = useRouter();
 
   useEffect(() => {
-    void useDashboard.persist.rehydrate();
+    if (!useDashboard.persist.hasHydrated()) void useDashboard.persist.rehydrate();
+    const node = root.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(([entry]) => setVisible(Boolean(entry?.isIntersecting)), { rootMargin: "180px" });
+    observer.observe(node);
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
-    let stop = false;
+    if (!visible) return;
+    let active: AbortController | undefined;
+    let timer = 0;
     const load = async (): Promise<void> => {
+      if (document.hidden || active) return;
+      const controller = new AbortController();
+      active = controller;
       try {
-        const res = await fetch(`${API_URL}/api/v1/heatmap?universe=${universe}`);
+        const derivatives = universe === "derivatives";
+        const ids = encodeURIComponent(Object.keys(PERPETUALS).join(","));
+        const url = derivatives ? `/api/v1/quotes?ids=${ids}` : `/api/v1/heatmap?universe=${universe}`;
+        const res = await fetch(`${API_URL}${url}`, {
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)]),
+        });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const body = (await res.json()) as { tiles: Tile[]; delayed: boolean; fetched_at: number; missing?: string[] };
-        if (!stop) {
-          setData({ u: universe, tiles: body.tiles, delayed: body.delayed, at: body.fetched_at, missing: body.missing ?? [] });
-          setError(null);
+        const body = await res.json() as HeatmapData & { quotes?: Record<string, Tile> };
+        const result = derivatives ? {
+          fetched_at: body.fetched_at,
+          tiles: Object.entries(PERPETUALS).flatMap(([id, name]) => {
+            const quote = body.quotes?.[id];
+            return quote ? [{ ...quote, name, asset_class: "crypto" as const }] : [];
+          }),
+          missing: Object.entries(PERPETUALS).filter(([id]) => !body.quotes?.[id]).map(([, name]) => name),
+        } : body;
+        if (!controller.signal.aborted) {
+          setData((previous) => ({ ...previous, [universe]: result }));
+          setErrors((previous) => ({ ...previous, [universe]: undefined }));
         }
       } catch (e) {
-        if (!stop) setError(e instanceof Error ? e.message : "unavailable");
+        if (!controller.signal.aborted) {
+          setErrors((previous) => ({ ...previous, [universe]: e instanceof Error ? e.message : "unavailable" }));
+        }
+      } finally {
+        if (active === controller) active = undefined;
+        if (!controller.signal.aborted) timer = window.setTimeout(() => void load(), 30_000);
+      }
+    };
+    const visibilityChanged = (): void => {
+      clearTimeout(timer);
+      if (document.hidden) {
+        active?.abort();
+        active = undefined;
+      } else {
+        void load();
       }
     };
     void load();
-    const id = setInterval(() => void load(), 30_000);
+    document.addEventListener("visibilitychange", visibilityChanged);
     return () => {
-      stop = true;
-      clearInterval(id);
+      active?.abort();
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", visibilityChanged);
     };
-  }, [universe]);
+  }, [universe, visible]);
 
-  const cur = data?.u === universe ? data : null;
-  const tiles = cur?.tiles.filter((tile) => universe === "crypto" || category === "all" || tile.asset_class === category) ?? [];
+  const cur = data[universe];
+  const error = errors[universe];
+  const assetClass = marketClass ?? category;
+  const tiles = cur?.tiles.filter((tile) => universe !== "global" || assetClass === "all" || tile.asset_class === assetClass) ?? [];
   const open = (t: Tile): void => {
     select({
       venue: t.venue,
       symbol: t.symbol,
       name: t.name,
       assetClass: t.asset_class ?? "crypto",
-      marketType: "spot",
+      marketType: universe === "derivatives" ? "perp" : "spot",
     });
     router.push("/");
   };
 
   return (
-    <div>
+    <div ref={root}>
       <div className="heat-tools">
-        <div className="filter-list" role="group" aria-label="Heatmap universe">
-          <button type="button" aria-pressed={universe === "crypto"} onClick={() => setUniverse("crypto")}>
+        {!marketClass && <div className="filter-list" role="group" aria-label="Heatmap universe">
+          <button type="button" aria-pressed={universe === "crypto"} onClick={() => setTab("crypto")}>
             Crypto spot
           </button>
-          <button type="button" aria-pressed={universe === "global"} onClick={() => setUniverse("global")}>
+          <button type="button" aria-pressed={universe === "global"} onClick={() => setTab("global")}>
             Stocks, ETFs & more
           </button>
-        </div>
-        <span className="count">
-          {cur ? `${universe === "crypto" ? "Binance spot, 24 h change" : "Exchange markets, 24 h change"} · ${new Date(cur.at).toLocaleTimeString()}` : error ? `Unavailable (${error})` : "Loading…"}
+        </div>}
+        <span className="count" role="status">
+          {cur ? `${universe === "crypto" ? "Binance spot" : universe === "derivatives" ? "Linear perpetuals" : "Exchange markets"}, 24 h change · ${new Date(cur.fetched_at).toLocaleTimeString()}${error ? " · Refresh unavailable" : ""}` : error ? `Unavailable (${error})` : "Loading quotes…"}
         </span>
       </div>
-      {universe === "global" ? (
+      {!marketClass && universe === "global" ? (
         <div className="filter-list heat-classes" role="group" aria-label="Exchange asset class">
           {EXCHANGE_FILTERS.map(([value, label]) => (
             <button key={value} type="button" aria-pressed={category === value} onClick={() => setCategory(value)}>{label}</button>
@@ -123,7 +173,7 @@ export function Heatmap() {
           <p>{cur ? "No exchange quotes in this category." : error ? "Quotes are temporarily unavailable." : "Loading quotes…"}</p>
         </div>
       )}
-      {cur?.missing.length ? (
+      {cur?.missing?.length && (!marketClass || universe === "derivatives") ? (
         <details className="heat-unavailable">
           <summary>{cur.missing.length} markets awaiting quotes</summary>
           <p>{cur.missing.join(", ")}</p>

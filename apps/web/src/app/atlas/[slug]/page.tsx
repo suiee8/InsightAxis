@@ -2,7 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/icons";
+import { Heatmap, type MarketClass } from "@/components/Heatmap";
 import { ASSET_CLASSES } from "@/lib/catalogue";
+
+const marketClasses: Record<(typeof ASSET_CLASSES)[number]["slug"], MarketClass> = {
+  crypto: "crypto", equities: "equity", forex: "forex", commodities: "commodity", indices: "etf", derivatives: "derivatives",
+};
 
 export function generateStaticParams() {
   return ASSET_CLASSES.map((a) => ({ slug: a.slug }));
@@ -35,7 +40,6 @@ export default async function AssetClassPage({ params }: PageProps<"/atlas/[slug
               <span data-sample>{a.name}</span>
             </h1>
             <p className="body-copy">{a.description}</p>
-            <Link className="button primary" href="/">Open dashboard</Link>
           </div>
           <dl className="facts" data-build="panel">
             <div>
@@ -44,6 +48,12 @@ export default async function AssetClassPage({ params }: PageProps<"/atlas/[slug
             </div>
           </dl>
         </div>
+      </section>
+      <section className="section" aria-labelledby="atlas-markets">
+        <div className="section-heading">
+          <h2 id="atlas-markets">Market quotes</h2>
+        </div>
+        <Heatmap marketClass={marketClasses[a.slug]} />
       </section>
     </div>
   );

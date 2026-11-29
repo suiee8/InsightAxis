@@ -529,19 +529,23 @@ const lastMeta: Record<string, { source: string; delayed: boolean; stale: boolea
 
 async function loadHistory(ctx: StreamCtx): Promise<void> {
   try {
-    if (!ctx.inst) {
-      ctx.inst = await instrument(ctx.ref.venue, ctx.ref.symbol);
+    const prepareFeed = ctx.inst ? Promise.resolve() : instrument(ctx.ref.venue, ctx.ref.symbol).then((inst) => {
       if (streams.get(ctx.key) !== ctx) return;
-      ctx.route = directRoute(ctx.ref.venue, ctx.ref.symbol, ctx.inst.market_type);
-      ctx.asm = ctx.route ? new LiveBarAssembler(TF_MS[ctx.ref.tf], { fillGaps: ctx.route.fillGaps }) : null;
-      setStatus(ctx, { transport: ctx.inst.transport, delayed: ctx.inst.delayed });
-      if (!ctx.inst.timeframes.includes(ctx.ref.tf)) {
-        throw new HttpError(422, `${ctx.inst.name} has no ${ctx.ref.tf} bars on ${ctx.ref.venue}`);
+      if (!inst.timeframes.includes(ctx.ref.tf)) {
+        throw new HttpError(422, `${inst.name} has no ${ctx.ref.tf} bars on ${ctx.ref.venue}`);
       }
-      syncSockets(); // subscribe first so nothing is missed while history loads
-    }
-    const body = await candles(ctx.ref, { limit: String(Math.min(PAGE, ctx.historyBars)) }, ctx.abort.signal);
-    if (ctx.abort.signal.aborted || streams.get(ctx.key) !== ctx) return;
+      ctx.inst = inst;
+      ctx.route = directRoute(ctx.ref.venue, ctx.ref.symbol, inst.market_type);
+      ctx.asm = ctx.route ? new LiveBarAssembler(TF_MS[ctx.ref.tf], { fillGaps: ctx.route.fillGaps }) : null;
+      setStatus(ctx, { transport: inst.transport, delayed: inst.delayed });
+      syncSockets(); // Start buffering trades while the initial history is in flight.
+    });
+    const [body] = await Promise.all([
+      candles(ctx.ref, { limit: String(Math.min(PAGE, ctx.historyBars)) }, ctx.abort.signal),
+      prepareFeed,
+    ]);
+    const inst = ctx.inst;
+    if (!inst || ctx.abort.signal.aborted || streams.get(ctx.key) !== ctx) return;
     let bars = toBars(body.columns);
     ctx.hasMore = body.has_more;
     // Deep history: page backwards until the requested bar count is reached.
@@ -563,8 +567,8 @@ async function loadHistory(ctx: StreamCtx): Promise<void> {
     ctx.live = true;
     setStatus(ctx, {
       state: body.stale ? "stale" : ctx.remoteState && ctx.remoteState !== "live" ? ctx.remoteState :
-        ctx.inst.transport === "poll" && ctx.remoteState === "live" ? "live" : "waiting",
-      delayed: ctx.inst.delayed || body.delayed,
+        inst.transport === "poll" && ctx.remoteState === "live" ? "live" : "waiting",
+      delayed: inst.delayed || body.delayed,
       detail: body.stale ? "Upstream unavailable; showing stored history." : ctx.status.detail,
     });
     if (ctx.route) replayRaw(ctx);

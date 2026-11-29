@@ -19,16 +19,18 @@ export async function forward(req: Request, apiPath: string): Promise<Response> 
       method,
       headers: { ...(hasBody ? { "content-type": "application/json" } : {}), ...authHeaders() },
       body: hasBody ? await req.text() : undefined,
-      signal: AbortSignal.timeout(120_000),
+      signal: AbortSignal.any([req.signal, AbortSignal.timeout(method === "GET" ? 15_000 : 120_000)]),
       cache: "no-store",
     });
-    const text = await upstream.text();
-    return new Response(upstream.status === 204 ? null : text, {
+    return new Response(upstream.status === 204 ? null : upstream.body, {
       status: upstream.status,
       headers: { "content-type": upstream.headers.get("content-type") ?? "application/json", "cache-control": "no-store" },
     });
   } catch (e) {
-    console.error("proxy failed", e instanceof Error ? e.name : "error");
+    if (e instanceof Error && e.name === "TimeoutError") {
+      return NextResponse.json({ detail: "The API took too long to respond." }, { status: 504 });
+    }
+    if (!req.signal.aborted) console.error("proxy failed", e instanceof Error ? e.name : "error");
     return NextResponse.json({ detail: "The API is not reachable." }, { status: 502 });
   }
 }

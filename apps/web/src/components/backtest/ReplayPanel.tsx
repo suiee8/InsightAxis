@@ -1,7 +1,7 @@
 "use client";
 
 import { EdgeStatusLabel, type EdgeStatus } from "@/components/EdgeStatus";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { RunProvenance, type Provenance } from "./RunProvenance";
 import { RiskEstimate, type RiskSimulation } from "./RiskEstimate";
 import { useDashboard } from "@/lib/dashboard-store";
@@ -129,23 +129,29 @@ export function ReplayPanel() {
   const sel = useDashboard((s) => s.selected);
   const dtf = useDashboard((s) => s.tf);
   const [tf, setTf] = useState<string>(TFS.includes(dtf) ? dtf : "4h");
-  const [runs, setRuns] = useState<Run[]>([]);
-  const [shown, setShown] = useState<Run | null>(null);
-
-  const load = useCallback(async () => {
-    const r = await fetch(`/api/v1/replay/runs?${new URLSearchParams({ venue: sel.venue, symbol: sel.symbol, timeframe: tf, verified: "true" })}`);
-    if (r.ok) {
-      const j = (await r.json()) as { runs: Run[] };
-      setRuns(j.runs);
-      setShown((cur) => (cur && j.runs.some((x) => x.id === cur.id) ? cur : (j.runs[0] ?? null)));
-    }
-  }, [sel.venue, sel.symbol, tf]);
+  const [result, setResult] = useState<{ query: string; runs: Run[]; error?: string } | null>(null);
+  const [selectedRun, setSelectedRun] = useState("");
+  const query = new URLSearchParams({ venue: sel.venue, symbol: sel.symbol, timeframe: tf, verified: "true" }).toString();
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- load runs for this market
-    void load();
-  }, [load]);
+    const controller = new AbortController();
+    fetch(`/api/v1/replay/runs?${query}`, { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`Saved replays unavailable (HTTP ${response.status}).`);
+        const { runs } = await response.json() as { runs: Run[] };
+        if (!controller.signal.aborted) setResult({ query, runs });
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setResult({ query, runs: [], error: error instanceof Error ? error.message : "Saved replays unavailable." });
+        }
+      });
+    return () => controller.abort();
+  }, [query]);
 
+  const current = result?.query === query ? result : null;
+  const runs = current?.runs ?? [];
+  const shown = runs.find((run) => run.id === selectedRun) ?? runs[0];
   const s = shown?.summary;
   return (
     <section className="ai-block" aria-labelledby="replay-title">
@@ -160,7 +166,7 @@ export function ReplayPanel() {
       {runs.length > 1 ? (
         <label className="ai-sub">
           Earlier runs:{" "}
-          <select value={shown?.id ?? ""} onChange={(e) => setShown(runs.find((r) => r.id === e.target.value) ?? null)}>
+          <select value={shown?.id ?? ""} onChange={(e) => setSelectedRun(e.target.value)}>
             {runs.map((r) => (
               <option key={r.id} value={r.id}>
                 {day(r.created_at)} · {r.timeframe} · {r.trades} trades · engine {r.fingerprint}
@@ -185,7 +191,9 @@ export function ReplayPanel() {
           <RunProvenance run={shown?.id} data={s.provenance} />
         </div>
       ) : (
-        <p className="ai-empty">No replay of this market and timeframe yet.</p>
+        <p className="ai-empty" role="status">
+          {current ? current.error ?? "No replay of this market and timeframe yet." : "Loading saved replays…"}
+        </p>
       )}
     </section>
   );

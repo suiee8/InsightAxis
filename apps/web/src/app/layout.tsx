@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { AmbientLayer } from "@/components/AmbientLayer";
+import { PageAssembly } from "@/components/PageAssembly";
 import { CommandPalette } from "@/components/search/CommandPalette";
 import { Footer, Mast } from "@/components/shell";
 import "./globals.css";
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Footer />
           <div className="sr-only" id="announce" aria-live="polite" aria-atomic="true" />
         </div>
+        <PageAssembly />
         <CommandPalette />
       </body>
     </html>
