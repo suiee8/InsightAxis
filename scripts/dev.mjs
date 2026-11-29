@@ -45,6 +45,11 @@ if (!process.env.UV_PROJECT_ENVIRONMENT && fs.existsSync(venv) && !fs.existsSync
   run("uv", ["venv", "--allow-existing", "--python", "3.13", "apps/api/.venv"], "uv venv");
 }
 run("uv", ["sync", "--locked", "--project", "apps/api"], "uv sync");
+const phase12 = path.join(root, "data", "phase12");
+const replayAvailable = process.env.IA_PHASE12_REPLAY !== "0" &&
+  fs.existsSync(path.join(phase12, "engine", "source-revision")) &&
+  await fetch("http://127.0.0.1:8012/health", { signal: AbortSignal.timeout(1200) })
+    .then((response) => response.ok).catch(() => false);
 
 async function availablePort(first) {
   for (let port = first; port < first + 10; port++) {
@@ -61,7 +66,7 @@ async function availablePort(first) {
   throw new Error(`No loopback port is available from ${first} through ${first + 9}.`);
 }
 
-const [apiPort, webPort] = await Promise.all([availablePort(8000), availablePort(3000)]);
+const [apiPort, webPort] = await Promise.all([replayAvailable ? 8012 : availablePort(8000), availablePort(3000)]);
 const apiUrl = `http://localhost:${apiPort}`;
 const webUrl = `http://localhost:${webPort}`;
 const corsOrigins = [process.env.IA_CORS_ORIGINS, webUrl, `http://127.0.0.1:${webPort}`].filter(Boolean).join(",");
@@ -114,14 +119,20 @@ function shutdown(code) {
 process.on("SIGINT", () => shutdown(0));
 process.on("SIGTERM", () => shutdown(0));
 
-start("api", "uv", ["run", "--locked", "--project", "apps/api", "uvicorn", "insightaxis_api.main:app", "--reload", "--reload-dir", "apps/api/src", "--host", "127.0.0.1", "--port", String(apiPort)], {
-  IA_CORS_ORIGINS: corsOrigins,
-});
+if (!replayAvailable) {
+  start("api", "uv", ["run", "--locked", "--project", "apps/api", "uvicorn", "insightaxis_api.main:app", "--reload", "--reload-dir", "apps/api/src", "--host", "127.0.0.1", "--port", String(apiPort)], {
+    IA_CORS_ORIGINS: corsOrigins,
+  });
+}
 start("web", process.execPath, [next, "dev", path.join(root, "apps", "web"), "--hostname", "127.0.0.1", "--port", String(webPort)], {
   IA_DEV_WEB_PORT: String(webPort),
   IA_INTERNAL_API_URL: `http://127.0.0.1:${apiPort}`,
   NEXT_PUBLIC_API_URL: apiUrl,
   NEXT_PUBLIC_RELAY_WS_URL: `ws://localhost:${apiPort}`,
+  IA_PHASE12_DIR: phase12,
+  IA_PHASE12_REPLAY: process.env.IA_PHASE12_REPLAY ?? "1",
+  IA_API_TOKEN_FILE: process.env.IA_API_TOKEN_FILE ?? path.resolve(root, process.env.IA_DATA_DIR ?? "data", "api.token"),
+  NEXT_PUBLIC_IA_ARCHIVE_REPLAY: replayAvailable ? "1" : process.env.NEXT_PUBLIC_IA_ARCHIVE_REPLAY,
 });
 console.log(`[dev] API  ${apiUrl}/health`);
 console.log(`[dev] Web  ${webUrl}`);

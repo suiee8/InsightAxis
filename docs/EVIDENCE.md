@@ -1,5 +1,113 @@
 # InsightAxis evidence report
 
+## Phase 12 local replay and collection
+
+Phase 12 uses the published full-history replay engine at revision
+`e8f57a14d9351de751458beaff69e17261488bdd`, fingerprint `31d9c93011551bf2`.
+The replay input window is 1 October 2021 through 1 March 2025 UTC, end exclusive.
+Every run requires the original format-2 receipt, ZIP verification, Parquet digest,
+continuity and OHLCV checks. Both the 4h input and its daily reference use that gate.
+The archive reader runs in read-only mode with a cutoff before the sealed holdout.
+
+The base costs are 10 bp fee and 2 bp slippage per side. The 2× and 3×
+stress panels reprice the same saved trade records. They omit USD-M funding as in
+Phase 11. Collection marks a projected or recorded round trip above 0.5R
+cost-dominated for display. That label has no effect on a decision.
+
+The Collection page uses separate live paper, replay and backtest populations.
+The replay table and CSV carry the recorded scope, window, engine, and source
+receipts. Breakdowns below 30 resolved observations show counts. Group
+comparisons, cost sensitivities and pooled output are exploratory, not tested.
+The forward collection is opt-in, and the trust requirements still depend on
+an approved final holdout record.
+
+The headline benchmarks use the Phase 10 A1 report with SHA-256
+`daff0a7b564e4b9a5f0b05dc3cffcaa844fb544f4497ff49222523e44f75ae89`.
+The local materializer checks that digest and that compounding each saved series
+reconciles with its published net return. It uses the 297 validation-day returns
+to derive a descriptive seven-day circular-block Sharpe interval and equity curve.
+Trade-level mean-R intervals remain the published intervals. The original
+report did not record the new Sharpe intervals and did not provide exposure.
+
+### Measurements in this checkout
+
+The receipt-gated batch saved 28 scopes across 14 Binance markets, with 11,720
+resolved trades at 4h and 1,623 at 1d. The recorded job durations total 36 min
+26 s across the initial and resumed sessions. The sampled peak resident memory
+for the local replay worker and API together was 680.4 MiB. No scope failed.
+
+The matched pools use 1,247 calendar days and contain 178 non-overlapping
+seven-day blocks each. Reported intervals use a circular-block bootstrap.
+These pooled replay results are exploratory, not tested. Correlated markets
+and overlapping positions make the effective sample size uncertain.
+
+| Replayed interval | Trades | 1× annualized Sharpe (95% CI) | 2× (95% CI) | 3× (95% CI) |
+| --- | ---: | ---: | ---: | ---: |
+| 4h | 11,720 | −3.647 [−5.126, −2.195] | −7.207 [−8.828, −5.612] | −10.554 [−12.267, −8.917] |
+| 1d | 1,623 | −0.642 [−1.946, 0.507] | −1.197 [−2.496, −0.002] | −1.750 [−3.057, −0.513] |
+
+The selected Benchmark Sharpe intervals below use the 297 daily returns in the
+verified A1 report. The fingerprints identify the published configurations.
+
+| Benchmark | Fingerprint | Trades | Annualized Sharpe (95% CI) |
+| --- | --- | ---: | ---: |
+| B0-1d | `5371465db8e18030` | 14 | 0.899 [−1.408, 3.245] |
+| B1-DON-4h | `b90ec643560c0c3c` | 352 | 0.977 [−1.460, 3.145] |
+| B2-EW-1d | `f814d602306551e4` | 126 | 1.274 [−1.220, 3.590] |
+| B3-1d | `cc56ed669f9c4047` | 344 | −0.696 [−2.938, 1.585] |
+| H6-1d | `d6c6dedbeaf3734d` | 228 | 0.549 [−2.245, 2.971] |
+
+B1 and B2 are ranked here by recorded validation net return. This ranking is
+exploratory, not tested. The registered B1 comparator remains B1-EMA-4h.
+
+The deployment had one resolved Live paper trade and zero open positions, with
+no active paper watches, no provider model activity and no eligible saved Backtest
+runs. The ETH/USDT 4h exchange cache advanced to the 29 November 2026 16:00 UTC
+close. The replay and benchmark samples contribute zero trades to the holdout gate.
+
+In a local Edge run against the running production build, Collection showed its
+first stored trade row in 1.070 s and Evidence showed the saved replay, benchmarks
+and pool in 0.520 s. A first Collection visit immediately after restarting the
+server took 3.274 s.
+
+### Local worker and restart
+
+The Phase 12 runtime, checkpoints and precomputed statistics stay under the
+ignored `data/phase12/` directory. The replay run and trade records are in the
+local `data/ledger.sqlite`. The `IA_PHASE12_REPLAY` flag defaults to enabled
+in local development. Set it to `0` to disable the queue. The local worker
+uses loopback port 3012 and the API uses 8012. `IA_PHASE12_WORKER_URL` can
+point the web app at another loopback port for the same prepared worker.
+`IA_PHASE12_DIR` is the runtime path for the precomputed statistics. The
+repository's `npm run dev` launcher supplies it and uses the Phase 12 API
+when the prepared service is running.
+
+From the current checkout, verify that the pinned source revision is available
+locally, then prepare and build the runtime. Pass the verified archive and
+optional checksum-matching A1 report as local paths.
+
+```powershell
+python scripts/phase12_prepare.py
+uv sync --locked --project data/phase12/engine/apps/api
+$env:NEXT_PUBLIC_API_URL = 'http://localhost:8012'
+$env:NEXT_PUBLIC_RELAY_WS_URL = 'ws://localhost:8012'
+Push-Location data/phase12/engine
+npm ci
+npm run build
+node scripts/stage-standalone.mjs
+Pop-Location
+& ./scripts/phase12-local.ps1 -Archive '<verified archive root>' -BenchmarkReport '<Phase 10 A1 results.json>'
+npm run dev
+```
+
+Run `scripts/phase12_seed.py` with the prepared Python executable, the pinned
+revision as `--commit`, and the API and worker listener PIDs as `--pids`.
+The runner serializes jobs, reuses compatible saved runs and resumes matching
+checkpoints. Estimates start from the prior recorded Phase 11 timings and use
+local completion samples as the batch progresses. The materializer refreshes
+post-holdout public candles for the archive market list, and the running web app
+requests recent closes for the visible workspace's persisted watchlist.
+
 **All 21 configurations are Unvalidated.** Phase 10.3 nominated no configuration. The final holdout remains sealed. InsightAxis is a charting and analysis aid. Its signals have no validated trading edge, and the app labels unvalidated verdicts and position-size suggestions “Unvalidated: paper trading only”.
 
 The historical Windows results are labeled **“run on invalid data, not evidence.”** The approved A1 rerun reproduced the original train and validation payloads for all 21 configurations exactly: per-trial metrics, daily nominal returns, purged-train returns, and aggregate selection results. It did not produce or reproduce holdout results, recreate the original Windows execution environment, or recover the original raw ZIP set or strategy-run access log. This reproduction does not validate an edge: the original snapshot omitted 84 expected SPOT 1h receipts, and the final holdout remains sealed.

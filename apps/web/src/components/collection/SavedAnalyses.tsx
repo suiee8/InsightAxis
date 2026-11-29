@@ -1,6 +1,7 @@
 "use client";
 
-import { edgeStatus, PAPER_ONLY, type EdgeStatus } from "@/components/EdgeStatus";
+import { edgeStatus, type EdgeStatus } from "@/components/EdgeStatus";
+import { CostLabel, outsideEvidenceBase, planCostR } from "@/components/phase12/TradeCells";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -10,6 +11,11 @@ import { Icon } from "../icons";
 import { venueLabel } from "../dashboard/FeedBadge";
 
 type SavedVerdict = Verdict & { edgeStatus?: EdgeStatus };
+
+function analysisSource(verdict: SavedVerdict): string {
+  if (verdict.source !== "model") return "Engine only";
+  return verdict.provider ? `${verdict.provider.label} · ${verdict.provider.model}` : "Model details unrecorded";
+}
 
 const BIAS_LABEL: Record<Verdict["bias"], string> = {
   long: "Long",
@@ -99,6 +105,7 @@ export function SavedAnalyses() {
 
   return (
     <div className="saved-analyses-section">
+      <p className="ai-sub">The latest {rows.length} saved analyses. Confidence scores describe the analysis rules and do not measure a predicted win rate.</p>
       {/* Tactical Toolbar: Search, Bias Filters, View Mode */}
       <div className="collection-control-bar">
         <div className="collection-search-wrap">
@@ -180,7 +187,7 @@ export function SavedAnalyses() {
           {filtered.map((v) => {
             const plan = v.plan;
             const isCopied = copiedId === v.id;
-            const modelLabel = v.source === "model" && v.provider ? `${v.provider.label} · ${v.provider.model}` : "Engine only";
+            const modelLabel = analysisSource(v);
 
             return (
               <article key={v.id} className="dossier-card" data-bias={v.bias}>
@@ -202,14 +209,13 @@ export function SavedAnalyses() {
                     {BIAS_LABEL[v.bias]}
                   </span>
                   <span className="dossier-conf">
-                    {v.confidenceScore}/100 conf ({v.confidence})
+                    {v.confidenceScore}/100 rule confidence ({v.confidence})
                   </span>
-                  <span className="dossier-edge-tag">
-                    {edgeStatus(v.edgeStatus) === "Unvalidated" ? PAPER_ONLY : edgeStatus(v.edgeStatus)}
-                  </span>
+                  {edgeStatus(v.edgeStatus) === "Unvalidated" ? null : <span className="dossier-edge-tag">{edgeStatus(v.edgeStatus)}</span>}
                 </div>
 
                 <p className="dossier-summary">{v.summary}</p>
+                {outsideEvidenceBase(v.timeframe) ? <p className="ai-sub">Not covered by the evidence base</p> : null}
 
                 {/* Plan Highlights */}
                 {plan ? (
@@ -228,6 +234,9 @@ export function SavedAnalyses() {
                         <span className="hud-val">{plan.targets[0].toFixed(2)} ({plan.rr[0]?.toFixed(2) ?? 0}R)</span>
                       </div>
                     ) : null}
+                    <div className="plan-hud-item"><span className="hud-kicker">Declared costs</span>
+                      <CostLabel cost={planCostR(plan.entry, plan.stop, plan.targets[0] ?? null)} estimated />
+                    </div>
                   </div>
                 ) : null}
 
@@ -290,8 +299,8 @@ export function SavedAnalyses() {
                     </span>{" "}
                     ({v.confidenceScore}/100, {v.confidence})
                   </td>
-                  <td>{edgeStatus(v.edgeStatus) === "Unvalidated" ? PAPER_ONLY : edgeStatus(v.edgeStatus)}</td>
-                  <td>{v.source === "model" && v.provider ? `${v.provider.label} · ${v.provider.model}` : "Engine only"}</td>
+                  <td>{edgeStatus(v.edgeStatus) === "Unvalidated" ? null : edgeStatus(v.edgeStatus)}</td>
+                  <td>{analysisSource(v)}</td>
                   <td>
                     {v.plan ? (
                       <span className="table-plan-pill">

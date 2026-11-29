@@ -47,6 +47,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   output: "standalone",
   outputFileTracingRoot: monorepoRoot,
+  outputFileTracingExcludes: { "/*": ["../../data/**/*", "../../.env*"] },
   transpilePackages: ["@insightaxis/indicators", "@insightaxis/patterns", "@insightaxis/ew-engine", "@insightaxis/agent"],
   turbopack: {
     root: monorepoRoot,

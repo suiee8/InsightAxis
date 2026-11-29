@@ -38,16 +38,17 @@ describe("access token", () => {
     expect(authHeaders()).toEqual({ "x-ia-token": "env-token-0123456789abcdef0123" });
   });
 
-  it("finds data/api.token under the working directory, as the no-Docker setup writes it", async () => {
+  it("uses the runtime data directory when an explicit token path is absent", async () => {
     const fs = await import("node:fs");
     const path = await import("node:path");
     const cwd = process.cwd();
     fs.mkdirSync(path.join(cwd, "data"));
     fs.writeFileSync(path.join(cwd, "data", "api.token"), `${TOKEN}\n`);
+    process.env.IA_DATA_DIR = path.join(cwd, "data");
     expect(apiToken()).toBe(TOKEN);
   });
 
-  it("finds ../../data/api.token when the server runs from apps/web", async () => {
+  it("ignores implicit token paths even when there is a project data directory", async () => {
     const fs = await import("node:fs");
     const path = await import("node:path");
     const root = fs.mkdtempSync(path.join((await import("node:os")).tmpdir(), "ia-root-"));
@@ -55,7 +56,7 @@ describe("access token", () => {
     fs.mkdirSync(path.join(root, "data"));
     fs.writeFileSync(path.join(root, "data", "api.token"), `${TOKEN}\n`);
     vi.spyOn(process, "cwd").mockReturnValue(path.join(root, "apps", "web"));
-    expect(apiToken()).toBe(TOKEN);
+    expect(apiToken()).toBeNull();
   });
 
   it("ignores a file that is too short", async () => {

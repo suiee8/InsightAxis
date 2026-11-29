@@ -11,7 +11,6 @@ const NAV = [
   { href: "/collection", label: "Collection", match: (p: string) => p.startsWith("/collection") },
   { href: "/backtest", label: "Backtest", match: (p: string) => p.startsWith("/backtest") },
   { href: "/evidence", label: "Evidence", match: (p: string) => p.startsWith("/evidence") },
-  { href: "/data-health", label: "Data health", match: (p: string) => p.startsWith("/data-health") },
   { href: "/settings/ai", label: "AI models", match: (p: string) => p.startsWith("/settings") },
 ];
 
@@ -21,7 +20,7 @@ export function Mast() {
     <header className="mast">
       <div className="mast-inner wrap-wide">
         <Link className="wordmark" href="/" aria-label="InsightAxis dashboard">
-          <span>INSIGHTAXIS</span>
+          <span>InsightAxis</span>
         </Link>
         <nav className="navigation" aria-label="Workspace">
           {NAV.map((n) => (

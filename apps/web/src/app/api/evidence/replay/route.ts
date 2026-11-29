@@ -3,6 +3,41 @@ import { AnalysisError } from "@/server/analysis";
 import { sameOrigin } from "@/server/guard";
 import { parseReplay, PRECOMPUTE_BARS, runReplay } from "@/server/replay";
 
+const preferWorker = () => process.env.IA_PHASE12_REPLAY !== undefined
+  || process.env.IA_PHASE12_WORKER_URL !== undefined || process.env.NODE_ENV === "development";
+
+function workerUrl(): string | null {
+  if (process.env.IA_PHASE12_REPLAY === "0") return null;
+  const configured = process.env.IA_PHASE12_WORKER_URL
+    ?? (process.env.NODE_ENV === "development" || process.env.IA_PHASE12_REPLAY === "1" ? "http://127.0.0.1:3012" : "");
+  if (!configured) return null;
+  let worker: URL;
+  try { worker = new URL(configured); } catch { return null; }
+  return worker.protocol === "http:" && ["127.0.0.1", "localhost"].includes(worker.hostname)
+    && !worker.username && !worker.password ? worker.origin : null;
+}
+
+async function proxy(req: Request) {
+  const worker = workerUrl();
+  if (!worker) return NextResponse.json({ detail: "The local replay worker is disabled." }, { status: 503 });
+  const write = req.method === "POST";
+  if (write && (!sameOrigin(req) || !req.headers.get("content-type")?.includes("application/json"))) {
+    return NextResponse.json({ detail: "Use a same-origin JSON request." }, { status: 403 });
+  }
+  try {
+    const upstream = await fetch(`${worker}/api/evidence/replay${new URL(req.url).search}`, {
+      method: req.method, signal: AbortSignal.timeout(8_000), cache: "no-store", redirect: "error",
+      headers: write ? { "content-type": "application/json" } : undefined,
+      body: write ? await req.text() : undefined,
+    });
+    return new Response(upstream.body, { status: upstream.status, headers: {
+      "content-type": "application/json", "cache-control": "no-store",
+    } });
+  } catch {
+    return NextResponse.json({ detail: "The configured local replay worker is offline." }, { status: 503 });
+  }
+}
+
 export const maxDuration = 900;
 
 type Job = { status: "running" | "done" | "failed"; detail?: string; completed?: number; total?: number };
@@ -11,7 +46,8 @@ const globalJobs = globalThis as typeof globalThis & { insightAxisReplayJobs?: J
 const jobs = globalJobs.insightAxisReplayJobs ??= { active: null, byMarket: new Map() };
 const marketKey = (venue: string, symbol: string, timeframe: string) => JSON.stringify([venue, symbol, timeframe]);
 
-export function GET(req: Request): Response {
+export async function GET(req: Request): Promise<Response> {
+  if (preferWorker()) return proxy(req);
   const q = new URL(req.url).searchParams;
   const key = marketKey(q.get("venue") ?? "", q.get("symbol") ?? "", q.get("timeframe") ?? "");
   return NextResponse.json(jobs.byMarket.get(key) ?? { status: jobs.active ? "busy" : "idle" }, {
@@ -20,6 +56,7 @@ export function GET(req: Request): Response {
 }
 
 export async function POST(req: Request): Promise<Response> {
+  if (preferWorker()) return proxy(req);
   if (!sameOrigin(req)) return NextResponse.json({ detail: "Cross-site request refused." }, { status: 403 });
   const data = await req.json().catch(() => null) as Record<string, unknown> | null;
   const parsed = parseReplay({

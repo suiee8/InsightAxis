@@ -1,0 +1,56 @@
+import { NextResponse } from "next/server";
+import { PHASE12_INTERVALS, type Batch, type Freshness, type Phase12Index, type Scope } from "@/lib/phase12";
+import { internalApi } from "@/server/analysis";
+import { sameOrigin } from "@/server/guard";
+import { readCollectionIndex, readPhase12, tradeCsv, tradePage, validScope } from "@/server/phase12";
+import { authHeaders } from "@/server/token";
+
+const options = { headers: { "cache-control": "no-store" } };
+
+export async function GET(req: Request) {
+  const params = new URL(req.url).searchParams;
+  const id = params.get("scope");
+  if (id) {
+    if (!validScope(id)) return NextResponse.json({ detail: "Unknown scope." }, { status: 404 });
+    const snapshot = await readPhase12<Scope>(`stats/${id}.json`);
+    if (!snapshot) return NextResponse.json({ detail: "This scope is awaiting materialization." }, { status: 404 });
+    if (params.get("export") === "csv") {
+      return new Response(tradeCsv(snapshot, params), { headers: {
+        ...options.headers, "content-type": "text/csv; charset=utf-8",
+        "content-disposition": `attachment; filename="insightaxis-${id}.csv"`,
+      } });
+    }
+    return NextResponse.json(tradePage(snapshot, params), options);
+  }
+  if (params.get("view") === "collection") {
+    return NextResponse.json({ index: await readCollectionIndex(), batch: null, freshness: null }, options);
+  }
+  const [index, batch, freshness] = await Promise.all([
+    readPhase12<Phase12Index>("stats/index.json"),
+    readPhase12<Batch>("seed-progress.json"),
+    readPhase12<Freshness>("stats/freshness.json"),
+  ]);
+  return NextResponse.json({ index, batch, freshness }, options);
+}
+
+export async function POST(req: Request) {
+  if (!sameOrigin(req)) return NextResponse.json({ detail: "Cross-site request refused." }, { status: 403 });
+  const body = await req.json().catch(() => null) as { action?: string } | null;
+  if (body?.action !== "start-default-paper" && body?.action !== "pause-default-paper") {
+    return NextResponse.json({ detail: "Unknown paper watch action." }, { status: 400 });
+  }
+  const enabled = body.action === "start-default-paper";
+  const scopes = ["BTC/USDT", "ETH/USDT"].flatMap((symbol) =>
+    PHASE12_INTERVALS.map((timeframe) => ({ venue: "binance", symbol, timeframe, enabled })),
+  );
+  const results = await Promise.allSettled(scopes.map(async (scope) => {
+    const response = await fetch(`${internalApi()}/api/v1/evidence/paper/watch`, {
+      method: "POST", body: JSON.stringify(scope), signal: AbortSignal.timeout(8_000),
+      headers: { "content-type": "application/json", ...authHeaders() },
+    });
+    if (!response.ok) throw new Error(response.statusText);
+  }));
+  const changed = results.filter((result) => result.status === "fulfilled").length;
+  return NextResponse.json({ changed, expected: scopes.length },
+    { ...options, status: changed === scopes.length ? 200 : 409 });
+}

@@ -48,9 +48,11 @@ export function PaperForward({ refresh }: { refresh: unknown }) {
   }, [reference, refresh]);
 
   const report = data?.key === reference ? data.report : null;
+  const showOutcomes = report && report.resolved >= report.drift_min_trades;
   return (
     <section className="ai-block" aria-labelledby="paper-title">
-      <h2 id="paper-title">Forward paper test</h2>
+      <h2 id="paper-title">Forward paper observations</h2>
+      <p className="ai-sub">Tracks plans prospectively in a paper portfolio. Replay comparisons use the selected reference window.</p>
       <label>
         <span>Replay reference </span>
         <select value={reference} onChange={(event) => setReference(event.target.value)}>
@@ -58,15 +60,19 @@ export function PaperForward({ refresh }: { refresh: unknown }) {
           {data?.report.references.map((ref) => <option key={ref.id} value={ref.id}>{ref.label}</option>)}
         </select>
       </label>
-      {error ? <p role="status">Paper test could not be loaded.</p> : null}
+      {error ? <p role="status">Paper observations could not be loaded.</p> : null}
+      {!error && !report ? <p role="status">Loading paper observations…</p> : null}
       {report ? (
         <>
           <p className="ai-sub">
             {report.resolved} resolved · {report.open} open
-            {report.mean_r === null ? "" : ` · ${report.mean_r.toFixed(3)}R mean`}.
+            {showOutcomes && report.mean_r !== null ? ` · ${report.mean_r.toFixed(3)}R recorded mean` : ""}.
           </p>
-          {report.resolved ? <PaperCurve points={report.curve} /> : null}
-          {report.drift ? (
+          {report.resolved === 0 && report.open === 0
+            ? <p className="ai-empty">No paper positions are recorded for this selection.</p>
+            : !showOutcomes && <p className="ai-sub">Performance summary available at {report.drift_min_trades} resolved paper positions.</p>}
+          {showOutcomes && report.curve.length ? <PaperCurve points={report.curve} /> : null}
+          {showOutcomes && report.drift ? (
             <p className="vd-flag" role="alert">
               Drift alert · Trade {report.drift.trade}: paper mean {report.drift.mean_r.toFixed(3)}R is {report.drift.direction} replay expectation.
             </p>

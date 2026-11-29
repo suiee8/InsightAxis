@@ -12,8 +12,6 @@ function candidates(): string[] {
   const out: string[] = [];
   if (process.env.IA_API_TOKEN_FILE) out.push(process.env.IA_API_TOKEN_FILE);
   if (process.env.IA_DATA_DIR) out.push(path.join(process.env.IA_DATA_DIR, "api.token"));
-  // Without Docker the API keeps its files in <repo>/data. The web server runs from the repo root (npm start) or from apps/web (npm run dev).
-  out.push(path.join(process.cwd(), "data", "api.token"), path.join(process.cwd(), "..", "..", "data", "api.token"));
   return out;
 }
 
