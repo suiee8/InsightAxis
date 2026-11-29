@@ -75,3 +75,18 @@ A separate [official archive-only audit](phases/phase-10-audit.md#archive-verifi
 Coverage remains limited: 61 ETHUSDT USD-M metrics archives are missing and are outside the registered benchmark inputs; the frozen exclusions are BTCUSDT and ETHUSDT SPOT 1h for 2021-12 and 2023-03; and aggTrades-to-kline volume reconciliation was not run. The integrity-only holdout audit verified 2,176/2,176 partitions, with no price access. It found two three-slot gaps in BTCUSDT and ETHUSDT USD-M metrics on 2025-08-29, outside the registered inputs. All strategies remain Unvalidated.
 
 The [evidence recovery report](phases/phase-10-recovery.md) inventories the recovered outputs, snapshot, receipts and hashes; independently verifies the offending Binance ZIPs against published checksums; and corroborates the timestamps and missing hour with Binance REST data. Original raw ZIPs and the strategy-run access log remain unavailable.
+
+## Phase 11 bounded application replay
+
+No strategy demonstrated risk-adjusted outperformance of both B0 and B1 in the approved Phase 10 A1 comparison. B2-IV-1d had an observed validation Sharpe of 1.296, above the B0 and B1 reference values of 0.899 and 0.684. Both paired 95% intervals for B2-IV-1d included zero. The Phase 11 replay does not establish a benchmark advantage. It covers different, short application windows and reports risk in R. The frozen B0 and B1 results use their original portfolio-return windows. Phase 11 launched no registered trial and opened no holdout data.
+
+The fixed engine fingerprint `31d9c93011551bf2` completed all 28 verified Binance jobs. Results are out of sample within the bounded archive and end at 1 March 2025 UTC. Each combines a 10 bp fee and 2 bp slippage per side at 1×, with the same recorded trade set repriced at 2× and 3×. Application replay omits perpetual funding.
+
+| Interval | Market scopes | Resolved trades across scopes | Resolved per scope | Observed time exposed per scope | BTC regime days per scope |
+| --- | ---: | ---: | ---: | --- | --- |
+| 4h | 14 | 153 | 6–15 | 23.8%–63.1% | 0 bull, 0 bear, 14 sideways, 0 unknown |
+| 1d | 14 | 94 | 3–11 | 8.3%–75.0% | 37 bull, 0 bear, 48 sideways, 0 unknown |
+
+The 247 trades are a coverage count across related markets and intervals. No single scope reached 30 resolved trades. Drawdown, volatility, Sharpe and its 95% interval, mean R and its 95% interval, and win rates are therefore withheld at every cost setting. Exposure is observed time across resolved-trade intervals. The BTC regime labels have no bear coverage. Further risk-adjusted comparisons have insufficient evidence.
+
+The 61 missing ETHUSDT USD-M metrics archives are outside the registered strategy inputs and outside this replay. The four A1 hourly exclusions remain in place. Aggregate-trade volume reconciliation remains outstanding. All 21 configurations stay Unvalidated, and there is no nominee. See the [Phase 11 real-data report](phases/phase-11.md) for run provenance, the per-job export and browser measurements.

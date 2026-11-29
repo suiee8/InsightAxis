@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Iterator
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -14,13 +15,15 @@ import pytest
 from fastapi.testclient import TestClient
 
 from insightaxis_api.config import Settings
+from insightaxis_api.evidence_archive import ARCHIVE_BARS, ArchiveUnavailable, epoch_ms
 from insightaxis_api.ledger.replay import band_of, cost_r, resolve_decisions, summarize_run
 from insightaxis_api.ledger.stats import MIN_SAMPLES, breakdown, curve, score_band
 from insightaxis_api.ledger.store import LedgerStore
 from insightaxis_api.main import create_app
-from insightaxis_api.store import CandleStore
+from insightaxis_api.store import Bars, CandleStore
+from insightaxis_api.timeframes import Timeframe
 
-from .conftest import AUTH, MIN, T_NOW, FakeProvider
+from .conftest import AUTH, MIN, FakeProvider
 
 TF = MIN
 
@@ -163,27 +166,41 @@ class TestSummary:
 # ---- HTTP -----------------------------------------------------------------------------------------------
 
 
+ARCHIVE_END = epoch_ms(date(2025, 3, 1))
+H4 = Timeframe.H4.ms
+ARCHIVE_FIRST = ARCHIVE_END - ARCHIVE_BARS * H4
+
+
+class ReplayArchiveFixture:
+    def read(self, venue, symbol, tf, limit):
+        if venue != "binance":
+            raise ArchiveUnavailable("unavailable market")
+        times = range(ARCHIVE_END - limit * tf.ms, ARCHIVE_END, tf.ms)
+        rows = []
+        for t in times:
+            c = 100 + (t - ARCHIVE_FIRST) // tf.ms
+            rows.append((t, c - 0.5, c + 1, c - 1, c, 10, 5))
+        return Bars.from_rows(rows), "a" * 64
+
+
 @pytest.fixture
 def rc(settings: Settings) -> Iterator[TestClient]:
     app = create_app(settings, providers={"binance": FakeProvider()}, store=CandleStore(":memory:"))
     with TestClient(app, headers=AUTH) as c:
+        app.state.archive = ReplayArchiveFixture()
         yield c
 
 
-def fake_close(t: int) -> float:
-    return FakeProvider().bar(t)[4]
-
-
-def http_decisions(n: int, *, start_ago: int = 600) -> list[dict[str, Any]]:
-    base = T_NOW - T_NOW % MIN - start_ago * MIN
+def http_decisions(n: int) -> list[dict[str, Any]]:
+    base = ARCHIVE_END - n * H4
     out = []
     for i in range(n):
-        bar_t = base + i * MIN
-        e = fake_close(bar_t)
+        bar_t = base + i * H4
+        e = 100 + (bar_t - ARCHIVE_FIRST) // H4
         out.append(
             {
                 "barT": bar_t,
-                "createdAt": bar_t + MIN,
+                "createdAt": bar_t + H4,
                 "bias": "long",
                 "confidence": "medium",
                 "confidenceScore": 40 + (i % 3) * 20,
@@ -206,11 +223,13 @@ def http_decisions(n: int, *, start_ago: int = 600) -> list[dict[str, Any]]:
 BODY = {
     "venue": "binance",
     "symbol": "BTC/USDT",
-    "timeframe": "1m",
+    "timeframe": "4h",
     "fee_bps": 10,
     "slippage_bps": 2,
     "fingerprint": "0123456789abcdef",
     "agent_version": "1.0.0",
+    "archive_receipt_sha256": "a" * 64,
+    "higher_receipts": {"1d": "a" * 64},
 }
 
 
@@ -236,13 +255,13 @@ class TestHttp:
         assert listed[0]["id"] == j["id"]
 
     def test_stats_for_the_verdict_card(self, rc: TestClient) -> None:
-        assert rc.get("/api/v1/replay/stats?venue=binance&symbol=BTC/USDT&timeframe=1m").json() == {
+        assert rc.get("/api/v1/replay/stats?venue=binance&symbol=BTC/USDT&timeframe=4h").json() == {
             "available": False,
             "reason": "no replay of this market and timeframe yet",
         }
         rc.post("/api/v1/replay/runs", json={**BODY, "decisions": http_decisions(300)})
         s = rc.get(
-            "/api/v1/replay/stats?venue=binance&symbol=BTC/USDT&timeframe=1m&setup=trend%20continuation&score=45"
+            "/api/v1/replay/stats?venue=binance&symbol=BTC/USDT&timeframe=4h&setup=trend%20continuation&score=45"
         ).json()
         assert s["available"] and s["label"] == "replayed" and s["band"] == "40-60"
         assert set(s) >= {"out", "in", "fingerprint", "split_ts", "min_samples"}

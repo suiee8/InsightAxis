@@ -14,8 +14,9 @@ from insightaxis_api.backtest.engine import max_drawdown, metrics, simulate
 from insightaxis_api.backtest.strategies import STRATEGIES, signal
 from insightaxis_api.backtest.walkforward import MAX_COMBOS, grid_combos, walk_forward
 from insightaxis_api.config import Settings
+from insightaxis_api.evidence_archive import ArchiveUnavailable
 from insightaxis_api.main import create_app
-from insightaxis_api.store import CandleStore
+from insightaxis_api.store import Bars, CandleStore
 
 from .conftest import AUTH, FakeProvider
 
@@ -236,10 +237,20 @@ class TestWalkForward:
             walk_forward(market(900), "ema_cross", self.GRID, **{**self.KW, "by": "vibes"})
 
 
+class BacktestArchiveFixture:
+    def read(self, venue, symbol, tf, limit):
+        if venue != "binance":
+            raise ArchiveUnavailable("unavailable market")
+        prices = market(limit)
+        times = np.arange(limit) * tf.ms + 1_700_006_400_000
+        return Bars(times, prices["o"], prices["h"], prices["l"], prices["c"], np.ones(limit)), "a" * 64
+
+
 @pytest.fixture
 def bc(settings: Settings) -> Iterator[TestClient]:
     app = create_app(settings, providers={"binance": FakeProvider()}, store=CandleStore(":memory:"))
     with TestClient(app, headers=AUTH) as c:
+        app.state.archive = BacktestArchiveFixture()
         yield c
 
 
@@ -247,8 +258,8 @@ class TestRoute:
     BODY = {
         "venue": "binance",
         "symbol": "BTC/USDT",
-        "timeframe": "1m",
-        "bars": 1500,
+        "timeframe": "4h",
+        "bars": 400,
         "strategy": "ema_cross",
         "params": {"fast": 5, "slow": 20},
     }
@@ -260,7 +271,7 @@ class TestRoute:
     def test_single_run_reports_costs_and_next_open_execution(self, bc: TestClient) -> None:
         j = bc.post("/api/v1/backtest", json=self.BODY).json()
         assert j["mode"] == "single" and j["costs"]["execution"] == "next bar open"
-        assert j["costs"]["fee_bps_per_side"] == 10.0 and j["data"]["bars"] == 1500
+        assert j["costs"]["fee_bps_per_side"] == 10.0 and j["data"]["bars"] == 400
         proof = bc.get(f"/api/v1/ledger/run-provenance/{j['id']}").json()
         assert proof["kind"] == "backtest" and proof["provenance"] == j["provenance"]
         assert j["provenance"]["random_seed"] == 104729 and len(j["provenance"]["data_sha256"]) == 64
@@ -301,21 +312,21 @@ class TestRoute:
         body = {
             **self.BODY,
             "walk_forward": {
-                "train": 400,
-                "test": 200,
+                "train": 200,
+                "test": 100,
                 "score": "total_return",
                 "grid": {"fast": [5, 9], "slow": [20, 40]},
             },
         }
         j = bc.post("/api/v1/backtest", json=body).json()
-        assert j["mode"] == "walk_forward" and len(j["folds"]) == (1500 - 600) // 200 + 1
+        assert j["mode"] == "walk_forward" and len(j["folds"]) == (400 - 300) // 100 + 1
         assert len(j["fold_times"]) == len(j["folds"]) and j["oos"]["trades"] >= 0
         assert all(f["train"][1] + 1 == f["test"][0] for f in j["folds"])
 
     def test_errors(self, bc: TestClient) -> None:
         post = bc.post
         assert post("/api/v1/backtest", json={**self.BODY, "strategy": "nope"}).status_code == 422
-        assert post("/api/v1/backtest", json={**self.BODY, "venue": "kraken"}).status_code == 404
+        assert post("/api/v1/backtest", json={**self.BODY, "venue": "kraken"}).status_code == 422
         assert (
             post("/api/v1/backtest", json={**self.BODY, "params": {"fast": 50, "slow": 10}}).status_code
             == 422
@@ -327,7 +338,7 @@ class TestRoute:
         assert (
             post(
                 "/api/v1/backtest",
-                json={**self.BODY, "walk_forward": {"train": 400, "test": 200, "grid": big}},
+                json={**self.BODY, "walk_forward": {"train": 200, "test": 100, "grid": big}},
             ).status_code
             == 422
         )

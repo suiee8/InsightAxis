@@ -4,7 +4,8 @@ Real-time charts for any asset, plus an analyst agent whose every number comes f
 deterministic tool. Zero cost by default: no paid services and no API keys are needed to run it.
 
 Development and verification status is in [PROGRESS.md](PROGRESS.md) and [docs/acceptance.md](docs/acceptance.md).
-Phase 10 strategy results and their limitations are in the [evidence report](docs/EVIDENCE.md).
+The [evidence report](docs/EVIDENCE.md) records the registered Phase 10 results and the Phase 11 real-data replay.
+The [Phase 11 verification report](docs/phases/phase-11.md) covers seeded markets, screenshots, timings, and specific feature and evidence limits. All 21 registered configurations remain Unvalidated.
 
 Working today:
 
@@ -40,6 +41,12 @@ Exchange instruments trade at their own prices and can have different hours, liq
 Reports: [Phase 1](docs/phases/phase-1.md), [2](docs/phases/phase-2.md), [3](docs/phases/phase-3.md), [4](docs/phases/phase-4.md), [5](docs/phases/phase-5.md), [6](docs/phases/phase-6.md), [7](docs/phases/phase-7.md), [8](docs/phases/phase-8.md).
 Roadmap, deferred items and what has been verified: [PROGRESS.md](PROGRESS.md). Acceptance against the original criteria: [docs/acceptance.md](docs/acceptance.md).
 Security model: [docs/security.md](docs/security.md). Market-data providers: [docs/providers.md](docs/providers.md).
+
+## Archive-backed evidence
+
+Set `IA_EVIDENCE_DIR` to the verified Binance archive root containing `history.duckdb` and `parquet`. In PowerShell, use `$env:IA_EVIDENCE_DIR = '<evidence-root>'` before starting the API. For Docker, use a read-only bind mount and set the value to the corresponding container path. The app uses the complete archive months before `IA_EVIDENCE_END`, which defaults to 1 March 2025 UTC.
+
+Open **Data health** to see coverage and **Evidence** to browse imported markets and queue the fixed bounded 4h or 1d replay. **Start paper logging** enables prospective tracking for the displayed continuous market and interval. Replay and catch-up add zero to the forward clock. The live chart and live paper logging require an enabled feed. See the [seed and acceptance steps](docs/phases/phase-11.md#run-on-a-configured-machine).
 
 ## 5-minute quickstart
 

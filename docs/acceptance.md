@@ -20,3 +20,7 @@ All numbers are from one laptop (Core i5-1235U, 8 GB, Windows, Docker Desktop, h
 - No real model provider was called; presets are checked against documentation only (`docs/phases/phase-6.md`).
 - Screen readers were not tested; axe-core found 0 violations on 14 page states after fixes.
 - The calibration and "Strong" gate need hundreds of resolved verdicts; the ledger is empty on a new machine, by design.
+
+## Phase 11 real data
+
+The [Phase 11 report](phases/phase-11.md#real-data-screenshots-and-performance) records eight production screenshots and evidence-ready timings against 28 stored Binance replays. All eight measured under two seconds on localhost. Live exchange delivery, prospective accrual and laptop memory are outside those measurements.

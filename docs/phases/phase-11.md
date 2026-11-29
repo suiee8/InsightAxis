@@ -1,53 +1,83 @@
-# Phase 11 evidence surfaces
+# Phase 11 — App evidence and real-data acceptance
 
-The pre-existing app had separate ledger and replay summaries. A fresh instance had no local replays or resolved paper positions. The Phase 10 Windows archives and trial results are separate from the application ledger. Phase 11 uses application replay and distinct prospective paper records. Phase 10's variant registry, holdout boundary and trust gate remain in effect.
+The final holdout is sealed. The 21 registered configurations remain Unvalidated, with no nomination. This phase seeded the existing application replay engine from verified Binance archives and exercised the app in headless Chromium.
 
-## 11.2 Shared statistics and replay jobs
+| Section | Current status | Local commits |
+| --- | --- | --- |
+| 11.0 Audit | Done. Sources, missing panels and scope recorded. | [Audit](phase-11-audit.md), `de43ba2` |
+| 11.1 Data foundation | Done for the bounded archive and Data Health inventory. | `571d8a7`, `bd0f58e` |
+| 11.2 Shared statistics | Market-scoped replay and paper implemented. Full multidimensional backtest and benchmark query unification remains open. | `e79b632`, `571d8a7` |
+| 11.3 Paper logging | Persistence, restart recovery, labelled cached bars and clocks implemented. Prospective exchange behavior remains unverified. | `6d4aac2`, `5a6f1a9`, `17252b4`, `d243fe8` |
+| 11.4 Descriptive enrichment | BTC regime, cached-close snapshot and level hit summaries implemented. Per-engine SignalObject, broad market-state fields and MAE/MFE remain open. | `8602be5`, `571d8a7`, `d243fe8` |
+| 11.5 Page integration | All eight surfaces have archive coverage or shared evidence. Collection tagging and notes, matched benchmark comparisons and some page-specific enrichments remain open. | `71f2e1d`, `bd0f58e`, `d243fe8` |
+| 11.6 Real-data acceptance | Eight screenshots and eight evidence-ready timings under 2 seconds. Cloud measurements only. | See below |
 
-The typed `GET /api/v1/evidence/stats` response selects a market and keeps the latest bounded replay's out-of-sample trades separate from paper positions. Outcomes include net R, maximum cumulative drawdown in R, sample volatility in R, non-annualized trade Sharpe and a deterministic circular five-trade block-bootstrap 95% interval, time exposure based on the union of active trade intervals, and regime counts. Sharpe needs at least 30 outcomes and nonzero dispersion. Empty and unknown results remain explicit.
+## Stored data and seed
 
-The application background replay accepts one market at a time in a process. The job uses the unchanged decisions and fee model of the existing application replay, with up to 400 bars per timeframe. Fetch and resolution requests share the server-enforced cutoff before 2025-03-10 UTC. Historical bars must be closed, aligned, finite, continuous and reach the last eligible bucket. Gaps, unsupported market sessions and insufficient history block the job. Jobs are process-local, while completed runs persist in the ledger. No registered Phase 10 variant was evaluated.
+Used the recovered cloud copy at `<recovery-root>` and its existing source-checksum report. The source-scan SHA-256 is `b777336f58c7323daa9181dd94cc872d74812860e058ceb7d76dfe00d5432950`. The original Windows import was outside this workspace. No ZIP reimport or full Phase 10 audit was performed. The derived read-only store `data/phase11-archive/history.duckdb` has SHA-256 `e4a8c0811f6824ee1fc4c1d725f945302055256cbe7209065b5cf5554ab68f42`. Its per-file Parquet checksums bind the derived copy. Data Health shows 32 stored candle series, including four hourly series outside bounded replay.
 
-Verification includes the typed response contract, a fixture proving provider calls stop before the holdout boundary and boundary decisions are refused, and the existing web replay, engine golden and agent suites.
+The 12 spot markets are BTC, ETH, BNB, XRP, SOL, ADA, DOGE, TRX, LINK, LTC, BCH and AVAX against USDT. Two additional USD-M markets are BTC and ETH. Each of the 28 jobs used exactly 400 closed, continuous candles on 4h or 1d through the exclusive 1 March 2025 UTC archive boundary. The application requires the source ZIP checksum receipt, format 2, matching Parquet SHA-256, absence of critical candle flags and exact candle continuity. Four-hour jobs also verified their own 367-bar daily context. The 4h and daily sources exclude all 1h data by construction, including the four frozen A1 partitions. The archive boundary precedes the 10 March 2025 UTC registered holdout start. The replay refuses missing or incompatible receipts, and a failed gate never falls through to a live provider.
 
-## 11.3 Prospective logging
+`scripts/evidence/phase11_seed.py` queued jobs serially, one symbol and one interval at a time, on the production Next worker. The 28 completed jobs took a combined 52.117 seconds. Per job they took 1.754–2.436 seconds. Peak combined API and web process RSS sampled every 0.4 seconds was 589.08 MiB. This is a process-tree observation on the cloud machine. Intel i5 and Windows performance remain unmeasured.
 
-Paper tracking is opt-in for each continuously traded market and timeframe. The web process claims at most one due observation per 15-second cycle. SQLite persists tracking, expiring leases, the forward clock, completed observation cursor and catch-up counts. The existing engine-only analysis, paper risk enrollment and resolver handle each fresh verdict. The existing trust gate remains unchanged.
+Replay source commit `571d8a76b5f3bad56ef9f508300f4485b1b9c849`, fingerprint `31d9c93011551bf2`, bootstrap seed `104729`. The app uses its existing ledger-plan resolution and stop-first policy, a 10 bp fee and 2 bp slippage per side at 1×, and both contributions scaled at 2× and 3×. Perpetual funding is omitted in this application replay, unlike the Phase 10 protocol calculation. The export records per-job cost settings, timings, memory, run ID, code and data SHA-256, submitted-decision hash, primary and higher timeframe receipt manifests and resolution endpoints. `replay-runs.jsonl` SHA-256 is `ecbafdbcb568a035217a59209efabdb06bdc57eb3dfabc297d13412413a4ef3b`. `replay-summary.csv` flattens the 84 scope-by-cost rows. The isolated SQLite ledger is `data/phase11-seeded/ledger.sqlite`. After service restart the runner recognized all 28 completed run IDs and launched zero jobs. An interrupted in-flight job can start again for that scope.
 
-A catch-up label counts missed intervals when a current observation succeeds after a gap. The scheduler does not backdate verdicts or paper entries. Failed data-quality checks remain visible and leave the observation eligible to retry. A stable verdict ID lets a worker resume after a saved observation. For the automatic logging path, the live candle lookback must fit after the sealed Phase 10 interval; the worker rejects a market when its full warmup would cross it. The elapsed clock measures wall time since first enabling this market, and is hidden while paused.
+## Paper clock and restart
 
-Verification: 31 affected API tests and 20 affected web tests passed, including claim deduplication, catch-up counts, holdout warmup rejection, persisted clock and retry-safe receipt IDs. Web typecheck and Ruff passed.
+Enable tracking from the shared evidence panel at a continuously traded market and selected interval. The server worker checks for due markets every 15 seconds. It stores an engine-only verdict for the latest eligible close, including a no-plan verdict. The lease expires if a process exits. A stable per-bar verdict ID lets the worker reuse a saved verdict after restart.
 
-## 11.5 Page integration
+Laptop sleep and server downtime leave gaps. After the next successful observation, the worker records up to 200 earlier missed closed bars already in the post-holdout live cache as `catch_up` observations. SQLite preserves the records and cursor. Any interval outside the cached set remains a missing interval. Catch-up observations have no retrospective verdict or position and never contribute to the 100 resolved live trades. Paper logging, outcome resolution and a usable rate require ongoing live data and runtime. The Dashboard shows resolved and open counts, elapsed time while enabled, a time estimate when a resolution rate exists, and drift readiness. The acceptance ledger has zero live positions and no rate or drift estimate.
 
-Dashboard, the Analyze result, Collection, Backtest and AI Models use the same market-scoped evidence panel. It presents replay and live paper separately, shows resolved and open counts, explains missing samples and offers one-click replay, paper tracking, and retry. Collection's existing paper, calibration, comparison and breakdown views and Analyze's replay breakdown read under the evidence stats API. Manual Backtest and Replay tools retain their explicit run controls and result views.
+## Real-data screenshots and performance
 
-Verification: 18 replay and stats API tests and 9 affected web tests passed. Web lint and typecheck passed. Seeded browser checks follow enrichment.
+One fresh Chromium browser context per surface against the production build and the same stored Binance runs. Times are from navigation to DOMContentLoaded and until the actual server-provided evidence count appeared. Browser acceptance verified a USD-M ETH market switch on Evidence. Exchange connections, paid AI providers and external requests were disabled for this run. Analyze is the verdict surface on Dashboard.
 
-## 11.4 Descriptive enrichment
+| Surface | DOM | Evidence ready | Capture |
+| --- | ---: | ---: | --- |
+| Dashboard | 82 ms | 780 ms | `dashboard.png` |
+| Atlas | 125 ms | 570 ms | `atlas.png` |
+| Analyze | 124 ms | 539 ms | `analyze.png` |
+| Collection | 53 ms | 472 ms | `collection.png` |
+| Backtest | 96 ms | 519 ms | `backtest.png` |
+| AI Models | 123 ms | 512 ms | `ai-models.png` |
+| Evidence | 49 ms | 449 ms | `evidence.png` |
+| Data Health | 92 ms | 473 ms | `data-health.png` |
 
-Regime coverage labels a trade by BTC's trailing 60-day return at the time of the trade, using continuous, closed Binance daily candles already in the application cache. Above +15% is bull, below −15% is bear, and the middle is sideways. Missing or noncontinuous history gives unknown. Historical and live cache reads are bounded on opposite sides of the sealed interval.
+The initial Analyze timing was 2,151 ms. The final build shares concurrent requests between Dashboard and Analyze and passed the two-second check. These are evidence-ready timings on localhost. Live chart load, external data delivery, market/provider uptime and an Intel i5 remain unverified.
 
-The market-state snapshot shows the cached close, its timestamp, the adjacent-bar move when present and the BTC regime. Key-level base rates count recorded target-1 and stop outcomes among resolved positions that had those levels. These are descriptive observed frequencies with denominators and optional Wilson intervals. Enrichment attaches only to the stats response and changes no engine input, plan, sizing or edge status.
+| Surface | Remaining empty or insufficient panels |
+| --- | --- |
+| Dashboard and Atlas | Live chart, watchlist quotes, market listings and heatmap need an enabled exchange feed. Historical evidence is visible, and the live paper counter shows 0 of 100. |
+| Analyze | The live verdict, its setup-specific comparison and AI writeup require a current verified feed and an explicit Analyze action. Historical context and its sample count load independently. |
+| Collection | No live positions, saved verdicts or user collections exist in the isolated acceptance ledger. The seeded replay and forward counts are visible. |
+| Backtest | The manual strategy result is empty before the user runs it. Saved bounded engine runs are under Analyst Engine Replay. All statistical intervals in the bounded out-of-sample replays are below the 30-trade sample gate. |
+| AI Models | There are zero configured providers, verdict writeups or provider trials. Engine replay is visible. Model comparison depends on prospective observations. |
+| Evidence | The frozen A1 result table and seeded replay are visible. The held-out trust criteria await an approved holdout record. Live paper remains at 0 of 100. |
+| Data Health | Archive inventory and known gaps are visible. Historic aggregate-trade volume reconciliation remains outstanding. |
 
-Verification: five enrichment and shared-contract tests, web typecheck, lint and Ruff passed.
+The browser shows all real out-of-sample counts and the available exposure and regime information. See [EVIDENCE.md](../EVIDENCE.md#phase-11-bounded-application-replay) for the conclusion and sample counts.
 
-## 11.6 Acceptance
+## Verification
 
-The acceptance API uses a new temporary store and a deterministic synthetic provider. Fixture runs and paper outcomes are for UI verification only. No live market result, Phase 10 strategy attempt, or holdout read was performed. The fixture refuses to serve timestamps in the sealed window. The production Next build ran against this API with Chromium headless.
+| Test | Result |
+| --- | --- |
+| `test_real_evidence_pages_use_shared_stats_contract` | Passed. Browser compares each panel's replay count and paper clock with the typed stats response and verifies the insufficiency message and Data Health count. |
+| `test_typed_stats_contract_separates_paper_and_pre_holdout_replay` | Passed. Replay rows change replay stats and add zero to paper. Unverified candidates and boundary rows are ignored. |
+| `test_phase11_holdout_cutoff_refuses_before_opening_database`, `test_phase11_job_refuses_holdout_candles_before_any_engine_store_call`, `test_historical_fetch_and_resolution_never_request_holdout`, `test_paper_warmup_rejects_reads_into_the_holdout` | Passed. Archive, browser-worker, resolution and live warmup cutoff paths reject the sealed interval. |
+| `test_unverified_archive_windows_are_refused_with_receipt_and_checksum_reasons` | Passed. Missing receipt, unverified source ZIP and tampered Parquet each produce a specific reason. |
+| `test_catchup_persists_across_restart_and_never_counts_as_a_live_trade` | Passed. Reopening SQLite finds the labelled observation and the paper count stays zero. |
+| `test_each_holdout_condition_is_required`, `test_forward_requires_one_hundred_comparable_live_outcomes_inside_holdout_interval` | Passed. Required holdout boundaries and the prospective requirement are enforced by the unchanged trust gate. |
 
-| Surface | Evidence-ready time | Capture |
-| --- | ---: | --- |
-| Dashboard | 666 ms | `dashboard.png` |
-| Analyze result | 632 ms from clicking Analyze | `analyze.png` |
-| Collection | 411 ms | `collection.png` |
-| Backtest | 414 ms | `backtest.png` |
-| AI Models | 389 ms | `ai-models.png` |
+The targeted Python run passed 76 tests. A follow-up passed 40 API route and stats checks after the drift response and archive selector were added. Web replay and scheduler suites passed 10 tests. The historical fixture acceptance belongs to commit `159ac9b`. The current screenshot evidence comes from the stored archive and the real seeded ledger.
 
-The page timings measure navigation to visible replay and paper counts in one local browser context. These measurements cover the fixture and machine used for the test. They do not characterize production network latency. The browser also verified start/pause of paper tracking and completion of a bounded ETH fixture replay, with the stored result strictly before the cutoff. Existing paper trust-gate tests passed unchanged. Live exchange uptime and future paper collection depend on the deployment and its data providers.
+## Run on a configured machine
 
-To repeat locally, build Next with `NEXT_PUBLIC_API_URL=http://127.0.0.1:18131` and `NEXT_PUBLIC_BINANCE_WS_URL=ws://127.0.0.1:1`. From the root, start the fixture in a disposable directory with `PYTHONPATH=. uv run --project apps/api python scripts/e2e/phase11_seed.py --data-dir <empty-directory>`. Start the bundled web server on port 18130 with `IA_INTERNAL_API_URL=http://127.0.0.1:18131`, `IA_API_TOKEN=phase11-synthetic-fixture-api-token`, and `IA_BINANCE_DEPTH_WS_URL=ws://127.0.0.1:1`. Run `node scripts/e2e/phase11.mjs` with Chromium installed. The captures and timing JSON default to `artifacts/phase-11`.
+Point `IA_EVIDENCE_DIR` at a format-2 root containing `history.duckdb` and its `parquet` directory. The default `IA_EVIDENCE_END=2025-03-01` uses a complete pre-holdout month boundary. Keep the application ledger in a writable `IA_DATA_DIR`. The recovered-cloud projection is optional for an installation with the original format-2 store.
 
-One Docker Compose rebuild produced both images with TLS verification enabled and a temporary cloud CA secret for dependency downloads. A separate Compose smoke verified API health, the production Collection page and the token-protected stats proxy on a fresh empty ledger.
+For the production browser check, build Next using the API URL for your test instance. Start the API, start the production web server with `IA_INTERNAL_API_URL` and its shared token configuration, and use `IA_CODE_COMMIT` for the exact checked-out revision. On Linux, run `scripts/evidence/phase11_seed.py --help` for the serial seed command and its process IDs. Run `node scripts/e2e/phase11-real.mjs <output-directory>` against the seeded site with Chromium installed. Normal app archive selection is under Evidence. The per-market job can also be queued from the panel.
 
-The existing Phase 10 data foundation remains separate. No Windows data store was copied into this environment. A live installation starts with its own counts, and the evidence panel points users to the relevant replay or paper action.
+For Docker, mount the evidence root into the API service as a read-only directory and set `IA_EVIDENCE_DIR` to that in-container path. The archive can be kept outside the application data volume, so restarting the app leaves the archive and the app ledger independent.
+
+## Docker rebuild
+
+One final Compose rebuild produced both the API and web images. The cloud build mounted the host's CA bundle as a temporary BuildKit secret for dependency downloads, with TLS verification enabled. A separate no-build smoke passed API health, the production Evidence page, the authenticated stats proxy and the explicit missing-archive state on a fresh Compose volume. The real-data browser timing and screenshots used the production standalone app and the seeded archive described above.

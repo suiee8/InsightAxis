@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from insightaxis_api.feed_integrity import PRE_HOLDOUT_END_MS
+from insightaxis_api.ledger.overview import summarize_evidence
 from insightaxis_api.timeframes import Timeframe
 
 from .conftest import AUTH
@@ -32,7 +33,13 @@ def test_typed_stats_contract_separates_paper_and_pre_holdout_replay(client):
         "decisions": 35,
         "summary": {
             "pre_holdout": True,
-            "provenance": {"resolution_last_ts": first + 100},
+            "archive_verified": True,
+            "provenance": {
+                "resolution_last_ts": first + 100,
+                "code_commit": "a" * 40,
+                "data_sha256": "b" * 64,
+                "archive_receipt_sha256": "c" * 64,
+            },
             "out": {"decisions": {"decisions": 33}},
         },
     }
@@ -41,10 +48,14 @@ def test_typed_stats_contract_separates_paper_and_pre_holdout_replay(client):
             "created_at": first + i * 3,
             "exit_ts": first + i * 3 + 1,
             "r": 1.0 if i % 2 else -0.5,
+            "net_r": 1.0 if i % 2 else -0.5,
             "segment": "out",
         }
         for i in range(32)
     ]
+    run["summary"]["stress"] = {
+        "1x": summarize_evidence(trades, first, first + 100, decisions=33).model_dump()
+    }
     rid = store.add_run(run, [*trades, trades[0] | {"segment": "in", "r": 99}])
     store.add_run(run | {"last_ts": PRE_HOLDOUT_END_MS}, [])
     store.add_run(run | {"summary": {"pre_holdout": False}}, [])
@@ -64,10 +75,9 @@ def test_typed_stats_contract_separates_paper_and_pre_holdout_replay(client):
 def test_historical_fetch_and_resolution_never_request_holdout(client, fake):
     query = PARAMS | {"pre_holdout": True, "limit": 400}
     r = client.get("/api/v1/candles", params=query)
-    assert r.status_code == 200, r.text
-    end = PRE_HOLDOUT_END_MS - Timeframe.H4.ms - 1
-    assert r.json()["count"] == 400
-    assert all(call[-1] <= end for call in fake.range_calls)
+    assert r.status_code == 422
+    assert "No verified Phase 10 store is configured" in r.json()["detail"]
+    assert not fake.range_calls
     assert fake.latest_calls == 0
 
     before = len(fake.range_calls)
