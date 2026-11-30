@@ -20,7 +20,7 @@ export function EquityChart({ values, label, unit = "R", baseline = 0 }: { value
   );
 }
 
-export function SeriesSummary({ series, minimum = MIN_PHASE12_SAMPLE }: { series: Series; minimum?: number }) {
+export function SeriesSummary({ series, minimum = MIN_PHASE12_SAMPLE, showEquity = true }: { series: Series; minimum?: number; showEquity?: boolean }) {
   if (series.resolved < minimum) return <p className="ai-sub">{series.resolved} of {minimum} resolved. Sample-based metrics await more outcomes.</p>;
   const histogram = Object.entries(series.r_histogram);
   const largest = Math.max(1, ...histogram.map(([, count]) => count));
@@ -33,7 +33,7 @@ export function SeriesSummary({ series, minimum = MIN_PHASE12_SAMPLE }: { series
         <div><dt>Per-trade Sharpe</dt><dd>{numberLabel(series.sharpe)} <small>95% CI {intervalLabel(series.sharpe_95)}</small></dd></div>
       </dl>
       <div className="phase12-visuals">
-        <EquityChart values={series.equity_r} label="Cumulative net R" />
+        {showEquity && <EquityChart values={series.equity_r} label="Cumulative net R" />}
         <figure className="phase12-chart">
           <figcaption>Distribution of net R</figcaption>
           <ul className="phase12-histogram">
@@ -61,7 +61,7 @@ export function GroupTable({ groups, label }: { groups: Group[]; label: string }
               <>
                 <td>{pctLabel(group.win_rate)} ({intervalLabel(group.win_ci, pctLabel)})</td>
                 <td>{numberLabel(group.mean_r)} ({intervalLabel(group.mean_ci)})</td>
-                <td>{group.mean_cost_r == null ? "Unrecorded" : `${numberLabel(group.mean_cost_r, 3)}R`}</td>
+                <td>{group.mean_cost_r == null ? "Unrecorded" : `${numberLabel(group.mean_cost_r, 3)} R`}</td>
               </>
             )}
           </tr>

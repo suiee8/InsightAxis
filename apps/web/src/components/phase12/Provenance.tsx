@@ -1,13 +1,13 @@
 import { timeLabel, type Provenance as Receipt } from "@/lib/phase12";
 
-export function Provenance({ receipt }: { receipt: Receipt }) {
+export function Provenance({ receipt, compact = false }: { receipt: Receipt; compact?: boolean }) {
   return (
-    <div className="phase12-provenance">
+    <div className={compact ? "phase12-provenance phase12-provenance-compact" : "phase12-provenance"}>
       <span className="badge" data-state="planned">{receipt.source}</span>
       <span>n = {receipt.n == null ? "unrecorded" : receipt.n.toLocaleString()}</span>
       <span>{receipt.first == null ? "Period unrecorded" : `${timeLabel(receipt.first)} – ${timeLabel(receipt.last)}`}</span>
       <span>Engine <code>{receipt.fingerprint ?? "Unrecorded"}</code></span>
-      {receipt.provenance?.data_sha256 ? (
+      {!compact && receipt.provenance?.data_sha256 ? (
         <details><summary>Data receipt</summary>
           <dl className="evidence-measures">
             <div><dt>Run ID</dt><dd><code>{receipt.id}</code></dd></div>

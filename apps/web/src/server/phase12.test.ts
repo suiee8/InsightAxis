@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Scope, Trade } from "@/lib/phase12";
-import { tradeCsv, tradePage, validScope } from "./phase12";
+import { scopeSummary, tradeCsv, tradePage, validScope } from "./phase12";
 
 const row = (id: string, setup: string, symbol = "ETH/USDT") => ({ id, setup, symbol,
   regime: "sideways", timeframe: "4h", outcome: "tp", fingerprint: "31d9c93011551bf2" }) as Trade;
@@ -36,5 +36,18 @@ describe("Phase 12 statistics contract", () => {
     const paper = { ...scope, meta: { ...scope.meta, source: "Live paper" as const }, trades: [] };
     expect(tradePage(paper, new URLSearchParams()).trades).toEqual([]);
     expect(tradePage(paper, new URLSearchParams()).meta.source).toBe("Live paper");
+  });
+
+  it("sorts before pagination, keeps missing values at the end, and leaves the receipt and stored order intact", () => {
+    const values = { ...scope, trades: scope.trades.map((trade, i) => ({ ...trade, net_r: i === 60 ? null : i })) };
+    const start = tradePage(values, new URLSearchParams("sort=net_r&order=desc"));
+    const tail = tradePage(values, new URLSearchParams("page=2&sort=net_r&order=desc"));
+    expect(start.trades).toHaveLength(50);
+    expect(start.trades[0]?.net_r).toBe(59);
+    expect(tail.trades[0]?.net_r).toBe(9);
+    expect(tail.trades.at(-1)?.net_r).toBeNull();
+    expect(values.trades[0]?.net_r).toBe(0);
+    expect(start.meta).toBe(scope.meta);
+    expect(scopeSummary(values)).not.toHaveProperty("trades");
   });
 });

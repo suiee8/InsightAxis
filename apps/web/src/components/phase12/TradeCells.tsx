@@ -6,8 +6,8 @@ export function MarketCell({ symbol, interval, venue }: { symbol: string; interv
   return (
     <div className="phase12-cell">
       <strong>{symbol}</strong>
-      <span className="phase12-cell-line">{interval.toUpperCase()}</span>
-      <span className="phase12-cell-line">{venue}</span>
+      <span className="phase12-cell-line">{interval.toLowerCase()}</span>
+      <span className="phase12-cell-line">{venue.charAt(0).toUpperCase() + venue.slice(1)}</span>
       {outsideEvidenceBase(interval) ? <small>Not covered by the evidence base</small> : null}
     </div>
   );
@@ -30,6 +30,6 @@ export function planCostR(entry: number | null, stop: number | null, exit: numbe
 
 export function CostLabel({ cost, estimated = false }: { cost?: number | null; estimated?: boolean }) {
   return cost == null ? <span>Cost unrecorded</span> : (
-    <span>{cost.toFixed(3)}R round trip{estimated ? " estimated" : ""}{cost > 0.5 ? " · Cost-dominated" : ""}</span>
+    <span>{cost.toFixed(3)} R{estimated ? " estimated" : ""}{cost > 0.5 ? " · Cost-dominated" : ""}</span>
   );
 }

@@ -20,11 +20,13 @@ from insightaxis_api.evidence_archive import MARKETS, EvidenceArchive
 from insightaxis_api.ledger.enrichment import btc_regime
 from insightaxis_api.ledger.overview import summarize_evidence
 from insightaxis_api.ledger.replay import cost_r
+from insightaxis_api.ledger.risk import DEFAULT_RISK_PCT, FEE_BPS, MAX_RISK_PCT, SLIPPAGE_BPS
 from insightaxis_api.ledger.stats import wilson
 from insightaxis_api.ledger.temporal_risk import BLOCK_DAYS, temporal_risk
 from insightaxis_api.provenance import candles_sha256
 from insightaxis_api.timeframes import Timeframe
 
+from phase12_reference import reference_snapshot
 from phase12_seed import END, FINGERPRINT, HOLDOUT_START, ROOT, START
 
 HOLDOUT_END = 1767225600000
@@ -34,8 +36,10 @@ STORE = ROOT / "data"
 OUTPUT = STORE / "phase12" / "stats"
 INTERVALS = ("4h", "1d")
 FEES = ("1x", "2x", "3x")
-GROUPS = ("confidence", "setup", "timeframe", "symbol", "regime", "model")
+GROUPS = ("confidence", "band", "setup", "timeframe", "symbol", "asset", "regime", "model")
 A1_DIGEST = "daff0a7b564e4b9a5f0b05dc3cffcaa844fb544f4497ff49222523e44f75ae89"
+RISK_MODEL = {"default_pct": DEFAULT_RISK_PCT, "maximum_pct": MAX_RISK_PCT,
+              "fee_bps": FEE_BPS, "slippage_bps": SLIPPAGE_BPS, "fingerprint": FINGERPRINT}
 
 
 def connect(path: Path) -> sqlite3.Connection:
@@ -88,12 +92,50 @@ def groups(rows: list[dict]) -> dict:
     for dimension in GROUPS:
         labels: dict[str, list[dict]] = defaultdict(list)
         for row in rows:
-            labels[str(row.get(dimension) or "Unrecorded")].append(row)
+            value = (row.get("symbol") or "").split("/")[0] if dimension == "asset" else row.get(dimension)
+            labels[str(value or "Unrecorded")].append(row)
         breakdowns[dimension] = [
             {"label": label} | aggregate(items)
             for label, items in sorted(labels.items(), key=lambda item: (-len(item[1]), item[0]))
         ]
     return breakdowns
+
+
+def replay_metrics(rows: list[dict], first: int, last: int, *, pooled: bool = False) -> dict:
+    """Trade-weighted gross, cost and net statistics; pool intervals resample shared calendar days."""
+    if len(rows) < MINIMUM:
+        return {"n": len(rows)}
+    net = np.asarray([row["net_r"] for row in rows])
+    cost = np.asarray([row["cost_r"] for row in rows])
+    if pooled:
+        days = (last - first) // DAY
+        index = np.asarray([min((row["exit_ts"] - first) // DAY, days - 1) for row in rows])
+        sums = np.bincount(index, weights=net, minlength=days)
+        counts = np.bincount(index, minlength=days)
+        rng = np.random.default_rng(104729)
+        starts = rng.integers(0, days, size=(1000, math.ceil(days / BLOCK_DAYS), 1))
+        sampled_days = ((starts + np.arange(BLOCK_DAYS)) % days).reshape(1000, -1)[:, :days]
+        sampled_n = counts[sampled_days].sum(axis=1)
+        means = sums[sampled_days].sum(axis=1)[sampled_n > 0] / sampled_n[sampled_n > 0]
+        interval = np.percentile(means, [2.5, 97.5]).tolist() if len(means) else None
+    else:
+        interval = aggregate(rows)["mean_ci"]
+    return {"n": len(rows), "gross_mean_r": float((net + cost).mean()), "cost_mean_r": float(cost.mean()),
+            "net_mean_r": float(net.mean()), "net_mean_ci": interval}
+
+
+def replay_path(rows: list[dict], first: int) -> list[dict]:
+    if len(rows) < MINIMUM:
+        return []
+    gross = net = peak = 0.0
+    points = [{"ts": first, "gross": gross, "net": net, "drawdown": 0, "regime": "unknown"}]
+    for row in sorted(rows, key=lambda item: (item["exit_ts"], item["created_at"])):
+        net += row["net_r"]
+        gross += row["net_r"] + row["cost_r"]
+        peak = max(peak, net)
+        points.append({"ts": row["exit_ts"], "gross": round(gross, 5), "net": round(net, 5),
+                       "drawdown": round(net - peak, 5), "regime": row["regime"]})
+    return points
 
 
 def stored_replays(db: sqlite3.Connection) -> list[dict]:
@@ -162,8 +204,9 @@ def build_replay(db, archive, run, reference) -> dict:
     }
     stress = curves(rows, START, END, run["decisions"], reference)
     meta["observed_mean_r"] = stress["1x"]["mean_r"]
+    meta["replay_metrics"] = replay_metrics(rows, START, END)
     return {"meta": meta, "trades": rows, "stress": stress,
-            "groups": groups(rows)}
+            "groups": groups(rows), "dated_path": replay_path(rows, START)}
 
 
 def paper_data(db, now: int) -> tuple[dict, list[dict]]:
@@ -173,14 +216,20 @@ def paper_data(db, now: int) -> tuple[dict, list[dict]]:
         (HOLDOUT_END, HOLDOUT_END),
     )]
     for row in rows:
-        row.update(id=row["verdict_id"], fingerprint=row["engine_fingerprint"], regime="Unrecorded")
+        row.update(id=row["verdict_id"], fingerprint=row["engine_fingerprint"], regime="Unrecorded", bars=row["bars_seen"])
         if row["entry"] is not None and row["stop"] is not None and row["entry"] != row["stop"]:
             row["cost_r"] = cost_r(row["entry"], row["exit_price"] or row["entry"], row["stop"], row["fee_bps"], row["slippage_bps"])
+            if row["exit_price"] is not None and row["net_r"] is not None:
+                row["r_gross"] = row["net_r"] + row["cost_r"]
     tracked = [dict(row) for row in db.execute(
-        "SELECT venue,symbol,timeframe,enabled,started_at,last_bar,checked_at FROM paper_watch ORDER BY symbol,timeframe"
+        "SELECT venue,symbol,timeframe,enabled,started_at,last_bar,checked_at,last_verdict_id FROM paper_watch ORDER BY symbol,timeframe"
     )]
     for watch in tracked:
-        watch["next_at"] = (max(now, watch["last_bar"] or now) // Timeframe(watch["timeframe"]).ms + 1) * Timeframe(watch["timeframe"]).ms if watch["enabled"] else None
+        tf = Timeframe(watch["timeframe"])
+        payload = ["live-paper", watch["venue"], watch["symbol"], watch["timeframe"], watch["last_bar"]]
+        expected = hashlib.sha256(json.dumps(payload, separators=(",", ":")).encode()).hexdigest()
+        watch["last_processed_bar"] = watch["last_bar"] if watch.pop("last_verdict_id") == expected else None
+        watch["next_at"] = (max(now, watch["last_bar"] or now) // tf.ms + 1) * tf.ms if watch["enabled"] else None
     return paper_scope("paper", rows), tracked
 
 
@@ -241,6 +290,37 @@ def verdict_activity(db) -> list[dict]:
     return result
 
 
+def forward_eligibility(db) -> dict:
+    rows = list(db.execute("""SELECT l.*, p.verdict_id IS NOT NULL AS enrolled FROM ledger l
+                            LEFT JOIN paper_positions p USING (verdict_id)
+                            WHERE l.created_at>=? ORDER BY l.created_at""", (HOLDOUT_END,)))
+    counts = dict(eligible=0, no_trade=0, below_4h=0, invalid_plan=0, unsupported=0, enrolled=0)
+    for row in rows:
+        if row["bias"] == "no_trade":
+            counts["no_trade"] += 1
+            continue
+        try:
+            interval = Timeframe(row["timeframe"]).ms
+        except ValueError:
+            counts["unsupported"] += 1
+            continue
+        if interval < Timeframe.H4.ms:
+            counts["below_4h"] += 1
+            continue
+        entry, stop, target = row["entry"], row["stop"], row["target1"]
+        valid_prices = all(value is not None and math.isfinite(value) and value > 0 for value in (entry, stop, target))
+        valid_side = valid_prices and ((row["side"] == "long" and stop < entry < target)
+                                      or (row["side"] == "short" and target < entry < stop))
+        if not valid_side or not row["engine_fingerprint"]:
+            counts["invalid_plan"] += 1
+            continue
+        counts["eligible"] += 1
+        counts["enrolled"] += row["enrolled"]
+    return counts | {"meta": {"id": "forward-eligibility", "source": "Live paper", "n": len(rows),
+                            "first": rows[0]["created_at"] if rows else None, "last": rows[-1]["created_at"] if rows else None,
+                            "fingerprint": ", ".join(sorted({row["engine_fingerprint"] for row in rows if row["engine_fingerprint"]})) or None}}
+
+
 def pool(snapshots: list[dict]) -> dict:
     output = {}
     for tf in INTERVALS:
@@ -260,7 +340,11 @@ def pool(snapshots: list[dict]) -> dict:
                       "n": sum(scope["meta"]["n"] for scope in candidates), "first": START, "last": END,
                       "updated": max(scope["meta"]["updated"] for scope in candidates),
                       "block_days": BLOCK_DAYS, "calendar_blocks": (END - START) // DAY // BLOCK_DAYS,
-                      "stress": stress}
+                      "stress": stress, "replay_metrics": replay_metrics(
+                          [row for scope in candidates for row in scope["trades"]], START, END, pooled=True),
+                      "assets": len({scope["meta"]["symbol"].split("/")[0] for scope in candidates}),
+                      "positive_assets": len({scope["meta"]["symbol"].split("/")[0] for scope in candidates
+                                              if scope["meta"]["replay_metrics"].get("net_mean_r", 0) > 0})}
     return output
 
 
@@ -293,6 +377,9 @@ def benchmark_statistics(report: Path) -> list[dict]:
             "mean_r": validation["mean_r"] if validation["trades"] >= MINIMUM else None,
             "mean_r_95": validation["mean_r_95"] if validation["trades"] >= MINIMUM else None,
             "equity": equity.tolist(),
+            "dsr": validation.get("dsr"), "dsr_trials": validation.get("dsr_valid_trials"),
+            "pbo": (trial.get("pbo") or {}).get("pbo"), "pbo_splits": (trial.get("pbo") or {}).get("splits"),
+            "portfolio_markets": len(MARKETS) if trial["id"] == "B0-1d" else None,
         })
     return rows
 
@@ -378,13 +465,15 @@ def main():
                 paper_scopes.append(snapshot["meta"])
             write(OUTPUT / "index.json", {
                 "contract": 1, "updated": now, "paper": paper["meta"], "replays": [scope["meta"] for scope in snapshots],
-                "backtests": backtests(db), "activity": verdict_activity(db),
+                "backtests": backtests(db), "activity": verdict_activity(db), "forward_eligibility": forward_eligibility(db),
                 "coverage": coverage, "pools": pools, "watches": tracked, "minimum": MINIMUM,
                 "paper_scopes": paper_scopes, "replay_groups": combined,
                 "benchmarks": benchmarks, "watched_paper": paper_scope("watched-paper", active_paper_rows)["meta"],
             })
         if args.refresh_api and time.monotonic() - last_refresh >= 240:
             refresh_candles(args.refresh_api, coverage)
+            write(OUTPUT / "reference.json", reference_snapshot(
+                args.refresh_api, sorted(MARKETS), HOLDOUT_END, int(time.time() * 1000), RISK_MODEL))
             last_refresh = time.monotonic()
         if not args.watch:
             break

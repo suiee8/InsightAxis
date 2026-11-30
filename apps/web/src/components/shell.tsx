@@ -19,12 +19,12 @@ export function Mast() {
   return (
     <header className="mast">
       <div className="mast-inner wrap-wide">
-        <Link className="wordmark" href="/" aria-label="InsightAxis dashboard">
+        <Link className="wordmark" href="/" prefetch={false} aria-label="InsightAxis dashboard">
           <span>InsightAxis</span>
         </Link>
         <nav className="navigation" aria-label="Workspace">
           {NAV.map((n) => (
-            <Link key={n.href} href={n.href} prefetch={n.href === "/atlas" ? false : undefined} aria-current={n.match(pathname) ? "page" : undefined}>
+            <Link key={n.href} href={n.href} prefetch={false} aria-current={n.match(pathname) ? "page" : undefined}>
               {n.label}
             </Link>
           ))}

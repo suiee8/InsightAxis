@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { PHASE12_FILTERS, type Phase12Index, type Scope, type Trade } from "@/lib/phase12";
+import { outcomeLabel, PHASE12_FILTERS, TRADE_SORTS, type Phase12Index, type Scope, type Trade, type TradeSort } from "@/lib/phase12";
 
 export const validScope = (id: string) => /^(?:paper|p-[a-f0-9]{16}|[a-f0-9]{16,32})$/.test(id);
 
@@ -21,6 +21,10 @@ export async function readCollectionIndex() {
   return index;
 }
 
+export function scopeSummary({ trades: _trades, ...summary }: Scope) {
+  return summary;
+}
+
 export function tradePage(snapshot: Scope, params: URLSearchParams) {
   const pageSize = 50;
   const pageNumber = Number(params.get("page") ?? "1");
@@ -28,11 +32,25 @@ export function tradePage(snapshot: Scope, params: URLSearchParams) {
   const filtered = snapshot.trades.filter((trade) =>
     PHASE12_FILTERS.every((key) => !params.get(key) || (trade[key] ?? "Unrecorded") === params.get(key)),
   );
+  const sort = TRADE_SORTS.find((key) => key === params.get("sort"));
+  if (sort) {
+    const order = params.get("order") === "desc" ? -1 : 1;
+    const value = (row: Trade, key: TradeSort) => key === "outcome" ? outcomeLabel(row.outcome) : row[key];
+    filtered.sort((a, b) => {
+      const left = value(a, sort);
+      const right = value(b, sort);
+      if (left == null) return right == null ? 0 : 1;
+      if (right == null) return -1;
+      return order * (typeof left === "number" && typeof right === "number"
+        ? left - right : String(left).localeCompare(String(right), "en-US"));
+    });
+  }
   const page = Math.min(requested, Math.max(1, Math.ceil(filtered.length / pageSize)));
   const facets = Object.fromEntries(PHASE12_FILTERS.map((key) =>
     [key, [...new Set(snapshot.trades.map((trade) => trade[key] ?? "Unrecorded"))].sort()],
   ));
-  return { ...snapshot, trades: filtered.slice((page - 1) * pageSize, page * pageSize),
+  const { dated_path: _path, ...display } = scopeSummary(snapshot);
+  return { ...display, trades: filtered.slice((page - 1) * pageSize, page * pageSize),
     filtered: filtered.length, page, pageSize, facets };
 }
 
@@ -43,8 +61,8 @@ function csvCell(value: string | number | null | undefined): string {
 
 export function tradeCsv(scope: Scope, params: URLSearchParams): string {
   const { meta } = scope;
-  const fields: (keyof Trade)[] = ["id", "symbol", "venue", "timeframe", "created_at", "exit_ts", "bias", "confidence",
-    "setup", "outcome", "regime", "entry", "stop", "target1", "net_r", "cost_r", "fingerprint"];
+  const fields: (keyof Trade)[] = ["id", "symbol", "venue", "timeframe", "created_at", "exit_ts", "bias", "confidence", "band",
+    "setup", "outcome", "regime", "entry", "stop", "target1", "r_gross", "net_r", "cost_r", "bars", "fingerprint"];
   const rows = scope.trades.filter((trade) =>
     PHASE12_FILTERS.every((key) => !params.get(key) || (trade[key] ?? "Unrecorded") === params.get(key)),
   );

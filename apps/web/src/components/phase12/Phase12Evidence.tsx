@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { intervalLabel, numberLabel, timeLabel, type Batch, type Coverage, type Freshness, type PageOfTrades, type Phase12Index } from "@/lib/phase12";
+import { intervalLabel, numberLabel, timeLabel, type Batch, type Coverage, type Freshness, type ScopeSummary, type Phase12Index } from "@/lib/phase12";
 import { useDashboard } from "@/lib/dashboard-store";
 import { Provenance } from "./Provenance";
 import { BenchmarkHeadline } from "./BenchmarkHeadline";
 import { SeriesSummary } from "./Series";
+import { CostDrag, ReplayHeatmap, ReplayMeaning } from "./ReplayEvidence";
 import { phase12Json, usePhase12 } from "./usePhase12";
 
 type ReplayJob = { status: string; completed?: number; total?: number; detail?: string };
@@ -47,7 +48,7 @@ function PaperWatchStatus({ index }: { index: Phase12Index }) {
   const earliest = Math.min(...watchers.map((w) => w.started_at ?? index.updated));
   const elapsed = Number.isFinite(earliest) ? days(index.updated - earliest) : 0;
   const n = index.watched_paper?.n ?? 0;
-  const rate = elapsed > 0 && n > 0 ? n / elapsed : null;
+  const rate = elapsed > 0 && n >= index.minimum ? n / elapsed : null;
   const eta = (target: number) => n >= target ? "Reached"
     : rate ? `About ${Math.ceil((target - n) / rate)} days at the observed pace · n=${n}` : "Awaiting resolutions";
   async function update() {
@@ -55,7 +56,7 @@ function PaperWatchStatus({ index }: { index: Phase12Index }) {
     try {
       const response = await fetch("/api/phase12", {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: defaultsRunning ? "pause-default-paper" : "start-default-paper" }),
+        body: JSON.stringify({ action: "start-default-paper" }),
       });
       const result = await response.json() as { changed?: number; expected?: number; detail?: string };
       setFeedback(result.changed === undefined ? result.detail ?? "Paper watch unavailable."
@@ -67,7 +68,7 @@ function PaperWatchStatus({ index }: { index: Phase12Index }) {
     }
   }
   return (
-    <section className="evidence-panel" aria-labelledby="phase12-watch-title">
+    <section id="forward-paper" className="evidence-panel" aria-labelledby="phase12-watch-title">
       <h2 id="phase12-watch-title">Forward paper observation</h2>
       <Provenance receipt={index.paper} />
       <p><strong>{watchers.length ? "Running" : "Stopped"}</strong> · {index.paper.n ?? 0} total resolved · {index.paper.open ?? 0} open.</p>
@@ -85,10 +86,10 @@ function PaperWatchStatus({ index }: { index: Phase12Index }) {
           <th scope="col">Last processed candle open</th><th scope="col">Next expected observation</th></tr></thead>
           <tbody>{index.watches.map((scope) => <tr key={`${scope.venue}:${scope.symbol}:${scope.timeframe}`}>
             <th scope="row">{scope.symbol}</th><td>{scope.timeframe}</td><td>{scope.enabled ? "Running" : "Stopped"}</td>
-            <td>{timeLabel(scope.last_bar)}</td><td>{timeLabel(scope.next_at)}</td>
+            <td>{timeLabel(scope.last_processed_bar)}</td><td>{timeLabel(scope.next_at)}</td>
           </tr>)}</tbody></table>
       </div> : <p className="ai-sub">No watched markets are configured. The default set is Binance BTC/USDT and ETH/USDT on 4h and 1d.</p>}
-      <button type="button" className="button mini-btn" onClick={() => void update()} disabled={busy}>{defaultsRunning ? "Pause default paper watches" : "Start default paper watches"}</button>
+      <button type="button" className="button mini-btn" onClick={() => void update()} disabled={busy || defaultsRunning}>Start default paper watches</button>
       {feedback && <p role="status">{feedback}</p>}
     </section>
   );
@@ -111,7 +112,7 @@ function ArchiveGrid({ coverage, freshness }: { coverage: Coverage[]; freshness:
             })}
             {["4h", "1d"].map((tf) => {
               const row = freshness?.rows.find((data) => data.symbol === symbol && data.interval === tf);
-              const old = row?.last_close == null ? null : (Date.now() - row.last_close) / 3_600_000;
+              const old = row?.last_close == null || !freshness ? null : (freshness.checked_at - row.last_close) / 3_600_000;
               const stale = row?.state === "stale" || (old != null && old >= (tf === "4h" ? 8 : 48));
               return <td key={tf} data-state={stale ? "stale" : undefined}>
                 {row?.last_close == null ? "Unavailable" : `${timeLabel(row.last_close)} · ${numberLabel(old, 1)}h old${stale ? " · stale" : ""}`}
@@ -147,25 +148,24 @@ function Pooled({ index, timeframe }: { index: Phase12Index; timeframe: string }
   );
 }
 
-function TrustProgress({ replay, index }: { replay: PageOfTrades | null; index: Phase12Index }) {
+function TrustProgress({ replay, index }: { replay: ScopeSummary | null; index: Phase12Index }) {
   const primary = replay?.stress["1x"];
   const doubled = replay?.stress["2x"];
   const regimes = primary ? Object.entries(primary.regime_coverage).filter(([regime, n]) => regime !== "unknown" && n > 0).length : null;
-  const comparable = index.replays.filter((row) => row.timeframe === replay?.meta.timeframe && row.observed_mean_r != null);
-  const distinctAssets = (rows: typeof comparable) => new Set(rows.map((row) => row.symbol?.split("/")[0])).size;
+  const pool = index.pools[replay?.meta.timeframe ?? ""];
   return (
-    <section className="evidence-panel" aria-labelledby="phase12-gate-title">
-      <h2 id="phase12-gate-title">Trust-gate progress</h2>
+    <section id="validation" className="evidence-panel" aria-labelledby="phase12-gate-title">
+      <h2 id="phase12-gate-title">Validation status and trust-gate progress</h2>
       <p>Exploratory, not tested. These saved observations are outside the approved trust gate. The final holdout remains sealed.</p>
       {replay && <Provenance receipt={replay.meta} />}
       <dl className="phase12-measures">
         <div><dt>300 holdout trades</dt><dd>{primary ? `${primary.resolved} replay trades` : "No selected replay"}</dd></div>
         <div><dt>3 assets and 2 regimes</dt><dd>{regimes == null ? "Unavailable" : `1 selected market · ${regimes} classified entry regimes`}</dd></div>
         <div><dt>Positive mean R and lower 95% bound ≥ 0</dt><dd>{numberLabel(primary?.mean_r)}R · lower {numberLabel(primary?.mean_r_95?.[0])}</dd></div>
-        <div><dt>Deflated Sharpe probability ≥ 0.95</dt><dd>Unrecorded for application replay</dd></div>
+        <div><dt>Deflated Sharpe probability ≥ 0.95</dt><dd><abbr tabIndex={0} title="Application replay is a fixed-engine diagnostic. It has no registered multi-trial Sharpe distribution for this calculation.">Not computed for application replay</abbr></dd></div>
         <div><dt>Positive mean R at twice cost</dt><dd>{doubled?.mean_r == null ? "Unrecorded" : `${numberLabel(doubled.mean_r)}R at 2x`}</dd></div>
-        <div><dt>Positive mean R on two thirds of assets</dt><dd>{comparable.length
-          ? `${distinctAssets(comparable.filter((row) => (row.observed_mean_r ?? 0) > 0))} of ${distinctAssets(comparable)} assets with at least one positive replay scope at this interval`
+        <div><dt>Positive mean R on two thirds of assets</dt><dd>{pool?.assets != null
+          ? `${pool.positive_assets} of ${pool.assets} assets with at least one positive replay scope at this interval`
           : "Awaiting replay scopes with metrics"}</dd></div>
         <div><dt>100 comparable live paper resolutions</dt><dd>Approved comparison unavailable · {index.paper.n ?? 0} total paper resolutions</dd></div>
       </dl>
@@ -173,20 +173,28 @@ function TrustProgress({ replay, index }: { replay: PageOfTrades | null; index: 
   );
 }
 
+function Conclusion() {
+  return <section className="evidence-panel phase12-headline" aria-labelledby="evidence-conclusion">
+    <header><h2 id="evidence-conclusion">No configuration shows a validated edge</h2><span className="badge" data-state="offline">Holdout sealed</span></header>
+    <p>The Phase 10 A1 validation results nominated no configuration. The replay below describes what happened in the saved archive.</p>
+  </section>;
+}
+
 export function Phase12Evidence() {
-  const { data, error } = usePhase12();
+  const { data, error } = usePhase12("?view=evidence");
   const selected = useDashboard((state) => state.selected);
   const chart = useDashboard((state) => state.tf);
   const [market, setMarket] = useState("");
   const [interval, setIntervalValue] = useState("");
-  const [scope, setScope] = useState<PageOfTrades | null>(null);
-  const [paper, setPaper] = useState<PageOfTrades | null>(null);
+  const [scope, setScope] = useState<ScopeSummary | null>(null);
+  const [paper, setPaper] = useState<ScopeSummary | null>(null);
   const [job, setJob] = useState<{ key: string; state: ReplayJob } | null>(null);
   const [pending, setPending] = useState(false);
   const [scopeError, setScopeError] = useState("");
   useEffect(() => { if (!useDashboard.persist.hasHydrated()) void useDashboard.persist.rehydrate(); }, []);
 
   const index = data?.index;
+  const initialScope = data?.defaultScope ?? null;
   const timeframe = interval || (chart === "1d" ? "1d" : "4h");
   const archiveMarkets = [...new Set((index?.coverage ?? []).filter((row) => row.timeframe === timeframe).map(marketSymbol))].sort();
   const symbol = archiveMarkets.includes(market) ? market
@@ -194,22 +202,31 @@ export function Phase12Evidence() {
     : archiveMarkets.includes("BTC/USDT") ? "BTC/USDT" : archiveMarkets[0] ?? "";
   const receipt = index?.replays.find((run) => run.symbol === symbol && run.timeframe === timeframe);
   const paperReceipt = index?.paper_scopes?.find((run) => run.symbol === symbol && run.timeframe === timeframe);
+  const paperWatch = index?.watches.find((watch) => watch.symbol === symbol && watch.venue === "binance" && watch.timeframe === timeframe);
   const replayId = receipt?.id;
   const paperId = paperReceipt?.id;
   const key = new URLSearchParams({ venue: "binance", symbol, timeframe }).toString();
-  const current = scope?.meta.id === replayId ? scope : null;
+  const current = scope?.meta.id === replayId ? scope : initialScope?.meta.id === replayId ? initialScope : null;
   const primary = current?.stress["1x"];
   const currentPaper = paper?.meta.id === paperId ? paper : null;
+  const ready = Boolean(index);
+
+  useEffect(() => {
+    const anchor = window.location.hash.slice(1);
+    if (!ready || !anchor) return;
+    const frame = requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView());
+    return () => cancelAnimationFrame(frame);
+  }, [ready]);
 
   useEffect(() => {
     if (!replayId && !paperId) return;
     const controller = new AbortController();
-    if (replayId) void phase12Json<PageOfTrades>(`?scope=${replayId}`, controller.signal).then(setScope, () => {
+    if (replayId && replayId !== initialScope?.meta.id) void phase12Json<ScopeSummary>(`?scope=${replayId}&view=summary`, controller.signal).then(setScope, () => {
       if (!controller.signal.aborted) setScopeError("Stored replay statistics could not be read.");
     });
-    if (paperId) void phase12Json<PageOfTrades>(`?scope=${paperId}`, controller.signal).then(setPaper, () => {});
+    if (paperId) void phase12Json<ScopeSummary>(`?scope=${paperId}&view=summary`, controller.signal).then(setPaper, () => {});
     return () => controller.abort();
-  }, [replayId, paperId, paperReceipt?.updated]);
+  }, [replayId, paperId, paperReceipt?.updated, initialScope?.meta.id]);
 
   useEffect(() => {
     if (!symbol || replayId) return;
@@ -247,9 +264,12 @@ export function Phase12Evidence() {
   const progress = job?.key === key ? job.state : null;
   const recent = data?.batch?.jobs.filter((item) => item.timeframe === timeframe && ["done", "reused"].includes(item.status) && item.seconds) ?? [];
   const estimate = recent.length ? Math.round(recent.reduce((sum, item) => sum + (item.seconds ?? 0), 0) / recent.length) : timeframe === "4h" ? 90 : 12;
-  if (!index) return <><BenchmarkHeadline /><p className="evidence-panel" role="status">{error ?? "Loading precomputed local evidence…"}</p></>;
+  if (!index) return <><Conclusion /><p className="evidence-panel" role="status">{error ?? (data
+    ? "The local statistics worker has not published evidence yet." : "Loading precomputed evidence…")}</p></>;
   return (
     <>
+      <Conclusion />
+      <ReplayMeaning index={index} selected={receipt} />
       <BenchmarkHeadline benchmarks={index.benchmarks} />
       <section id="market-evidence" className="evidence-panel" aria-labelledby="phase12-market-title">
         <h2 id="phase12-market-title">Market evidence</h2>
@@ -262,7 +282,7 @@ export function Phase12Evidence() {
             <h3>Recorded pre-holdout replay</h3>
             {receipt ? <Provenance receipt={receipt} /> : <p>No full-window replay is saved for this market and interval.</p>}
             {current && primary ? <>
-              <SeriesSummary series={primary} />
+              <SeriesSummary series={primary} showEquity={false} />
               <h4>Cost sensitivity · 10 bp fee and 2 bp slippage per side at 1x</h4>
               <dl className="phase12-measures">{Object.entries(current.stress).map(([multiple, series]) => <div key={multiple}>
                 <dt>{multiple} · n={series.resolved}</dt><dd>{series.resolved < index.minimum
@@ -281,11 +301,15 @@ export function Phase12Evidence() {
           </section>
           <section aria-label="Matching live paper">
             <h3>Live paper for this market and interval</h3>
-            {paperReceipt ? <Provenance receipt={paperReceipt} /> : <p>No paper positions are recorded for this market and interval.</p>}
+            <p><strong>{paperWatch?.enabled ? "Watch running" : paperWatch ? "Watch stopped" : "Watch not configured"}</strong></p>
+            {paperWatch && <p className="ai-sub">Last processed candle open {timeLabel(paperWatch.last_processed_bar)}.</p>}
+            {paperReceipt ? <Provenance receipt={paperReceipt} /> : <p>Recorded paper positions and resolved outcomes will appear here as this watch observes new closed candles. <a href="#forward-paper">View the paper watches</a>.</p>}
             {currentPaper?.stress["1x"] ? <SeriesSummary series={currentPaper.stress["1x"]} /> : null}
           </section>
         </div>
       </section>
+      {current && <CostDrag scope={current} pools={index.pools} />}
+      <ReplayHeatmap replays={index.replays} minimum={index.minimum} />
       {data?.batch ? <BatchProgress batch={data.batch} /> : null}
       <Pooled index={index} timeframe={timeframe} />
       <PaperWatchStatus index={index} />

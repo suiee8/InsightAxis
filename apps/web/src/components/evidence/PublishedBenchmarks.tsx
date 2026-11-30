@@ -1,33 +1,34 @@
-import published from "@/app/evidence/phase10-validation.json";
+import { intervalLabel, numberLabel, pctLabel, rLabel, type Benchmark } from "@/lib/phase12";
+import { Provenance } from "../phase12/Provenance";
 
-const columns = ["Variant", "Trades", "Net return %", "Mean R (95% interval)", "Drawdown %", "Annualized volatility %", "Sharpe", "DSR N=21", "DSR N=42", "PBO family"];
+const columns = ["Variant", "Net return", "Mean net R (95% interval)", "Drawdown", "Annualized volatility", "Sharpe (95% interval)", "DSR", "Family PBO"];
 
-export function PublishedBenchmarks() {
+export function PublishedBenchmarks({ records }: { records: Benchmark[] }) {
   return (
-    <section id="benchmarks" className="evidence-panel" aria-labelledby="benchmarks-title">
-      <h2 id="benchmarks-title">Published benchmarks</h2>
-      <p>Phase 10 A1 validation ran from 17 May 2024 through 9 March 2025 UTC. This 297-day window was net bullish and contained no sustained bear period. All available mean-R confidence intervals included zero. R measures returns in units of initial trade risk.</p>
+    <>
       <details id="published-benchmark-results">
-        <summary>Phase 10 A1 results for 21 configurations</summary>
-        <p className="ai-sub">Run <code>{published.run_id}</code>. Sharpe values are point estimates. Sharpe confidence intervals and exposure were unrecorded.</p>
+        <summary>Phase 10 A1 results for all {records.length} configurations</summary>
         <div className="ai-table-wrap" role="region" aria-label="Published Phase 10 A1 validation results" tabIndex={0}>
           <table className="ai-table">
             <thead>
               <tr>{columns.map((label) => <th key={label} scope="col">{label}</th>)}</tr>
             </thead>
             <tbody>
-              {published.validation.map((row) => (
+              {records.map((row) => (
                 <tr key={row.fingerprint}>
-                  <th scope="row" title={row.fingerprint}>{row.variant}</th><td>{row.trades}</td><td>{row.return_pct}</td>
-                  <td>{row.mean_r ?? "Interval unavailable"}</td>
-                  <td>{row.drawdown_pct}</td><td>{row.volatility_pct}</td><td>{row.sharpe}</td>
-                  <td>{row.dsr_21}</td><td>{row.dsr_42}</td><td>{row.pbo}</td>
+                  <th scope="row">{row.id}<Provenance receipt={row} compact /></th><td>{pctLabel(row.net_return)}</td>
+                  <td>{row.portfolio_markets ? `Portfolio of ${row.portfolio_markets} markets; no per-trade interval`
+                    : row.mean_r != null ? `${rLabel(row.mean_r)} (${intervalLabel(row.mean_r_95)})` : `${row.n ?? "Unrecorded"} of 30 resolved`}</td>
+                  <td>{pctLabel(Math.abs(row.drawdown))}</td><td>{pctLabel(row.volatility)}</td>
+                  <td>{numberLabel(row.sharpe)} ({intervalLabel(row.sharpe_95)})</td>
+                  <td>{numberLabel(row.dsr, 3)}{row.dsr_trials != null && <small className="phase12-cell-line">n = {row.dsr_trials} trials</small>}</td>
+                  <td>{numberLabel(row.pbo, 3)}{row.pbo_splits != null && <small className="phase12-cell-line">n = {row.pbo_splits} splits</small>}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="ai-sub">Published results SHA-256 <code>{published.result_sha256}</code></p>
+        <p className="ai-sub">Published results SHA-256 <code>{records[0]?.provenance?.data_sha256}</code></p>
       </details>
       <details>
         <summary>What the saved results leave open</summary>
@@ -39,6 +40,6 @@ export function PublishedBenchmarks() {
         </ul>
         <p className="ai-sub">Study provenance and the registered criteria are in <code>docs/EVIDENCE.md</code> and <code>docs/EVIDENCE-PROTOCOL.md</code>.</p>
       </details>
-    </section>
+    </>
   );
 }

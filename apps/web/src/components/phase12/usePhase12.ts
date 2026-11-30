@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { Batch, Freshness, Phase12Index } from "@/lib/phase12";
+import type { Batch, Freshness, PageOfTrades, Phase12Index, ScopeSummary } from "@/lib/phase12";
 
-export type Phase12Data = { index: Phase12Index | null; batch: Batch | null; freshness: Freshness | null };
+export type Phase12Data = { index: Phase12Index | null; batch: Batch | null; freshness: Freshness | null;
+  defaultScope?: ScopeSummary | null; defaultPage?: PageOfTrades | null };
 
 export async function phase12Json<T>(query = "", signal?: AbortSignal): Promise<T> {
   const response = await fetch(`/api/phase12${query}`, { cache: "no-store", signal });
@@ -12,8 +13,8 @@ export async function phase12Json<T>(query = "", signal?: AbortSignal): Promise<
   return body as T;
 }
 
-export function usePhase12(initial: Phase12Data | null = null, query = "") {
-  const [data, setData] = useState(initial);
+export function usePhase12(query: string) {
+  const [data, setData] = useState<Phase12Data | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -34,12 +35,11 @@ export function usePhase12(initial: Phase12Data | null = null, query = "") {
         if (!controller.signal.aborted) timer = window.setTimeout(() => void refresh(), interval);
       }
     }
-    if (initial) timer = window.setTimeout(() => void refresh(), 15_000);
-    else void refresh();
+    void refresh();
     return () => {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [initial, query]);
+  }, [query]);
   return { data, error };
 }

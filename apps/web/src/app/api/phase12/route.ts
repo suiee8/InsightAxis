@@ -1,11 +1,16 @@
 import { NextResponse } from "next/server";
-import { PHASE12_INTERVALS, type Batch, type Freshness, type Phase12Index, type Scope } from "@/lib/phase12";
+import { PHASE12_INTERVALS, type Batch, type Freshness, type Phase12Index, type ReferenceSnapshot, type Scope } from "@/lib/phase12";
 import { internalApi } from "@/server/analysis";
 import { sameOrigin } from "@/server/guard";
-import { readCollectionIndex, readPhase12, tradeCsv, tradePage, validScope } from "@/server/phase12";
+import { readCollectionIndex, readPhase12, scopeSummary, tradeCsv, tradePage, validScope } from "@/server/phase12";
 import { authHeaders } from "@/server/token";
 
 const options = { headers: { "cache-control": "no-store" } };
+
+function defaultReplay(index: Phase12Index | null, symbol = "BTC/USDT") {
+  const receipt = index?.replays.find((run) => run.symbol === symbol && run.timeframe === "4h");
+  return receipt && validScope(receipt.id) ? readPhase12<Scope>(`stats/${receipt.id}.json`) : null;
+}
 
 export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
@@ -20,16 +25,27 @@ export async function GET(req: Request) {
         "content-disposition": `attachment; filename="insightaxis-${id}.csv"`,
       } });
     }
+    if (params.get("view") === "summary") return NextResponse.json(scopeSummary(snapshot), options);
     return NextResponse.json(tradePage(snapshot, params), options);
   }
   if (params.get("view") === "collection") {
-    return NextResponse.json({ index: await readCollectionIndex(), batch: null, freshness: null }, options);
+    const index = await readCollectionIndex();
+    const symbol = index?.replays.some((run) => run.symbol === "BTC/USDT")
+      ? "BTC/USDT" : index?.replays.flatMap((run) => run.symbol ? [run.symbol] : []).sort()[0];
+    const saved = await defaultReplay(index, symbol);
+    return NextResponse.json({ index, batch: null, freshness: null,
+      defaultPage: saved ? tradePage(saved, new URLSearchParams()) : null }, options);
   }
+  if (params.get("view") === "reference") return NextResponse.json(await readPhase12<ReferenceSnapshot>("stats/reference.json"), options);
   const [index, batch, freshness] = await Promise.all([
     readPhase12<Phase12Index>("stats/index.json"),
     readPhase12<Batch>("seed-progress.json"),
     readPhase12<Freshness>("stats/freshness.json"),
   ]);
+  if (params.get("view") === "evidence") {
+    const saved = await defaultReplay(index);
+    return NextResponse.json({ index, batch, freshness, defaultScope: saved ? scopeSummary(saved) : null }, options);
+  }
   return NextResponse.json({ index, batch, freshness }, options);
 }
 

@@ -6,9 +6,8 @@ import { useState } from "react";
 import { PAPER_ONLY } from "@/components/EdgeStatus";
 import { Provenance } from "@/components/phase12/Provenance";
 import { SourceScope } from "@/components/phase12/SourceScope";
-import { GroupTable } from "@/components/phase12/Series";
-import { usePhase12, type Phase12Data } from "@/components/phase12/usePhase12";
-import { pctLabel, timeLabel, type Activity, type PageOfTrades, type Provenance as Receipt } from "@/lib/phase12";
+import { usePhase12 } from "@/components/phase12/usePhase12";
+import { pctLabel, timeLabel, type Activity, type Phase12Index, type Provenance as Receipt } from "@/lib/phase12";
 
 const LayoutStudio = dynamic(() => import("./LayoutStudio").then((module) => module.LayoutStudio), { ssr: false });
 const LedgerView = dynamic(() => import("./LedgerView").then((module) => module.LedgerView), { ssr: false });
@@ -18,6 +17,24 @@ const tabs = ["Live paper", "Replayed", "Backtest"] as const;
 type Tab = typeof tabs[number];
 const latest = (items: Receipt[]) => Math.max(0, ...items.map((run) => run.updated ?? 0)) || null;
 const ignoreCalibration = () => {};
+
+function ForwardCounts({ counts }: { counts: Phase12Index["forward_eligibility"] }) {
+  return <section className="evidence-panel" aria-labelledby="forward-counts">
+    <h2 id="forward-counts">Which verdicts qualify for the forward clock?</h2>
+    {counts ? <>
+      <Provenance receipt={counts.meta} />
+      <dl className="phase12-measures">
+        {Object.entries({
+          "Recorded verdicts": counts.meta.n, "Eligible for evidence tracking": counts.eligible,
+          "Eligible positions enrolled": counts.enrolled, "No trade": counts.no_trade,
+          "Below 4h": counts.below_4h, "No valid plan or fingerprint": counts.invalid_plan,
+          "Unsupported timeframe": counts.unsupported,
+        }).map(([label, n]) => <div key={label}><dt>{label}</dt><dd>{n?.toLocaleString("en-US") ?? "Unrecorded"}</dd></div>)}
+      </dl>
+      <p className="ai-sub">This count screens the recorded verdicts for a valid plan on a supported interval of at least 4h. Enrollment also uses the existing freshness and risk checks. Each excluded verdict is counted once.</p>
+    </> : <p>Waiting for the local statistics service to publish the verdict counts.</p>}
+  </section>;
+}
 
 function ProviderActivity({ records }: { records: Activity[] }) {
   return (
@@ -39,12 +56,12 @@ function ProviderActivity({ records }: { records: Activity[] }) {
   );
 }
 
-export function CollectionHub({ initial, firstScope }: { initial: Phase12Data; firstScope: PageOfTrades | null }) {
-  const { data, error } = usePhase12(initial, "?view=collection");
+export function CollectionHub() {
+  const { data, error } = usePhase12("?view=collection");
+  const firstScope = data?.defaultPage ?? null;
   const [tab, setTab] = useState<Tab>("Replayed");
   const [market, setMarket] = useState("");
   const [timeframe, setTimeframe] = useState("4h");
-  const [group, setGroup] = useState("symbol");
   const [open, setOpen] = useState<"ledger" | "saved" | "layouts" | null>(null);
   const index = data?.index;
   const replays = index?.replays ?? [];
@@ -62,7 +79,7 @@ export function CollectionHub({ initial, firstScope }: { initial: Phase12Data; f
     <div className="wrap collection-wrap phase12-page">
       <header className="page-intro">
         <h1 className="page-title">Your <em>collection</em></h1>
-        <p>{PAPER_ONLY}. <Link href="/evidence#validation">See the registered validation criteria.</Link></p>
+        <p>{PAPER_ONLY}. <Link href="/evidence#validation" prefetch={false}>See the registered validation criteria.</Link></p>
       </header>
       <div className="collection-hud" aria-label="Collection populations">
         {tabs.map((source) => <button key={source} type="button" className="hud-card" aria-pressed={tab === source}
@@ -82,22 +99,12 @@ export function CollectionHub({ initial, firstScope }: { initial: Phase12Data; f
                 {markets.map((name) => <option key={name}>{name}</option>)}
               </select></label>
               <label>Replay timeframe{" "}<select value={timeframe} onChange={(event) => setTimeframe(event.target.value)}><option>4h</option><option>1d</option></select></label>
-              <Link className="button mini-btn" href="/evidence#market-evidence">Replay and archive evidence</Link>
+              <Link className="button mini-btn" href="/evidence#market-evidence" prefetch={false}>Replay and archive evidence</Link>
             </div>
-            {picked ? <SourceScope key={picked.id} receipt={picked} initial={firstScope?.meta.id === picked.id ? firstScope : null} /> : <p className="ai-empty">No verified full-window replay is saved for this selection.</p>}
-            {index.replay_groups?.[group]?.length ? <details className="evidence-panel">
-              <summary>Across replay scopes</summary>
-              <p className="ai-sub">Exploratory, not tested. Replayed · Fixed engine {replays[0]?.fingerprint}.
-                Correlated markets and intervals can contribute to several groups. This table uses saved replay trades.</p>
-              <label>Group replay trades by{" "}<select value={group} onChange={(event) => setGroup(event.target.value)}>
-                <option value="symbol">Market</option><option value="timeframe">Timeframe</option><option value="setup">Setup</option>
-                <option value="regime">Entry regime</option><option value="confidence">Rule confidence</option><option value="model">Model</option>
-              </select></label>
-              <GroupTable groups={index.replay_groups[group]} label="Outcome groups across replay scopes" />
-            </details> : null}
+            {picked ? <SourceScope key={picked.id} receipt={picked} combined={index.replay_groups} initial={firstScope?.meta.id === picked.id ? firstScope : null} /> : <p className="ai-empty">No verified full-window replay is saved for this selection.</p>}
           </>
         ) : null}
-        {index && tab === "Live paper" ? <><SourceScope key="paper" receipt={index.paper} /><ProviderActivity records={index.activity} /></> : null}
+        {index && tab === "Live paper" ? <><ForwardCounts counts={index.forward_eligibility} /><SourceScope key="paper" receipt={index.paper} /><ProviderActivity records={index.activity} /></> : null}
         {index && tab === "Backtest" ? (
           <section className="evidence-panel" aria-label="Backtest history">
             <h2>Saved backtest runs</h2>
