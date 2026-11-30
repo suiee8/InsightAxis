@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { Batch, Freshness, PageOfTrades, Phase12Index, ScopeSummary } from "@/lib/phase12";
+import type { Batch, Benchmark, Freshness, PageOfTrades, Phase12Index, ScopeSummary } from "@/lib/phase12";
 
 export type Phase12Data = { index: Phase12Index | null; batch: Batch | null; freshness: Freshness | null;
-  defaultScope?: ScopeSummary | null; defaultPage?: PageOfTrades | null };
+  benchmarks?: Benchmark[]; defaultScope?: ScopeSummary | null; defaultPage?: PageOfTrades | null };
 
 export async function phase12Json<T>(query = "", signal?: AbortSignal): Promise<T> {
   const response = await fetch(`/api/phase12${query}`, { cache: "no-store", signal });

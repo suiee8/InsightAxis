@@ -42,11 +42,14 @@ export function BenchmarkHeadline({ benchmarks = [] }: { benchmarks?: Benchmark[
   const rows = [byId("B0-1d"), bestReturn("B1"), bestReturn("B2"), byId("B3-1d"), byId("H6-1d")]
     .filter((row): row is Benchmark => Boolean(row));
   const period = rows[0];
+  const curves = rows.filter((row) => row.equity.length >= 2);
   return (
     <section id="benchmarks" className="evidence-panel phase12-headline" aria-labelledby="phase12-headline">
       <h2 id="phase12-headline">Published benchmarks</h2>
       {period && <p className="ai-sub">Benchmark · Phase 10 A1 · {timeLabel(period.first)} to {timeLabel(period.last)} (end exclusive).
-        Portfolio risk uses {period.days} daily observations. Sharpe intervals use a descriptive seven-day block bootstrap.</p>}
+        Portfolio risk uses {period.days} daily observations.{curves.length
+          ? " Sharpe intervals use a descriptive seven-day block bootstrap."
+          : " Equity curves and Sharpe intervals need the checksum-verified daily return snapshot."}</p>}
       <p className="ai-sub">B1 and B2 are ranked by recorded validation net return. This ranking is exploratory, not tested. The protocol comparator remains B1-EMA-4h.</p>
       {rows.length ? <><div className="ai-table-wrap" tabIndex={0} role="region" aria-label="Selected Phase 10 benchmarks">
         <table className="ai-table">
@@ -64,9 +67,9 @@ export function BenchmarkHeadline({ benchmarks = [] }: { benchmarks?: Benchmark[
         </table>
       </div>
         <Forest rows={rows} />
-        <div className="phase12-visuals" aria-label="Benchmark validation equity curves">
-          {rows.map((row) => <EquityChart key={row.id} values={row.equity} label={`${row.id} cumulative equity`} unit="×" baseline={1} />)}
-        </div>
+        {curves.length > 0 && <div className="phase12-visuals" aria-label="Benchmark validation equity curves">
+          {curves.map((row) => <EquityChart key={row.id} values={row.equity} label={`${row.id} cumulative equity`} unit="×" baseline={1} />)}
+        </div>}
         <PublishedBenchmarks records={benchmarks} />
       </> : <p className="ai-sub">Waiting for the checksum-verified benchmark snapshot.</p>}
     </section>

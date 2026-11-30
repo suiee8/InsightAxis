@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Scope, Trade } from "@/lib/phase12";
 import { scopeSummary, tradeCsv, tradePage, validScope } from "./phase12";
+import { publishedBenchmarks } from "./published-benchmarks";
 
 const row = (id: string, setup: string, symbol = "ETH/USDT") => ({ id, setup, symbol,
   regime: "sideways", timeframe: "4h", outcome: "tp", fingerprint: "31d9c93011551bf2" }) as Trade;
@@ -13,6 +14,13 @@ const scope: Scope = {
 };
 
 describe("Phase 12 statistics contract", () => {
+  it("keeps the public validation record available without a private statistics store", () => {
+    const benchmarks = publishedBenchmarks();
+    expect(benchmarks).toHaveLength(21);
+    expect(benchmarks.find((row) => row.id === "B1-DON-4h")?.mean_r_95).toEqual([-0.143, 0.518]);
+    expect(benchmarks.every((row) => row.source === "Benchmark" && row.equity.length === 0 && row.sharpe_95 === null)).toBe(true);
+  });
+
   it("paginates and filters rows without redefining the stored statistics population", () => {
     const page = tradePage(scope, new URLSearchParams({ page: "2" }));
     expect(page.meta.source).toBe("Replayed");

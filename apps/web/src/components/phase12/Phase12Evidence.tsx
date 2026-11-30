@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { intervalLabel, numberLabel, timeLabel, type Batch, type Coverage, type Freshness, type ScopeSummary, type Phase12Index } from "@/lib/phase12";
 import { useDashboard } from "@/lib/dashboard-store";
+import { ArchiveInventory } from "@/app/data-health/ArchiveInventory";
 import { Provenance } from "./Provenance";
 import { BenchmarkHeadline } from "./BenchmarkHeadline";
 import { SeriesSummary } from "./Series";
@@ -209,7 +210,7 @@ export function Phase12Evidence() {
   const current = scope?.meta.id === replayId ? scope : initialScope?.meta.id === replayId ? initialScope : null;
   const primary = current?.stress["1x"];
   const currentPaper = paper?.meta.id === paperId ? paper : null;
-  const ready = Boolean(index);
+  const ready = Boolean(data);
 
   useEffect(() => {
     const anchor = window.location.hash.slice(1);
@@ -264,13 +265,22 @@ export function Phase12Evidence() {
   const progress = job?.key === key ? job.state : null;
   const recent = data?.batch?.jobs.filter((item) => item.timeframe === timeframe && ["done", "reused"].includes(item.status) && item.seconds) ?? [];
   const estimate = recent.length ? Math.round(recent.reduce((sum, item) => sum + (item.seconds ?? 0), 0) / recent.length) : timeframe === "4h" ? 90 : 12;
-  if (!index) return <><Conclusion /><p className="evidence-panel" role="status">{error ?? (data
-    ? "The local statistics worker has not published evidence yet." : "Loading precomputed evidence…")}</p></>;
+  if (!index) return <>
+    <Conclusion />
+    {data?.benchmarks && <BenchmarkHeadline benchmarks={data.benchmarks} />}
+    <section className="evidence-panel" id="validation" aria-labelledby="public-validation-title">
+      <h2 id="public-validation-title">Validation status</h2>
+      <p>The final holdout is sealed. The registered validation requirements remain in <code>docs/EVIDENCE-PROTOCOL.md</code>.</p>
+    </section>
+    <p className="evidence-panel" id="market-evidence" role="status">{error ?? (data
+      ? "The local statistics worker has not published replay and paper evidence yet." : "Loading precomputed evidence…")}</p>
+    {data && <div id="archive"><ArchiveInventory /></div>}
+  </>;
   return (
     <>
       <Conclusion />
       <ReplayMeaning index={index} selected={receipt} />
-      <BenchmarkHeadline benchmarks={index.benchmarks} />
+      <BenchmarkHeadline benchmarks={data?.benchmarks ?? index.benchmarks} />
       <section id="market-evidence" className="evidence-panel" aria-labelledby="phase12-market-title">
         <h2 id="phase12-market-title">Market evidence</h2>
         <div className="phase12-filters">

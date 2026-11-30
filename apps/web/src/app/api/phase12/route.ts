@@ -4,6 +4,7 @@ import { internalApi } from "@/server/analysis";
 import { sameOrigin } from "@/server/guard";
 import { readCollectionIndex, readPhase12, scopeSummary, tradeCsv, tradePage, validScope } from "@/server/phase12";
 import { authHeaders } from "@/server/token";
+import { publishedBenchmarks } from "@/server/published-benchmarks";
 
 const options = { headers: { "cache-control": "no-store" } };
 
@@ -44,7 +45,8 @@ export async function GET(req: Request) {
   ]);
   if (params.get("view") === "evidence") {
     const saved = await defaultReplay(index);
-    return NextResponse.json({ index, batch, freshness, defaultScope: saved ? scopeSummary(saved) : null }, options);
+    const benchmarks = index?.benchmarks?.length ? undefined : publishedBenchmarks();
+    return NextResponse.json({ index, batch, freshness, benchmarks, defaultScope: saved ? scopeSummary(saved) : null }, options);
   }
   return NextResponse.json({ index, batch, freshness }, options);
 }
