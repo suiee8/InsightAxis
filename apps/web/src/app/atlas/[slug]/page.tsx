@@ -2,26 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/icons";
-import { Heatmap, type MarketClass } from "@/components/Heatmap";
-import { ASSET_CLASSES } from "@/lib/catalogue";
-
-const marketClasses: Record<(typeof ASSET_CLASSES)[number]["slug"], MarketClass> = {
-  crypto: "crypto", equities: "equity", forex: "forex", commodities: "commodity", indices: "etf", derivatives: "derivatives",
-};
+import { Heatmap } from "@/components/Heatmap";
+import { ACTIVE_MARKETS, marketTypeLabel } from "@/lib/markets";
 
 export function generateStaticParams() {
-  return ASSET_CLASSES.map((a) => ({ slug: a.slug }));
+  return ACTIVE_MARKETS.map((a) => ({ slug: a.id }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/atlas/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const a = ASSET_CLASSES.find((x) => x.slug === slug);
+  const a = ACTIVE_MARKETS.find((x) => x.id === slug);
   return { title: a ? `${a.name} · Atlas` : "Atlas" };
 }
 
 export default async function AssetClassPage({ params }: PageProps<"/atlas/[slug]">) {
   const { slug } = await params;
-  const a = ASSET_CLASSES.find((x) => x.slug === slug);
+  const a = ACTIVE_MARKETS.find((x) => x.id === slug);
   if (!a) notFound();
   return (
     <div className="wrap">
@@ -34,17 +30,17 @@ export default async function AssetClassPage({ params }: PageProps<"/atlas/[slug
           <div className="specimen-copy">
             <div className="kicker">
               <Icon name="cube" />
-              {a.kind}
+              {marketTypeLabel(a)}
             </div>
             <h1 id="page-title" className="specimen-title" data-build="title">
               <span data-sample>{a.name}</span>
             </h1>
-            <p className="body-copy">{a.description}</p>
+            <p className="body-copy">{a.symbol} · {marketTypeLabel(a)}</p>
           </div>
           <dl className="facts" data-build="panel">
             <div>
               <dt>Providers</dt>
-              <dd>{a.providers}</dd>
+              <dd>Binance</dd>
             </div>
           </dl>
         </div>
@@ -53,7 +49,7 @@ export default async function AssetClassPage({ params }: PageProps<"/atlas/[slug
         <div className="section-heading">
           <h2 id="atlas-markets">Market quotes</h2>
         </div>
-        <Heatmap marketClass={marketClasses[a.slug]} />
+        <Heatmap marketId={a.id} />
       </section>
     </div>
   );

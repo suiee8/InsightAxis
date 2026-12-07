@@ -1,4 +1,5 @@
 import { after, NextResponse } from "next/server";
+import { activeMarket } from "@/lib/markets";
 import { AnalysisError } from "@/server/analysis";
 import { sameOrigin } from "@/server/guard";
 import { parseReplay, PRECOMPUTE_BARS, runReplay } from "@/server/replay";
@@ -47,8 +48,11 @@ const jobs = globalJobs.insightAxisReplayJobs ??= { active: null, byMarket: new 
 const marketKey = (venue: string, symbol: string, timeframe: string) => JSON.stringify([venue, symbol, timeframe]);
 
 export async function GET(req: Request): Promise<Response> {
-  if (preferWorker()) return proxy(req);
   const q = new URL(req.url).searchParams;
+  if (!activeMarket(q.get("venue") ?? "", q.get("symbol") ?? "")) {
+    return NextResponse.json({ detail: "Market not supported." }, { status: 404 });
+  }
+  if (preferWorker()) return proxy(req);
   const key = marketKey(q.get("venue") ?? "", q.get("symbol") ?? "", q.get("timeframe") ?? "");
   return NextResponse.json(jobs.byMarket.get(key) ?? { status: jobs.active ? "busy" : "idle" }, {
     headers: { "cache-control": "no-store" },
@@ -56,13 +60,13 @@ export async function GET(req: Request): Promise<Response> {
 }
 
 export async function POST(req: Request): Promise<Response> {
-  if (preferWorker()) return proxy(req);
   if (!sameOrigin(req)) return NextResponse.json({ detail: "Cross-site request refused." }, { status: 403 });
-  const data = await req.json().catch(() => null) as Record<string, unknown> | null;
+  const data = await req.clone().json().catch(() => null) as Record<string, unknown> | null;
   const parsed = parseReplay({
     venue: data?.venue, symbol: data?.symbol, timeframe: data?.timeframe, bars: PRECOMPUTE_BARS,
   });
   if (typeof parsed === "string") return NextResponse.json({ detail: parsed }, { status: 422 });
+  if (preferWorker()) return proxy(req);
   if (jobs.active) return NextResponse.json({ detail: "A pre-holdout replay is already running." }, { status: 429 });
 
   const key = marketKey(parsed.venue, parsed.symbol, parsed.timeframe);

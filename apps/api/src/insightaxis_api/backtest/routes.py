@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from ..evidence_archive import ARCHIVE_BARS, ArchiveUnavailable
 from ..ledger.edge import UNVALIDATED
 from ..ledger.risk import bootstrap_risk
+from ..market_scope import require_active_market
 from ..models import Symbol, Venue
 from ..provenance import candles_sha256, json_sha256, record, require_code_commit, source_sha256
 from ..security import require_token
@@ -70,6 +71,7 @@ async def strategies() -> dict[str, Any]:
 
 @router.post("/backtest")
 async def backtest(body: BacktestIn, request: Request) -> dict[str, Any]:
+    require_active_market(body.venue, body.symbol)
     if body.strategy not in STRATEGIES:
         raise HTTPException(422, f"unknown strategy {body.strategy!r}")
     unknown = body.params.keys() - STRATEGIES[body.strategy].params.keys()

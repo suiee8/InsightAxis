@@ -34,3 +34,13 @@ The attempt ledger accounts for 21 reported prior attempts. The full 21-configur
 4. **Live integrations.** On the target machine, start the stack with its normal providers, confirm the API health response, and check that a live chart receives historical bars and new prices. If provider access fails, check that the required REST and WebSocket destinations are reachable before changing application code. The smoke checks here used local data and fixtures. Live exchanges, AI credentials, and push delivery still need verification where they will be used. [Providers](providers.md)
 5. **Dependency maintenance.** npm marks the locked ESLint 9 release deprecated. Move to a supported release in a dependency update that checks compatibility with the pinned Next.js ESLint config and runs lint with the updated lockfile.
 6. **Public release.** Resolve the tracked third-party template and derivative asset rights before making the repository public. The cleanup removes the duplicate checkout from the active tree and retains Git history. [Release blockers](../PROGRESS.md#release-blockers)
+
+## Four-asset release
+
+The app now uses Binance BTC and ETH spot and XAU and XAG USDT perpetuals. Historical reports retain their original rosters. The live app does not fetch retired markets or create new verdicts, replays, alerts or paper watches for them.
+
+The release worktree starts at the checked GitHub main revision and does not bring in the divergent local branch or the private historical frontend. A complete backup of the original checked-out revision was verified before the local cleanup. The inactive preview builds and test caches in the existing quarantine are regenerable. The Windows execution policy rejected their permanent deletion. Mixed data, saved results, receipts, the holdout, and original workspace edits were preserved.
+
+Four real exchange streams returned timestamped events. The metals passed backend relay reconnection and closed-candle reconciliation against REST. Production browser checks covered the four Atlas and planner choices and legacy browser selections. Funding-backed metals research follows a separate preregistered experiment.
+
+The release replaces three files whose digests were still in the retired visual list on GitHub main. Six such blobs already exist in its historical ancestry. The planned GitHub cleanup preserves existing history.

@@ -32,6 +32,7 @@ from .ledger.routes import router as ledger_router
 from .ledger.service import LedgerService
 from .ledger.store import LedgerStore
 from .logging_setup import configure_logging
+from .market_scope import ACTIVE_MARKETS, active_market
 from .middleware import (
     BodyLimitMiddleware,
     RateLimitMiddleware,
@@ -65,7 +66,9 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         owned = providers is None
-        provs = build_providers(settings.venues, timeout_ms=settings.ccxt_timeout_ms) if owned else providers
+        allowed_venues = {venue for venue, _ in ACTIVE_MARKETS}
+        venues = [venue for venue in settings.venues if venue in allowed_venues]
+        provs = build_providers(venues, timeout_ms=settings.ccxt_timeout_ms) if owned else providers
         st = store or CandleStore(settings.db_path)
         app.state.providers = provs
         app.state.store = st
@@ -99,6 +102,9 @@ def create_app(
                 "stored in the data directory next to the database. A copied data volume exposes them."
             )
         ledger_store = LedgerStore(settings.data_dir / "ledger.sqlite")
+        for rule in ledger_store.rules(enabled_only=True):
+            if not active_market(rule["venue"], rule["symbol"]):
+                ledger_store.update_rule(rule["id"], enabled=False)
         app.state.ledger = LedgerService(
             ledger_store,
             ai_store,

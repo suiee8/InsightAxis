@@ -57,7 +57,7 @@ function world(w: World = {}): { f: typeof fetch; calls: { url: string; method: 
       const tf = u.searchParams.get("timeframe") as Timeframe;
       if (w.missing?.includes(tf)) return json({ detail: "unsupported timeframe" }, 422);
       return json({
-        instrument: { venue, symbol: "BTC/USDT", asset_class: w.assetClass ?? "crypto", market_type: w.marketType ?? "spot", delayed: false, transport: "direct", price_precision: 2 },
+        instrument: { venue, symbol: u.searchParams.get("symbol"), asset_class: w.assetClass ?? "crypto", market_type: w.marketType ?? "spot", delayed: false, transport: "direct", price_precision: 2 },
         delayed: false,
         stale: w.stale ?? false,
         verdict_block: w.verdictBlock?.tf === tf ? w.verdictBlock.reason : undefined,
@@ -151,24 +151,23 @@ describe("runAnalysis", () => {
     expect(bodies.length).toBeGreaterThan(1);
   });
 
-  it("Binance spot gets a book reading and the taker split; Bybit marks all three unavailable", async () => {
-    const a = await runAnalysis(req, { fetch: world().f, sample: async () => ({ obi: 0.4, bid: 8, ask: 3, levels: 10, samples: 12 }), save: false });
+  it("uses spot order flow and rejects retired venues before fetching", async () => {
+    const w = world();
+    const a = await runAnalysis(req, { fetch: w.f,
+      sample: async () => ({ obi: 0.4, bid: 8, ask: 3, levels: 10, samples: 12 }), save: false });
     expect(a.facts.some((f) => f.id === "flow.obi")).toBe(true);
-    expect(a.unavailable.map((u) => u.id)).not.toContain("order_book_imbalance");
-    let sampled = false;
-    const b = await runAnalysis({ ...req, venue: "bybit" }, { fetch: world({ venue: "bybit" }).f, sample: async () => ((sampled = true), null), save: false });
-    expect(sampled).toBe(false);
-    expect(b.unavailable.map((u) => u.id)).toEqual(expect.arrayContaining(["volume_delta", "cvd", "order_book_imbalance"]));
-    const perp = await runAnalysis(req, { fetch: world({ marketType: "perp" }).f, sample: async () => null, save: false });
-    expect(perp.unavailable.map((u) => u.id)).toContain("order_book_imbalance");
+    const rejected = world();
+    await expect(runAnalysis({ ...req, venue: "bybit" }, { fetch: rejected.f })).rejects.toMatchObject({ status: 404 });
+    expect(rejected.calls).toEqual([]);
   });
 
-  it("uses derivatives and macro when the API has them", async () => {
-    const w = world({ derivatives: { available: true, funding_rate: 0.0007, open_interest: 1200 } });
-    const v = await runAnalysis(req, { fetch: w.f, sample: async () => null, save: false });
+  it("uses funding context for metal perpetuals without fetching external macro assets", async () => {
+    const w = world({ marketType: "perp", assetClass: "commodity",
+      derivatives: { available: true, funding_rate: 0.0007, open_interest: 1200 } });
+    const v = await runAnalysis({ ...req, symbol: "XAU/USDT:USDT" }, { fetch: w.f, save: false });
     expect(v.unavailable.map((u) => u.id)).not.toContain("derivatives");
-    expect(v.unavailable.map((u) => u.id)).not.toContain("macro");
-    expect(v.unavailable.map((u) => u.id)).not.toContain("higher_timeframe");
+    expect(v.unavailable.map((u) => u.id)).toContain("macro");
+    expect(w.calls.some((call) => call.url.includes("/quotes"))).toBe(false);
   });
 
   it("loads 1d, 4h, 1h and 15m for the per-timeframe table, and a missing timeframe becomes an unavailable row", async () => {

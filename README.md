@@ -2,6 +2,8 @@
 
 InsightAxis is a local-first market charting and technical-analysis app. It combines live exchange charts, deterministic indicators and pattern analysis, a verdict ledger, paper tracking, and a browser for historical evidence. An optional AI provider can explain a verdict grounded in the engine output.
 
+The active workspace covers Bitcoin and Ethereum on Binance USDT spot, and gold and silver on Binance USDT perpetuals. The metals prices are contract quotes. Their funding and risk differ from spot metals. Older market names in the evidence archive describe earlier programs.
+
 **No strategy shows a validated trading edge.** See the [evidence report](docs/EVIDENCE.md).
 
 | Atlas | Evidence |
@@ -20,7 +22,7 @@ npm run dev
 
 The first launch installs the locked dependencies. Open [InsightAxis](http://localhost:3000). The API health endpoint is at [localhost:8000/health](http://localhost:8000/health). The app keeps its cache and ledger under the ignored `data/` directory. Stop the two services with Ctrl+C.
 
-Public market feeds work without exchange credentials where the provider and network permit it. Set `IA_VENUES` before launch to select exchanges, for example `IA_VENUES=binance` in a shell environment or `$env:IA_VENUES = 'binance'` in PowerShell. For an existing verified Binance archive, set `IA_EVIDENCE_DIR` to its root. See the [archive setup](docs/phases/phase-11-full-history.md#verified-input-and-replay) and [live checklist](docs/LIVE-ACCEPTANCE.md).
+The four Binance feeds use public market endpoints and require no exchange credentials. The app reports a stale or unavailable feed when live events stop. For an existing verified Binance archive, set `IA_EVIDENCE_DIR` to its root. See the [archive setup](docs/phases/phase-11-full-history.md#verified-input-and-replay) and [live checklist](docs/LIVE-ACCEPTANCE.md).
 
 On a fresh checkout, `npm run typecheck` runs `next typegen` before `tsc --noEmit` in the web workspace so route types are available before TypeScript checks.
 

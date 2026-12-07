@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..ai.routes import Guard
+from ..market_scope import require_active_market
 from ..models import Symbol, Venue
 from ..security import require_token
 from ..timeframes import Timeframe
@@ -147,6 +148,7 @@ async def rules(request: Request, enabled: bool = False) -> dict[str, Any]:
 
 @router.post("/rules", status_code=201, dependencies=[Guard])
 async def create_rule(body: RuleIn, request: Request) -> dict[str, Any]:
+    require_active_market(body.venue, body.symbol)
     d = body.model_dump()
     d["label"] = d["label"] or f"{body.kind.replace('_', ' ')} {body.symbol}"
     try:
@@ -160,6 +162,9 @@ async def patch_rule(rid: str, body: RulePatch, request: Request) -> dict[str, A
     st = request.app.state.ledger.store
     ch = body.model_dump(exclude_unset=True, exclude_none=True)
     if ch.get("enabled") is True:
+        rule = st.get_rule(rid)
+        if rule is not None:
+            require_active_market(rule["venue"], rule["symbol"])
         ch["state"] = {}  # a re-enabled rule starts from a fresh baseline
     if not st.update_rule(rid, **ch):
         raise HTTPException(404, "unknown rule")
@@ -190,6 +195,7 @@ async def fired(body: FiredIn, request: Request) -> dict[str, Any]:
     rule = st.get_rule(body.rule_id)
     if rule is None:
         raise HTTPException(404, "unknown rule")
+    require_active_market(rule["venue"], rule["symbol"])
     now = int(time.time() * 1000)
     event = {
         "rule_id": rule["id"],

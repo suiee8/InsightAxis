@@ -86,10 +86,9 @@ def _err(e: Exception) -> Exception:
 class CcxtProvider:
     @property
     def asset_classes(self) -> tuple[AssetClass, ...]:
-        classes = dict.fromkeys(
+        return tuple(dict.fromkeys(("crypto", *(
             asset.asset_class for (venue, _), asset in EXCHANGE_ASSETS.items() if venue == self.venue
-        )
-        return ("crypto", *classes)
+        ))))
 
     settle_ms = 2_000
 
@@ -154,7 +153,7 @@ class CcxtProvider:
                 continue
             prec = (m.get("precision") or {}).get("price")
             decimals = tick_to_decimals(float(prec)) if prec is not None else None
-            product = EXCHANGE_ASSETS.get((self.venue, sym)) if mtype == "spot" else None
+            product = EXCHANGE_ASSETS.get((self.venue, sym))
             out[sym] = Instrument(
                 venue=self.venue,
                 symbol=sym,
@@ -271,7 +270,18 @@ class CcxtProvider:
             return {}
         t0 = time.perf_counter()
         try:
-            if self._ex.has.get("fetchTickers"):
+            if self.venue == "binance":
+                # The spot and USD-M ticker endpoints cannot serve a mixed batch.
+                replies = await asyncio.gather(
+                    *(self._ex.fetch_ticker(symbol) for symbol in wanted), return_exceptions=True
+                )
+                raw = {
+                    symbol: reply for symbol, reply in zip(wanted, replies, strict=True)
+                    if not isinstance(reply, BaseException)
+                }
+                if not raw and isinstance(replies[0], Exception):
+                    raise replies[0]
+            elif self._ex.has.get("fetchTickers"):
                 raw = await self._ex.fetch_tickers(wanted)
             else:
                 raw = {s: await self._ex.fetch_ticker(s) for s in wanted}

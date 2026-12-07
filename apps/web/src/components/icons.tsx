@@ -1,48 +1,61 @@
-const paths = {
-  wave: "M2 12q3-8 6 0t6 0 6 0",
-  still: "M4 11h16m-16 3h16",
-  grid: "M4 5h16v14H4zM4 12h16m-8-7v14",
-  atlas: "m4 18 5-13 5 8 4-5 2 10z",
-  star: "m12 3 2 6 6 3-6 2-2 7-2-7-6-2 6-3z",
-  bookmark: "M7 4h10v16l-5-4-5 4z",
-  rotate: "M18 7a7 7 0 1 0 1 9m-1-13v5h-5",
-  download: "M12 4v11m-3-3 3 3 3-3M5 16v4h14v-4",
-  cube: "m5 8 7-4 7 4v8l-7 4-7-4zm0 0 7 4 7-4m-7 4v8",
-  plus: "M6 11h12m-6-6v12",
-  minus: "M6 11h12",
-  reset: "M7 7a7 7 0 1 1-2 8m0-11v5h5",
-  list: "M8 6h12M8 11h12M8 16h12M4 6h1m-1 5h1m-1 5h1",
-  wire: "m3 17 9-13 9 13zM3 17l9-7 9 7m-9-7v7",
-  back: "M19 12H5m5-5-5 5 5 5",
-  pulse: "M3 13h4l2-6 4 11 3-7 2 2h3",
-  cursor: "m6 4 12 10-6 1-3 5z",
-  trend: "m4 17 5-5 4 2 7-8m-5 0h5v5",
-  ray: "m6 18 13-11m-5 0h5v5M3 18h3v3H3z",
-  hray: "M4 10h4v4H4zm4 2h13m-4-3 4 3-4 3",
-  hline: "M3 11h6m3 0h9",
-  vline: "M11 3v6m0 3v9",
-  channel: "m4 14 10-9M9 20l11-10M4 14l5 6",
-  fib: "M5 4h13M5 10h13M5 14h13M5 19h13M5 19l13-15",
-  fibext: "M5 5h13M5 11h13M5 18h13m-13 0 6-9 3 3 4-7",
-  rect: "M5 5h14v14H5z",
-  measure: "m3 15 12-12 6 6L9 21zm5-2 2 2m2-6 2 2m2-6 2 2",
-  text: "M5 6h14m-7 0v13m-4 0h8",
-  position: "M5 5h14v14H5zm0 7h14m-7-5v3m-2-1h4m-4 7h4",
-  undo: "m9 5-4 4 4 4M5 9h8a5 5 0 0 1 0 10h-3",
-  redo: "m15 5 4 4-4 4m4-4h-8a5 5 0 0 0 0 10h3",
-  trash: "M4 6h16M9 6V3h6v3M7 6l1 14h8l1-14m-7 4v6m4-6v6",
-  zigzag: "m3 17 5-8 5 6 4-10 4 8",
-  sliders: "M4 8h5m4 0h7M4 16h8m4 0h4M9 5v6m3 2v6",
+// InsightAxis instrument and workspace glyphs on a 24-pixel grid.
+const PATHS = {
+  wave: "M2.5 13.5c3-4 4-4 6.5 0s4 4 6.5 0 3.5-4 6-1.5",
+  still: "M9 6v12m6-12v12",
+  grid: "M4 4h16v16H4zm8 0v16M4 12h16",
+  atlas: "M4 18 10 4l10 5-2 11zm6-14 4 10 4 6M4 18l10-4 6-5",
+  star: "M12 2c.9 6 3 8.5 9.5 10-6.5 1.5-8.6 4-9.5 10-.9-6-3-8.5-9.5-10C9 10.5 11.1 8 12 2z",
+  bookmark: "M5.5 5h13v15l-6.5-4-6.5 4z M9 8.5h6",
+  rotate: "M3.5 10a9 4 0 1 1 4.8 4.8M3.5 4.5V10H9m3 6v4",
+  download: "M11.5 3v11m-4-4 4 4 4-4M5 17l1 3h12l1-3",
+  cube: "m4 8 8-5 8 5v9l-8 4-8-4zm0 0 8 5 8-5m-8 5v8",
+  plus: "M12 6v12m-6-6h12",
+  minus: "M6 12h12",
+  reset: "M6 6a8.5 8.5 0 1 1-1.5 10M5 3v5.5h5.5",
+  list: "M7 6h13M7 12h13M7 18h13M4 6v.1M4 12v.1M4 18v.1",
+  wire: "m4 9 9-6 7 8-7 9-9-3zm0 0 9 11V3m-9 14 16-6",
+  back: "M20 12H5m5-5-5 5 5 5",
+  pulse: "M2 12h4l2-5 4 10 3-7 2 2h5",
+  cursor: "M5.5 3.5 18 11l-6 1.6L9 19z",
+  trend: "M5.5 18.5 18.5 5.5 M3.5 18.5a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M16.5 5.5a2 2 0 1 0 4 0 2 2 0 1 0-4 0",
+  ray: "M5 18 21 7 M3.2 18a1.8 1.8 0 1 0 3.6 0 1.8 1.8 0 1 0-3.6 0 M16.5 7h4.5v4.5",
+  hray: "M3.2 12a1.8 1.8 0 1 0 3.6 0 1.8 1.8 0 1 0-3.6 0 M6.8 12H21",
+  hline: "M3 12h4 M10 12h4 M17 12h4",
+  vline: "M12 3v4 M12 10v4 M12 17v4",
+  channel: "M3 14 17 4.5 M7 21 21 11.5 M3 14l4 7",
+  fib: "M3 4.5h18 M3 9h18 M3 15h18 M3 19.5h18 M6 19.5 18 4.5",
+  fibext: "M3 5h18 M3 10h18 M3 19h18 M4 15l4-6 4 3",
+  rect: "M4 6.5h16v11H4z",
+  measure: "M3 17 17 3l4 4L7 21z M7 13l2 2 M10 10l2 2 M13 7l2 2",
+  text: "M5 6V4.5h14V6 M12 4.5V20 M9 20h6",
+  position: "M4 4h16v8H4z M4 12h16v8H4z",
+  undo: "M9 6 4 11l5 5 M4 11h10a5.5 5.5 0 0 1 0 11h-3",
+  redo: "M15 6l5 5-5 5 M20 11H10a5.5 5.5 0 0 0 0 11h3",
+  trash: "M4 7h16 M9 7V4.5h6V7 M6.5 7l1 13h9l1-13",
+  zigzag: "M3 17 8 8l5 7 4-9 4 8",
+  sliders: "M4 7h9 M17 7h3 M4 17h3 M11 17h9 M13 5v4 M7 15v4",
 } as const;
 
-export type IconName = keyof typeof paths;
+const FILLED = new Set<IconName>(["star"]);
+
+export type IconName = keyof typeof PATHS;
 
 export function Icon({ name, className }: { name: IconName; className?: string }) {
+  const filled = FILLED.has(name);
   return (
-    <svg className={className ? `icon ${className}` : "icon"} viewBox="0 0 24 24"
-      aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth={1.7}
-      strokeLinecap="round" strokeLinejoin="round">
-      <path d={paths[name]} />
+    <svg
+      className={className ? `icon ${className}` : "icon"}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+      fill={filled ? "currentColor" : "none"}
+      fillRule={filled ? "evenodd" : undefined}
+      stroke={filled ? "none" : "currentColor"}
+      strokeWidth={1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={PATHS[name]} />
     </svg>
   );
 }

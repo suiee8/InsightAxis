@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { ACTIVE_MARKETS, activeMarket } from "@/lib/markets";
 import { outcomeLabel, PHASE12_FILTERS, TRADE_SORTS, type Phase12Index, type Scope, type Trade, type TradeSort } from "@/lib/phase12";
 
 export const validScope = (id: string) => /^(?:paper|p-[a-f0-9]{16}|[a-f0-9]{16,32})$/.test(id);
@@ -15,8 +16,25 @@ export async function readPhase12<T>(relative: string): Promise<T | null> {
   }
 }
 
-export async function readCollectionIndex() {
+export async function readActiveIndex() {
   const index = await readPhase12<Phase12Index>("stats/index.json");
+  if (!index) return null;
+  const current = (scope: { venue?: string; symbol?: string }) => Boolean(activeMarket(scope.venue, scope.symbol));
+  return {
+    ...index,
+    replays: index.replays.filter(current),
+    backtests: index.backtests.filter(current),
+    watches: (index.watches ?? []).filter(current),
+    paper_scopes: index.paper_scopes?.filter(current),
+    coverage: (index.coverage ?? []).filter((row) => ACTIVE_MARKETS.some((market) =>
+      row.market === (market.marketType === "spot" ? "spot" : "um") &&
+      row.symbol === market.symbol.split(":")[0]?.replace("/", ""))),
+    pools: {},
+  };
+}
+
+export async function readCollectionIndex() {
+  const index = await readActiveIndex();
   if (index) delete index.benchmarks;
   return index;
 }

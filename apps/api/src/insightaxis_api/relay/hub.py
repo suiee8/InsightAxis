@@ -16,6 +16,7 @@ from fastapi import WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, ValidationError
 
 from ..config import Settings
+from ..market_scope import active_market
 from ..models import Symbol, Venue
 from ..providers.base import Provider, UnknownSymbol, UnsupportedTimeframe, now_ms
 from ..timeframes import Timeframe
@@ -121,6 +122,8 @@ class RelayHub:
                 asyncio.get_running_loop().create_task(_close(c.ws, 1013, "too slow; reconnect"))
 
     async def subscribe(self, c: Client, sub: Subscribe) -> str:
+        if not active_market(sub.venue, sub.symbol):
+            raise UnknownSymbol("Market is outside the active roster")
         p = self.providers.get(sub.venue)
         if p is None:
             raise UnknownSymbol(f"venue {sub.venue} is not enabled")

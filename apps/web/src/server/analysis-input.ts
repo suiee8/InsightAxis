@@ -1,3 +1,4 @@
+import { activeMarket } from "@/lib/markets";
 import type { Bar } from "@insightaxis/indicators";
 import type { Instrument, MacroInput } from "@insightaxis/agent";
 
@@ -43,6 +44,7 @@ export function parseRequest(raw: unknown): AnalyzeRequest | string {
   if (typeof venue !== "string" || !VENUE.test(venue)) return "venue is not valid.";
   if (typeof symbol !== "string" || !SYMBOL.test(symbol)) return "symbol is not valid.";
   if (typeof timeframe !== "string" || !(TIMEFRAMES as readonly string[]).includes(timeframe)) return "timeframe is not valid.";
+  if (!activeMarket(venue, symbol)) return "Choose BTC, ETH, gold, or silver.";
   return { venue, symbol, timeframe: timeframe as Timeframe };
 }
 

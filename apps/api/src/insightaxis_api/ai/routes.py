@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
+from ..market_scope import require_active_market
 from ..security import require_token
 from .client import ProviderError
 from .limits import LimitError
@@ -265,6 +266,7 @@ class VerdictIn(BaseModel):
 
 @router.post("/verdicts", status_code=201, dependencies=[Guard])
 async def save_verdict(body: VerdictIn, request: Request) -> dict[str, str]:
+    require_active_market(body.venue, body.symbol)
     v = body.model_dump()
     if len(orjson.dumps(v)) > 400_000:
         raise HTTPException(413, "the verdict is too large")

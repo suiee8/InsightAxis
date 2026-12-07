@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from ..ai.routes import Guard
 from ..evidence_archive import ARCHIVE_BARS, ArchiveUnavailable
 from ..feed_integrity import PRE_HOLDOUT_END_MS
+from ..market_scope import require_active_market
 from ..models import Symbol, Venue
 from ..provenance import candles_sha256, json_sha256, record, require_code_commit, source_sha256
 from ..security import require_token
@@ -69,6 +70,7 @@ class RunIn(BaseModel):
 
 @router.post("/runs", status_code=201, dependencies=[Guard])
 async def create_run(body: RunIn, request: Request) -> dict[str, Any]:
+    require_active_market(body.venue, body.symbol)
     tf = body.timeframe
     ds = [d.model_dump() for d in body.decisions]
     if (

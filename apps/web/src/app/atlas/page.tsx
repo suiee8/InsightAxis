@@ -20,7 +20,7 @@ export default function AtlasPage() {
             <span data-sample>Market</span> <em data-sample>atlas</em>
           </h1>
           <p>
-            Explore crypto, tokenized stocks and ETFs, gold-backed tokens, and currency pairs from exchange markets.
+            Bitcoin and Ethereum spot markets, plus gold and silver USDT perpetual markets.
           </p>
         </div>
         <BullStage />

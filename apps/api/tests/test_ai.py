@@ -812,7 +812,7 @@ class TestVerdicts:
         base = {
             "id": i,
             "createdAt": 1000,
-            "symbol": "BTCUSDT",
+            "symbol": "BTC/USDT",
             "venue": "binance",
             "timeframe": "1h",
             "source": "engine",
@@ -831,14 +831,14 @@ class TestVerdicts:
         )
         assert (
             ai_client.post(
-                "/api/v1/verdicts", json=self.v("v2", createdAt=2000, symbol="ETHUSDT")
+                "/api/v1/verdicts", json=self.v("v2", createdAt=2000, symbol="ETH/USDT")
             ).status_code
             == 201
         )
         got = ai_client.get("/api/v1/verdicts/v1").json()
         assert got["provider"] == prov and got["source"] == "model"
         assert [v["id"] for v in ai_client.get("/api/v1/verdicts").json()["verdicts"]] == ["v2", "v1"]
-        assert [v["id"] for v in ai_client.get("/api/v1/verdicts?symbol=BTCUSDT").json()["verdicts"]] == [
+        assert [v["id"] for v in ai_client.get("/api/v1/verdicts?symbol=BTC%2FUSDT").json()["verdicts"]] == [
             "v1"
         ]
         assert ai_client.get("/api/v1/verdicts/nope").status_code == 404

@@ -339,7 +339,7 @@ class TestRoute:
     def test_errors(self, bc: TestClient) -> None:
         post = bc.post
         assert post("/api/v1/backtest", json={**self.BODY, "strategy": "nope"}).status_code == 422
-        assert post("/api/v1/backtest", json={**self.BODY, "venue": "kraken"}).status_code == 422
+        assert post("/api/v1/backtest", json={**self.BODY, "venue": "kraken"}).status_code == 404
         assert (
             post("/api/v1/backtest", json={**self.BODY, "params": {"fast": 50, "slow": 10}}).status_code
             == 422
