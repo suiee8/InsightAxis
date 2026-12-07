@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { activeMarket } from "@/lib/markets";
 import type { EdgeStatus } from "@/components/EdgeStatus";
 import type { Bar } from "@insightaxis/indicators";
 import { analyze, engineFingerprint, MTF_ORDER, type AnalyzeInput, type DerivativesInput, type LlmClient, type LlmRequest, type LlmResult, type Verdict } from "@insightaxis/agent";
@@ -7,11 +8,9 @@ import {
   type CandlesResponse,
   binanceStreamSymbol,
   isBinanceSpot,
-  MACRO_IDS,
   timeframeMs,
   toBars,
   toInstrument,
-  toMacro,
 } from "./analysis-input";
 import { sampleBook } from "./book-sampler";
 import { authHeaders } from "./token";
@@ -81,7 +80,7 @@ export interface RunOptions {
 
 // The live analyst uses inputs that the ordinary closed-bar replay does not have.
 const LIVE_ENGINE_FINGERPRINT = createHash("sha256")
-  .update(`insightaxis/live-analyst/v1:${engineFingerprint()}`)
+  .update(`insightaxis/live-analyst/v2:${engineFingerprint()}`)
   .digest("hex")
   .slice(0, 16);
 
@@ -89,6 +88,7 @@ export type LiveVerdict = Verdict & { edgeStatus: EdgeStatus };
 
 /** Loads market data, runs the analysis on the server, saves the verdict, returns it. */
 export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): Promise<LiveVerdict> {
+  if (!activeMarket(req.venue, req.symbol)) throw new AnalysisError("Market not supported.", 404);
   const f = opts.fetch ?? fetch;
   const paper = Boolean(opts.paperVerdictId);
   const scope = paper ? "&paper_live=true" : "";
@@ -126,11 +126,10 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
     strongGate = null;
   }  const fetchers: NonNullable<AnalyzeInput["fetchers"]> = {
     derivatives: async () => {
-      if (instrument.assetClass !== "crypto") return null;
+      if (instrument.marketType !== "perp") return null;
       const d = await getJson<DerivativesInput & { available?: boolean }>(f, `/api/v1/derivatives?venue=${encodeURIComponent(req.venue)}&symbol=${encodeURIComponent(req.symbol)}`, 15_000);
       return d.available === false ? null : { funding_rate: d.funding_rate ?? null, open_interest: d.open_interest ?? null, next_funding_time: d.next_funding_time ?? null };
     },
-    macro: async () => toMacro(await getJson(f, `/api/v1/quotes?ids=${encodeURIComponent(MACRO_IDS.map((m) => m.quote).join(","))}`, 20_000)),
   };
   if (isBinanceSpot(instrument)) fetchers.book = () => (opts.sample ?? sampleBook)(binanceStreamSymbol(instrument.symbol));
 

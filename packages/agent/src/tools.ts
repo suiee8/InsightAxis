@@ -350,7 +350,8 @@ export async function derivativesTool(ctx: ToolContext): Promise<ToolResult> {
   const signals: Signal[] = [];
   const unavailable: Unavailable[] = [];
   let d = null;
-  if (ctx.instrument.assetClass === "crypto" && ctx.fetchers.derivatives) {
+  const canUseDerivatives = ctx.instrument.marketType === "perp" || ctx.instrument.assetClass === "crypto";
+  if (canUseDerivatives && ctx.fetchers.derivatives) {
     try {
       d = await ctx.fetchers.derivatives();
     } catch {
@@ -358,7 +359,7 @@ export async function derivativesTool(ctx: ToolContext): Promise<ToolResult> {
     }
   }
   if (!d || (d.funding_rate === null && d.open_interest === null)) {
-    unavailable.push({ id: "derivatives", reason: ctx.instrument.assetClass === "crypto" ? "The venue gave no funding or open interest for this symbol." : "Funding and open interest exist for crypto perpetuals only." });
+    unavailable.push({ id: "derivatives", reason: canUseDerivatives ? "The venue gave no funding or open interest for this symbol." : "This market does not provide perpetual funding or open interest." });
   } else {
     if (d.funding_rate !== null) {
       const pct = d.funding_rate * 100;

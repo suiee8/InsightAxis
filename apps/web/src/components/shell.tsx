@@ -11,6 +11,7 @@ const NAV = [
   { href: "/collection", label: "Collection", match: (p: string) => p.startsWith("/collection") },
   { href: "/backtest", label: "Backtest", match: (p: string) => p.startsWith("/backtest") },
   { href: "/evidence", label: "Evidence", match: (p: string) => p.startsWith("/evidence") },
+  { href: "/planner", label: "Planner", match: (p: string) => p.startsWith("/planner") },
   { href: "/settings/ai", label: "AI models", match: (p: string) => p.startsWith("/settings") },
 ];
 

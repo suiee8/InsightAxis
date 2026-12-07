@@ -78,7 +78,7 @@ def test_every_protected_route_refuses_a_missing_or_wrong_token(anon: TestClient
 
 
 def test_the_refusal_says_nothing_and_comes_before_any_validation(anon: TestClient) -> None:
-    r = anon.post("/api/v1/ai/providers", json={"preset": "nope", "key": "release-test-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"})
+    r = anon.post("/api/v1/ai/providers", json={"preset": "nope", "key": "not-a-real-provider-key"})
     assert r.status_code == 401 and r.json() == {"detail": "unauthorized"}
     assert "sk-leaky" not in r.text and TOKEN not in r.text
 

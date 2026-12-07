@@ -162,12 +162,4 @@ def test_ws_subscribe_poll_stream_and_errors(relay_app: Any) -> None:
         ws.send_json({"op": "subscribe", "venue": "yahoo", "symbol": "aapl; drop", "tf": "1m"})
         assert ws.receive_json()["type"] == "error"
         ws.send_json({"op": "subscribe", "venue": "yahoo", "symbol": "AAPL", "tf": "1m"})
-        got: list[dict[str, Any]] = []
-        while len([m for m in got if m["type"] == "bar"]) < 3:
-            got.append(ws.receive_json())
-        assert got[0] == {"type": "subscribed", "id": "yahoo:AAPL:1m"}
-        bars = [m for m in got if m["type"] == "bar"]
-        assert all(m["id"] == "yahoo:AAPL:1m" for m in bars)
-        assert bars[-1]["kind"] == "forming"
-        status = [m for m in got if m["type"] == "status"]
-        assert not status or (status[0]["transport"] == "poll" and status[0]["delayed"] is True)
+        assert ws.receive_json()["type"] == "error"

@@ -1,0 +1,55 @@
+[
+  {
+    "id": "btc",
+    "venue": "binance",
+    "symbol": "BTC/USDT",
+    "name": "Bitcoin",
+    "assetClass": "crypto",
+    "marketType": "spot",
+    "aliases": [
+      "btc",
+      "btcusdt",
+      "bitcoin"
+    ]
+  },
+  {
+    "id": "eth",
+    "venue": "binance",
+    "symbol": "ETH/USDT",
+    "name": "Ethereum",
+    "assetClass": "crypto",
+    "marketType": "spot",
+    "aliases": [
+      "eth",
+      "ethusdt",
+      "ethereum",
+      "ether"
+    ]
+  },
+  {
+    "id": "gold",
+    "venue": "binance",
+    "symbol": "XAU/USDT:USDT",
+    "name": "Gold",
+    "assetClass": "commodity",
+    "marketType": "perp",
+    "aliases": [
+      "gold",
+      "xau",
+      "xauusdt"
+    ]
+  },
+  {
+    "id": "silver",
+    "venue": "binance",
+    "symbol": "XAG/USDT:USDT",
+    "name": "Silver",
+    "assetClass": "commodity",
+    "marketType": "perp",
+    "aliases": [
+      "silver",
+      "xag",
+      "xagusdt"
+    ]
+  }
+]

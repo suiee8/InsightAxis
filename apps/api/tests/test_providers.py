@@ -188,33 +188,19 @@ def test_instrument_to_dict_is_json_ready() -> None:
     assert isinstance(d["timeframes"], list) and d["session"] is None
 
 
-async def test_xstock_aliases_require_an_active_exact_exchange_listing() -> None:
-    class StockExchange(FakeExchange):
+async def test_listed_metals_preserve_contract_type_and_asset_class() -> None:
+    class MetalsExchange(FakeExchange):
         async def load_markets(self, reload: bool = False) -> dict[str, Any]:
             markets = await super().load_markets(reload)
-            markets["AAPLX/USDT"] = {"base": "AAPLX", "quote": "USDT", "spot": True, "active": True}
-            markets["SPYX/USDT"] = {"base": "SPYX", "quote": "USDT", "spot": True, "active": False}
+            for base, active in (("XAU", True), ("XAG", False)):
+                markets[f"{base}/USDT:USDT"] = {
+                    "base": base, "quote": "USDT", "swap": True, "linear": True, "active": active,
+                }
             return markets
 
-    p = CcxtProvider("gate", timeout_ms=1000, exchange=StockExchange())
-    assert "equity" in p.asset_classes and "etf" in p.asset_classes
-    apple = (await p.search("AAPL", 10))[0]
-    assert (apple.symbol, apple.name, apple.asset_class) == ("AAPLX/USDT", "Apple xStock", "equity")
-    assert apple.transport == "relay" and not apple.delayed
-    assert not await p.search("^GSPC", 10)
-    other = CcxtProvider("binance", timeout_ms=1000, exchange=StockExchange())
-    assert (await other.instrument("AAPLX/USDT")).asset_class == "crypto"
-
-
-async def test_ccxt_applies_asset_class_before_ranking_and_limiting() -> None:
-    class MixedExchange(FakeExchange):
-        async def load_markets(self, reload: bool = False) -> dict[str, Any]:
-            return {
-                "APPLE/USDT": {"base": "APPLE", "quote": "USDT", "spot": True, "active": True},
-                "AAPLX/USDT": {"base": "AAPLX", "quote": "USDT", "spot": True, "active": True},
-            }
-
-    p = CcxtProvider("gate", timeout_ms=1000, exchange=MixedExchange())
-    assert [i.symbol for i in await p.search("apple", 1, asset_class="equity")] == ["AAPLX/USDT"]
-    assert [i.symbol for i in await p.search("apple", 1, asset_class="crypto")] == ["APPLE/USDT"]
-    assert await p.search("apple", 1, asset_class="etf") == []
+    provider = CcxtProvider("binance", timeout_ms=1000, exchange=MetalsExchange())
+    assert "commodity" in provider.asset_classes
+    gold = (await provider.search("gold", 1, asset_class="commodity"))[0]
+    assert (gold.symbol, gold.asset_class, gold.market_type) == ("XAU/USDT:USDT", "commodity", "perp")
+    assert "USDT perpetual" in gold.name and gold.transport == "relay"
+    assert not await provider.search("silver", 1, asset_class="commodity")

@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
+import { ACTIVE_MARKETS, activeMarket } from "@/lib/markets";
 import { PHASE12_INTERVALS, type Batch, type Freshness, type Phase12Index, type ReferenceSnapshot, type Scope } from "@/lib/phase12";
 import { internalApi } from "@/server/analysis";
 import { sameOrigin } from "@/server/guard";
-import { readCollectionIndex, readPhase12, scopeSummary, tradeCsv, tradePage, validScope } from "@/server/phase12";
+import { readActiveIndex, readCollectionIndex, readPhase12, scopeSummary, tradeCsv, tradePage, validScope } from "@/server/phase12";
 import { authHeaders } from "@/server/token";
 import { publishedBenchmarks } from "@/server/published-benchmarks";
 
@@ -20,6 +21,9 @@ export async function GET(req: Request) {
     if (!validScope(id)) return NextResponse.json({ detail: "Unknown scope." }, { status: 404 });
     const snapshot = await readPhase12<Scope>(`stats/${id}.json`);
     if (!snapshot) return NextResponse.json({ detail: "This scope is awaiting materialization." }, { status: 404 });
+    if (snapshot.meta.venue && snapshot.meta.symbol && !activeMarket(snapshot.meta.venue, snapshot.meta.symbol)) {
+      return NextResponse.json({ detail: "This market is outside the active workspace." }, { status: 404 });
+    }
     if (params.get("export") === "csv") {
       return new Response(tradeCsv(snapshot, params), { headers: {
         ...options.headers, "content-type": "text/csv; charset=utf-8",
@@ -37,9 +41,13 @@ export async function GET(req: Request) {
     return NextResponse.json({ index, batch: null, freshness: null,
       defaultPage: saved ? tradePage(saved, new URLSearchParams()) : null }, options);
   }
-  if (params.get("view") === "reference") return NextResponse.json(await readPhase12<ReferenceSnapshot>("stats/reference.json"), options);
+  if (params.get("view") === "reference") {
+    const saved = await readPhase12<ReferenceSnapshot>("stats/reference.json");
+    const rows = saved?.rows.filter((row) => activeMarket("binance", row.symbol));
+    return NextResponse.json(saved ? { ...saved, rows } : null, options);
+  }
   const [index, batch, freshness] = await Promise.all([
-    readPhase12<Phase12Index>("stats/index.json"),
+    readActiveIndex(),
     readPhase12<Batch>("seed-progress.json"),
     readPhase12<Freshness>("stats/freshness.json"),
   ]);
@@ -58,8 +66,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ detail: "Unknown paper watch action." }, { status: 400 });
   }
   const enabled = body.action === "start-default-paper";
-  const scopes = ["BTC/USDT", "ETH/USDT"].flatMap((symbol) =>
-    PHASE12_INTERVALS.map((timeframe) => ({ venue: "binance", symbol, timeframe, enabled })),
+  const scopes = ACTIVE_MARKETS.filter((market) => market.marketType === "spot").flatMap(({ venue, symbol }) =>
+    PHASE12_INTERVALS.map((timeframe) => ({ venue, symbol, timeframe, enabled })),
   );
   const results = await Promise.allSettled(scopes.map(async (scope) => {
     const response = await fetch(`${internalApi()}/api/v1/evidence/paper/watch`, {

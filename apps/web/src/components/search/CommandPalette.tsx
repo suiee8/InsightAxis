@@ -17,11 +17,7 @@ export const usePalette = create<{ open: boolean; setOpen(open: boolean): void }
 const FILTERS = [
   { id: "all", label: "All", value: null },
   { id: "crypto", label: "Crypto", value: "crypto" },
-  { id: "equity", label: "Stocks", value: "equity" },
-  { id: "etf", label: "ETFs", value: "etf" },
-  { id: "forex", label: "Forex", value: "forex" },
-  { id: "commodity", label: "Commodities", value: "commodity" },
-  { id: "index", label: "Indices", value: "index" },
+  { id: "commodity", label: "Metals", value: "commodity" },
 ] as const;
 
 const CLASS_LABEL: Record<string, string> = {
@@ -184,7 +180,7 @@ export function CommandPalette() {
             aria-controls={listId}
             aria-activedescendant={rows.length ? `${listId}-${active}` : undefined}
             aria-autocomplete="list"
-            placeholder="Search ticker, pair, or asset name"
+            placeholder="Search BTC, ETH, gold, or silver"
             aria-label="Ticker, pair, or asset name"
             value={q}
             onChange={(e) => { setQ(clean(e.target.value)); setActive(0); }}
@@ -224,7 +220,7 @@ export function CommandPalette() {
                 <span className="palette-name">{row.item.name}</span>
                 <span className="palette-meta" title={row.inst?.exchange || undefined}>
                   {CLASS_LABEL[row.item.assetClass] ?? row.item.assetClass}
-                  {row.item.marketType === "perp" ? " · perp" : ""} · {venueLabel(row.item.venue)}
+                  {row.item.marketType === "perp" ? " · USDT perpetual" : ""} · {venueLabel(row.item.venue)}
                   {row.inst?.exchange && row.inst.venue === "yahoo" ? ` (${row.inst.exchange})` : ""}
                 </span>
                 {transport ? (

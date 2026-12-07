@@ -14,6 +14,7 @@ import numpy as np
 
 from ..ai.store import AiStore
 from ..history import HistoryService
+from ..market_scope import active_market
 from ..timeframes import Timeframe
 from .edge import UNVALIDATED, ApprovedHoldout
 from .paper import paper_report
@@ -104,6 +105,8 @@ class LedgerService:
         row = self.store.ledger_row(verdict_id)
         if not row or row["status"] != "open" or not row["engine_fingerprint"]:
             return None
+        if not active_market(row["venue"], row["symbol"]) or ":" in row["symbol"]:
+            return "Paper enrollment is unavailable for this market."
         if self.store.paper_position(verdict_id):
             return None
         try:
@@ -174,6 +177,8 @@ class LedgerService:
         if history is None:
             return out
         for row in self.store.pending_resolutions():
+            if not active_market(row["venue"], row["symbol"]):
+                continue
             now = int(time.time() * 1000)
             try:
                 tf = Timeframe(row["timeframe"])

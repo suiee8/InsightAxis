@@ -1,17 +1,17 @@
-# Market-data providers
+# Market data providers
 
-| Venue id | Asset classes | History | Live bars reach the browser | Delayed | Status |
-|---|---|---|---|---|---|
-| `binance` | Crypto spot, linear perps, PAX Gold and EUR/USDT | ccxt REST | Spot: browser-direct (`stream.binance.com`). Perps: backend relay (ccxt.pro), because `fstream.binance.com` was unreachable from the build network's browser | No | Enabled |
-| `bybit` | Crypto spot, linear perps | ccxt REST | Browser-direct (`stream.bybit.com/v5/public/{spot,linear}`) | No | Enabled |
-| `coinbase` | Crypto spot (and Coinbase International perps) | ccxt REST | Backend relay (ccxt.pro trades) | No | Enabled |
-| `gate` | Crypto spot and xStocks | ccxt REST | Backend relay (ccxt.pro trades) | No | Enabled |
-| `okx` | Crypto spot, swaps | ccxt REST | Backend relay | No | **Off by default**: REST timed out from the build network (WebSockets worked). Enable with `IA_ENABLE_OKX=true` (or list `okx` in `IA_VENUES`) |
-| `yahoo` | Stocks, ETFs, funds, FX, futures, indices | yfinance | Backend relay polling every 15 s | **Yes** | Legacy opt-in. Free, unofficial, **personal use only: never in public deployments** |
+| Asset | Instrument | Transport |
+| --- | --- | --- |
+| Bitcoin | Binance `BTC/USDT` spot | Direct exchange WebSocket |
+| Ethereum | Binance `ETH/USDT` spot | Direct exchange WebSocket |
+| Gold | Binance `XAU/USDT:USDT` perpetual | Backend exchange relay |
+| Silver | Binance `XAG/USDT:USDT` perpetual | Backend exchange relay |
 
-All market-data calls are public and unauthenticated. No keys are needed. Availability varies by venue, listing status and region.
+The trades and candles shown on each chart belong to its exact exchange instrument. The metals charts show USDT perpetual contracts and can diverge from spot USD. Funding is separate from the execution fee and slippage. The legacy paper-tracking path accepts the two spot assets only. The verified pre-holdout archive predates the launch of the metals contracts. [Binance listings](https://www.binance.com/en/learn/binance-futures-tradfi-perpetual-contracts)
 
-The Atlas and global heatmap use exchange products. Stock and index-ETF entries track tokenized spot markets. The euro pair is quoted in USDT, and PAX Gold is a gold-backed token. The heatmap lists missing quotes by product and search only returns markets reported by the venue. Yahoo markets outside these mappings have no automatic substitute.
+Search and quote requests only use the active registry. Live status requires exchange events. Reconnecting clients backfill from the last committed bar, and the relay verifies closed bars against REST. Exchange availability varies by region and network. [Binance market streams](https://developers.binance.com/en/docs/products/derivatives-trading-usds-futures/websocket-market-streams/Connect)
+
+## Archived integrations
 
 ## How live data is routed
 

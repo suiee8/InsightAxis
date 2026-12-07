@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     rate_limit_burst: int = Field(default=120, ge=1)
     # Market-data providers to enable.
     venues: Annotated[list[str], NoDecode] = Field(
-        default_factory=lambda: ["binance", "bybit", "coinbase", "gate"]
+        default_factory=lambda: ["binance"]
     )
     # OKX is off by default: its REST API timed out from the network this was built on.
     # IA_ENABLE_OKX=true adds it to the venues above (listing "okx" in IA_VENUES also works).

@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from ..ai.routes import Guard
 from ..evidence_archive import ARCHIVE_START, MARKETS, ArchiveUnavailable
+from ..market_scope import active_market, require_active_market
 from ..models import Symbol, Venue
 from ..security import require_token
 from ..timeframes import Timeframe
@@ -77,8 +78,13 @@ def archive_health(request: Request) -> ArchiveHealth:
     symbols = [
         symbol
         for symbol in MARKETS
-        if ("um" if ":" in symbol else "spot", symbol.split(":")[0].replace("/", "")) in available
+        if active_market("binance", symbol)
+        and ("um" if ":" in symbol else "spot", symbol.split(":")[0].replace("/", "")) in available
     ]
+    series = [row for row in series if any(
+        ("um" if ":" in symbol else "spot", symbol.split(":")[0].replace("/", ""))
+        == (row["market"], row["symbol"]) for symbol in symbols
+    )]
     return ArchiveHealth(status="available", end_exclusive=archive.end, series=series, replay_symbols=symbols)
 
 
@@ -98,6 +104,9 @@ class PaperWatchFinish(BaseModel):
 
 @router.post("/evidence/paper/watch", dependencies=[Guard])
 def set_paper_watch(body: PaperWatchIn, request: Request) -> PaperTracking:
+    require_active_market(body.venue, body.symbol)
+    if body.enabled and ":" in body.symbol:
+        raise HTTPException(422, "Paper tracking requires a spot instrument.")
     provider = request.app.state.providers.get(body.venue)
     if body.enabled and (provider is None or provider.session_factor(body.symbol) != 1):
         raise HTTPException(422, "Choose an enabled, continuously traded market.")

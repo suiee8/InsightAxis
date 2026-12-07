@@ -13,6 +13,7 @@ from typing import Any
 import orjson
 
 from ..feed_integrity import HOLDOUT_END_MS
+from ..market_scope import active_market
 from ..store import CandleStore
 from ..timeframes import Timeframe, last_closed_open
 from .replay import cost_r
@@ -361,6 +362,13 @@ class LedgerStore:
                 (now - 30_000, now),
             )
             for row in watches:
+                if not active_market(row["venue"], row["symbol"]) or ":" in row["symbol"]:
+                    self._db.execute(
+                        """UPDATE paper_watch SET enabled=0,lease_id=NULL,lease_until=NULL,lease_bar=NULL
+                           WHERE venue=? AND symbol=? AND timeframe=?""",
+                        (row["venue"], row["symbol"], row["timeframe"]),
+                    )
+                    continue
                 tf = Timeframe(row["timeframe"])
                 bar = last_closed_open(tf, now, settle_ms=10_000)
                 if bar <= row["last_bar"]:

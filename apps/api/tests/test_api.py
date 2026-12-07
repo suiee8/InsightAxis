@@ -153,7 +153,7 @@ def test_search_endpoint_and_failed_venues(settings: Settings, store: CandleStor
     with TestClient(create_app(settings, providers={"binance": ok, "bybit": bad}, store=store)) as c:
         body = c.get("/api/v1/symbols/search", params={"q": "btc"}).json()
     assert [r["symbol"] for r in body["results"]] == ["BTC/USDT"]
-    assert body["unavailable_venues"] == ["bybit"]
+    assert body["unavailable_venues"] == []
 
 
 def test_search_rejects_bad_query(client: TestClient) -> None:
@@ -162,10 +162,11 @@ def test_search_rejects_bad_query(client: TestClient) -> None:
 
 
 def test_quotes_endpoint(client: TestClient) -> None:
-    body = client.get("/api/v1/quotes", params={"ids": "binance:BTC/USDT,nope:AAPL"}).json()
+    body = client.get("/api/v1/quotes", params={"ids": "binance:BTC/USDT"}).json()
     q = body["quotes"]["binance:BTC/USDT"]
     assert q["last"] == 101.0 and q["change_pct"] == pytest.approx(1.0)
-    assert body["errors"] == {"nope": "venue not enabled"}
+    assert not body["errors"]
+    assert client.get("/api/v1/quotes", params={"ids": "binance:BTC/USDT,nope:AAPL"}).status_code == 404
     assert client.get("/api/v1/quotes", params={"ids": "binance"}).status_code == 422
     assert client.get("/api/v1/quotes", params={"ids": "binance:bad sym"}).status_code == 422
 
@@ -227,7 +228,7 @@ def test_token_bucket_refills_and_is_bounded() -> None:
 def test_exchange_heatmap_keeps_available_quotes_when_a_venue_is_down(
     settings: Settings, store: CandleStore
 ) -> None:
-    binance = FakeProvider("binance", symbols=("PAXG/USDT",))
+    binance = FakeProvider("binance", symbols=("XAU/USDT:USDT",))
     gate = FakeProvider("gate", symbols=("AAPLX/USDT",))
     gate.mode = "down"
     app = create_app(settings, providers={"binance": binance, "gate": gate}, store=store)
@@ -236,5 +237,7 @@ def test_exchange_heatmap_keeps_available_quotes_when_a_venue_is_down(
     assert response.status_code == 200
     body = response.json()
     assert not body["delayed"]
-    assert [(tile["symbol"], tile["asset_class"]) for tile in body["tiles"]] == [("PAXG/USDT", "commodity")]
-    assert "Apple xStock" in body["missing"]
+    assert [(tile["symbol"], tile["asset_class"]) for tile in body["tiles"]] == [
+        ("XAU/USDT:USDT", "commodity")
+    ]
+    assert "Silver · USDT perpetual" in body["missing"]

@@ -14,6 +14,7 @@ from .clock import SKEW_WARN_MS
 from .evidence_archive import ARCHIVE_BARS, ArchiveUnavailable
 from .feed_integrity import HOLDOUT_END_MS, verdict_block
 from .history import HistoryService
+from .market_scope import matching_markets, require_active_market
 from .models import (
     Candle,
     CandleColumns,
@@ -108,6 +109,7 @@ async def server_time(request: Request) -> dict[str, Any]:
 async def instrument(
     request: Request, venue: Annotated[Venue, Query()], symbol: Annotated[Symbol, Query()]
 ) -> InstrumentOut:
+    require_active_market(venue, symbol)
     p = _provider(request, venue)
     inst = await _guard(p.instrument(symbol), "instrument")
     return InstrumentOut(**inst.to_dict())
@@ -129,6 +131,7 @@ async def candles(
     full_window: bool = False,
     paper_live: bool = False,
 ) -> CandlesResponse:
+    require_active_market(venue, symbol)
     if end is not None and since is not None:
         raise HTTPException(422, "use either end (paging back) or since (backfill), not both")
     if full_window and not pre_holdout:
@@ -266,13 +269,18 @@ async def search(
     ] = None,
     limit: Annotated[int, Query(ge=1, le=60)] = 30,
 ) -> dict[str, Any]:
-    results, failed, intent = await request.app.state.search.search(q, limit=limit, asset_class=asset_class)
-    return {
-        "query": q,
-        "intent": intent,
-        "results": [r.to_dict() for r in results],
-        "unavailable_venues": failed,
-    }
+    results = []
+    failed = set()
+    for market in matching_markets(q, asset_class)[:limit]:
+        venue = market["venue"]
+        try:
+            provider = _provider(request, venue)
+            result = await _guard(provider.instrument(market["symbol"]), "instrument")
+        except HTTPException:
+            failed.add(venue)
+        else:
+            results.append(result.to_dict())
+    return {"query": q, "results": results, "unavailable_venues": sorted(failed), "intent": "ticker"}
 
 
 @router.get("/api/v1/quotes", tags=["market-data"])
@@ -290,6 +298,7 @@ async def quotes(
             check_symbol(symbol)
         except ValueError as e:
             raise HTTPException(422, str(e)) from e
+        require_active_market(venue, symbol)
         by_venue.setdefault(venue, []).append(symbol)
     if sum(len(v) for v in by_venue.values()) > 60:
         raise HTTPException(422, "at most 60 ids per request")
@@ -321,6 +330,9 @@ async def quotes(
 async def derivatives(
     request: Request, venue: Annotated[Venue, Query()], symbol: Annotated[Symbol, Query()]
 ) -> dict[str, Any]:
+    require_active_market(venue, symbol)
+    if ":" not in symbol:
+        return {"available": False, "reason": "Spot market."}
     p = _provider(request, venue)
     fn = getattr(p, "derivatives", None)
     if fn is None:
@@ -336,14 +348,6 @@ async def heatmap(
     request: Request, universe: Annotated[Literal["crypto", "global"], Query()] = "crypto"
 ) -> dict[str, Any]:
     providers = _providers(request)
-    if universe == "crypto":
-        p = providers.get("binance")
-        if p is None or not hasattr(p, "top"):
-            raise HTTPException(404, "binance is not enabled")
-        rows = await _guard(p.top("USDT", 30), "heatmap")  # type: ignore[attr-defined]
-        tiles = [{**q.to_dict(), "name": q.symbol.split("/")[0]} for q in rows]
-        return {"universe": universe, "delayed": False, "tiles": tiles, "fetched_at": now_ms()}
-
     async def listed_quotes(venue: str, symbols: list[str]) -> dict[str, Quote]:
         provider = providers.get(venue)
         if provider is None:
@@ -354,17 +358,21 @@ async def heatmap(
             return {}
 
     by_venue: dict[str, list[str]] = {}
-    for venue, symbol in EXCHANGE_ASSETS:
+    products = {
+        key: asset for key, asset in EXCHANGE_ASSETS.items()
+        if universe == "global" or asset.asset_class == "crypto"
+    }
+    for venue, symbol in products:
         by_venue.setdefault(venue, []).append(symbol)
     responses = await asyncio.gather(*(listed_quotes(venue, symbols) for venue, symbols in by_venue.items()))
     quotes = {(q.venue, q.symbol): q for response in responses for q in response.values()}
     tiles = [
         {**quotes[key].to_dict(), "name": asset.name, "asset_class": asset.asset_class}
-        for key, asset in EXCHANGE_ASSETS.items()
+        for key, asset in products.items()
         if key in quotes and not quotes[key].delayed
     ]
     missing = [
-        asset.name for key, asset in EXCHANGE_ASSETS.items() if key not in quotes or quotes[key].delayed
+        asset.name for key, asset in products.items() if key not in quotes or quotes[key].delayed
     ]
     return {
         "universe": universe,
