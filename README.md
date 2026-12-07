@@ -4,7 +4,7 @@ InsightAxis is a local-first market charting and technical-analysis app. It comb
 
 The active workspace covers Bitcoin and Ethereum on Binance USDT spot, and gold and silver on Binance USDT perpetuals. The metals prices are contract quotes. Their funding and risk differ from spot metals. Older market names in the evidence archive describe earlier programs.
 
-**No strategy shows a validated trading edge.** See the [evidence report](docs/EVIDENCE.md).
+**No strategy shows a validated trading edge.** See the [evidence report](docs/EVIDENCE.md) and [four-asset calibration results](docs/FOUR-ASSET-CALIBRATION-RESULTS.md).
 
 | Atlas | Evidence |
 | --- | --- |
