@@ -46,7 +46,7 @@ async function plotPoint(fx, fy) {
 const tool = (k) => page.locator(`.draw-rail [data-tool="${k}"]`).click();
 
 try {
-  await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE}/trading`, { waitUntil: "domcontentloaded" });
   await page.evaluate(() => {
     localStorage.removeItem("ia.drawings.v1");
   });

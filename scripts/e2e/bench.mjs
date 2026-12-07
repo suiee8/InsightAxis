@@ -20,7 +20,7 @@ await ctx.addInitScript(() => {
 });
 const page = await ctx.newPage();
 const t0 = Date.now();
-await page.goto(`${BASE}/?bars=${N}`, { waitUntil: "domcontentloaded" });
+await page.goto(`${BASE}/trading?bars=${N}`, { waitUntil: "domcontentloaded" });
 for (let i = 0; i < 600; i++) {
   const b = await page.evaluate(() => window.__insightaxis?.bars() ?? 0);
   if (b >= N * 0.98) break;

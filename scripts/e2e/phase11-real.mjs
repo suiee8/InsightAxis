@@ -11,9 +11,9 @@ const browser = await chromium.launch({
   args: ["--no-sandbox"],
 });
 const routes = [
-  ["dashboard", "/", "Dashboard evidence"],
+  ["dashboard", "/trading", "Dashboard evidence"],
   ["atlas", "/atlas", "Atlas evidence"],
-  ["analyze", "/", "Analyze evidence"],
+  ["analyze", "/trading", "Analyze evidence"],
   ["collection", "/collection", "Collection evidence"],
   ["backtest", "/backtest", "Backtest evidence"],
   ["ai-models", "/settings/ai", "Engine evidence for model writeups"],
@@ -42,6 +42,8 @@ try {
     const domMs = Math.round(performance.now() - start);
     assert.equal(response.status(), 200);
     if (heading) {
+      const disclosure = page.locator(".workspace-disclosure > summary").filter({ hasText: heading });
+      if (await disclosure.count()) await disclosure.click();
       const panel = page.getByRole("region", { name: heading });
       const count = panel.getByTestId("replay-count");
       await count.waitFor({ timeout: 10_000 });
@@ -68,6 +70,8 @@ try {
       await page.getByText(expected(stats), { exact: true }).waitFor();
     }
     if (full && ["dashboard", "analyze", "backtest"].includes(name)) {
+      const disclosure = page.locator(".workspace-disclosure > summary").filter({ hasText: heading });
+      if (await disclosure.count()) await disclosure.click();
       const panel = page.getByRole("region", { name: heading });
       await panel.getByText("Matched-window B0 and B1 comparison", { exact: true }).click();
       const table = panel.getByRole("region", { name: "Matched strategy comparison" });

@@ -20,7 +20,7 @@ cd InsightAxis
 npm run dev
 ```
 
-The first launch installs the locked dependencies. Open [InsightAxis](http://localhost:3000). The API health endpoint is at [localhost:8000/health](http://localhost:8000/health). The app keeps its cache and ledger under the ignored `data/` directory. Stop the two services with Ctrl+C.
+The first launch installs the locked dependencies. Open the [InsightAxis Dashboard](http://localhost:3000) for the project overview or [Trading](http://localhost:3000/trading) for charts and analysis. The API health endpoint is at [localhost:8000/health](http://localhost:8000/health). The app keeps its cache and ledger under the ignored `data/` directory. Stop the two services with Ctrl+C.
 
 The four Binance feeds use public market endpoints and require no exchange credentials. The app reports a stale or unavailable feed when live events stop. For an existing verified Binance archive, set `IA_EVIDENCE_DIR` to its root. See the [archive setup](docs/phases/phase-11-full-history.md#verified-input-and-replay) and [live checklist](docs/LIVE-ACCEPTANCE.md).
 

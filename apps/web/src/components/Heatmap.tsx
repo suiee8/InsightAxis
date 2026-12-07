@@ -89,7 +89,7 @@ export function Heatmap({ marketId }: { marketId?: string } = {}) {
         {tiles.map(({ quote, market }) => <button
           key={market.id} type="button" className="tile"
           style={shade(quote.change_pct, colorMode === "classic")}
-          onClick={() => { select(market); router.push("/"); }}
+          onClick={() => { select(market); router.push("/trading"); }}
         >
           <span className="tile-name">{market.name}<small>{marketTypeLabel(market)}</small></span>
           <span className="tile-chg">{quote.change_pct === null ? "—" : `${quote.change_pct.toFixed(2)}%`}</span>

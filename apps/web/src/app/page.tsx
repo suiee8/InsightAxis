@@ -1,20 +1,32 @@
-import type { Metadata } from "next";
-import { connection } from "next/server";
-import { Suspense } from "react";
-import { Dashboard } from "@/components/dashboard/Dashboard";
-import { ReferenceTools } from "@/components/phase12/ReferenceTools";
-import { readActiveReference } from "@/server/phase12";
-
-// The root layout's title template only applies to child segments, so this one is absolute.
-export const metadata: Metadata = {
-  title: { absolute: "Dashboard — InsightAxis" },
-};
-
-async function SavedReferenceTools() {
-  await connection();
-  return <ReferenceTools initial={await readActiveReference()} />;
-}
+import Link from "next/link";
+import { ACTIVE_MARKETS } from "@/lib/markets";
 
 export default function DashboardPage() {
-  return <><Dashboard /><Suspense fallback={<p className="wrap-wide" role="status">Loading reference tools…</p>}><SavedReferenceTools /></Suspense></>;
+  return (
+    <div className="wrap project-home">
+      <header className="project-intro">
+        <h1>InsightAxis</h1>
+        <p>Chart Bitcoin, Ethereum, gold, and silver. Review trade setups, compare backtests, and track paper results in one workspace.</p>
+        <Link className="button primary" href="/trading">Open Trading</Link>
+      </header>
+      <section aria-labelledby="markets-title">
+        <h2 id="markets-title">Markets</h2>
+        <ul className="project-markets">
+          {ACTIVE_MARKETS.map((market) => (
+            <li key={market.id}>
+              <Link href={`/atlas/${market.id}`}>
+                <strong>{market.name}</strong>
+                <span>{market.symbol.split(":")[0]?.replace("/", "")} · {market.marketType === "perp" ? "Perpetual" : "Spot"}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <nav className="project-links" aria-label="Research and saved work">
+        <Link href="/evidence">View research evidence</Link>
+        <Link href="/collection">Open saved work</Link>
+      </nav>
+      <p className="project-status">Edge status: Unvalidated. Paper tracking only.</p>
+    </div>
+  );
 }

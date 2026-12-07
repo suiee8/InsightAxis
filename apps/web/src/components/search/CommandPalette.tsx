@@ -130,7 +130,7 @@ export function CommandPalette() {
   const choose = (row: Row): void => {
     select(row.item);
     setOpen(false);
-    if (pathname !== "/") router.push("/");
+    if (pathname !== "/trading") router.push("/trading");
   };
   const addRow = (row: Row): void => {
     add(row.item);

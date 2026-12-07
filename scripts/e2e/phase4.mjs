@@ -57,7 +57,7 @@ async function diffRatio(a, b) {
 }
 
 try {
-  await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE}/trading`, { waitUntil: "domcontentloaded" });
   await page.evaluate(() => {
     localStorage.removeItem("ia.dashboard.v1");
     localStorage.removeItem("ia.drawings.v1");

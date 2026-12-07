@@ -52,12 +52,12 @@ export function LayoutStudio() {
 
   const activateAndLaunch = (count: 1 | 2 | 4) => {
     setLayout(count);
-    router.push("/");
+    router.push("/trading");
   };
 
   const selectAndLaunch = (item: WatchItem) => {
     select(item);
-    router.push("/");
+    router.push("/trading");
   };
 
   return (
@@ -108,7 +108,7 @@ export function LayoutStudio() {
                   onClick={() => activateAndLaunch(opt.id)}
                 >
                   <Icon name="grid" />
-                  {isActive ? "Open in Dashboard" : "Set & Open"}
+                  {isActive ? "Open in Trading" : "Set & Open"}
                 </button>
                 {!isActive ? (
                   <button
@@ -130,10 +130,10 @@ export function LayoutStudio() {
         <div className="section-heading">
           <div>
             <h3>Quick Launch Focus Market</h3>
-            <p className="ai-sub">Jump straight to the dashboard with any watchlist instrument selected in your active layout.</p>
+            <p className="ai-sub">Open a market in your active chart layout.</p>
           </div>
-          <Link href="/" className="button secondary">
-            Dashboard
+          <Link href="/trading" className="button secondary">
+            Trading
           </Link>
         </div>
 
@@ -147,7 +147,7 @@ export function LayoutStudio() {
                 className="market-chip"
                 data-selected={isSel}
                 onClick={() => selectAndLaunch(item)}
-                title={`Launch ${item.symbol} in dashboard`}
+                title={`Open ${item.symbol} in Trading`}
               >
                 <div className="chip-meta">
                   <span className="chip-symbol">{item.symbol}</span>

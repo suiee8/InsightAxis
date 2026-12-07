@@ -45,7 +45,7 @@ console.log("conditions before start:", JSON.stringify(conditions));
 
 const browser = await chromium.launch({ channel: process.env.IA_BROWSER === "chrome" ? "chrome" : "msedge", headless: true });
 const page = await (await browser.newContext({ viewport: { width: 1600, height: 1000 } })).newPage();
-await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+await page.goto(`${BASE}/trading`, { waitUntil: "domcontentloaded" });
 await page.evaluate(() => localStorage.removeItem("ia.dashboard.v1"));
 await page.reload({ waitUntil: "domcontentloaded" });
 await page.waitForFunction(() => window.__insightaxis && window.__insightaxis.bars() > 100, null, { timeout: 90000 });

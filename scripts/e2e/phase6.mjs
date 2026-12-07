@@ -151,7 +151,7 @@ try {
   // Start from no providers, so this run does not depend on an earlier one.
   for (const pr of (await (await fetch(`${BASE}/api/ai/providers`)).json()).providers) await fetch(`${BASE}/api/ai/providers/${pr.id}`, { method: "DELETE" });
   // ---- 0. no provider: engine-only verdict ------------------------------------------------------------
-  await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE}/trading`, { waitUntil: "domcontentloaded" });
   await page.evaluate(() => localStorage.removeItem("ia.dashboard.v1"));
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForSelector(".vd-run");
@@ -218,7 +218,7 @@ try {
   await page.screenshot({ path: path.join(OUT, "phase6-settings.png"), fullPage: true });
 
   // ---- 4. analysis with the model, packet mode ---------------------------------------------------------
-  await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE}/trading`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector(".vd-run");
   mock.mode = "valid";
   mock.requests.length = 0;
@@ -288,7 +288,7 @@ try {
   await page.locator('.ai-card:has-text("Broken")').getByRole("button", { name: /Move Broken up/ }).click();
   await page.waitForFunction(() => document.querySelector(".ai-list li:first-child")?.textContent?.includes("Broken"), null, { timeout: 10000 });
   check("providers can be reordered", true);
-  await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE}/trading`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector(".vd-run");
   mock.mode = "valid";
   await analyze();
@@ -310,7 +310,7 @@ try {
   const mockCard = page.locator('.ai-card:has-text("Mock")').first();
   await toggle(broken.getByRole("checkbox", { name: "Enabled" }), false);
   await toggle(mockCard.getByLabel("Model-driven tool calling"), true);
-  await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE}/trading`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector(".vd-run");
   await select("binance", "BTC/USDT");
   mock.requests.length = 0;

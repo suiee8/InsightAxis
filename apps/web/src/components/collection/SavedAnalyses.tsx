@@ -83,7 +83,7 @@ export function SavedAnalyses() {
         marketType: "spot",
       });
     }
-    router.push("/");
+    router.push("/trading");
   };
 
   if (error) return <p className="vd-error">Could not load saved analyses ({error}).</p>;
@@ -94,10 +94,10 @@ export function SavedAnalyses() {
       <div className="empty" data-build="panel">
         <Icon name="bookmark" />
         <h3>No saved analyses</h3>
-        <p>Every time you press Analyze on the dashboard, the verdict and complete trade plan are archived here.</p>
-        <Link className="button primary" href="/">
+        <p>Saved verdicts and trade plans appear here.</p>
+        <Link className="button primary" href="/trading">
           <Icon name="grid" />
-          Open dashboard
+          Open Trading
         </Link>
       </div>
     );
@@ -259,7 +259,7 @@ export function SavedAnalyses() {
                       type="button"
                       className="button secondary mini-btn"
                       onClick={() => openInDashboard(v)}
-                      title={`Open ${v.symbol} in dashboard chart`}
+                      title={`Open ${v.symbol} in Trading chart`}
                     >
                       <Icon name="grid" />
                       View Chart

@@ -25,7 +25,7 @@ try {
   });
 
   for (const [name, route, heading] of [
-    ["dashboard", "/", "Dashboard evidence"],
+    ["dashboard", "/trading", "Dashboard evidence"],
     ["collection", "/collection", "Collection evidence"],
     ["backtest", "/backtest", "Backtest evidence"],
     ["ai-models", "/settings/ai", "Engine evidence for model writeups"],
@@ -33,6 +33,8 @@ try {
     const before = performance.now();
     const response = await page.goto(base + route, { waitUntil: "domcontentloaded" });
     assert.equal(response.status(), 200);
+    const disclosure = page.locator(".workspace-disclosure > summary").filter({ hasText: heading });
+    if (await disclosure.count()) await disclosure.click();
     const panel = page.getByRole("region", { name: heading });
     await panel.getByText("34 resolved out-of-sample trades · 100 decisions").waitFor();
     await panel.getByText("3 resolved · 0 open paper positions.").waitFor();
@@ -40,7 +42,7 @@ try {
     await page.screenshot({ path: path.join(directory, `${name}.png`), fullPage: true, animations: "disabled" });
   }
 
-  await page.goto(base + "/", { waitUntil: "domcontentloaded" });
+  await page.goto(base + "/trading", { waitUntil: "domcontentloaded" });
   const analysis = page.getByRole("button", { name: "Analyze", exact: true });
   const start = performance.now();
   await analysis.click();
@@ -49,6 +51,8 @@ try {
   results["analyze_action"] = Math.round(performance.now() - start);
   await analyze.screenshot({ path: path.join(directory, "analyze.png"), animations: "disabled" });
 
+  const disclosure = page.locator(".workspace-disclosure > summary").filter({ hasText: "Dashboard evidence" });
+  if (await disclosure.count()) await disclosure.click();
   const panel = page.getByRole("region", { name: "Dashboard evidence" });
   await panel.getByRole("button", { name: "Start paper logging" }).click();
   await panel.getByText(/Forward clock/).waitFor();

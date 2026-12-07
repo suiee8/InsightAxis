@@ -102,8 +102,8 @@ try {
     const page = await ctx.newPage();
     page.on("pageerror", (e) => errors.push(String(e)));
     for (const [label, url, prep] of [
-      ["dashboard", "/", async () => { await page.waitForSelector(".vd-run"); await page.waitForFunction(() => window.__insightaxis && window.__insightaxis.bars() > 50, null, { timeout: 90000 }); await page.waitForTimeout(800); }],
-      ["dashboard with verdict and patterns", "/", async () => {
+      ["dashboard", "/trading", async () => { await page.waitForSelector(".vd-run"); await page.waitForFunction(() => window.__insightaxis && window.__insightaxis.bars() > 50, null, { timeout: 90000 }); await page.waitForTimeout(800); }],
+      ["dashboard with verdict and patterns", "/trading", async () => {
         await page.waitForSelector(".vd-run");
         await page.waitForFunction(() => window.__insightaxis && window.__insightaxis.bars() > 50, null, { timeout: 90000 });
         await page.locator('[data-testid="pattern-button"]').click();
@@ -163,7 +163,7 @@ try {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     const page = await ctx.newPage();
     page.on("pageerror", (e) => errors.push(String(e)));
-    await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${BASE}/trading`, { waitUntil: "domcontentloaded" });
     await page.evaluate(() => localStorage.removeItem("ia.dashboard.v1"));
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => window.__insightaxis && window.__insightaxis.bars() > 100, null, { timeout: 90000 });
@@ -275,7 +275,7 @@ try {
   // ---- 5. page performance ------------------------------------------------------------------------------------
   {
     const rows = [];
-    for (const [label, url] of [["dashboard", "/"], ["collection", "/collection"], ["AI models", "/settings/ai"], ["alerts", "/alerts"], ["backtest", "/backtest"]]) {
+    for (const [label, url] of [["dashboard", "/trading"], ["collection", "/collection"], ["AI models", "/settings/ai"], ["alerts", "/alerts"], ["backtest", "/backtest"]]) {
       const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
       const page = await ctx.newPage();
       await page.addInitScript(() => {});

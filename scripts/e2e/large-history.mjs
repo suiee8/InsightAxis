@@ -67,7 +67,7 @@ try {
 
   const page = await context.newPage();
   const started = Date.now();
-  await page.goto(new URL(`/?bars=${bars}`, base).href, { waitUntil: "domcontentloaded" });
+  await page.goto(new URL(`/trading?bars=${bars}`, base).href, { waitUntil: "domcontentloaded" });
   await page.waitForFunction((count) => window.__insightaxis?.bars() === count, bars, { timeout: 90000 });
   const readyMs = Date.now() - started;
   const chart = page.locator(".chart-host");
