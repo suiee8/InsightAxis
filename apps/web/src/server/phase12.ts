@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ACTIVE_MARKETS, activeMarket } from "@/lib/markets";
-import { outcomeLabel, PHASE12_FILTERS, TRADE_SORTS, type Phase12Index, type Scope, type Trade, type TradeSort } from "@/lib/phase12";
+import { outcomeLabel, PHASE12_FILTERS, TRADE_SORTS, type Phase12Index, type ReferenceSnapshot, type Scope, type Trade, type TradeSort } from "@/lib/phase12";
 
 export const validScope = (id: string) => /^(?:paper|p-[a-f0-9]{16}|[a-f0-9]{16,32})$/.test(id);
 
@@ -14,6 +14,11 @@ export async function readPhase12<T>(relative: string): Promise<T | null> {
     if (error instanceof Error && "code" in error && error.code === "ENOENT") return null;
     throw error;
   }
+}
+
+export async function readActiveReference(): Promise<ReferenceSnapshot | null> {
+  const saved = await readPhase12<ReferenceSnapshot>("stats/reference.json");
+  return saved ? { ...saved, rows: saved.rows.filter(({ symbol }) => activeMarket("binance", symbol)) } : null;
 }
 
 export async function readActiveIndex() {

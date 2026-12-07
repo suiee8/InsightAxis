@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { ACTIVE_MARKETS, activeMarket } from "@/lib/markets";
-import { PHASE12_INTERVALS, type Batch, type Freshness, type Phase12Index, type ReferenceSnapshot, type Scope } from "@/lib/phase12";
+import { PHASE12_INTERVALS, type Batch, type Freshness, type Phase12Index, type Scope } from "@/lib/phase12";
 import { internalApi } from "@/server/analysis";
 import { sameOrigin } from "@/server/guard";
-import { readActiveIndex, readCollectionIndex, readPhase12, scopeSummary, tradeCsv, tradePage, validScope } from "@/server/phase12";
+import { readActiveIndex, readActiveReference, readCollectionIndex, readPhase12, scopeSummary, tradeCsv, tradePage, validScope } from "@/server/phase12";
 import { authHeaders } from "@/server/token";
 import { publishedBenchmarks } from "@/server/published-benchmarks";
 
@@ -42,9 +42,7 @@ export async function GET(req: Request) {
       defaultPage: saved ? tradePage(saved, new URLSearchParams()) : null }, options);
   }
   if (params.get("view") === "reference") {
-    const saved = await readPhase12<ReferenceSnapshot>("stats/reference.json");
-    const rows = saved?.rows.filter((row) => activeMarket("binance", row.symbol));
-    return NextResponse.json(saved ? { ...saved, rows } : null, options);
+    return NextResponse.json(await readActiveReference(), options);
   }
   const [index, batch, freshness] = await Promise.all([
     readActiveIndex(),
