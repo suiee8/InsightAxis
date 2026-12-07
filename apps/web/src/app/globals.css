@@ -1372,7 +1372,22 @@ kbd { font: 0.68rem var(--mono); padding: 1px 5px; border: 1px solid var(--line)
 .phase12-journal li { border-top: 1px solid var(--line); padding-block: 8px; overflow-wrap: anywhere; white-space: pre-wrap; }
 
 /* Project overview */
-.wordmark > span { letter-spacing: 0; font-size: 1.2rem; }
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("/fonts/bricolage-grotesque-latin.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+.brand-name {
+  font-family: "Bricolage Grotesque", var(--sans);
+  font-weight: 750;
+  letter-spacing: -.045em;
+  white-space: nowrap;
+}
+.brand-axis { color: #a9c8f5; font-weight: 600; }
+.wordmark > .brand-name { font-size: 1.25rem; line-height: 1; }
+.project-intro .brand-name { letter-spacing: -.065em; }
+.signature .brand-name { font-size: .95rem; }
 .project-home { max-width: 1050px; padding-block: clamp(26px, 7vh, 76px) 24px; }
 .project-intro { margin-bottom: clamp(24px, 5vh, 48px); }
 .project-intro h1 { margin: 0; font-size: clamp(3rem, 9vw, 7rem); font-weight: 450; line-height: 1; letter-spacing: -.07em; }

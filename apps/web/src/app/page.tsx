@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { BrandName } from "@/components/BrandName";
 import { ACTIVE_MARKETS } from "@/lib/markets";
 
 export default function DashboardPage() {
   return (
     <div className="wrap project-home">
       <header className="project-intro">
-        <h1>InsightAxis</h1>
+        <h1><BrandName /></h1>
         <p>Chart Bitcoin, Ethereum, gold, and silver. Review trade setups, compare backtests, and track paper results in one workspace.</p>
         <Link className="button primary" href="/trading">Open Trading</Link>
       </header>
