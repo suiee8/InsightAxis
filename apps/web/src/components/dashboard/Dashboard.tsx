@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useDashboard, watchKey, type WatchItem } from "@/lib/dashboard-store";
+import { DEFAULT_WATCHLIST, useDashboard, watchKey, type WatchItem } from "@/lib/dashboard-store";
 import { useLiveQuote } from "@/lib/live-quote";
 import { getMarketClient, useMarketStore } from "@/lib/market/client";
 import { streamKey } from "@/lib/market/types";
@@ -32,7 +32,7 @@ const fmtPrice = (x: number | null | undefined, ref?: number): string => {
 };
 const fmtPct = (x: number): string => `${x >= 0 ? "+" : ""}${x.toFixed(2)}%`;
 const fmtCompact = (x: number): string => x.toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 2 });
-const displaySymbol = (w: WatchItem): string => (w.marketType === "perp" ? w.symbol.split(":")[0] + " perp" : w.symbol);
+const displaySymbol = (w: WatchItem): string => (w.symbol.split(":")[0] ?? w.symbol).replace("/", "");
 
 function SymbolHeader({ live }: { live: boolean }) {
   const sel = useDashboard((s) => s.selected);
@@ -49,7 +49,7 @@ function SymbolHeader({ live }: { live: boolean }) {
       <div>
         <div className="kicker">
           <Icon name="cube" />
-          {venueLabel(sel.venue)} · {sel.marketType === "perp" ? "Perpetual" : sel.marketType === "future" ? "Futures" : sel.marketType === "spot" ? "Spot" : "Cash"} ·{" "}
+          {venueLabel(sel.venue)} · {sel.marketType === "perp" ? "USDT perpetual" : "USDT spot"} ·{" "}
           {CLASS_LABEL[sel.assetClass] ?? sel.assetClass}
           {live ? <StreamBadge streamKey={key} venue={sel.venue} /> : null}
         </div>
@@ -102,10 +102,7 @@ function SymbolHeader({ live }: { live: boolean }) {
 function Watchlist({ venues }: { venues: string[] | null }) {
   const sel = useDashboard((s) => s.selected);
   const select = useDashboard((s) => s.select);
-  const watchlist = useDashboard((s) => s.watchlist);
-  const remove = useDashboard((s) => s.removeFromWatchlist);
-  const reset = useDashboard((s) => s.resetWatchlist);
-  const openPalette = usePalette((s) => s.setOpen);
+  const watchlist = DEFAULT_WATCHLIST;
   const tickers = useMarketStore((s) => s.tickers);
   useEffect(() => {
     const client = getMarketClient();
@@ -132,7 +129,7 @@ function Watchlist({ venues }: { venues: string[] | null }) {
               <button type="button" className="wl-item" data-venue={w.venue} data-symbol={w.symbol} aria-pressed={k === watchKey(sel)} onClick={() => select(w)}>
                 <span className="wl-sym">
                   {displaySymbol(w)}
-                  {w.venue !== "binance" ? <span className="wl-tag">{w.venue === "yahoo" ? "delayed" : venueLabel(w.venue)}</span> : null}
+                  {w.marketType === "perp" ? <span className="wl-tag">Perpetual</span> : null}
                 </span>
                 <span className="wl-last">{venues && !enabled ? "Feed disabled" : fmtPrice(t?.last)}</span>
                 <span className="wl-name">{w.name}</span>
@@ -140,21 +137,10 @@ function Watchlist({ venues }: { venues: string[] | null }) {
                   {chg === null ? "—" : fmtPct(chg)}
                 </span>
               </button>
-              <button type="button" className="wl-remove" aria-label={`Remove ${w.symbol} from the watchlist`} title="Remove" onClick={() => remove(k)}>
-                <Icon name="minus" />
-              </button>
             </li>
           );
         })}
       </ul>
-      <div className="wl-foot">
-        <button type="button" onClick={() => openPalette(true)}>
-          + Add symbol
-        </button>
-        <button type="button" onClick={reset}>
-          Reset
-        </button>
-      </div>
     </aside>
   );
 }
