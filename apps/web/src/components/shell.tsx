@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { BrandName } from "./BrandName";
 import { AlertBell } from "./alerts/AlertBell";
 import { SearchButton } from "./search/CommandPalette";
 
@@ -22,7 +23,7 @@ export function Mast() {
     <header className="mast">
       <div className="mast-inner wrap-wide">
         <Link className="wordmark" href="/" prefetch={false} aria-label="InsightAxis home">
-          <span>InsightAxis</span>
+          <BrandName />
         </Link>
         <nav className="navigation" aria-label="Workspace">
           {NAV.map((n) => (
@@ -44,7 +45,7 @@ export function Footer() {
   return (
     <footer className="footer wrap-wide">
       <span className="signature">
-        InsightAxis
+        <BrandName />
       </span>
       <span className="footer-notes">
         <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">Charts by TradingView Lightweight Charts™</a>
