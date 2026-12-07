@@ -22,23 +22,22 @@ export default function EvidencePage() {
     <div className="wrap">
       <header className="page-intro">
         <h1 className="page-title">Trading <em>evidence</em></h1>
-        <p>Review published results, market-specific replay and paper observations, and the archive coverage behind them.</p>
         <nav className="evidence-jump" aria-label="Evidence sections">
           <a className="button mini-btn" href="#validation">Validation status</a>
           <a className="button mini-btn" href="#meaning">What this means</a>
           <a className="button mini-btn" href="#market-evidence">Market evidence</a>
           <a className="button mini-btn" href="#benchmarks">Published benchmarks</a>
           <a className="button mini-btn" href="#archive">Archive coverage</a>
-          <a className="button mini-btn" href="#read-evidence">How to read this page</a>
+          <a className="button mini-btn" href="#read-evidence">Glossary</a>
         </nav>
       </header>
       <Phase12Evidence />
-      <section id="read-evidence" className="evidence-panel" aria-labelledby="read-evidence-title">
-        <h2 id="read-evidence-title">How to read this page</h2>
+      <details id="read-evidence" className="evidence-panel">
+        <summary>Evidence glossary</summary>
         <dl className="phase12-meaning">{Object.entries(glossary).map(([term, definition]) => (
           <div key={term}><dt>{term}</dt><dd>{definition}</dd></div>
         ))}</dl>
-      </section>
+      </details>
     </div>
   );
 }

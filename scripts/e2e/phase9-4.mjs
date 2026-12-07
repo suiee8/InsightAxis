@@ -25,7 +25,7 @@ const requests = [];
 page.on("request", (r) => requests.push(r.url()));
 
 try {
-  await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE}/trading`, { waitUntil: "domcontentloaded" });
   await page.evaluate(() => localStorage.removeItem("ia.dashboard.v1"));
   await page.goto(`${BASE}/backtest`, { waitUntil: "domcontentloaded" });
   const panel = page.locator('section[aria-labelledby="replay-title"]');
@@ -106,7 +106,7 @@ try {
   check("live and replayed results are kept apart on the ledger", /Replayed history is kept apart/.test(await bd.innerText()));
 
   // ---- verdict card: replayed history ------------------------------------------------------------------------
-  await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE}/trading`, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => window.__insightaxis && window.__insightaxis.bars() > 100, null, { timeout: 90000 });
   await page.getByRole("button", { name: "1h", exact: true }).click();
   await page.waitForFunction(() => (window.__insightaxis.loaded() ?? "").startsWith("binance:BTC/USDT:1h"), null, { timeout: 90000 });

@@ -46,7 +46,7 @@ async function diff(a, b) {
 }
 
 try {
-  await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE}/trading`, { waitUntil: "domcontentloaded" });
   await page.evaluate(() => {
     localStorage.removeItem("ia.dashboard.v1");
     localStorage.removeItem("ia.risk.v1");

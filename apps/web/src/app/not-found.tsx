@@ -10,7 +10,7 @@ export default function NotFound() {
         <p>That address does not exist in InsightAxis.</p>
         <Link className="button primary" href="/">
           <Icon name="grid" />
-          Open dashboard
+          Go to Dashboard
         </Link>
       </div>
     </div>

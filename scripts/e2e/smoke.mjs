@@ -60,7 +60,7 @@ async function selectWatch(page, venue, symbol) {
 try {
   // ---- Dashboard, desktop: Binance direct ----------------------------------------------------
   const d = await newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1 });
-  await d.page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+  await d.page.goto(`${BASE}/trading`, { waitUntil: "domcontentloaded" });
   await d.page.waitForFunction(() => window.__insightaxis && window.__insightaxis.bars() > 0, null, { timeout: 60000 });
   const t0 = Date.now();
   await d.page.waitForFunction(() => (window.__insightaxis?.tickToPixel().n ?? 0) > 15, null, { timeout: 60000 }).catch(() => {});
@@ -210,7 +210,7 @@ try {
 
   // ---- Mobile ---------------------------------------------------------------------------------
   const m = await newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-  await m.page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+  await m.page.goto(`${BASE}/trading`, { waitUntil: "domcontentloaded" });
   await m.page.waitForFunction(() => window.__insightaxis && window.__insightaxis.bars() > 0, null, { timeout: 60000 });
   await m.page.waitForTimeout(2500);
   const overflow = await m.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

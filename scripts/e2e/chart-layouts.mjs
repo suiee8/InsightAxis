@@ -79,7 +79,7 @@ try {
     await route.fulfill({ response, body: stub + await response.text() });
   });
   const load = async () => {
-    await page.goto(base.href, { waitUntil: "domcontentloaded" });
+    await page.goto(new URL("/trading", base).href, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => window.__insightaxis?.bars() === 240);
   };
   await load();

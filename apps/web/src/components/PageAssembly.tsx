@@ -9,7 +9,7 @@ const blocks = [
   ".collection-nav", ".heatmap", ".ai-kpi-strip", ".ai-block", ".ai-form", ".evidence-panel",
   ".backtest-control-hub", ".page-intro > p",
 ].join(", ");
-const limit = 280;
+const limit = 110;
 type Point = { x: number; y: number };
 type Spark = {
   from: Point;
@@ -20,28 +20,7 @@ type Spark = {
 };
 
 function targets(element: HTMLElement, box: DOMRectReadOnly): Point[] {
-  if (element.matches(heading)) {
-    const letters: Point[] = [];
-    const textNodes = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-    const range = document.createRange();
-    for (let node = textNodes.nextNode(); node && letters.length < 60; node = textNodes.nextNode()) {
-      const text = node.nodeValue ?? "";
-      const step = Math.max(1, Math.ceil(text.length / 32));
-      for (let i = 0; i < text.length && letters.length < 60; i += step) {
-        if (!text[i]?.trim()) continue;
-        range.setStart(node, i);
-        range.setEnd(node, Math.min(text.length, i + step));
-        const letter = range.getBoundingClientRect();
-        if (!letter.width || !letter.height) continue;
-        letters.push(
-          { x: letter.left + letter.width * 0.35, y: letter.top + letter.height * 0.4 },
-          { x: letter.left + letter.width * 0.68, y: letter.top + letter.height * 0.65 },
-        );
-      }
-    }
-    if (letters.length) return letters;
-  }
-  const n = box.width > 600 ? 7 : 4;
+  const n = element.matches(heading) ? 5 : 3;
   return Array.from({ length: n }, (_, index) => {
     const fraction = (index + 0.5) / n;
     return [
@@ -65,13 +44,11 @@ export function PageAssembly() {
 
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const seen = new WeakSet<Element>();
-    const fades = new Set<Animation>();
     let sparks: Spark[] = [];
     let width = 0;
     let height = 0;
     let frame = 0;
     let scanFrame = 0;
-    let lastPaint = -Infinity;
 
     const resize = () => {
       width = document.documentElement.clientWidth;
@@ -83,27 +60,27 @@ export function PageAssembly() {
       context.fillStyle = "#fff";
     };
     const draw = (now: number) => {
-      if (now - lastPaint >= 30) {
-        lastPaint = now;
-        context.clearRect(0, 0, width, height);
-        sparks = sparks.filter((spark) => now < spark.startsAt + spark.duration);
-        for (const spark of sparks) {
-          const time = (now - spark.startsAt) / spark.duration;
-          if (time < 0) continue;
-          const distance = (1 - time) ** 3;
-          const x = spark.to.x + (spark.from.x - spark.to.x) * distance;
-          const y = spark.to.y + (spark.from.y - spark.to.y) * distance;
-          const radius = spark.size * (0.6 + distance);
-          context.globalAlpha = Math.min(0.85, time * 6, (1 - time) * 5);
-          context.fillRect(x - radius, y - 0.35, radius * 2, 0.7);
-          context.fillRect(x - 0.35, y - radius, 0.7, radius * 2);
-        }
-        context.globalAlpha = 1;
+      context.clearRect(0, 0, width, height);
+      let remaining = 0;
+      for (const spark of sparks) {
+        if (now >= spark.startsAt + spark.duration) continue;
+        sparks[remaining++] = spark;
+        const time = (now - spark.startsAt) / spark.duration;
+        if (time < 0) continue;
+        const distance = (1 - time) ** 3;
+        const x = spark.to.x + (spark.from.x - spark.to.x) * distance;
+        const y = spark.to.y + (spark.from.y - spark.to.y) * distance;
+        const radius = spark.size * (0.6 + distance);
+        context.globalAlpha = Math.min(0.85, time * 6, (1 - time) * 5);
+        context.fillRect(x - radius, y - 0.35, radius * 2, 0.7);
+        context.fillRect(x - 0.35, y - radius, 0.7, radius * 2);
       }
+      sparks.length = remaining;
+      context.globalAlpha = 1;
       frame = sparks.length ? requestAnimationFrame(draw) : 0;
     };
     const animate = (element: HTMLElement, box: DOMRectReadOnly, now: number, index: number) => {
-      const delay = Math.min(7, index) * 32;
+      const delay = Math.min(5, index) * 16;
       for (const to of targets(element, box)) {
         if (sparks.length >= limit) break;
         if (to.x < 0 || to.x > width || to.y < 0 || to.y > height) continue;
@@ -113,16 +90,9 @@ export function PageAssembly() {
           from: { x: to.x + Math.cos(angle) * distance, y: to.y + Math.sin(angle) * distance },
           to,
           startsAt: now + delay + Math.random() * 65,
-          duration: 390 + Math.random() * 180,
+          duration: 440 + Math.random() * 120,
           size: 0.75 + Math.random() * 1.7,
         });
-      }
-      if (!element.contains(document.activeElement)) {
-        const fade = element.animate([{ opacity: 0.22 }, { opacity: 1 }], {
-          duration: 430, delay, easing: "ease-out", fill: "backwards",
-        });
-        fades.add(fade);
-        fade.onfinish = () => { fades.delete(fade); };
       }
     };
     const observer = new IntersectionObserver((entries) => {
@@ -159,8 +129,6 @@ export function PageAssembly() {
       cancelAnimationFrame(frame);
       frame = 0;
       sparks = [];
-      for (const fade of fades) fade.cancel();
-      fades.clear();
       context.clearRect(0, 0, width, height);
     };
     const refresh = () => {

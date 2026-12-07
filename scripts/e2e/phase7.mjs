@@ -170,7 +170,7 @@ try {
   await page.screenshot({ path: path.join(OUT, "phase7-ledger.png"), fullPage: true });
 
   // ---- 3. the verdict card never shows Strong while the gate is closed ----------------------------------
-  await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE}/trading`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector(".vd-run");
   await page.locator(".vd-run").click();
   await page.waitForSelector(".vd", { timeout: 120000 });
@@ -246,7 +246,7 @@ try {
   check("a fire-once rule turned itself off and counted the fire", priceRule?.enabled === false && priceRule?.fired_count === 1);
   check("the other four rules were evaluated and recorded their state (a fire-once rule that fired is allowed to be off)", after2.filter((r) => r.kind !== "price").every((r) => Object.keys(r.state).length > 0), after2.map((r) => `${r.kind}:${Object.keys(r.state).join("/")}`).join(" "));
   // The header notices it.
-  await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE}/trading`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector(".alert-link");
   check("in-app: the header link exists on every page", (await page.locator(".alert-link").count()) === 1);
   await page.evaluate((id) => localStorage.setItem("ia.alerts.seen", String(id - 1)), fired.id);

@@ -180,7 +180,7 @@ try {
   check("each model call of the test was counted", (await usageUi()).req === 3 && mockChatCount() === 3, `ui ${(await usageUi()).req}, mock ${mockChatCount()}`);
 
   // ---- 4. a verdict while Alpha is at its limit: Alpha is skipped, Beta answers ---------------------------------
-  await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE}/trading`, { waitUntil: "domcontentloaded" });
   await page.evaluate(() => localStorage.removeItem("ia.dashboard.v1"));
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => window.__insightaxis && window.__insightaxis.bars() > 0, null, { timeout: 90000 });
@@ -219,7 +219,7 @@ try {
   check("only the chat order changed; verdicts still use the provider order", /own order/.test(await chatTask.innerText()) && /provider order/.test(await verdictTask.innerText()) && (await chatTask.locator("ol li").count()) === 1 && (await verdictTask.locator("ol li").count()) === 2);
 
   // ---- 7. streaming chat on a saved verdict --------------------------------------------------------------------
-  await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE}/trading`, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => window.__insightaxis && window.__insightaxis.bars() > 0, null, { timeout: 90000 });
   const v2 = await analyze();
   const priceDisplay = v2.facts.find((f) => f.id === "price.last")?.display;

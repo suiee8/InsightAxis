@@ -20,9 +20,6 @@ export default function AtlasPage() {
           <h1 id="page-title" className="page-title" data-build="title">
             <span data-sample>Market</span> <em data-sample>atlas</em>
           </h1>
-          <p>
-            Bitcoin and Ethereum spot markets, plus gold and silver USDT perpetual markets.
-          </p>
         </div>
         <BullStage />
       </section>

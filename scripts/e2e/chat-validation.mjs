@@ -43,7 +43,7 @@ try {
       }), { headers: { "content-type": "text/event-stream" } }));
     };
   });
-  await page.goto(base.href, { waitUntil: "domcontentloaded" });
+  await page.goto(new URL("/trading", base).href, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => Boolean(window.__insightaxis));
   const response = page.waitForResponse("**/api/analyze");
   await page.getByRole("button", { name: "Analyze", exact: true }).click();
