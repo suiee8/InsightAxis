@@ -4,12 +4,13 @@ import { EvidenceStatsPanel } from "@/components/evidence/EvidenceStatsPanel";
 import { Heatmap } from "@/components/Heatmap";
 import { Icon } from "@/components/icons";
 import { AtlasCatalogue } from "./AtlasCatalogue";
+import "./atlas.css";
 
 export const metadata: Metadata = { title: "Atlas" };
 
 export default function AtlasPage() {
   return (
-    <div className="wrap">
+    <div className="wrap atlas-overview">
       <section className="page-intro inspector-layout atlas-intro">
         <div className="specimen-copy" style={{ alignSelf: "center" }}>
           <div className="kicker">
@@ -25,7 +26,6 @@ export default function AtlasPage() {
         </div>
         <BullStage />
       </section>
-      <EvidenceStatsPanel title="Atlas evidence" />
       <AtlasCatalogue />
       <section className="section" aria-labelledby="heatmap-title">
         <div className="section-heading" data-build="panel">
@@ -33,6 +33,7 @@ export default function AtlasPage() {
         </div>
         <Heatmap />
       </section>
+      <EvidenceStatsPanel title="Atlas evidence" />
     </div>
   );
 }

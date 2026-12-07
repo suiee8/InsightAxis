@@ -1,0 +1,73 @@
+@font-face {
+  font-family: "Atlas Latin Modern";
+  src: url("/fonts/lm-roman-10-italic.otf") format("opentype");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+.atlas-overview {
+  width: calc(100% - 2 * clamp(24px, 5.35vw, 94px));
+  max-width: 1380px;
+}
+
+.atlas-overview .atlas-intro { column-gap: 24px; }
+.atlas-intro .kicker {
+  margin-bottom: 14px;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+}
+.atlas-intro .page-title {
+  font-size: clamp(2.6rem, 5.8vw, 5rem);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -.075em;
+}
+.atlas-intro .page-title em {
+  font-family: "Atlas Latin Modern", Georgia, serif;
+  letter-spacing: -.06em;
+}
+.atlas-intro p { margin-top: 12px; max-width: 560px; line-height: 1.65; }
+
+.atlas-intro .bull-stage { width: min(100%, 384px); max-width: none; margin: 0 auto; }
+.atlas-intro .bull-viewport {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 640 / 580;
+  isolation: isolate;
+}
+.atlas-intro .bull-viewport::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 8%;
+  background: radial-gradient(ellipse, rgb(255 255 255 / .11), transparent 70%);
+}
+.atlas-intro .bull-viewport img { width: 100%; height: auto; }
+.atlas-intro .bull-canvas {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.atlas-intro .bull-canvas:active { cursor: grabbing; }
+.atlas-intro .bull-stage[data-model-ready="true"] .bull-canvas { visibility: visible; }
+.atlas-intro .bull-stage[data-model-ready="true"] img { visibility: hidden; }
+
+.atlas-overview .specimen-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.atlas-overview .atlas-market { padding: 20px; gap: 16px; }
+.atlas-overview .atlas-market h3 { font-size: clamp(1.12rem, 1.48vw, 1.43rem); font-weight: 500; }
+.atlas-overview .atlas-market p { font-size: .8125rem; }
+.atlas-overview .section-heading h2 { font-size: clamp(1.45rem, 2vw, 1.95rem); font-weight: 400; }
+
+@media (max-width: 800px) {
+  .atlas-overview .specimen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+}
+@media (max-width: 700px) {
+  .atlas-intro .bull-stage { width: min(100%, 250px); }
+}
+@media (max-width: 480px) {
+  .atlas-overview .specimen-grid { grid-template-columns: 1fr; }
+}

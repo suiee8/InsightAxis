@@ -14,6 +14,8 @@ See the [locked dependency inventory](docs/dependency-licenses.md) for direct, t
 | Tailwind CSS | 4.3.3 | MIT | Styling utilities |
 | Zustand | 5.1.0 | MIT | Client state |
 | fancy-canvas | 2.1.0 | MIT | Canvas types used by the drawing primitive (already a dependency of Lightweight Charts) |
+| Three.js | 0.187.0 | MIT | Interactive Charging Bull in Atlas |
+| Latin Modern Roman 10 Italic | | GUST Font License | Atlas title. Unmodified font and license in `apps/web/public/fonts/`. |
 | TradingView Lightweight Charts™ | 5.2.1 | Apache-2.0 | Chart engine. NOTICE: "TradingView Lightweight Charts™ Copyright (c) 2025 TradingView, Inc. https://www.tradingview.com/". The in-chart logo is off; the attribution link is in the site footer, as the license allows. |
 | FastAPI | 0.165.0 | MIT | API |
 | Starlette | 1.10.0 | BSD-3-Clause | ASGI toolkit (via FastAPI) |
@@ -70,7 +72,7 @@ See the [locked dependency inventory](docs/dependency-licenses.md) for direct, t
 
 ## Design template
 
-The visual style is inspired by Facet’s Crystal Observatory. This release uses original geometric artwork and icon paths, newly written shared styles, and platform fonts. It contains no assets from the template.
+The visual style is inspired by Facet’s Crystal Observatory. The shared interface uses original icon paths and styles. Atlas uses the Charging Bull artwork introduced in commit `a15d21c` and the separately licensed Latin Modern font.
 
 ## Data and services
 
