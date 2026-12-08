@@ -153,7 +153,7 @@ export function Dashboard() {
   const [feedError, setFeedError] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
-    void fetch("/api/v1/evidence/live-venues", { signal: controller.signal, cache: "no-store" })
+    void fetch("/api/v1/evidence/live-venues", { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]), cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) throw new Error("Live configuration unavailable");
         return response.json() as Promise<{ venues: string[] }>;
@@ -176,9 +176,9 @@ export function Dashboard() {
           <button type="button" aria-pressed={sidePanel === "verdict"} onClick={() => setSidePanel("verdict")}>Analyst verdict</button>
         </div>
         <Watchlist venues={venues} />
-        {live ? <ChartWorkspace liveVenues={venues ?? []} /> : (
+        {live || (!venues && !feedError) ? <ChartWorkspace liveVenues={venues} /> : (
           <section className="panel chart-panel" aria-label="Live chart">
-            {venues ? <LiveOff label="Live chart" /> : <p className="ai-sub">{feedError ? "Live feed configuration unavailable. Check the API and reload." : "Checking live chart availability…"}</p>}
+            {venues ? <LiveOff label="Live chart" /> : <p className="ai-sub" role="alert">Live feed configuration unavailable. Check the API and reload.</p>}
           </section>
         )}
         <VerdictPanel live={live} disabledKnown={venues !== null} />

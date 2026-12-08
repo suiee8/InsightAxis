@@ -27,7 +27,7 @@ export function Mast() {
         </Link>
         <nav className="navigation" aria-label="Workspace">
           {NAV.map((n) => (
-            <Link key={n.href} href={n.href} prefetch={false} aria-current={n.match(pathname) ? "page" : undefined}>
+            <Link key={n.href} href={n.href} prefetch={n.href === "/atlas" || n.href === "/trading"} aria-current={n.match(pathname) ? "page" : undefined}>
               {n.label}
             </Link>
           ))}

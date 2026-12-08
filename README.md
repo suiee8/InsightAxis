@@ -6,10 +6,6 @@ The active workspace covers Bitcoin and Ethereum on Binance USDT spot, and gold 
 
 **No strategy shows a validated trading edge.** See the [evidence report](docs/EVIDENCE.md) and [four-asset calibration results](docs/FOUR-ASSET-CALIBRATION-RESULTS.md).
 
-| Atlas | Evidence |
-| --- | --- |
-| ![InsightAxis Atlas market browser](docs/screenshots/atlas.png) | ![InsightAxis Evidence page](docs/screenshots/evidence.png) |
-
 ## Run locally without Docker
 
 Install Node.js 24 LTS, npm and [uv](https://docs.astral.sh/uv/). Then run the following.

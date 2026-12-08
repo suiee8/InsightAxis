@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { BullStage } from "@/components/BullStage";
-import { EvidenceStatsPanel } from "@/components/evidence/EvidenceStatsPanel";
+import { WorkspaceDisclosure } from "@/components/WorkspaceDisclosure";
 import { Heatmap } from "@/components/Heatmap";
 import { Icon } from "@/components/icons";
 import { AtlasCatalogue } from "./AtlasCatalogue";
@@ -30,7 +30,7 @@ export default function AtlasPage() {
         </div>
         <Heatmap />
       </section>
-      <EvidenceStatsPanel title="Atlas evidence" />
+      <WorkspaceDisclosure section="atlas" />
     </div>
   );
 }

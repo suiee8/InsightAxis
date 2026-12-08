@@ -12,7 +12,7 @@ import { LiveOff } from "./LiveOff";
 import { BarReplay } from "./BarReplay";
 import { StreamBadge, venueLabel } from "./FeedBadge";
 
-export function ChartWorkspace({ liveVenues }: { liveVenues: string[] }) {
+export function ChartWorkspace({ liveVenues }: { liveVenues: string[] | null }) {
   const count = useDashboard((s) => s.chartLayout);
   const setCount = useDashboard((s) => s.setChartLayout);
   const additional = useDashboard((s) => s.additionalCharts);
@@ -29,11 +29,11 @@ export function ChartWorkspace({ liveVenues }: { liveVenues: string[] }) {
             {size} {size === 1 ? "chart" : "charts"}
           </button>
         ))}
-        <button type="button" aria-pressed={replay} onClick={() => setReplay(!replay)}>Bar replay</button>
+        <button type="button" aria-pressed={replay} disabled={!liveVenues} onClick={() => setReplay(!replay)}>Bar replay</button>
       </div>
       <div className="chart-grid" hidden={replay}>
-        <ChartPanel sync={count > 1 ? sync : undefined} />
-        {additional.slice(0, count - 1).map((chart, index) => (
+        <ChartPanel enabled={liveVenues !== null} sync={count > 1 ? sync : undefined} />
+        {liveVenues && additional.slice(0, count - 1).map((chart, index) => (
           <AdditionalChart key={index} {...chart} index={index} sync={sync} live={liveVenues.includes(chart.market.venue)} />
         ))}
       </div>

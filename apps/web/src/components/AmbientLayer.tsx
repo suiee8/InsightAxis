@@ -23,6 +23,7 @@ export function AmbientLayer() {
     let frame = 0;
 
     // Paint the stars once per resize. The compositor moves the resulting layer.
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const paint = () => {
       const width = document.documentElement.clientWidth + margin * 2;
       const height = window.innerHeight + margin * 2;
@@ -30,6 +31,20 @@ export function AmbientLayer() {
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      // Static accents share the star texture, so pointer movement only composites it.
+      for (const [x, y, length, tilt] of [[0.08, 0.22, 0.11, -0.36], [0.78, 0.12, 0.13, -0.42], [0.63, 0.84, 0.09, -0.36]] as const) {
+        const x1 = x * width, y1 = y * height;
+        const dx = Math.min(width * length, 170);
+        const gradient = context.createLinearGradient(x1, y1, x1 + dx, y1 + dx * tilt);
+        gradient.addColorStop(0, "transparent");
+        gradient.addColorStop(0.72, "rgba(146,187,244,0.32)");
+        gradient.addColorStop(1, "transparent");
+        context.strokeStyle = gradient;
+        context.beginPath();
+        context.moveTo(x1, y1);
+        context.lineTo(x1 + dx, y1 + dx * tilt);
+        context.stroke();
+      }
       context.fillStyle = "#fff";
       for (let index = 0; index < starCount; index++) {
         const starX = ((index * 0.61803398875) % 1) * width;
@@ -53,7 +68,7 @@ export function AmbientLayer() {
     };
 
     const move = (event: PointerEvent) => {
-      if (event.pointerType === "touch") return;
+      if (event.pointerType === "touch" || reduced.matches) return;
       targetX = (event.clientX / window.innerWidth - 0.5) * 20;
       targetY = (event.clientY / window.innerHeight - 0.5) * 16;
       if (!frame) frame = requestAnimationFrame(settle);
