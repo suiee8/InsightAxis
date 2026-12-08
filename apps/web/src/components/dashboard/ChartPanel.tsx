@@ -118,7 +118,7 @@ function historyBars(): number {
   return Number.isFinite(n) && n >= 50 ? Math.min(250_000, Math.floor(n)) : DEFAULT_HISTORY;
 }
 
-export function ChartPanel({ sync }: { sync?: ChartSync }) {
+export function ChartPanel({ sync, enabled }: { sync?: ChartSync; enabled: boolean }) {
   const selected = useDashboard((s) => s.selected);
   const watchlist = useDashboard((s) => s.watchlist);
   const tf = useDashboard((s) => s.tf);
@@ -270,6 +270,7 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
 
   // Stream lifecycle: history from the API; live bars direct from the exchange or via the relay.
   useEffect(() => {
+    if (!enabled) return;
     const k = streamKey({ venue, symbol, tf });
     const pending: number[] = [];
     let raf = 0;
@@ -339,7 +340,7 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
       close();
       cancelAnimationFrame(raf);
     };
-  }, [venue, symbol, tf]);
+  }, [enabled, venue, symbol, tf]);
 
   useEffect(() => {
     if (!profileEnabled) return;
@@ -347,7 +348,7 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
   }, [key, profileEnabled]);
 
   useEffect(() => {
-    if (profileMode === "off") return;
+    if (!enabled || profileMode === "off") return;
     const request = () => {
       const now = Date.now();
       const range = profileMode === "session"
@@ -363,15 +364,16 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
       clearInterval(timer);
       profileRange.current = null;
     };
-  }, [key, profileMode]);
+  }, [enabled, key, profileMode]);
 
   // Indicator picker: recompute indicators in the worker without reloading history.
   useEffect(() => {
+    if (!enabled) return;
     const sig = indicators.join("|");
     if (sig === openedWith.current) return;
     openedWith.current = sig;
     getMarketClient().setSpecs(key, specsFor(indicators));
-  }, [indicators, key]);
+  }, [enabled, indicators, key]);
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -544,27 +546,18 @@ export function ChartPanel({ sync }: { sync?: ChartSync }) {
             aria-label={`${symbol} ${tf} price chart with volume and ${indicators.length} indicator${indicators.length === 1 ? "" : "s"}. Arrow keys pan, plus and minus zoom, Home returns to the latest bar. Escape cancels a drawing, Delete removes the selected one.`}
             onKeyDown={onKeyDown}
           >
-            {current?.phase !== "ready" ? (
+            {current?.phase === "error" ? (
               <div className="chart-overlay">
-                {current?.phase === "error" ? (
-                  <div className="empty" role="alert">
-                    <Icon name="pulse" />
-                    <h3>History unavailable</h3>
-                    <p>
-                      {current.message}.{" "}
-                      {current.retryInMs > 0
-                        ? `Retrying in ${Math.round(current.retryInMs / 1000)} s.`
-                        : "Pick another timeframe or symbol."}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="empty" aria-live="polite">
-                    <Icon name="cube" />
-                    <h3>Loading {symbol}</h3>
-                    <p>Requesting candles from {venueLabel(venue)}.</p>
-                  </div>
-                )}
+                <div className="empty" role="alert">
+                  <Icon name="pulse" />
+                  <h3>History unavailable</h3>
+                  <p>{current.message}. {current.retryInMs > 0
+                    ? `Retrying in ${Math.round(current.retryInMs / 1000)} s.`
+                    : "Pick another timeframe or symbol."}</p>
+                </div>
               </div>
+            ) : current?.phase !== "ready" ? (
+              <span className="chart-note" role="status">Connecting to {symbol}…</span>
             ) : null}
             {olderBusy ? (
               <span className="chart-note" aria-live="polite">

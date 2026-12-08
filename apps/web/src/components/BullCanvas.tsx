@@ -28,6 +28,7 @@ export default function BullCanvas({ onReady }: { onReady(ready: boolean): void 
     try {
       renderer = new WebGLRenderer({ antialias: true, alpha: true });
     } catch {
+      onReady(false);
       return;
     }
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -48,9 +49,6 @@ export default function BullCanvas({ onReady }: { onReady(ready: boolean): void 
     controls.enableZoom = false;
     controls.enableDamping = true;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    const syncMotion = () => { controls.autoRotate = !motion.matches; };
-    syncMotion();
-    motion.addEventListener("change", syncMotion);
     controls.autoRotateSpeed = 0.65;
     controls.minPolarAngle = Math.PI * 0.30;
     controls.maxPolarAngle = Math.PI * 0.60;
@@ -68,13 +66,33 @@ export default function BullCanvas({ onReady }: { onReady(ready: boolean): void 
     let orbitRadius = 2.1;
     let halfHeight = 1.7;
     let frame = 0;
-    const draw = () => {
-      if (model && visible && !document.hidden) {
-        controls.update();
-        renderer.render(scene, camera);
-      }
-      frame = requestAnimationFrame(draw);
-    };
+    let lastFrame = 0;
+    function requestDraw() {
+      if (!frame && !disposed && model && visible && !document.hidden) frame = requestAnimationFrame(draw);
+    }
+    function draw(now: number) {
+      frame = 0;
+      if (disposed || !model || !visible || document.hidden) return;
+      controls.update(lastFrame ? Math.min((now - lastFrame) / 1000, 0.05) : 0);
+      lastFrame = now;
+      renderer.render(scene, camera);
+      if (controls.autoRotate) requestDraw();
+    }
+    function syncMotion() {
+      controls.autoRotate = !motion.matches;
+      controls.enableDamping = !motion.matches;
+      requestDraw();
+    }
+    function syncVisibility() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      lastFrame = 0;
+      requestDraw();
+    }
+    syncMotion();
+    controls.addEventListener("change", requestDraw);
+    motion.addEventListener("change", syncMotion);
+    document.addEventListener("visibilitychange", syncVisibility);
     const resize = () => {
       const { clientWidth: width, clientHeight: height } = node;
       if (!width || !height) return;
@@ -86,16 +104,18 @@ export default function BullCanvas({ onReady }: { onReady(ready: boolean): void 
       camera.bottom = -half;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height);
+      requestDraw();
     };
     const observer = new ResizeObserver(resize);
     observer.observe(node);
-    const visibility = new IntersectionObserver(([entry]) => { visible = Boolean(entry?.isIntersecting); });
+    const visibility = new IntersectionObserver(([entry]) => { visible = Boolean(entry?.isIntersecting); syncVisibility(); });
     visibility.observe(node);
     const rotate = (event: KeyboardEvent) => {
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       if (!model) return;
       event.preventDefault();
       model.rotation.y += event.key === "ArrowLeft" ? -0.16 : 0.16;
+      requestDraw();
     };
     node.addEventListener("keydown", rotate);
     const lost = (event: Event) => { event.preventDefault(); onReady(false); };
@@ -120,8 +140,8 @@ export default function BullCanvas({ onReady }: { onReady(ready: boolean): void 
       resize();
       renderer.render(scene, camera);
       onReady(true);
-      draw();
-    }, undefined, () => {});
+      requestDraw();
+    }, undefined, () => { if (!disposed) onReady(false); });
     return () => {
       disposed = true;
       cancelAnimationFrame(frame);
@@ -131,10 +151,13 @@ export default function BullCanvas({ onReady }: { onReady(ready: boolean): void 
       renderer.domElement.removeEventListener("webglcontextlost", lost);
       renderer.domElement.removeEventListener("webglcontextrestored", restored);
       motion.removeEventListener("change", syncMotion);
+      document.removeEventListener("visibilitychange", syncVisibility);
+      controls.removeEventListener("change", requestDraw);
       controls.dispose();
       if (model) disposeModel(model);
       reflections.dispose();
       renderer.dispose();
+      renderer.forceContextLoss();
       renderer.domElement.remove();
     };
   }, [onReady]);
