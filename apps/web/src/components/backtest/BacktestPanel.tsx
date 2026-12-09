@@ -139,6 +139,7 @@ export function BacktestPanel() {
   const [vals, setVals] = useState<Record<string, string>>({});
   const [grid, setGrid] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [strategyRetry, setStrategyRetry] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [res, setRes] = useState<Result | null>(null);
 
@@ -153,11 +154,11 @@ export function BacktestPanel() {
       })
       .catch((cause: unknown) => {
         if (!controller.signal.aborted) {
-          setError(`Could not load the strategy list (${cause instanceof Error ? cause.message : "unavailable"}).`);
+          setError(cause instanceof TypeError ? "The backtest service is unreachable. Retry loading the strategy list." : "The strategy list is unavailable.");
         }
       });
     return () => controller.abort();
-  }, []);
+  }, [strategyRetry]);
 
   const s = list.find((x) => x.id === sid);
   const val = (k: string): string => vals[`${sid}.${k}`] ?? String(s?.params[k]?.default ?? "");
@@ -194,7 +195,7 @@ export function BacktestPanel() {
       if (!r.ok) throw new Error(typeof j.detail === "string" ? j.detail : Array.isArray(j.detail) ? "Check the numbers in the form." : `HTTP ${r.status}`);
       setRes(j);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The backtest failed.");
+      setError(e instanceof TypeError ? "The backtest service did not respond. Verify the archive coverage before running again." : e instanceof Error ? e.message : "The backtest failed.");
     } finally {
       setBusy(false);
     }
@@ -214,7 +215,7 @@ export function BacktestPanel() {
           <select value={sid} onChange={(e) => setSid(e.target.value)}>
             {list.map((x) => (
               <option key={x.id} value={x.id}>
-                {x.name} · {x.edge_status ?? "Unvalidated"}
+                {x.name} Â· {x.edge_status ?? "Unvalidated"}
               </option>
             ))}
           </select>
@@ -229,7 +230,7 @@ export function BacktestPanel() {
           </select>
         </label>
         <label>
-          <span>Verified archive bars (200–400)</span>
+          <span>Verified archive bars (200â€“400)</span>
           <input type="number" min={200} max={400} value={bars} onChange={(e) => setBars(e.target.value)} />
         </label>
         <label>
@@ -285,20 +286,20 @@ export function BacktestPanel() {
         ) : null}
         <div className="ai-actions">
           <button type="submit" className="ai-btn" data-primary disabled={busy || !s}>
-            {busy ? "Running…" : "Run backtest"}
+            {busy ? "Runningâ€¦" : "Run backtest"}
           </button>
         </div>
       </form>
       {error ? (
         <p className="vd-error" role="alert">
-          {error}
+          {error} {!list.length && <button type="button" className="ai-btn" onClick={()=>{setError(null);setStrategyRetry(v=>v+1);}}>Retry strategy list</button>}
         </p>
       ) : null}
       {res ? (
         <div className="bt-out" aria-live="polite">
           <div className="bt-summary-strip">
-            <span>{res.data.bars} bars ({day(res.data.first_t)} – {day(res.data.last_t)})</span>
-            <span>Fees: {res.costs.fee_bps_per_side} bp · Slip: {res.costs.slippage_bps_per_side} bp</span>
+            <span>{res.data.bars} bars ({day(res.data.first_t)} â€“ {day(res.data.last_t)})</span>
+            <span>Fees: {res.costs.fee_bps_per_side} bp Â· Slip: {res.costs.slippage_bps_per_side} bp</span>
             {res.mode === "walk_forward" ? <span className="badge" data-state="live">Out of sample</span> : null}
           </div>
           <Chart a={res.equity} b={res.buy_hold} />

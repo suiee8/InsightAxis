@@ -173,7 +173,7 @@ export function EvidenceStatsPanel({ title = "Market evidence", browseArchive = 
         const [data, job] = await loadScope(key);
         if (!controller.signal.aborted) setSnapshot({ key, data, job });
       } catch (error) {
-        if (!controller.signal.aborted) setSnapshot({ key, error: error instanceof Error ? error.message : "Evidence unavailable." });
+        if (!controller.signal.aborted) setSnapshot({ key, error: error instanceof TypeError ? "The evidence API is unreachable. Retry this read safely." : "Saved evidence could not load." });
       } finally {
         if (!controller.signal.aborted) timer = setTimeout(refresh, 5000);
       }

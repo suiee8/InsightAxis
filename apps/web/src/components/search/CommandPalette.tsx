@@ -110,7 +110,7 @@ export function CommandPalette() {
         setAnnounce(`${results.length} result${results.length === 1 ? "" : "s"}`);
       } catch (e) {
         if (!ctl.signal.aborted) {
-          setFound({ query, filter, results: [], unavailable: [], error: e instanceof Error ? e.message : "Search failed" });
+          setFound({ query, filter, results: [], unavailable: [], error: e instanceof TypeError ? "The market search service is unreachable. Change the query to try again." : "Market search could not complete." });
         }
       }
     }, 180);

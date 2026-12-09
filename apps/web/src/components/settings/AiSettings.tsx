@@ -85,7 +85,7 @@ export function AiSettings() {
       setEnvKeys(ev.keys);
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load settings.");
+      setError(e instanceof TypeError ? "The AI settings service is unreachable. Retry this read safely." : "Could not load AI provider settings.");
     } finally {
       setLoaded(true);
     }
@@ -130,20 +130,20 @@ export function AiSettings() {
 
         <div className="kpi-card">
           <span className="kpi-label">Requests Today</span>
-          <div className="kpi-value">{usage?.used.requests ?? 0}</div>
+          <div className="kpi-value">{usage?.used.requests ?? "—"}</div>
           <span className="kpi-sub">{usage?.budgets.daily_requests ? `of ${usage.budgets.daily_requests} limit` : "No limit"}</span>
         </div>
 
         <div className="kpi-card">
           <span className="kpi-label">Tokens Today</span>
-          <div className="kpi-value">{usage?.used.tokens ? usage.used.tokens.toLocaleString() : 0}</div>
+          <div className="kpi-value">{usage?.used.tokens?.toLocaleString() ?? "—"}</div>
           <span className="kpi-sub">{usage?.budgets.daily_tokens ? `of ${usage.budgets.daily_tokens.toLocaleString()} limit` : "No limit"}</span>
         </div>
       </div>
 
       {error ? (
         <p className="vd-error" role="alert">
-          {error}
+          {error} <button type="button" className="ai-btn" onClick={()=>void reload()}>Retry settings</button>
         </p>
       ) : null}
 

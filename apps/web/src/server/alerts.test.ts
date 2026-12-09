@@ -108,7 +108,7 @@ describe("v1 proxy allow-list", () => {
     }
   });
   it("keeps the evaluator-only routes and everything else out", () => {
-    for (const [p, m] of [["alerts/fired", "POST"], ["alerts/rules/0123456789abcdef/state", "PUT"], ["ai/complete", "POST"], ["alerts/rules", "PUT"], ["ledger", "POST"], ["candles", "GET"], ["alerts/rules/../fired", "POST"]] as const) {
+    for (const [p, m] of [["alerts/fired", "POST"], ["alerts/rules/0123456789abcdef/state", "PUT"], ["ai/complete", "POST"], ["alerts/rules", "PUT"], ["ledger", "POST"], ["candles", "POST"], ["alerts/rules/../fired", "POST"]] as const) {
       expect(allowedV1(p, m), `${m} ${p}`).toBe(false);
     }
   });
