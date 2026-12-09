@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DEFAULT_WATCHLIST, useDashboard, watchKey, type WatchItem } from "@/lib/dashboard-store";
 import { useLiveQuote } from "@/lib/live-quote";
 import { getMarketClient, useMarketStore } from "@/lib/market/client";
@@ -92,9 +92,8 @@ function SymbolHeader({ live }: { live: boolean }) {
   );
 }
 
-function Watchlist({ venues }: { venues: string[] | null }) {
+function Watchlist({ venues, onSelect }: { venues: string[] | null; onSelect: (item: WatchItem) => void }) {
   const sel = useDashboard((s) => s.selected);
-  const select = useDashboard((s) => s.select);
   const watchlist = DEFAULT_WATCHLIST;
   const tickers = useMarketStore((s) => s.tickers);
   useEffect(() => {
@@ -119,7 +118,7 @@ function Watchlist({ venues }: { venues: string[] | null }) {
           const chg = t && t.ref ? ((t.last - t.ref) / t.ref) * 100 : null;
           return (
             <li key={k} className="wl-row">
-              <button type="button" className="wl-item" data-venue={w.venue} data-symbol={w.symbol} aria-pressed={k === watchKey(sel)} onClick={() => select(w)}>
+              <button type="button" className="wl-item" data-venue={w.venue} data-symbol={w.symbol} aria-pressed={k === watchKey(sel)} onClick={() => onSelect(w)}>
                 <span className="wl-sym">
                   {displaySymbol(w)}
                   {w.marketType === "perp" ? <span className="wl-tag">Perpetual</span> : null}
@@ -142,6 +141,13 @@ function Watchlist({ venues }: { venues: string[] | null }) {
 export function Dashboard() {
   const colorMode = useDashboard((s) => s.colorMode);
   const selectedVenue = useDashboard((s) => s.selected.venue);
+  const select = useDashboard((s) => s.select);
+  const workspace = useRef<HTMLElement>(null);
+  function selectMarket(item: WatchItem) {
+    select(item);
+    workspace.current?.focus({ preventScroll: true });
+    workspace.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  }
   const [venues, setVenues] = useState<string[] | null>(null);
   const [feedError, setFeedError] = useState(false);
   useEffect(() => {
@@ -163,7 +169,7 @@ export function Dashboard() {
   return (
     <div className={colorMode === "classic" ? "wrap-wide classic" : "wrap-wide"}>
       <SymbolHeader live={live} />
-      <div className="dash-grid" data-side-panel={sidePanel}>
+      <section ref={workspace} className="dash-grid" data-side-panel={sidePanel} aria-label="Trading workspace" tabIndex={-1}>
         {live || (!venues && !feedError) ? <ChartWorkspace liveVenues={venues} /> : (
           <section className="panel chart-panel" aria-label="Live chart">
             {venues ? <LiveOff label="Live chart" /> : <p className="ai-sub" role="alert">Live feed configuration unavailable. Check the API and reload.</p>}
@@ -173,9 +179,9 @@ export function Dashboard() {
           <button type="button" aria-pressed={sidePanel === "watchlist"} onClick={() => setSidePanel("watchlist")}>Watchlist</button>
           <button type="button" aria-pressed={sidePanel === "verdict"} onClick={() => setSidePanel("verdict")}>Analyst verdict</button>
         </div>
-        <Watchlist venues={venues} />
+        <Watchlist venues={venues} onSelect={selectMarket} />
         <VerdictPanel live={live} disabledKnown={venues !== null} />
-      </div>
+      </section>
       <details className="workspace-disclosure">
         <summary>Trading evidence</summary>
         <EvidenceStatsPanel title="Trading evidence" comparison />

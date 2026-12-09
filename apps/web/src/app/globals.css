@@ -155,6 +155,9 @@ button:disabled { opacity: .55; }
 .chart-toolbar .filter-list button { min-height: 30px; padding: 4px 7px; font-size: 0.8125rem; }
 .tool-groups { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; min-width: 0; max-width: 100%; }
 .chart-selects { display: contents; }
+.chart-options { display: contents; }
+.chart-toolbar .chart-options-toggle { display: none; }
+.dash-grid { scroll-margin-block-start: 8px; }
 .tool-sep { width: 1px; height: 18px; background: var(--line); }
 /* chart-host fills the remaining space in the panel — no fixed height */
 .chart-host { position: relative; flex: 1; min-height: 0; background: var(--black); contain: strict; touch-action: none; }
@@ -290,6 +293,9 @@ kbd { font: 0.68rem var(--mono); padding: 1px 5px; border: 1px solid var(--line)
   .chart-host { height: clamp(280px, 48svh, 420px); }
   .chart-toolbar { justify-content: flex-start; }
   .chart-toolbar .tool-groups { display: contents; }
+  .chart-toolbar .chart-quick-controls { display: flex; justify-content: space-between; flex: 1 1 100%; }
+  .chart-toolbar .chart-options-toggle { display: inline-flex; align-items: center; min-height: 32px; font-size: 0.75rem; white-space: nowrap; }
+  .chart-options[data-open="false"] { display: none; }
   .chart-selects { display: flex; flex: 0 0 100%; gap: 6px; }
   .chart-selects select { flex: 1 1 0; width: 0; }
   .chart-toolbar .tool-sep { display: none; }

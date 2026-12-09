@@ -4,7 +4,7 @@ import { specsFor } from "@insightaxis/indicators";
 import type { DegreeId, EwState } from "@insightaxis/ew-engine";
 import type { Layer, PatternEvent } from "@insightaxis/patterns";
 import { topCandidate } from "@/lib/chart-engine/patterns-primitive";
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { createLightweightEngine, type LightweightEngine } from "@/lib/chart-engine/lightweight";
 import type { ChartSync } from "@/lib/chart-engine/sync";
 import { engineLayers, ewDegrees } from "@/lib/chart-engine/patterns-layers";
@@ -138,6 +138,8 @@ export function ChartPanel({ sync, enabled }: { sync?: ChartSync; enabled: boole
   const loadedKey = useRef<string | null>(null);
   const [load, setLoad] = useState<LoadState | null>(null);
   const [olderBusy, setOlderBusy] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const optionsId = useId();
   const [comparisonKey, setComparisonKey] = useState("");
   const [comparisonStatus, setComparisonStatus] = useState<{ key: string; message: string } | null>(null);
   const [profileMode, setProfileMode] = useState<"off" | "visible" | "session">("off");
@@ -436,7 +438,7 @@ export function ChartPanel({ sync, enabled }: { sync?: ChartSync; enabled: boole
   return (
     <section className="panel chart-panel" aria-label={`${symbol} chart`}>
       <div className="chart-toolbar">
-        <div className="tool-groups">
+        <div className="tool-groups chart-quick-controls">
           <div className="filter-list" role="group" aria-label="Timeframe">
             {TIMEFRAMES.map((t) => {
               const off = supported ? !supported.includes(t) : false;
@@ -454,56 +456,64 @@ export function ChartPanel({ sync, enabled }: { sync?: ChartSync; enabled: boole
               );
             })}
           </div>
-          <span className="tool-sep" aria-hidden="true" />
-          <div className="filter-list" role="group" aria-label="Chart style">
-            {CHART_STYLES.map((s) => (
-              <button key={s.id} type="button" aria-pressed={s.id === style} onClick={() => setPrefs({ style: s.id })}>
-                {s.label}
-              </button>
-            ))}
-          </div>
-          <span className="tool-sep" aria-hidden="true" />
-          <div className="filter-list" role="group" aria-label="Price scale">
-            {SCALE_MODES.map((m) => (
-              <button key={m.id} type="button" data-scale={m.id} aria-pressed={m.id === scaleMode} onClick={() => setPrefs({ scaleMode: m.id })} title={m.title}>
-                {m.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="tool-groups">
-          <IndicatorPicker />
-          <PatternPicker />
-          <div className="chart-selects">
-            <select className="chart-compare" aria-label="Compare symbol" value={comparison ? comparisonKey : ""} onChange={(event) => {
-              setComparisonKey(event.currentTarget.value);
-              setComparisonStatus(null);
-            }}>
-              <option value="">Compare symbol</option>
-              {watchlist.filter((item) => watchKey(item) !== watchKey(selected)).map((item) => (
-                <option value={watchKey(item)} key={watchKey(item)}>{item.symbol} · {venueLabel(item.venue)}</option>
-              ))}
-            </select>
-            <select className="chart-compare" aria-label="Volume profile" value={profileMode} onChange={(event) => {
-              setProfileMode(event.currentTarget.value as typeof profileMode);
-              setProfile(null);
-            }}>
-              <option value="off">Volume profile off</option>
-              <option value="visible">Visible range profile</option>
-              <option value="session">UTC session profile</option>
-            </select>
-          </div>
-          <div className="filter-list" role="group" aria-label="Candle colors">
-            <button type="button" aria-pressed={colorMode === "mono"} onClick={() => setPrefs({ colorMode: "mono" })} title="Luminous white up, graphite down">
-              Mono
-            </button>
-            <button type="button" aria-pressed={colorMode === "classic"} onClick={() => setPrefs({ colorMode: "classic" })} title="Green up, red down">
-              Classic
-            </button>
-          </div>
-          <button type="button" className="tool" onClick={exportPng} aria-label="Export chart as PNG" title="Export PNG">
-            <Icon name="download" />
+          <button type="button" className="tool chart-options-toggle" aria-controls={optionsId}
+            aria-expanded={optionsOpen} onClick={() => setOptionsOpen(!optionsOpen)}>
+            Chart settings
           </button>
+        </div>
+        <div id={optionsId} className="chart-options" data-open={optionsOpen}>
+          <div className="tool-groups">
+            <span className="tool-sep" aria-hidden="true" />
+            <div className="filter-list" role="group" aria-label="Chart style">
+              {CHART_STYLES.map((s) => (
+                <button key={s.id} type="button" aria-pressed={s.id === style} onClick={() => setPrefs({ style: s.id })}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <span className="tool-sep" aria-hidden="true" />
+            <div className="filter-list" role="group" aria-label="Price scale">
+              {SCALE_MODES.map((m) => (
+                <button key={m.id} type="button" data-scale={m.id} aria-pressed={m.id === scaleMode} onClick={() => setPrefs({ scaleMode: m.id })} title={m.title}>
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="tool-groups">
+            <IndicatorPicker />
+            <PatternPicker />
+            <div className="chart-selects">
+              <select className="chart-compare" aria-label="Compare symbol" value={comparison ? comparisonKey : ""} onChange={(event) => {
+                setComparisonKey(event.currentTarget.value);
+                setComparisonStatus(null);
+              }}>
+                <option value="">Compare symbol</option>
+                {watchlist.filter((item) => watchKey(item) !== watchKey(selected)).map((item) => (
+                  <option value={watchKey(item)} key={watchKey(item)}>{item.symbol} · {venueLabel(item.venue)}</option>
+                ))}
+              </select>
+              <select className="chart-compare" aria-label="Volume profile" value={profileMode} onChange={(event) => {
+                setProfileMode(event.currentTarget.value as typeof profileMode);
+                setProfile(null);
+              }}>
+                <option value="off">Volume profile off</option>
+                <option value="visible">Visible range profile</option>
+                <option value="session">UTC session profile</option>
+              </select>
+            </div>
+            <div className="filter-list" role="group" aria-label="Candle colors">
+              <button type="button" aria-pressed={colorMode === "mono"} onClick={() => setPrefs({ colorMode: "mono" })} title="Luminous white up, graphite down">
+                Mono
+              </button>
+              <button type="button" aria-pressed={colorMode === "classic"} onClick={() => setPrefs({ colorMode: "classic" })} title="Green up, red down">
+                Classic
+              </button>
+            </div>
+            <button type="button" className="tool" onClick={exportPng} aria-label="Export chart as PNG" title="Export PNG">
+              <Icon name="download" />
+            </button>
+          </div>
         </div>
       </div>
       {comparisonStream ? <p className="comparison-status" role="status">{comparisonStatus?.key === comparisonStream ? comparisonStatus.message : "Loading comparison…"}</p> : null}
