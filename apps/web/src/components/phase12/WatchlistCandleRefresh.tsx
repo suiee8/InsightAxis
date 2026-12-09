@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { API_URL } from "@/lib/config";
+import { API_URL, PUBLIC_MODE } from "@/lib/config";
 import { useDashboard } from "@/lib/dashboard-store";
 
 const holdoutEnd = Date.UTC(2026, 0, 1);
@@ -9,6 +9,7 @@ const periods = { "4h": 14_400_000, "1d": 86_400_000 };
 
 export function WatchlistCandleRefresh() {
   useEffect(() => {
+    if (PUBLIC_MODE === "demo") return;
     const controller = new AbortController();
     let timer = 0;
     async function update() {
@@ -31,7 +32,7 @@ export function WatchlistCandleRefresh() {
       }
       if (!controller.signal.aborted) timer = window.setTimeout(() => void update(), 240_000);
     }
-    timer = window.setTimeout(() => void update(), 4000);
+    timer = window.setTimeout(() => void update(), 20000);
     return () => { controller.abort(); window.clearTimeout(timer); };
   }, []);
   return null;

@@ -115,7 +115,7 @@ function summarize(book: import("@insightaxis/patterns").PatternBook, layers: Re
 function historyBars(): number {
   if (typeof window === "undefined") return DEFAULT_HISTORY;
   const n = Number(new URLSearchParams(window.location.search).get("bars"));
-  return Number.isFinite(n) && n >= 50 ? Math.min(250_000, Math.floor(n)) : DEFAULT_HISTORY;
+  return Number.isFinite(n) && n >= 50 ? Math.min(250_000, Math.floor(n)) : window.matchMedia("(max-width: 700px)").matches ? 500 : DEFAULT_HISTORY;
 }
 
 export function ChartPanel({ sync, enabled }: { sync?: ChartSync; enabled: boolean }) {

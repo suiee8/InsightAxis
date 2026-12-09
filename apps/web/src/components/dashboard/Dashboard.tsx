@@ -7,14 +7,37 @@ import { getMarketClient, useMarketStore } from "@/lib/market/client";
 import { streamKey } from "@/lib/market/types";
 import dynamic from "next/dynamic";
 import { StreamBadge, venueLabel } from "./FeedBadge";
-import { VerdictPanel } from "./VerdictPanel";
 import { LiveOff } from "./LiveOff";
-import { EvidenceStatsPanel } from "@/components/evidence/EvidenceStatsPanel";
 
 const ChartWorkspace = dynamic(() => import("./ChartWorkspace").then(m=>m.ChartWorkspace), {
   ssr: false,
   loading: () => <section className="panel chart-panel" aria-label="Trading chart"><p role="status">Loading chart tools…</p></section>,
 });
+
+const VerdictPanel = dynamic(() => import("./VerdictPanel").then(m=>m.VerdictPanel), {
+  ssr: false,
+  loading: () => <p role="status">Loading verdict tools…</p>,
+});
+const EvidenceStatsPanel = dynamic(() => import("@/components/evidence/EvidenceStatsPanel").then(m=>m.EvidenceStatsPanel));
+
+function DeferredVerdict({ live, disabledKnown }: { live:boolean; disabledKnown:boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [mounted,setMounted] = useState(false);
+  useEffect(()=>{
+    const node=ref.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(([entry])=>{
+      if (!entry?.isIntersecting) return;
+      setMounted(true);
+      observer.disconnect();
+    },{rootMargin:"160px"});
+    observer.observe(node);
+    return () => observer.disconnect();
+  },[]);
+  return <div ref={ref} className="verdict-slot">
+    {mounted ? <VerdictPanel live={live} disabledKnown={disabledKnown} /> : <p className="ai-sub">Analyst verdict</p>}
+  </div>;
+}
 
 const CLASS_LABEL: Record<string, string> = {
   crypto: "Crypto",
@@ -186,7 +209,7 @@ export function Dashboard() {
           <button type="button" aria-pressed={sidePanel === "verdict"} onClick={() => setSidePanel("verdict")}>Analyst verdict</button>
         </div>
         <Watchlist venues={venues} onSelect={selectMarket} />
-        <VerdictPanel live={live} disabledKnown={venues !== null} />
+        <DeferredVerdict live={live} disabledKnown={venues !== null} />
       </section>
       <details className="workspace-disclosure" onToggle={e=>setShowEvidence(e.currentTarget.open)}>
         <summary>Trading evidence</summary>
