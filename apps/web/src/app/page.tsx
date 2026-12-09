@@ -1,44 +1,36 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FacetIcon } from "@/components/facet/FacetIcon";
-import { SpecimenCards } from "@/components/facet/SpecimenCatalogue";
-import { SpecimenStage } from "@/components/facet/SpecimenStage";
-import { specimens } from "@/components/facet/specimens";
 import { MarketDashboard } from "@/components/home/MarketDashboard";
+import { ProjectName } from "@/components/ProjectName";
 
 const description = "Exchange charts, deterministic market reads, and paper-trading evidence for Bitcoin, Ethereum, gold and silver.";
-export const metadata: Metadata = { title: "Crystal Observatory", description, openGraph: { title: "InsightAxis Crystal Observatory", description } };
+export const metadata: Metadata = {
+  title: { absolute: "InsightAxis — Dashboard" },
+  description,
+  openGraph: { title: "InsightAxis — Dashboard", description },
+};
 
 export default function DashboardPage() {
   return (
     <div className="facet-wrap project-home">
-      <section className="facet-dashboard-hero" aria-labelledby="page-title">
-        <div className="facet-hero-copy">
-          <div className="facet-kicker"><FacetIcon name="star" />Interactive 3D atlas</div>
-          <h1 id="page-title" className="facet-hero-title" data-build="title">
-            <span data-sample>Crystal</span><em data-sample>Observatory</em>
-          </h1>
-          <p className="facet-hero-description">Six crystalline forms suspended in space. Rotate a specimen to explore its geometry.</p>
-          <div className="facet-hero-actions">
-            <Link className="facet-button facet-primary" href="/atlas" data-build="control"><FacetIcon name="grid" />Explore atlas</Link>
-            <Link className="facet-section-link" href="/trading">Open Trading</Link>
-          </div>
+      <section className="workspace-intro" aria-labelledby="page-title">
+        <div className="workspace-intro-copy">
+          <p className="workspace-brand"><ProjectName /><span>Market workspace</span></p>
+          <h1 id="page-title" data-build="title">Markets at a <em>glance</em></h1>
+          <p>Track live quotes, published market reads, paper activity, and recent alerts.</p>
         </div>
-        <SpecimenStage specimen={specimens[0]} />
+        <nav className="workspace-intro-actions" aria-label="Dashboard shortcuts">
+          <Link className="facet-button facet-primary" href="/trading" data-build="control">Open trading</Link>
+          <Link className="facet-button facet-secondary" href="/atlas">Browse markets</Link>
+          <Link className="facet-section-link" href="/evidence#forward-paper">Start paper logging</Link>
+        </nav>
       </section>
-      <section className="facet-section" aria-labelledby="index-title">
-        <div className="facet-section-heading" data-build="panel">
-          <h2 id="index-title">Specimen index</h2>
-          <Link href="/atlas" className="facet-section-link">View all {specimens.length}<FacetIcon name="list" /></Link>
-        </div>
-        <SpecimenCards entries={specimens.slice(0, 3)} dashboard />
-      </section>
+      <MarketDashboard />
       <section className="evidence-panel" aria-labelledby="dashboard-edge" data-build="panel">
         <h2 id="dashboard-edge">No configuration shows a validated edge</h2>
         <p>Unvalidated: paper trading only.</p>
         <Link href="/evidence">Review published evidence</Link>
       </section>
-      <MarketDashboard />
       <nav className="project-links" aria-label="Research and saved work">
         <Link href="/evidence#market-evidence">Run replay</Link>
         <Link href="/collection#market-research">Open saved work</Link>

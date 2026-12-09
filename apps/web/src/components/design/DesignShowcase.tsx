@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { colorWithAlpha, contrastRatio, DESIGN_TOKENS } from "@/lib/design-tokens";
 import { CHART_CHROME, PALETTES, PALETTE_LEGENDS } from "@/lib/chart-engine/theme";
 import type { ColorMode } from "@/lib/chart-engine/types";
+import { ProjectName } from "@/components/ProjectName";
 
 const chartModes: ColorMode[] = ["mono", "classic", "brand"];
 const bars = [
@@ -79,7 +80,7 @@ export function DesignShowcase() {
   return (
     <div className="wrap design-showcase">
       <header className="page-intro design-intro">
-        <p className="kicker">Crystal Observatory</p>
+        <p className="kicker"><ProjectName /> design system</p>
         <h1 className="page-title">Design <em>system</em></h1>
         <p>Shared type, color, and interaction styles for the observatory and trading workspace.</p>
         <p className="design-note">Light-theme tokens are prepared and contrast-tested, but are not shipped.</p>

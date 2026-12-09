@@ -26,8 +26,9 @@
 .facet-wordmark, .facet-signature, .facet-tools-trigger, .facet-navigation, .facet-button, .facet-section-link, .facet-download, .facet-kicker, .facet-filter-list, .facet-view-meta, .facet-back, .facet-mode-options, .facet-toolbar, .facet-zoom-tools, .facet-num-ref {display: inline-flex;align-items: center}
 [data-facet-icon] {width: 18px;height: 18px;flex: none;display: inline-block;vertical-align: middle;color: inherit}
 .facet-wordmark {justify-self: start;width: max-content;color: var(--white)}
-.facet-wordmark-name {font-family: var(--sans);font-size: 1.08rem;font-weight: 700;letter-spacing: -.045em;line-height: 1;white-space: nowrap}
+.facet-wordmark-name {color:var(--white);font-family: var(--sans);font-size: 1.08rem;font-weight: 700;letter-spacing: -.045em;line-height: 1;white-space: nowrap}
 .facet-wordmark-name > span {color: var(--facet-muted);font-weight: 500}
+.kicker .facet-wordmark-name {font-size: 1rem;letter-spacing: -.045em;text-transform:none}
 .facet-navigation {gap: 3px;padding: 4px;border: 1px solid rgb(255 255 255 / .07);border-radius: 999px;background: rgb(255 255 255 / .025)}
 .facet-navigation a {padding: 8px 16px;border: 1px solid transparent;border-radius: 24px;color: var(--facet-muted);font-size: .875rem;line-height: 1.28;transition: background .2s,color .2s,transform .2s}
 .facet-navigation a:hover {color: var(--white);background: rgb(255 255 255 / .06)}
@@ -37,6 +38,14 @@
 .facet-tools-trigger {justify-self: end;gap: 9px;height: 34px;padding: 0 13px;border: 1px solid var(--facet-line);border-radius: 24px;color: rgb(255 255 255 / .82);font-size: .8125rem;transition: background .2s,border-color .2s,color .2s}
 .facet-tools-trigger:hover, .facet-subtle-btn:hover {border-color: rgb(255 255 255 / .42);color: var(--white)}
 .facet-dashboard-hero {display: grid;grid-template-columns: minmax(0,.94fr) minmax(0,1.16fr);align-items: center;position: relative;min-height: clamp(465px,38vw,570px);padding-block: 22px 20px}
+.workspace-intro {display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:22px;padding:clamp(35px,5vw,66px) 0 25px;border-bottom:1px solid var(--facet-line)}
+.workspace-intro-copy {max-width:680px}
+.workspace-brand {display:flex;flex-wrap:wrap;align-items:center;gap:11px;margin:0 0 15px;color:var(--facet-muted);font-size:.75rem;letter-spacing:.11em;text-transform:uppercase}
+.workspace-brand .facet-wordmark-name {font-size:.96rem;letter-spacing:-.045em;text-transform:none}
+.workspace-intro h1 {margin:0;font-size:clamp(2.8rem,5vw,4.4rem);font-weight:400;line-height:1.04;letter-spacing:-.065em}
+.workspace-intro h1 em {font-family:var(--facet-serif);font-weight:400;letter-spacing:-.06em}
+.workspace-intro-copy > p:last-child {max-width:480px;margin:12px 0 0;color:var(--facet-muted);font-size:1rem;line-height:1.6}
+.workspace-intro-actions {display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .facet-hero-copy {position: relative;z-index: 2;align-self: center;padding-block: 16px 22px;pointer-events: none}
 .facet-hero-copy a {pointer-events: auto}
 .facet-kicker, .facet-num-ref {font: 400 .75rem/1.25 var(--facet-mono);letter-spacing: .12em;text-transform: uppercase;color: var(--facet-muted)}
@@ -177,6 +186,10 @@
   .facet-navigation {grid-column: 1/-1;grid-row: 2;justify-content: center;justify-self: center;gap: 3px;padding: 10px 0}
   .facet-navigation a {padding: 7px 14px;font-size: .875rem}
   .facet-dashboard-hero {display: flex;flex-direction: column;align-items: stretch;padding: 0 0 16px}
+  .workspace-intro {align-items:flex-start;padding:34px 0 22px}
+  .workspace-intro h1 {font-size:clamp(2.65rem,11vw,3.8rem)}
+  .workspace-intro-actions {gap:8px}
+  .workspace-intro-actions .facet-section-link {padding-inline:4px}
   .facet-hero-copy {align-self: stretch;padding: 32px 0 0}
   .facet-kicker {margin-bottom: 17px}
   .facet-hero-title {font-size: clamp(3.65rem,13vw,4.6rem)}

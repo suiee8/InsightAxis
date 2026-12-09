@@ -7,6 +7,7 @@ import { StatusChip } from "./SystemStatus";
 import { PUBLIC_MODE } from "@/lib/config";
 import { AlertBell } from "./alerts/AlertBell";
 import { SearchButton } from "./search/CommandPalette";
+import { ProjectName } from "./ProjectName";
 
 const primary = [
   { href: "/", label: "Dashboard" },
@@ -32,7 +33,7 @@ export function Mast() {
     <header className="facet-mast">
       <div className="facet-mast-inner facet-wrap">
         <Link className="facet-wordmark" href="/" aria-label="InsightAxis home">
-          <span className="facet-wordmark-name">Insight<span>Axis</span></span>
+          <ProjectName />
         </Link>
         <nav className="facet-navigation" aria-label="Workspace">
           {primary.map(({ href, label }) => (
@@ -67,7 +68,7 @@ export function Mast() {
 export function Footer() {
   return (
     <footer className="facet-footer facet-wrap">
-      <span className="facet-signature">InsightAxis Observatory</span>
+      <span className="facet-signature"><ProjectName /></span>
       <nav className="footer-links" aria-label="About and policies">
         <Link href="/about">About</Link><Link href="/methodology">Methodology</Link>
         <Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link>
