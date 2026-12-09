@@ -1,0 +1,563 @@
+{
+  "target": "http://127.0.0.1:3000",
+  "widths": [
+    1440,
+    768,
+    390
+  ],
+  "routeCount": 23,
+  "results": [
+    {
+      "route": "/",
+      "width": 1440,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/trading",
+      "width": 1440,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/atlas",
+      "width": 1440,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/atlas/btc",
+      "width": 1440,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/atlas/eth",
+      "width": 1440,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/atlas/gold",
+      "width": 1440,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/atlas/silver",
+      "width": 1440,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/collection",
+      "width": 1440,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/backtest",
+      "width": 1440,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/evidence",
+      "width": 1440,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/data-health",
+      "width": 1440,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/planner",
+      "width": 1440,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/settings/ai",
+      "width": 1440,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/alerts",
+      "width": 1440,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/status",
+      "width": 1440,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/methodology",
+      "width": 1440,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/about",
+      "width": 1440,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/privacy",
+      "width": 1440,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/terms",
+      "width": 1440,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/risk-disclaimer",
+      "width": 1440,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/signin",
+      "width": 1440,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/__phase21_visual_audit_not_found__",
+      "width": 1440,
+      "status": 404,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/design",
+      "width": 1440,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/",
+      "width": 768,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/trading",
+      "width": 768,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/atlas",
+      "width": 768,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/atlas/btc",
+      "width": 768,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/atlas/eth",
+      "width": 768,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/atlas/gold",
+      "width": 768,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/atlas/silver",
+      "width": 768,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/collection",
+      "width": 768,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/backtest",
+      "width": 768,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/evidence",
+      "width": 768,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/data-health",
+      "width": 768,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/planner",
+      "width": 768,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/settings/ai",
+      "width": 768,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/alerts",
+      "width": 768,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/status",
+      "width": 768,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/methodology",
+      "width": 768,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/about",
+      "width": 768,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/privacy",
+      "width": 768,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/terms",
+      "width": 768,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/risk-disclaimer",
+      "width": 768,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/signin",
+      "width": 768,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/__phase21_visual_audit_not_found__",
+      "width": 768,
+      "status": 404,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/design",
+      "width": 768,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/",
+      "width": 390,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/trading",
+      "width": 390,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/atlas",
+      "width": 390,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/atlas/btc",
+      "width": 390,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/atlas/eth",
+      "width": 390,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/atlas/gold",
+      "width": 390,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/atlas/silver",
+      "width": 390,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/collection",
+      "width": 390,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/backtest",
+      "width": 390,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/evidence",
+      "width": 390,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/data-health",
+      "width": 390,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/planner",
+      "width": 390,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/settings/ai",
+      "width": 390,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/alerts",
+      "width": 390,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/status",
+      "width": 390,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/methodology",
+      "width": 390,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/about",
+      "width": 390,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/privacy",
+      "width": 390,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/terms",
+      "width": 390,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/risk-disclaimer",
+      "width": 390,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/signin",
+      "width": 390,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/__phase21_visual_audit_not_found__",
+      "width": 390,
+      "status": 404,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    },
+    {
+      "route": "/design",
+      "width": 390,
+      "status": 200,
+      "violations": [],
+      "overflow": false,
+      "pageErrors": 0
+    }
+  ]
+}

@@ -23,7 +23,8 @@
     "test:api": "uv run --project apps/api pytest apps/api/tests -q",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present && uv run --project apps/api ruff check apps/api",
-    "e2e": "node scripts/e2e/smoke.mjs"
+    "e2e": "node scripts/e2e/smoke.mjs",
+    "e2e:design": "node scripts/e2e/phase21-visual-audit.mjs"
   },
   "devDependencies": {
     "axe-core": "^4.14.1",
