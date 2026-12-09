@@ -19,9 +19,16 @@ async function recorder() {
   const path = process.env.IA_RECORDER_HEALTH_FILE;
   if (!path) return null;
   try {
-    const data = JSON.parse(await readFile(path,"utf8")) as { updated_at?: number; last_write?: number; started_at?: number; gaps?: number };
-    if (!Number.isFinite(data.updated_at)) return null;
-    return { updated: data.updated_at, written: data.last_write ?? null, started: data.started_at ?? null, gaps: data.gaps ?? null };
+    const data = JSON.parse(await readFile(path,"utf8")) as {
+      updated_at?: number; last_write?: number; started_at?: number; gaps?: number | Record<string, number>;
+      heartbeat_ms?: number; last_write_ms?: number; started_ms?: number; checked_utc?: string;
+    };
+    const updated = data.updated_at ?? data.heartbeat_ms ?? (data.checked_utc ? Date.parse(data.checked_utc) : undefined);
+    if (updated == null || !Number.isFinite(updated)) return null;
+    const gaps = typeof data.gaps === "number" ? data.gaps
+      : data.gaps ? Object.values(data.gaps).filter(Number.isFinite).reduce((n,v)=>n+v,0) : null;
+    return { updated, written: data.last_write ?? data.last_write_ms ?? null,
+      started: data.started_at ?? data.started_ms ?? null, gaps };
   } catch { return null; }
 }
 
