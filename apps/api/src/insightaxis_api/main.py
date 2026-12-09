@@ -40,6 +40,7 @@ from .middleware import (
     SecurityHeadersMiddleware,
     TokenBucketLimiter,
 )
+from .private_host import PrivateHostMiddleware
 from .providers import Provider, build_providers
 from .relay import RelayHub
 from .routes import router
@@ -62,6 +63,15 @@ def create_app(
 ) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level)
+    if settings.app_mode == "demo":
+        raise ValueError("Demo uses the read-only web snapshot server. Do not start FastAPI.")
+    if settings.app_mode == "private-host":
+        if not settings.api_token or len(settings.api_token.get_secret_value()) < 32:
+            raise ValueError("Private host requires a strong IA_API_TOKEN.")
+        if not settings.master_secret or len(settings.master_secret.get_secret_value()) < 32:
+            raise ValueError("Private host requires a strong IA_MASTER_SECRET.")
+        if settings.ai_allow_private_urls:
+            raise ValueError("Private-host AI providers must use public HTTPS URLs.")
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -171,6 +181,8 @@ def create_app(
         max_age=600,
     )
     app.add_middleware(RequestLogMiddleware)
+    if settings.app_mode == "private-host" and settings.api_token:
+        app.add_middleware(PrivateHostMiddleware, token=settings.api_token.get_secret_value())
     return app
 
 

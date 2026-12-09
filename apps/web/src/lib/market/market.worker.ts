@@ -213,6 +213,7 @@ function relaySocket(): ManagedSocket {
 const tickerItems = new Map<string, WatchRef>();
 
 function syncSockets(): void {
+  if (process.env.NEXT_PUBLIC_APP_MODE === "demo") return;
   const want = new Map<string, Set<string>>(PROTOCOLS.map((p) => [p.id, new Set<string>()]));
   const relayKeys = new Set<string>();
   for (const ctx of streams.values()) {
@@ -228,7 +229,7 @@ function syncSockets(): void {
     const set = want.get(p.id) as Set<string>;
     if (set.size || sockets.has(p.id)) directSocket(p).setStreams(set);
   }
-  if (relayKeys.size || relay) relaySocket().setStreams(relayKeys);
+  if (wsUrls.relay && (relayKeys.size || relay)) relaySocket().setStreams(relayKeys);
 }
 
 // ---- direct messages ---------------------------------------------------------------------------
@@ -615,8 +616,10 @@ async function backfill(ctx: StreamCtx): Promise<void> {
       ctx.buffer = [];
       for (const b of buffered) deliver(ctx, b.ev, b.recvAt, b.exchTs, true);
     }
-    const state = ctx.status.transport === "poll" ? (ctx.remoteState ?? "waiting") :
+    const privatePoll = process.env.NEXT_PUBLIC_APP_MODE === "private-host" && !ctx.route;
+    const state = privatePoll ? (body.stale ? "stale" : "live") : ctx.status.transport === "poll" ? (ctx.remoteState ?? "waiting") :
       freshExchangeEvent(ctx, epochNow()) ? "live" : "waiting";
+    if (privatePoll) { setStatus(ctx, { state, transport: "poll", detail: "Latest exchange REST refresh." }); return; }
     setStatus(ctx, { state, detail: `Backfilled ${rows.length} bar${rows.length === 1 ? "" : "s"} after reconnect.` });
   } catch (e) {
     if (streams.get(ctx.key) !== ctx) return;
@@ -624,6 +627,12 @@ async function backfill(ctx: StreamCtx): Promise<void> {
     void e;
     restart(ctx);
   }
+}
+
+if (process.env.NEXT_PUBLIC_APP_MODE === "private-host") {
+  setInterval(() => {
+    for (const ctx of streams.values()) if (!ctx.route && ctx.live) void backfill(ctx);
+  }, 15_000);
 }
 
 /** Change the indicator set on a loaded stream: recompute the bank over the stored bars and resend. */

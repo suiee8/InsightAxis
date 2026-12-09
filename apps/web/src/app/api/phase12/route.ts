@@ -1,3 +1,5 @@
+import { demoSnapshot } from "@/server/demo";
+import { appMode } from "@/server/mode";
 import { NextResponse } from "next/server";
 import { ACTIVE_MARKETS, activeMarket } from "@/lib/markets";
 import { PHASE12_INTERVALS, type Batch, type Freshness, type Phase12Index, type Scope } from "@/lib/phase12";
@@ -15,6 +17,7 @@ function defaultReplay(index: Phase12Index | null, symbol = "BTC/USDT") {
 }
 
 export async function GET(req: Request) {
+  if (appMode() === "demo") return demoSnapshot(req);
   const params = new URL(req.url).searchParams;
   const id = params.get("scope");
   if (id) {
@@ -58,6 +61,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  if (appMode() === "demo") return demoSnapshot(req);
   if (!sameOrigin(req)) return NextResponse.json({ detail: "Cross-site request refused." }, { status: 403 });
   const body = await req.json().catch(() => null) as { action?: string } | null;
   if (body?.action !== "start-default-paper" && body?.action !== "pause-default-paper") {

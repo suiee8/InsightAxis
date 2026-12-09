@@ -5,9 +5,9 @@ from __future__ import annotations
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 KNOWN_VENUES = ("binance", "bybit", "okx", "coinbase", "gate", "yahoo")
@@ -16,6 +16,7 @@ KNOWN_VENUES = ("binance", "bybit", "okx", "coinbase", "gate", "yahoo")
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="IA_", env_file=".env", extra="ignore")
 
+    app_mode: Literal["local", "demo", "private-host"] = Field("local", validation_alias=AliasChoices("APP_MODE", "app_mode"))
     env: str = "dev"
     log_level: str = "INFO"
     # Exact origins allowed for CORS and for WebSocket Origin checks. No wildcards.
