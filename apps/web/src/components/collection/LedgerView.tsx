@@ -257,7 +257,6 @@ export function LedgerView({ onCalibration }: { onCalibration: (calibration: Cal
         {/* Ledger Filter Toolbar */}
         <div className="collection-control-bar">
           <div className="collection-search-wrap">
-            <Icon name="search" />
             <input
               type="search"
             placeholder="Market, interval or venue"

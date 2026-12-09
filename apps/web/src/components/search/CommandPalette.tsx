@@ -171,7 +171,6 @@ export function CommandPalette() {
     >
       <div className="palette-inner">
         <div className="palette-search">
-          <Icon name="search" />
           <input
             ref={inputRef}
             type="search"
@@ -263,7 +262,6 @@ export function SearchButton() {
   const setOpen = usePalette((s) => s.setOpen);
   return (
     <button type="button" className="mast-control search-switch" onClick={() => setOpen(true)} aria-label="Search" aria-keyshortcuts="Control+K Meta+K" title="Search symbols (Ctrl+K)">
-      <Icon name="search" />
       <span>Search</span>
     </button>
   );

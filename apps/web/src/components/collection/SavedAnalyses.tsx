@@ -109,7 +109,6 @@ export function SavedAnalyses() {
       {/* Tactical Toolbar: Search, Bias Filters, View Mode */}
       <div className="collection-control-bar">
         <div className="collection-search-wrap">
-          <Icon name="search" />
           <input
             type="search"
             placeholder="Search by symbol, venue or model…"

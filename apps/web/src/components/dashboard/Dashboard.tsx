@@ -57,7 +57,7 @@ function SymbolHeader({ live }: { live: boolean }) {
           <span data-sample>{displaySymbol(sel)}</span>
           <em data-sample>{sel.name}</em>
           <button type="button" className="tool" onClick={() => openPalette(true)} aria-label="Change symbol" title="Change symbol (Ctrl+K)">
-            <Icon name="search" />
+            Change
           </button>
         </h1>
       </div>

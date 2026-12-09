@@ -2,7 +2,6 @@ const paths = {
   wave: "M2 12q3-8 6 0t6 0 6 0",
   still: "M4 11h16m-16 3h16",
   grid: "M4 5h16v14H4zM4 12h16m-8-7v14",
-  search: "M10.8 4.5a6.3 6.3 0 1 0 0 12.6 6.3 6.3 0 0 0 0-12.6zm4.5 10 5 5",
   star: "m12 3 2 6 6 3-6 2-2 7-2-7-6-2 6-3z",
   bookmark: "M7 4h10v16l-5-4-5 4z",
   rotate: "M18 7a7 7 0 1 0 1 9m-1-13v5h-5",
