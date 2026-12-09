@@ -73,13 +73,24 @@ Decorative motion uses CSS and the Web Animations API. The persisted Motion
 toggle and `prefers-reduced-motion` disable decorative effects. Price and chart
 updates retain their existing behavior.
 
+## Observatory-inspired follow-up
+
+The shared shell now uses a centered segmented navigation, and the dashboard
+hero pairs the existing copy and trading action with an original inline SVG
+market-orbit illustration. The supplied reference informed only broad
+composition and mood; its source, logo, wording, and artwork were not reused.
+Existing routes, sections, data, and backend interactions remain in place, and
+the Unvalidated status remains visible.
+
 ## Verification and snapshots
 
 `npm run e2e:design` captured the after snapshots and ran axe on 23 routes at
-1440, 768, and 390 CSS pixels (69 route/viewport cases). It reported zero axe
-violations, horizontal overflow, or page errors, with expected 404 handling.
-The before captures cover the 22 existing routes; `/design` is new and has no
-before image.
+1440, 768, and 390 CSS pixels (69 route/viewport cases). The final run reported
+zero axe violations and no horizontal overflow. Twenty-nine cases also recorded
+minified React hydration error #418, so the audit exits nonzero; the count
+varied between runs with live data, and that runtime behavior was not changed
+in this visual-only pass. The expected 404 handling passed. The before captures
+cover the 22 existing routes; `/design` is new and has no before image.
 
 - Before: `docs/design-system/before/{1440,768,390}/`
 - After and audit report: `docs/design-system/after/{1440,768,390}/` and
@@ -92,15 +103,28 @@ ESLint still reports two existing unused-variable warnings in
 
 ## Performance and known gaps
 
-Phase 21 Lighthouse and 100,000-candle benchmarks were not measured. The local
-API health endpoint at `127.0.0.1:8000` was unavailable, so the real-data
-conditions used for Phase 20 and the live tick-to-pixel measurement could not
-be reproduced. No claim of performance parity or non-regression is made.
+The 100,000-candle benchmark loaded 100,001 bars in 58.5 seconds. Pan-near
+measured 35.6 FPS (p95 116.5 ms, max 450.1 ms), zoom-out 16.8 FPS (p95 150.1
+ms, max 466.9 ms), and pan-far 17.1 FPS (p95 149.9 ms, max 183.4 ms).
+Tick-to-pixel latency was 197.2 ms p50, 1,579.1 ms p95, and 1,957.6 ms max
+(686 samples); peak reported JS heap was 196 MB. No comparable Phase 20
+100,000-candle baseline is recorded, so non-regression cannot be established.
+
+A single Lighthouse 13.7.0 run on the local Trading route, after the 100,000
+bar cache had been warmed, measured desktop performance 74, TBT 371 ms, CLS
+0.0238, LCP 313 ms, Speed Index 6.1 s, and interactive 12.2 s. Desktop
+performance and TBT missed the targets of 92 and 150 ms; CLS passed the 0.05
+target. The mobile run timed out and is incomplete: its reported performance
+score of 0 is not valid for comparison; FCP was 2.3 s, LCP 11.5 s, and CLS
+0.019, while TBT was unavailable. These conditions do not match the recorded
+Phase 20 run, so they do not establish that the visual changes caused a
+regression. No performance-parity claim is made.
 
 For context only, the recorded Phase 20 final Lighthouse results were desktop
 100 and mobile 85, TBT 4 ms and 157 ms, CLS 0.0256 and 0.0151, and LCP 260 ms
-and 4,020 ms, respectively. Those are not Phase 21 measurements. Phase 20's
-mobile score missed its target of 90, and mobile TBT exceeded the 150 ms target.
+and 4,020 ms, respectively. These historical figures are not a same-condition
+comparison. Phase 20's mobile score missed its target of 90, and mobile TBT
+exceeded the 150 ms target.
 The comparable 100,000-candle Phase 20 baseline was not recorded; older Phase 2
 and Phase 8 figures are not a same-condition comparison.
 
