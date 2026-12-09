@@ -12,7 +12,7 @@ The sections below describe the original architecture, including provider integr
 
 | Path | What |
 |---|---|
-| `apps/web` | Next.js 16 (App Router, Turbopack, React Compiler, Cache Components), React 19.2, Tailwind v4, Zustand, three.js/R3F |
+| `apps/web` | Next.js 16 (App Router, Turbopack, React Compiler, Cache Components), React 19.2, Tailwind v4, Zustand, Three.js |
 | `apps/api` | FastAPI on Python 3.13 (uv-managed), Pydantic v2, ccxt/ccxt.pro, yfinance, DuckDB, numpy 2, Polars, numba, TA-Lib |
 | `packages/indicators` | Streaming indicators in TypeScript (worker + tests) |
 | `packages/ew-engine`, `packages/agent` | Phases 5 and 6 |
@@ -141,8 +141,8 @@ Browser ──/api/v1/ledger|backtest|alerts (allow-listed proxy)──► Next 
   exchange-minus-browser clock offset (`venueOffsetMs` = browser→API offset + API→exchange
   offset). For relay streams the figure is relay send time → browser receipt.
 
-## Effective lag, design system, motion
+## Current design and motion
 
-Unchanged from Phase 1: lag is the impulse-response centroid of each smoother; the template's
-tokens, starfield, particle assembly and refraction shader (GLSL 3.00 in three.js/R3F, Atlas
-only, released when Motion is off).
+The active interface uses the monochrome Crystal Observatory design. The shared shell and Dashboard use `apps/web/src/app/facet.css`; global tokens are in `design-tokens.css`, and the Atlas route adds `atlas.css`. The Dashboard presents the specimen stage, while Atlas retains both the specimen archive and the market atlas with `BullStage`. Other workspace routes remain part of the application.
+
+`FacetMotion` mounts decorative star and formation canvases, then starts the drawing runtime after the page load and two animation frames. This avoids imperative canvas changes before the server-rendered tree has hydrated. Motion is on by default with no in-app toggle, while the system reduced-motion preference is respected. Route changes use a lightweight fade/slide rather than particle assembly. The bull visualization remains an active part of the Atlas market section.

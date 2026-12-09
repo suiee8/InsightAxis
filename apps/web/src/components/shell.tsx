@@ -3,10 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef } from "react";
-import { MotionControl } from "./MotionControl";
 import { StatusChip } from "./SystemStatus";
 import { PUBLIC_MODE } from "@/lib/config";
-import { FacetIcon } from "./facet/FacetIcon";
 import { AlertBell } from "./alerts/AlertBell";
 import { SearchButton } from "./search/CommandPalette";
 
@@ -34,7 +32,7 @@ export function Mast() {
     <header className="facet-mast">
       <div className="facet-mast-inner facet-wrap">
         <Link className="facet-wordmark" href="/" aria-label="InsightAxis home">
-          <FacetIcon name="facet" /><span>INSIGHTAXIS</span>
+          <span className="facet-wordmark-name">Insight<span>Axis</span></span>
         </Link>
         <nav className="facet-navigation" aria-label="Workspace">
           {primary.map(({ href, label }) => (
@@ -45,7 +43,7 @@ export function Mast() {
           <details className="facet-workspace-menu" ref={menu} onKeyDown={event => {
             if (event.key === "Escape" && menu.current?.open) { close(); summary.current?.focus(); }
           }}>
-            <summary ref={summary} className="facet-motion-switch" data-active={workspace.some(({ href }) => active(href))}>Tools</summary>
+            <summary ref={summary} className="facet-tools-trigger" data-active={workspace.some(({ href }) => active(href))}>Tools</summary>
             <div className="facet-workspace-popover">
               <nav aria-label="Market tools">
                 {workspace.map(({ href, label }) => (
@@ -60,7 +58,6 @@ export function Mast() {
               </div>
             </div>
           </details>
-          <MotionControl />
         </div>
       </div>
     </header>
@@ -70,7 +67,7 @@ export function Mast() {
 export function Footer() {
   return (
     <footer className="facet-footer facet-wrap">
-      <span className="facet-signature"><FacetIcon name="facet" />InsightAxis Observatory</span>
+      <span className="facet-signature">InsightAxis Observatory</span>
       <nav className="footer-links" aria-label="About and policies">
         <Link href="/about">About</Link><Link href="/methodology">Methodology</Link>
         <Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link>

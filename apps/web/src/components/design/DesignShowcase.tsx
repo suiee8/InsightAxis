@@ -1,12 +1,10 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState } from "react";
 import { colorWithAlpha, contrastRatio, DESIGN_TOKENS } from "@/lib/design-tokens";
-import { motionDisabled, setMotionDisabled, subscribeMotion } from "@/lib/motion";
 import { CHART_CHROME, PALETTES, PALETTE_LEGENDS } from "@/lib/chart-engine/theme";
 import type { ColorMode } from "@/lib/chart-engine/types";
 
-const serverMotion = () => false;
 const chartModes: ColorMode[] = ["mono", "classic", "brand"];
 const bars = [
   { x: 45, open: 135, close: 113, high: 100, low: 149 },
@@ -77,7 +75,6 @@ export function DesignShowcase() {
   const [tab, setTab] = useState("Overview");
   const [toggle, setToggle] = useState(true);
   const dialog = useRef<HTMLDialogElement>(null);
-  const reducedMotion = useSyncExternalStore(subscribeMotion, motionDisabled, serverMotion);
 
   return (
     <div className="wrap design-showcase">
@@ -252,12 +249,6 @@ export function DesignShowcase() {
             </svg>
           </figure>
         </div>
-        <div className="design-row design-motion-control">
-          <button type="button" className="button secondary" aria-pressed={reducedMotion} onClick={() => setMotionDisabled(!reducedMotion)}>
-            {reducedMotion ? "Motion reduced" : "Reduce motion"}
-          </button>
-          <span>{reducedMotion ? "Decorative motion is paused." : "Decorative motion is enabled."}</span>
-        </div>
       </section>
 
       <section className="design-section" aria-labelledby="motion-title">
@@ -272,7 +263,7 @@ export function DesignShowcase() {
           <li>Button press feedback · 120 ms</li>
           <li>Card tilt and crystal idle drift</li>
         </ul>
-        <p className="design-note">Motion follows your system preference until you choose an on or off setting.</p>
+        <p className="design-note">Motion is enabled by default. The system reduced-motion preference is respected.</p>
       </section>
     </div>
   );

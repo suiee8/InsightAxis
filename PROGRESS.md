@@ -3,12 +3,15 @@
 ## Current release
 
 - The active markets are BTC and ETH on Binance USDT spot and gold and silver on Binance USDT perpetuals.
+- The Dashboard uses the monochrome Crystal Observatory interface. Atlas combines the specimen archive with the market atlas and retains the BullStage visualization; the existing trading and research routes remain available.
 - **Edge status is Unvalidated.** Evidence separates historical replays and prospective paper outcomes. The experimental calibration result remains available for review. [Evidence report](docs/EVIDENCE.md) · [Four-asset calibration](docs/FOUR-ASSET-CALIBRATION-RESULTS.md)
 - The app supports local use, a hash-pinned read-only demo, and private hosting with Google sign-in and an email allow-list. [Deployment](docs/DEPLOYMENT.md)
 
-## Latest verified audit
+## Phase 20 verified audit baseline
 
 The real-data release audit covered 63 route and viewport cases, seven interaction checks and seven simulated service failures. It found zero scoped automated accessibility violations or horizontal page overflow. Production build, TypeScript checks, affected frontend tests and lint, and 42 backend security and ledger checks passed. Demo and private-host smoke checks passed. [Full audit](docs/SITE-AUDIT-2.md)
+
+These figures document the Phase 20 release baseline; they are not a claim that the full audit was repeated after the later frontend redesign.
 
 | Trading metric | Desktop | Mobile | Target |
 | --- | ---: | ---: | --- |

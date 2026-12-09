@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const sourceRoot = fileURLToPath(new URL("../apps/web/src/", import.meta.url));
-const canonicalFiles = new Set(["app/design-tokens.css", "app/facet-template.css", "lib/design-tokens.ts"]);
+const canonicalFiles = new Set(["app/design-tokens.css", "lib/design-tokens.ts"]);
 const sourceExtensions = new Set([".css", ".ts", ".tsx", ".svg"]);
 const violations = [];
 

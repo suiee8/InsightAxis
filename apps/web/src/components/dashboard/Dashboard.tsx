@@ -93,7 +93,7 @@ function PriceCountUp({ value, reference }: { value: number | null; reference?: 
       setDisplayed(value);
     };
     const render = (now: number) => {
-      if (now - lastFrame < 1000 / 30) {
+      if (now - lastFrame < 1000 / 60) {
         frame = requestAnimationFrame(render);
         return;
       }

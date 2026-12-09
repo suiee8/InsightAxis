@@ -24,10 +24,6 @@ export function createFacetSpace({
     py = 0,
     scroll = window.scrollY;
   const icons = {
-    facet:
-      "M12.1 1 L21 6.6 L16.4 14.1 L6.9 23 L2.1 16.5 L4.7 8.4 Z M12.3 3 L6.3 9 L4.1 15.5 L8.1 11.6 Z M18.9 7 L13.6 10.1 L7.1 20.3 L12.7 15 Z",
-    wave: "M2 13h3l2.7-7.8 3.8 14.1 3.5-12 2.1 5.7H22",
-    still: "M2 12h20",
     grid: "M3 3.5h6.5V10H3z M14.5 3.5H21V10h-6.5z M3 14h6.5v6.5H3z M14.5 14H21v6.5h-6.5z",
     atlas: "M3.3 12 12 2.8l8.7 9.2-8.7 9.2z M7.6 12 12 6.8l4.4 5.2-4.4 5.2z",
     star: "M12 1.5l2.4 7.9 7.9 2.6-7.9 2.5-2.4 8-2.5-8L1.6 12l7.9-2.6z",
@@ -35,8 +31,6 @@ export function createFacetSpace({
       "M6.5 3.6h11a.7.7 0 0 1 .7.7V21L12 17.1 5.8 21V4.3a.7.7 0 0 1 .7-.7z",
     saved:
       "M6.5 3.6h11a.7.7 0 0 1 .7.7V21L12 17.1 5.8 21V4.3a.7.7 0 0 1 .7-.7z",
-    rotate:
-      "M8.3 6.4C4.7 7.4 2.3 9.1 2.3 11c0 3 4.5 5.2 9.7 5.2s9.7-2.2 9.7-5.2c0-1.6-1.5-2.9-4-3.9 M12 3.3v6 M12 14.7v5.8",
     download: "M12 2.9v12.3m-4.6-4.3 4.6 4.6 4.6-4.6 M4.3 16v4.1h15.4V16",
     cube: "M12 2.4 21 7.6v9L12 22l-9-5.4v-9z M3.5 7.8l8.5 5.1 8.5-5.1 M12 13v8.5",
     plus: "M5 12h14 M12 5v14",
@@ -352,8 +346,11 @@ export function createFacetSpace({
     }
   }
   const pending = new Set();
+  let assemblyEnabled = true;
+  let currentPath = window.location.pathname;
+  let currentPageRoot = main.firstElementChild;
   function watchSections() {
-    if (!motion) return;
+    if (!motion || !assemblyEnabled) return;
     for (const el of pending) {
       if (main.contains(el)) continue;
       observer?.unobserve(el);
@@ -383,7 +380,7 @@ export function createFacetSpace({
           if (!isIntersecting) continue;
           observer.unobserve(target);
           pending.delete(target);
-          if (motion && main.contains(target))
+          if (motion && assemblyEnabled && main.contains(target))
             addFragments(target, order++, performance.now());
         }
         requestFrame();
@@ -744,7 +741,7 @@ export function createFacetSpace({
         if (!renderer && (motion || manual || wire)) sizeCrystal();
         if (!renderer) return;
         const idle = accelerated && motion && !manual && held === null;
-        if (!requested && (!idle || t - last < 42)) return;
+        if (!requested && (!idle || t - last < 1000 / 30)) return;
         if (!accelerated && !manual && !wire) {
           poster.classList.remove("replaced");
           liveCanvas.classList.remove("ready");
@@ -796,7 +793,7 @@ export function createFacetSpace({
       smoothY += (py - smoothY) * smoothing;
       starTime += dt;
     }
-    if (starDirty || (motion && t - lastBackground > 40)) {
+    if (starDirty || (motion && t - lastBackground > 1000 / 30)) {
       drawStars();
       lastBackground = t;
       starDirty = false;
@@ -882,6 +879,18 @@ export function createFacetSpace({
   let syncFrame = 0;
   function sync() {
     syncFrame = 0;
+    const path = window.location.pathname;
+    const pageRoot = main.firstElementChild;
+    if (path !== currentPath || (currentPageRoot && pageRoot !== currentPageRoot)) {
+      currentPath = path;
+      currentPageRoot = pageRoot;
+      assemblyEnabled = false;
+      fragments = [];
+      ic.clearRect(0, 0, width, height);
+      for (const el of pending) observer?.unobserve(el);
+      pending.clear();
+      main.querySelectorAll(".assembling").forEach((el) => el.classList.remove("assembling"));
+    }
     const el = main.querySelector("[data-facet-stage]");
     const index = Number(el?.dataset.facetStage);
     if (el !== (stage?.el ?? null) || (el && index !== stage?.index)) {
