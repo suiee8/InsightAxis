@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "scripts": {
-    "dev": "next dev --port 3000 --hostname 127.0.0.1",
+    "dev": "node ../../scripts/dev.mjs",
     "build": "next build",
     "start": "next start --port 3000 --hostname 127.0.0.1",
     "lint": "node ../../scripts/check-design-colors.mjs && eslint",
