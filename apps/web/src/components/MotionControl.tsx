@@ -7,6 +7,6 @@ export function MotionControl() {
   useEffect(() => { document.documentElement.dataset.motion = disabled ? "off" : "on"; },[disabled]);
   return <button type="button" className="mast-control" aria-label="Reduce motion" aria-pressed={disabled}
     title="Pauses decorative motion. System reduced-motion preference always applies." onClick={()=>setMotionDisabled(!disabled)}>
-    Motion {disabled ? "off" : "on"}
+    Reduce motion
   </button>;
 }

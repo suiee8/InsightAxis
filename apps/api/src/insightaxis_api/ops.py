@@ -15,6 +15,8 @@ def ops_status(request: Request) -> dict[str, Any]:
     state = request.app.state
     providers = state.ai_store.list_providers()
     tests = [row["last_test"] for row in providers if row.get("last_test")]
+    events = state.ledger.store.events(limit=1)
+    event = events[0] if events else None
     return {
         "freshness": [
             {
@@ -31,5 +33,9 @@ def ops_status(request: Request) -> dict[str, Any]:
             "rules": len(state.ledger.store.rules(enabled_only=True)),
             "push": len(state.ledger.store.subs()),
             "telegram": state.notifier.telegram_configured,
+            "last_event": event["at"] if event else None,
+            "push_sent": (event["delivered"].get("push") or {}).get("sent", 0)
+            if event and event["delivered"]
+            else None,
         },
     }

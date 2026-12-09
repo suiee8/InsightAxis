@@ -60,6 +60,7 @@ export interface CandlesPayload {
 }
 
 export interface CandlesResponse {
+  source?: string;
   instrument: {
     venue: string;
     symbol: string;

@@ -8,7 +8,7 @@ import { timeLabel } from "@/lib/phase12";
 type Snapshot = {
   mode: string; checked: number; stats: number | null; archive: number | null;
   api: null | { freshness: {venue: string; symbol: string; last_close: number | null}[];
-    evidence_configured: boolean; ai_configured: boolean; ai_test_at: number | null; alerts: {rules: number; push: number; telegram: boolean} };
+    evidence_configured: boolean; ai_configured: boolean; ai_test_at: number | null; alerts: {rules: number; push: number; telegram: boolean; last_event: number | null; push_sent: number | null} };
   recorder: null | { updated: number; written: number | null; started: number | null; gaps: number | null };
 };
 async function fetchStatus(signal: AbortSignal) {
@@ -34,7 +34,7 @@ export function StatusChip() {
   const state = useStatus(0, true);
   const data = state?.data;
   const label = PUBLIC_MODE === "demo" ? "Demo" : state?.error || (data && !data.api) ? "API unavailable"
-    : data ? "Status" : "Checking status";
+    : data ? (data.api?.freshness.some(m => m.last_close != null && data.checked - m.last_close <= 8*3_600_000) ? "Data ready" : "Data status") : "Checking status";
   return <Link href="/status" className="mast-control" title="Service status">{label}</Link>;
 }
 export function StatusDetails() {
@@ -63,7 +63,7 @@ export function StatusDetails() {
         rec?.written, "The recorder is optional. Point the server at its health report when enabled.")}
       {row("AI provider", d.api?.ai_configured ? "Configured" : "Unavailable or unconfigured", d.api?.ai_test_at, "Test the provider in AI models.")}
       {row("Alerts and delivery", d.api ? `${d.api.alerts.rules} enabled rules · ${d.api.alerts.push} browser subscriptions · Telegram ${d.api.alerts.telegram ? "configured" : "off"}` : "Unavailable",
-        null, "Use the alert test in Settings to verify actual delivery.")}
+        d.api?.alerts.last_event, d.api?.alerts.push_sent == null ? "Use the alert test to verify delivery." : `Last recorded alert accepted by ${d.api.alerts.push_sent} push endpoints.`)}
     </div>
     <section className="evidence-panel"><h2>Data freshness per market</h2>
       {d.api?.freshness.length ? <ul>{d.api.freshness.map(m => <li key={m.symbol}>{m.symbol} · Binance · completed 4h candle close {timeLabel(m.last_close)} · {m.last_close == null ? "unavailable" : d.checked-m.last_close > 8*3_600_000 ? "cached" : "recent"}</li>)}</ul>

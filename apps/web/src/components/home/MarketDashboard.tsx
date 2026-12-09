@@ -10,7 +10,7 @@ import { EquityChart } from "@/components/phase12/Series";
 import { Provenance } from "@/components/phase12/Provenance";
 
 type Quote = { last: number; change_pct: number | null; ts: number; delayed: boolean };
-type Notice = { id: number; ts: number; title: string; symbol: string };
+type Notice = { id: number; at: number; title: string; symbol: string };
 const quoteIds = new URLSearchParams({ ids: ACTIVE_MARKETS.map(m => m.venue+":"+m.symbol).join(",") });
 const demo = PUBLIC_MODE === "demo";
 
@@ -67,7 +67,7 @@ export function MarketDashboard() {
     <section className="evidence-panel" aria-labelledby="recent-alerts">
       <h2 id="recent-alerts">Recent alerts</h2>
       {demo ? <p>Alert delivery is disabled in demo mode.</p> : notices.error ? <p role="alert">The alert service is unavailable. <button className="button mini-btn" onClick={notices.retry}>Retry alerts</button></p>
-        : notices.data ? notices.data.events.length ? <ul>{notices.data.events.map(n=><li key={n.id}>{n.title} · {n.symbol} · {timeLabel(n.ts)}</li>)}</ul> : <p>No recent alerts.</p>
+        : notices.data ? notices.data.events.length ? <ul>{notices.data.events.map(n=><li key={n.id}>{n.title} · {n.symbol} · {timeLabel(n.at)}</li>)}</ul> : <p>No recent alerts.</p>
           : <p role="status">Loading recent alerts…</p>}
     </section>
   </>;

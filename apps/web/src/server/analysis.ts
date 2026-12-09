@@ -93,6 +93,7 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
   const paper = Boolean(opts.paperVerdictId);
   const scope = paper ? "&paper_live=true" : "";
   const main = await getJson<CandlesResponse>(f, candlesPath(req, req.timeframe, 1000) + scope);
+  if (/demo|fixture/i.test(main.source ?? "")) throw new AnalysisError("Demo or fixture candles are unavailable for analysis.", 503);
   if (main.verdict_block) throw new AnalysisError(main.verdict_block, 503);
   if (main.stale) throw new AnalysisError("The market data provider is not answering, so only old stored bars exist. Try again when the feed is back.", 503);
   if (!main.columns) throw new AnalysisError("The API returned no candles.");
@@ -109,6 +110,7 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
         try {
           const r = await getJson<CandlesResponse>(f, candlesPath(req, tf, 300) + scope, 20_000);
           if (r.verdict_block || r.stale) throw new AnalysisError(r.verdict_block ?? `${tf} feed is stale.`, 503);
+          if (/demo|fixture/i.test(r.source ?? "")) return null;
           return r.columns ? { timeframe: tf as string, bars: toBars(r.columns).bars } : null;
         } catch (e) {
           if (paper || (e instanceof AnalysisError && e.status === 503)) throw e;

@@ -7,7 +7,7 @@ import { authHeaders } from "@/server/token";
 type Ops = {
   freshness: { venue: string; symbol: string; last_close: number | null }[];
   evidence_configured: boolean; ai_configured: boolean; ai_test_at: number | null;
-  alerts: { rules: number; push: number; telegram: boolean };
+  alerts: { rules: number; push: number; telegram: boolean; last_event: number | null; push_sent: number | null };
 };
 async function backend<T>(path: string): Promise<T | null> {
   try {
@@ -30,10 +30,10 @@ export async function GET() {
   if (mode === "demo") return Response.json({ mode, checked: Date.now(), api: null, stats: null, archive: null, recorder: null });
   const [api, index, archive, health] = await Promise.all([
     backend<Ops>("/api/v1/ops/status"), readActiveIndex().catch(() => null),
-    backend<{status: string; series: unknown[]}>("/api/v1/evidence/health"), recorder(),
+    backend<{status: string; series: {receipts:number; checksum_verified:number; flagged:number}[]}>("/api/v1/evidence/health"), recorder(),
   ]);
   return Response.json({ mode, checked: Date.now(), api, stats: index?.updated ?? null,
-    archive: archive?.status === "available" ? archive.series.length : null, recorder: health }, {
+    archive: archive?.status === "available" ? archive.series.filter(s=>s.receipts === s.checksum_verified && s.flagged === 0).length : null, recorder: health }, {
     headers: { "cache-control": "no-store" },
   });
 }
