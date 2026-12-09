@@ -6,7 +6,6 @@ import { useLiveQuote } from "@/lib/live-quote";
 import { getMarketClient, useMarketStore } from "@/lib/market/client";
 import { streamKey } from "@/lib/market/types";
 import { Icon } from "../icons";
-import { usePalette } from "../search/CommandPalette";
 import { ChartWorkspace } from "./ChartWorkspace";
 import { StreamBadge, venueLabel } from "./FeedBadge";
 import { VerdictPanel } from "./VerdictPanel";
@@ -43,7 +42,6 @@ function SymbolHeader({ live }: { live: boolean }) {
   const last = quote.key === key && quote.last !== null ? quote.last : (ticker?.last ?? null);
   const chg = ticker && last !== null && ticker.ref ? ((last - ticker.ref) / ticker.ref) * 100 : null;
   const exchange = sel.marketType === "spot" || sel.marketType === "perp";
-  const openPalette = usePalette((s) => s.setOpen);
   return (
     <header className="dash-head" data-build="panel">
       <div>
@@ -56,9 +54,6 @@ function SymbolHeader({ live }: { live: boolean }) {
         <h1 className="dash-title" data-build="title">
           <span data-sample>{displaySymbol(sel)}</span>
           <em data-sample>{sel.name}</em>
-          <button type="button" className="tool" onClick={() => openPalette(true)} aria-label="Change symbol" title="Change symbol (Ctrl+K)">
-            Change
-          </button>
         </h1>
       </div>
       {live ? <div className="quote" aria-live="off">

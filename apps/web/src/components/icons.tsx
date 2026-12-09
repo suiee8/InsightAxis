@@ -3,7 +3,6 @@ const paths = {
   still: "M4 11h16m-16 3h16",
   grid: "M4 5h16v14H4zM4 12h16m-8-7v14",
   star: "m12 3 2 6 6 3-6 2-2 7-2-7-6-2 6-3z",
-  bookmark: "M7 4h10v16l-5-4-5 4z",
   rotate: "M18 7a7 7 0 1 0 1 9m-1-13v5h-5",
   download: "M12 4v11m-3-3 3 3 3-3M5 16v4h14v-4",
   cube: "m5 8 7-4 7 4v8l-7 4-7-4zm0 0 7 4 7-4m-7 4v8",

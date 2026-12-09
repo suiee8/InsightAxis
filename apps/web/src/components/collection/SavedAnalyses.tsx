@@ -92,7 +92,6 @@ export function SavedAnalyses() {
   if (rows.length === 0) {
     return (
       <div className="empty" data-build="panel">
-        <Icon name="bookmark" />
         <h3>No saved analyses</h3>
         <p>Saved verdicts and trade plans appear here.</p>
         <Link className="button primary" href="/trading">

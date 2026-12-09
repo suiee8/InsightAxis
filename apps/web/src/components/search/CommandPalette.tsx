@@ -51,6 +51,7 @@ export function CommandPalette() {
   const select = useDashboard((s) => s.select);
   const watchlist = useDashboard((s) => s.watchlist);
   const add = useDashboard((s) => s.addToWatchlist);
+  const remove = useDashboard((s) => s.removeFromWatchlist);
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
   const [found, setFound] = useState<{
@@ -232,15 +233,19 @@ export function CommandPalette() {
                 <button
                   type="button"
                   className="tool"
-                  aria-label={inWatch.has(k) ? `${row.item.symbol} is in the watchlist` : `Add ${row.item.symbol} to the watchlist`}
-                  title={inWatch.has(k) ? "In watchlist" : "Add to watchlist (Alt+Enter)"}
-                  disabled={inWatch.has(k)}
+                  aria-label={inWatch.has(k) ? `Remove ${row.item.symbol} from the watchlist` : `Add ${row.item.symbol} to the watchlist`}
+                  title={inWatch.has(k) ? "Remove from watchlist" : "Add to watchlist (Alt+Enter)"}
                   onClick={(e) => {
                     e.stopPropagation();
-                    addRow(row);
+                    if (inWatch.has(k)) {
+                      remove(k);
+                      setAnnounce(`${row.item.symbol} removed from the watchlist`);
+                    } else {
+                      addRow(row);
+                    }
                   }}
                 >
-                  <Icon name={inWatch.has(k) ? "bookmark" : "plus"} />
+                  <Icon name={inWatch.has(k) ? "minus" : "plus"} />
                 </button>
               </li>
             );
