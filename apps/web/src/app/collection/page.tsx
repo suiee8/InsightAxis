@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site-metadata";
 import { CollectionHub } from "@/components/collection/CollectionHub";
 
-export const metadata: Metadata = {
-  title: "Collection · Tactical Dossiers, Ledger & Layouts",
-  description: "Saved analyses, forward verdict ledger, performance calibration, and multi-chart workspace presets.",
-};
+export const metadata = pageMetadata("Collection","Review saved paper plans, replay outcomes, and simulated backtests.");
 
 export default function CollectionPage() {
   return <CollectionHub />;

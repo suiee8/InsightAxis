@@ -104,7 +104,7 @@ export function AlertsPanel() {
       localStorage.setItem(SEEN, String(e.events[0]?.id ?? 0));
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load alerts.");
+      setError(err instanceof TypeError ? "The alert service is unreachable. Existing alerts may still run." : "The alert service could not load rules and delivery status.");
     }
   }, []);
 
@@ -192,7 +192,7 @@ export function AlertsPanel() {
       </p>
       {error ? (
         <p className="vd-error" role="alert">
-          {error}
+          {error} <button type="button" className="ai-btn" onClick={()=>void load()}>Retry status</button>
         </p>
       ) : null}
       {note ? (
@@ -217,6 +217,7 @@ export function AlertsPanel() {
             <strong>Telegram</strong>: {status?.telegram_configured ? "configured on the server" : "not configured (optional: set IA_TELEGRAM_BOT_TOKEN and IA_TELEGRAM_CHAT_ID)"}.
           </li>
         </ul>
+        <p className="ai-sub">Browser subscriptions are stored in the API database. Browser Push sends an encrypted alert payload. Turn it off here and revoke notification permission in your browser to stop delivery. Telegram receives the alert text when configured. <a href="/privacy">Privacy and retention</a></p>
         <div className="ai-actions">
           <button type="button" className="ai-btn" onClick={() => void sendTest()}>
             Send test alert
@@ -345,7 +346,7 @@ export function AlertsPanel() {
       <section className="ai-block" aria-labelledby="rules-title">
         <h2 id="rules-title">Your alerts</h2>
         {rules.length === 0 ? <p className="ai-empty">No alerts yet.</p> : null}
-        <div className="ai-table-wrap" tabIndex={0} role="region" aria-label="Your alerts">
+        <div className="ai-table-wrap" tabIndex={0} role="region" aria-label="Saved alert rules table">
           <table className="ai-table" hidden={rules.length === 0}>
             <thead>
               <tr>

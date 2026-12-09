@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site-metadata";
 import { BullStage } from "@/components/BullStage";
 import { WorkspaceDisclosure } from "@/components/WorkspaceDisclosure";
 import { Heatmap } from "@/components/Heatmap";
@@ -6,7 +6,7 @@ import { Icon } from "@/components/icons";
 import { AtlasCatalogue } from "./AtlasCatalogue";
 import "./atlas.css";
 
-export const metadata: Metadata = { title: "Atlas" };
+export const metadata = pageMetadata("Market atlas","Explore the four Binance spot and perpetual markets in InsightAxis.");
 
 export default function AtlasPage() {
   return (

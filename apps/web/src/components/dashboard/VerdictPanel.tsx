@@ -94,7 +94,8 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
         {running ? <p className="vd-note">Running the tools on the server, then asking the model to write it up. This can take up to a minute.</p> : null}
         {run.state === "error" ? (
           <p className="vd-error" role="alert">
-            {run.message}
+            {run.message === "Failed to fetch" ? "The analysis service is unreachable. It is safe to try again." : run.message}{" "}
+            <button type="button" className="button mini-btn" onClick={() => void analyze()}>Retry analysis</button>
           </p>
         ) : null}
         {run.state === "done" ? <Result v={run.verdict} /> : null}

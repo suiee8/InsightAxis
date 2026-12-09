@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site-metadata";
 import { BacktestHub } from "@/components/backtest/BacktestHub";
 
-export const metadata: Metadata = {
-  title: "Backtest · Strategy Validation & Analyst Replay",
-  description: "Test algorithmic rules and engine verdict plans on historical market data with realistic fee and slippage models.",
-};
+export const metadata = pageMetadata("Strategy backtests","Compare archived simulated strategy results and the engine’s historical replays.");
 
 export default function BacktestPage() {
   return <BacktestHub />;

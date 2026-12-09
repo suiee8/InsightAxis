@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/icons";
@@ -12,7 +13,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/atlas/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const a = ACTIVE_MARKETS.find((x) => x.id === slug);
-  return { title: a ? `${a.name} · Atlas` : "Atlas" };
+  return a ? pageMetadata(`${a.name} · Atlas`, `Market overview for ${a.name} on Binance ${marketTypeLabel(a)}.`) : pageMetadata("Market atlas","InsightAxis market catalogue.");
 }
 
 export default async function AssetClassPage({ params }: PageProps<"/atlas/[slug]">) {

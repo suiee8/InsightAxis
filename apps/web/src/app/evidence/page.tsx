@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site-metadata";
 import { Phase12Evidence } from "@/components/phase12/Phase12Evidence";
 
-export const metadata: Metadata = { title: "Evidence" };
+export const metadata = pageMetadata("Trading evidence","Review archived benchmarks, replay costs, and verified market-data coverage.");
 
 const glossary = {
   "R": "The distance from entry to the initial stop is one unit of risk. A result of −1 R loses that amount before any other specified adjustment.",

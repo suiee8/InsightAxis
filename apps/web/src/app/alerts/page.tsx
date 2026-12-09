@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site-metadata";
 import { AlertsPanel } from "@/components/alerts/AlertsPanel";
 
-export const metadata: Metadata = { title: "Alerts" };
+export const metadata = pageMetadata("Market alerts","Set price, indicator and pattern alerts and review their delivery.");
 
 export default function AlertsPage() {
   return (

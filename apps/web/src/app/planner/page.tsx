@@ -1,4 +1,7 @@
+import { pageMetadata } from "@/lib/site-metadata";
 import { Planner } from "./planner";
+
+export const metadata = pageMetadata("Trade planner","Review and size a simulated trade plan using an unvalidated market read.");
 
 export default function PlannerPage() {
   return <div className="wrap"><header className="page-intro"><h1 className="page-title">Trade planner</h1>

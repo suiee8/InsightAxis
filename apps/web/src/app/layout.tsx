@@ -12,7 +12,8 @@ export const metadata: Metadata = {
     "InsightAxis: real-time charts and deterministic technical analysis with risk-defined, verifiable verdicts.",
   applicationName: "InsightAxis",
   openGraph: { title: "InsightAxis", siteName: "InsightAxis", type: "website" },
-  robots: { index: false, follow: false },
+  robots: process.env.NEXT_PUBLIC_APP_MODE === "demo" && process.env.IA_ALLOW_DEMO_INDEXING === "true"
+    ? { index: true, follow: true } : { index: false, follow: false },
 };
 
 export const viewport: Viewport = {

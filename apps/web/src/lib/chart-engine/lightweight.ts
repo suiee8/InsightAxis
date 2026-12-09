@@ -1,3 +1,4 @@
+import { chartTimeZone, TIME_CHANGE } from "../display-time";
 import type { Bar, ColorRole, IndicatorMeta, OutputStyle } from "@insightaxis/indicators";
 import {
   AreaSeries,
@@ -146,30 +147,27 @@ export function inferPrecision(values: ArrayLike<number>, sample = 300): number 
 const ts = (ms: number): UTCTimestamp => Math.floor(ms / 1000) as UTCTimestamp;
 
 const two = (n: number): string => String(n).padStart(2, "0");
-const MONTHS = new Intl.DateTimeFormat(undefined, { month: "short" });
-const FULL_TIME = new Intl.DateTimeFormat(undefined, {
-  year: "numeric",
-  month: "short",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-});
-
-function tickMark(time: Time, type: TickMarkType): string {
-  const d = new Date((time as number) * 1000); // displayed in the viewer's local time zone
-  switch (type) {
-    case TickMarkType.Year:
-      return String(d.getFullYear());
-    case TickMarkType.Month:
-      return MONTHS.format(d);
-    case TickMarkType.DayOfMonth:
-      return String(d.getDate());
-    case TickMarkType.Time:
-      return `${two(d.getHours())}:${two(d.getMinutes())}`;
-    case TickMarkType.TimeWithSeconds:
-      return `${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
+function timeFormatters() {
+  const timeZone = chartTimeZone();
+  const utc = timeZone === "UTC";
+  const month = new Intl.DateTimeFormat(undefined, { month: "short", timeZone });
+  const full = new Intl.DateTimeFormat(undefined, {
+    year: "numeric", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    timeZone, timeZoneName: "short",
+  });
+  function tickMark(time: Time, type: TickMarkType): string {
+    const d = new Date(Number(time) * 1000);
+    const hh = two(utc ? d.getUTCHours() : d.getHours());
+    const mm = two(utc ? d.getUTCMinutes() : d.getMinutes());
+    switch (type) {
+      case TickMarkType.Year: return String(utc ? d.getUTCFullYear() : d.getFullYear());
+      case TickMarkType.Month: return month.format(d);
+      case TickMarkType.DayOfMonth: return String(utc ? d.getUTCDate() : d.getDate());
+      case TickMarkType.Time: return `${hh}:${mm}`;
+      case TickMarkType.TimeWithSeconds: return `${hh}:${mm}:${two(utc ? d.getUTCSeconds() : d.getSeconds())}`;
+    }
   }
+  return { tickMark, full };
 }
 
 /** One drawn output of an indicator: its chart series and the mirror column it reads. */
@@ -260,6 +258,12 @@ class LwcEngine implements LightweightEngine {
   private nearStartArmed = false;
   private legendRaf = 0;
   private readonly ro: ResizeObserver;
+  private clockLabels = timeFormatters();
+  private readonly updateTimeZone = () => {
+    this.clockLabels = timeFormatters();
+    this.chart.applyOptions({ timeScale: { tickMarkFormatter: this.clockLabels.tickMark },
+      localization: { timeFormatter: (t: Time) => this.clockLabels.full.format(new Date(Number(t) * 1000)) } });
+  };
   private priceFmt = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   private readonly volFmt = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 });
   private readonly twoFmt = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -304,9 +308,9 @@ class LwcEngine implements LightweightEngine {
         // The adapter aggregates wide windows before handing data to the renderer.
         minBarSpacing: MIN_BAR_SPACING,
         enableConflation: false,
-        tickMarkFormatter: tickMark,
+        tickMarkFormatter: this.clockLabels.tickMark,
       },
-      localization: { timeFormatter: (t: Time) => FULL_TIME.format(new Date((t as number) * 1000)) },
+      localization: { timeFormatter: (t: Time) => this.clockLabels.full.format(new Date((t as number) * 1000)) },
       handleScroll: {
         mouseWheel: true,
         pressedMouseMove: true,
@@ -334,7 +338,7 @@ class LwcEngine implements LightweightEngine {
       last: () => this.lastPrice(),
       colors: () => DRAWING_PALETTES[this.mode],
       formatPrice: (p) => this.formatPrice(p),
-      formatTime: (t) => FULL_TIME.format(new Date(t)),
+      formatTime: (t) => this.clockLabels.full.format(new Date(t)),
     });
     this.drawController = new DrawingController(this.drawStore, {
       el: host,
@@ -371,6 +375,7 @@ class LwcEngine implements LightweightEngine {
     this.chart.timeScale().subscribeVisibleLogicalRangeChange(this.onRange);
     this.ro = new ResizeObserver(() => this.positionLegends());
     this.ro.observe(host);
+    window.addEventListener(TIME_CHANGE, this.updateTimeZone);
     host.addEventListener("pointerup", this.onPointerUp);
   }
 
@@ -821,6 +826,7 @@ class LwcEngine implements LightweightEngine {
     this.flushSave();
     this.drawController.destroy();
     this.ro.disconnect();
+    window.removeEventListener(TIME_CHANGE, this.updateTimeZone);
     this.host.removeEventListener("pointerup", this.onPointerUp);
     this.chart.unsubscribeCrosshairMove(this.onCrosshair);
     this.chart.timeScale().unsubscribeVisibleLogicalRangeChange(this.onRange);

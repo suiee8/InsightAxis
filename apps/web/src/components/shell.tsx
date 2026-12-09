@@ -51,6 +51,11 @@ export function Footer() {
       <span className="signature">
         <BrandName />
       </span>
+      <nav className="footer-links" aria-label="About and policies">
+        <Link href="/about">About</Link><Link href="/methodology">Methodology</Link>
+        <Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link>
+        <Link href="/risk-disclaimer">Risk disclaimer</Link>
+      </nav>
       <span className="footer-notes">
         <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">Charts by TradingView Lightweight Charts™</a>
       </span>

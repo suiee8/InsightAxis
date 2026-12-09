@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site-metadata";
 import { AiSettings } from "@/components/settings/AiSettings";
 import { EvidenceStatsPanel } from "@/components/evidence/EvidenceStatsPanel";
 
-export const metadata: Metadata = { title: "AI models" };
+export const metadata = pageMetadata("AI models","Configure and test optional server-side providers for technical-analysis explanations.");
 
 export default function AiSettingsPage() {
   return (

@@ -9,6 +9,7 @@ import { getMarketClient } from "@/lib/market/client";
 import { streamKey, TIMEFRAMES, type Timeframe } from "@/lib/market/types";
 import { ChartPanel } from "./ChartPanel";
 import { LiveOff } from "./LiveOff";
+import { TimeZoneSelect } from "@/components/TimeZoneSelect";
 import { BarReplay } from "./BarReplay";
 import { StreamBadge, venueLabel } from "./FeedBadge";
 
@@ -30,6 +31,7 @@ export function ChartWorkspace({ liveVenues }: { liveVenues: string[] | null }) 
           </button>
         ))}
         <button type="button" aria-pressed={replay} disabled={!liveVenues} onClick={() => setReplay(!replay)}>Bar replay</button>
+        <TimeZoneSelect />
       </div>
       <div className="chart-grid" hidden={replay}>
         <ChartPanel enabled={liveVenues !== null} sync={count > 1 ? sync : undefined} />

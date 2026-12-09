@@ -125,7 +125,7 @@ export function AiSettings() {
         <div className="kpi-card">
           <span className="kpi-label">API Keys Ready</span>
           <div className="kpi-value">{keySetCount}</div>
-          <span className="kpi-sub">Encrypted locally</span>
+          <span className="kpi-sub">Encrypted in the API database</span>
         </div>
 
         <div className="kpi-card">
@@ -487,7 +487,7 @@ function ProviderForm(props: {
               data-1p-ignore
               data-lpignore="true"
             />
-            <small>Write-only. It is encrypted on the server and cannot be read back.</small>
+            <small>Write-only. The API encrypts the key in server-side SQLite. Removing the provider deletes the active key. Any backup copies follow the host’s retention policy.</small>
           </label>
           <label>
             <span>Model</span>

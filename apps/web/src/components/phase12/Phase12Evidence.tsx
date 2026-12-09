@@ -121,10 +121,10 @@ function ArchiveGrid({ coverage, freshness }: { coverage: Coverage[]; freshness:
             })}
           </tr>)}</tbody></table>
       </div>
-      <p className="ai-sub">Frozen A1 exclusions: four BTCUSDT and ETHUSDT spot hourly partitions in December 2021 and March 2023. The separately imported 4h and 1d series remain in scope.</p>
+      <p className="ai-sub">Verified archive exclusions: four BTCUSDT and ETHUSDT spot hourly partitions in December 2021 and March 2023. The separately imported 4h and 1d series remain in scope.</p>
       <details><summary>Coverage gaps and verification limits</summary>
-        <p>The local verified window ends on March 1. March 1–9, 2025 has no verified candles in this store. Phase 10 records 61 missing ETHUSDT USD-M metrics partitions. Aggregate-trade volume reconciliation is outstanding.</p>
-        <p>Latest exchange candle check: {timeLabel(freshness?.checked_at)}. These are post-holdout public cache updates.</p>
+        <p>The local verified window ends on March 1. March 1–9, 2025 has no verified candles in this store. The archive is missing 61 ETHUSDT USD-M metrics partitions. Aggregate-trade volume reconciliation is outstanding.</p>
+        <p>Latest exchange candle check: {timeLabel(freshness?.checked_at)}. </p>
       </details>
     </section>
   );
@@ -156,7 +156,7 @@ function TrustProgress({ replay, index }: { replay: ScopeSummary | null; index: 
   const pool = index.pools[replay?.meta.timeframe ?? ""];
   return (
     <section id="validation" className="evidence-panel" aria-labelledby="phase12-gate-title">
-      <h2 id="phase12-gate-title">Validation status and trust-gate progress</h2>
+      <h2 id="phase12-gate-title">Evidence requirements and progress</h2>
       <p>Exploratory, not tested. These saved observations are outside the approved trust gate. The final holdout remains sealed.</p>
       {replay && <Provenance receipt={replay.meta} />}
       <dl className="phase12-measures">
@@ -177,7 +177,7 @@ function TrustProgress({ replay, index }: { replay: ScopeSummary | null; index: 
 function Conclusion() {
   return <section className="evidence-panel phase12-headline" aria-labelledby="evidence-conclusion">
     <header><h2 id="evidence-conclusion">No configuration shows a validated edge</h2><span className="badge" data-state="offline">Holdout sealed</span></header>
-    <p>The Phase 10 A1 validation results nominated no configuration. The replay below describes what happened in the saved archive.</p>
+    <p>The archived comparison did not support advancing a configuration. The replay below describes what happened in the saved archive.</p>
   </section>;
 }
 
@@ -270,7 +270,7 @@ export function Phase12Evidence() {
     {data?.benchmarks && <BenchmarkHeadline benchmarks={data.benchmarks} />}
     <section className="evidence-panel" id="validation" aria-labelledby="public-validation-title">
       <h2 id="public-validation-title">Validation status</h2>
-      <p>The final holdout is sealed. The registered validation requirements remain in <code>docs/EVIDENCE-PROTOCOL.md</code>.</p>
+      <p>The app does not use the final test archive. See <a href="/methodology">how the evidence is evaluated</a>.</p>
     </section>
     <p className="evidence-panel" id="market-evidence" role="status">{error ?? (data
       ? "The statistics worker has not published replay and paper evidence yet." : "Loading precomputed evidence…")} {error ? <button className="button mini-btn" onClick={retry}>Retry</button> : data ? <a href="/status">Check statistics status</a> : null}</p>
@@ -289,7 +289,7 @@ export function Phase12Evidence() {
         </div>
         <div className="phase12-split">
           <section aria-label="Stored replay">
-            <h3>Recorded pre-holdout replay</h3>
+            <h3>Recorded historical replay</h3>
             {receipt ? <Provenance receipt={receipt} /> : <p>No full-window replay is saved for this market and interval.</p>}
             {current && primary ? <>
               <SeriesSummary series={primary} showEquity={false} />
