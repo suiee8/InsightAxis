@@ -9,7 +9,7 @@ export function AtlasCatalogue() {
         <article className="card" data-build="card" key={asset.id}>
           <Link href={`/atlas/${asset.id}`} className="atlas-market">
             <div className="card-info">
-              <h3>{asset.name}</h3>
+              <h2>{asset.name}</h2>
               <p>{marketTypeLabel(asset)}</p>
             </div>
             <Icon name="ray" />

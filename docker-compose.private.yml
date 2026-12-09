@@ -1,0 +1,21 @@
+# docker compose -f docker-compose.yml -f docker-compose.private.yml up --build
+# The host HTTPS proxy forwards only to 127.0.0.1:3000.
+services:
+  api:
+    ports: !reset []
+    environment:
+      APP_MODE: private-host
+      IA_AI_ALLOW_PRIVATE_URLS: "false"
+      IA_API_TOKEN: ${IA_API_TOKEN:?set the private service token}
+      IA_MASTER_SECRET: ${IA_MASTER_SECRET:?set the private encryption secret}
+  web:
+    build:
+      args:
+        NEXT_PUBLIC_APP_MODE: private-host
+    environment:
+      APP_MODE: private-host
+      APP_ORIGIN: ${APP_ORIGIN:?set the public HTTPS origin}
+      AUTH_SECRET: ${AUTH_SECRET:?set the session signing secret}
+      ALLOWED_EMAILS: ${ALLOWED_EMAILS:?set approved email addresses}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set the OAuth client ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?set the OAuth client secret}

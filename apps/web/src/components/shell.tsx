@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { MotionControl } from "./MotionControl";
 import { StatusChip } from "./SystemStatus";
 import { PUBLIC_MODE } from "@/lib/config";
 import { BrandName } from "./BrandName";
@@ -51,6 +52,7 @@ export function Footer() {
       <span className="signature">
         <BrandName />
       </span>
+      <MotionControl />
       <nav className="footer-links" aria-label="About and policies">
         <Link href="/about">About</Link><Link href="/methodology">Methodology</Link>
         <Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link>

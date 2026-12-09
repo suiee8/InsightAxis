@@ -19,11 +19,13 @@ COPY packages/patterns packages/patterns
 COPY packages/ew-engine packages/ew-engine
 COPY packages/agent packages/agent
 # NEXT_PUBLIC_* values are inlined into the browser bundle at build time. Never put secrets here.
+ARG NEXT_PUBLIC_APP_MODE=local
 ARG NEXT_PUBLIC_API_URL=http://localhost:8000
 ARG NEXT_PUBLIC_BINANCE_WS_URL=wss://stream.binance.com:9443
 ARG NEXT_PUBLIC_BYBIT_WS_URL=wss://stream.bybit.com
 ARG NEXT_PUBLIC_RELAY_WS_URL=ws://localhost:8000
-ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
+ENV NEXT_PUBLIC_APP_MODE=$NEXT_PUBLIC_APP_MODE \
+    NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
     NEXT_PUBLIC_BINANCE_WS_URL=$NEXT_PUBLIC_BINANCE_WS_URL \
     NEXT_PUBLIC_BYBIT_WS_URL=$NEXT_PUBLIC_BYBIT_WS_URL \
     NEXT_PUBLIC_RELAY_WS_URL=$NEXT_PUBLIC_RELAY_WS_URL

@@ -1,5 +1,7 @@
 "use client";
 
+import { motionDisabled, subscribeMotion } from "@/lib/motion";
+
 import "./ambient-waves.css";
 import { useEffect, useRef } from "react";
 
@@ -17,7 +19,6 @@ export function AmbientLayer() {
     const lowerCanvas = lowerRef.current;
     if (!canvas || !context || !upperCanvas || !lowerCanvas) return;
 
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let time = 0;
     let previous = 0;
     let frame = 0;
@@ -99,17 +100,17 @@ export function AmbientLayer() {
     const syncMotion = () => {
       cancelAnimationFrame(frame);
       previous = 0;
-      if (!document.hidden && !reduced.matches) frame = requestAnimationFrame(animate);
+      if (!document.hidden && !motionDisabled()) frame = requestAnimationFrame(animate);
     };
     paint();
     syncMotion();
     document.addEventListener("visibilitychange", syncMotion);
-    reduced.addEventListener("change", syncMotion);
+    const unsubscribeMotion = subscribeMotion(syncMotion);
     window.addEventListener("resize", paint, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
       document.removeEventListener("visibilitychange", syncMotion);
-      reduced.removeEventListener("change", syncMotion);
+      unsubscribeMotion();
       window.removeEventListener("resize", paint);
     };
   }, []);

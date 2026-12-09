@@ -19,6 +19,7 @@ from insightaxis_api.store import CandleStore
 from .conftest import AUTH, TOKEN, FakeProvider
 
 PROTECTED_GET = [
+    "/api/v1/ops/status",
     "/api/v1/ai/presets",
     "/api/v1/ai/providers",
     "/api/v1/ai/status",
@@ -188,3 +189,21 @@ class TestBodyLimit:
             create_app(s, providers={"binance": FakeProvider()}, store=CandleStore(":memory:")), headers=AUTH
         ) as c:
             assert c.get("/api/v1/ai/presets").status_code == 200
+
+
+def test_private_api_requires_token_for_market_reads(settings: Settings) -> None:
+    key = "test-only-" + "x" * 32
+    private = settings.model_copy(
+        update={
+            "app_mode": "private-host",
+            "api_token": SecretStr(key),
+            "master_secret": SecretStr("m" * 32),
+        }
+    )
+    with TestClient(
+        create_app(private, providers={"binance": FakeProvider()}, store=CandleStore(":memory:"))
+    ) as client:
+        assert client.get("/health").json() == {"status": "ok", "mode": "private-host"}
+        assert client.get("/api/v1/time").status_code == 401
+        assert client.get("/api/v1/time", headers={"x-ia-token": key}).status_code == 200
+        assert client.get("/api/v1/ops/status", headers={"x-ia-token": key}).status_code == 200

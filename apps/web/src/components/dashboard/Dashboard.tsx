@@ -5,11 +5,16 @@ import { DEFAULT_WATCHLIST, useDashboard, watchKey, type WatchItem } from "@/lib
 import { useLiveQuote } from "@/lib/live-quote";
 import { getMarketClient, useMarketStore } from "@/lib/market/client";
 import { streamKey } from "@/lib/market/types";
-import { ChartWorkspace } from "./ChartWorkspace";
+import dynamic from "next/dynamic";
 import { StreamBadge, venueLabel } from "./FeedBadge";
 import { VerdictPanel } from "./VerdictPanel";
 import { LiveOff } from "./LiveOff";
 import { EvidenceStatsPanel } from "@/components/evidence/EvidenceStatsPanel";
+
+const ChartWorkspace = dynamic(() => import("./ChartWorkspace").then(m=>m.ChartWorkspace), {
+  ssr: false,
+  loading: () => <section className="panel chart-panel" aria-label="Trading chart"><p role="status">Loading chart tools…</p></section>,
+});
 
 const CLASS_LABEL: Record<string, string> = {
   crypto: "Crypto",
@@ -150,6 +155,7 @@ export function Dashboard() {
   }
   const [venues, setVenues] = useState<string[] | null>(null);
   const [feedError, setFeedError] = useState(false);
+  const [showEvidence,setShowEvidence] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     void fetch("/api/v1/evidence/live-venues", { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]), cache: "no-store" })
@@ -182,9 +188,9 @@ export function Dashboard() {
         <Watchlist venues={venues} onSelect={selectMarket} />
         <VerdictPanel live={live} disabledKnown={venues !== null} />
       </section>
-      <details className="workspace-disclosure">
+      <details className="workspace-disclosure" onToggle={e=>setShowEvidence(e.currentTarget.open)}>
         <summary>Trading evidence</summary>
-        <EvidenceStatsPanel title="Trading evidence" comparison />
+        {showEvidence ? <EvidenceStatsPanel title="Trading evidence" comparison /> : null}
       </details>
     </div>
   );

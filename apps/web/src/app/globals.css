@@ -1451,3 +1451,10 @@ kbd { font: 0.68rem var(--mono); padding: 1px 5px; border: 1px solid var(--line)
 .chart-zone { display: inline-flex; align-items: center; gap: 4px; padding: 4px; font-size: .75rem; }
 .chart-zone select { background: var(--black); color: var(--ink); border: 1px solid var(--line); padding: 2px 4px; }
 .trading-edge .vd-flag { margin: 6px 0 0; padding: 4px 8px; width: fit-content; }
+
+html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="off"] *::after {
+  animation-duration: .001ms !important;
+  transition-duration: .001ms !important;
+  scroll-behavior: auto !important;
+}
+html[data-motion="off"] #formation { display: none; }

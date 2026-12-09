@@ -1,5 +1,7 @@
 "use client";
 
+import { motionDisabled, subscribeMotion } from "@/lib/motion";
+
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
@@ -42,7 +44,6 @@ export function PageAssembly() {
     const shell = document.querySelector(".shell");
     if (!surface || !context || !shell) return;
 
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const seen = new WeakSet<Element>();
     let sparks: Spark[] = [];
     let width = 0;
@@ -96,7 +97,7 @@ export function PageAssembly() {
       }
     };
     const observer = new IntersectionObserver((entries) => {
-      if (motion.matches || document.hidden) return;
+      if (motionDisabled() || document.hidden) return;
       const visible = entries.filter(({ isIntersecting, intersectionRect }) =>
         isIntersecting && intersectionRect.width > 1 && intersectionRect.height > 1,
       );
@@ -111,7 +112,7 @@ export function PageAssembly() {
     });
     const scan = () => {
       scanFrame = 0;
-      if (motion.matches || document.hidden) return;
+      if (motionDisabled() || document.hidden) return;
       shell.querySelectorAll(blocks).forEach((element) => {
         if (!seen.has(element)) observer.observe(element);
       });
@@ -132,7 +133,7 @@ export function PageAssembly() {
       context.clearRect(0, 0, width, height);
     };
     const refresh = () => {
-      if (motion.matches || document.hidden) still();
+      if (motionDisabled() || document.hidden) still();
       else schedule();
     };
 
@@ -141,14 +142,14 @@ export function PageAssembly() {
     changes.observe(shell, { childList: true, subtree: true });
     window.addEventListener("resize", resize);
     document.addEventListener("visibilitychange", refresh);
-    motion.addEventListener("change", refresh);
+    const unsubscribeMotion = subscribeMotion(refresh);
     return () => {
       changes.disconnect();
       still();
       cancelAnimationFrame(scanFrame);
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", refresh);
-      motion.removeEventListener("change", refresh);
+      unsubscribeMotion();
     };
   }, [pathname]);
 

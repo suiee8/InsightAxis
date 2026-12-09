@@ -1,5 +1,7 @@
 "use client";
 
+import { motionDisabled, subscribeMotion } from "@/lib/motion";
+
 import { useEffect, useRef } from "react";
 import {
   ACESFilmicToneMapping, Box3, Color, DirectionalLight, HemisphereLight,
@@ -48,7 +50,7 @@ export default function BullCanvas({ onReady }: { onReady(ready: boolean): void 
     controls.enablePan = false;
     controls.enableZoom = false;
     controls.enableDamping = true;
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+
     controls.autoRotateSpeed = 0.65;
     controls.minPolarAngle = Math.PI * 0.30;
     controls.maxPolarAngle = Math.PI * 0.60;
@@ -79,8 +81,8 @@ export default function BullCanvas({ onReady }: { onReady(ready: boolean): void 
       if (controls.autoRotate) requestDraw();
     }
     function syncMotion() {
-      controls.autoRotate = !motion.matches;
-      controls.enableDamping = !motion.matches;
+      controls.autoRotate = !motionDisabled();
+      controls.enableDamping = !motionDisabled();
       requestDraw();
     }
     function syncVisibility() {
@@ -91,7 +93,7 @@ export default function BullCanvas({ onReady }: { onReady(ready: boolean): void 
     }
     syncMotion();
     controls.addEventListener("change", requestDraw);
-    motion.addEventListener("change", syncMotion);
+    const unsubscribeMotion = subscribeMotion(syncMotion);
     document.addEventListener("visibilitychange", syncVisibility);
     const resize = () => {
       const { clientWidth: width, clientHeight: height } = node;
@@ -150,7 +152,7 @@ export default function BullCanvas({ onReady }: { onReady(ready: boolean): void 
       node.removeEventListener("keydown", rotate);
       renderer.domElement.removeEventListener("webglcontextlost", lost);
       renderer.domElement.removeEventListener("webglcontextrestored", restored);
-      motion.removeEventListener("change", syncMotion);
+      unsubscribeMotion();
       document.removeEventListener("visibilitychange", syncVisibility);
       controls.removeEventListener("change", requestDraw);
       controls.dispose();
