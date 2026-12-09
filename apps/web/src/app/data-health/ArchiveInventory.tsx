@@ -19,18 +19,18 @@ export function ArchiveInventory() {
         const value = await response.json() as Health;
         if (!controller.signal.aborted) setState({ value });
       })
-      .catch((error: Error) => {
-        if (!controller.signal.aborted) setState({ error: error.message });
+      .catch(() => {
+        if (!controller.signal.aborted) setState({ error: "The archive service did not respond." });
       });
     return () => controller.abort();
   }, [revision]);
   const data = state?.value;
-  const error = state?.error ?? data?.detail;
+  const error = state?.error ?? (data?.status === "unavailable" ? "A verified evidence folder is required. Check the API archive setup." : null);
   return (
     <section className="evidence-panel" aria-labelledby="coverage-heading">
       <h2 id="coverage-heading">Archive coverage</h2>
       {!state ? <p role="status">Loading archive receipts…</p> : null}
-      {error ? <p role="status">0 verified series available. {error} <button className="button mini-btn" onClick={() => { setState(null); setRevision((n) => n + 1); }}>Retry</button></p> : null}
+      {error ? <p role="status">{error} <a href="/status">Check status</a>{" "} <button className="button mini-btn" onClick={() => { setState(null); setRevision((n) => n + 1); }}>Retry</button></p> : null}
       {data?.status === "available" ? (
         <>
           <p data-testid="archive-count">{data.series.length} stored series · full replay verifies complete months from {data.start_inclusive} to {data.end_exclusive} UTC, end exclusive.</p>

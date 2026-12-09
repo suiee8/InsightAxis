@@ -1436,3 +1436,10 @@ kbd { font: 0.68rem var(--mono); padding: 1px 5px; border: 1px solid var(--line)
 .status-card { padding: 14px; }
 .status-card h2 { font-size: 1.05rem; margin-block: 0 8px; }
 .status-card p { margin-block: 4px; }
+
+.benchmark-table { max-width: 100%; overflow-x: auto; }
+.benchmark-table table.ai-table { min-width: 760px; }
+.benchmark-scroll-hint { display: none; }
+@media (max-width: 820px) {
+  .benchmark-scroll-hint { display: block; font-size: .82rem; color: var(--muted); }
+}

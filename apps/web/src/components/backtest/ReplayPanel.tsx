@@ -131,6 +131,7 @@ export function ReplayPanel() {
   const [tf, setTf] = useState<string>(TFS.includes(dtf) ? dtf : "4h");
   const [result, setResult] = useState<{ query: string; runs: Run[]; error?: string } | null>(null);
   const [selectedRun, setSelectedRun] = useState("");
+  const [retry, setRetry] = useState(0);
   const query = new URLSearchParams({ venue: sel.venue, symbol: sel.symbol, timeframe: tf, verified: "true" }).toString();
 
   useEffect(() => {
@@ -143,11 +144,11 @@ export function ReplayPanel() {
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
-          setResult({ query, runs: [], error: error instanceof Error ? error.message : "Saved replays unavailable." });
+          setResult({ query, runs: [], error: error instanceof TypeError ? "The replay statistics service is unreachable." : "Saved replays could not be loaded." });
         }
       });
     return () => controller.abort();
-  }, [query]);
+  }, [query, retry]);
 
   const current = result?.query === query ? result : null;
   const runs = current?.runs ?? [];
@@ -192,7 +193,9 @@ export function ReplayPanel() {
         </div>
       ) : (
         <p className="ai-empty" role="status">
-          {current ? current.error ?? "No replay of this market and timeframe yet." : "Loading saved replays…"}
+          {!current ? "Loading saved replays…" : current.error
+            ? <>{current.error} <button type="button" className="button mini-btn" onClick={()=>{setResult(null);setRetry(v=>v+1);}}>Retry</button></>
+            : <>This market and interval need one completed, receipt-backed replay. <a href="/evidence#market-evidence">Run a replay</a>.</>}
         </p>
       )}
     </section>
