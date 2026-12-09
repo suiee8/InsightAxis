@@ -272,7 +272,7 @@ export function DesignShowcase() {
           <li>Button press feedback · 120 ms</li>
           <li>Card tilt and crystal idle drift</li>
         </ul>
-        <p className="design-note">System reduced-motion preferences and the persisted Motion toggle both disable decorative motion.</p>
+        <p className="design-note">Motion follows your system preference until you choose an on or off setting.</p>
       </section>
     </div>
   );
