@@ -260,8 +260,9 @@ class LedgerService:
             with contextlib.suppress(Exception):
                 await self.resolve_open()
 
-    def calibration(self) -> dict[str, Any]:
-        return calibration(self.store.ledger_rows(limit=20000))
+    def calibration(self, fingerprint: str | None = None) -> dict[str, Any]:
+        rows = self.store.ledger_rows(limit=20000, fingerprint=fingerprint)
+        return dict(calibration(rows), fingerprint=fingerprint)
 
     def comparison(self) -> list[dict[str, Any]]:
         return comparison(self.store.ledger_rows(limit=20000), self.ai_store.list_verdicts(None, None, 20000))

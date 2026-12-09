@@ -22,7 +22,7 @@ export function ChartWorkspace({ liveVenues }: { liveVenues: string[] | null }) 
   const [replay, setReplay] = useState(false);
   const replayStream = { venue: selected.venue, symbol: selected.symbol, tf };
   return (
-    <div className="chart-workspace" data-chart-count={count}>
+    <div className="chart-workspace" data-chart-count={replay ? 1 : count}>
       <div className="chart-layout filter-list" role="group" aria-label="Chart layout">
         {([1, 2, 4] as const).map((size) => (
           <button type="button" key={size} aria-pressed={count === size} onClick={() => setCount(size)} disabled={replay}>

@@ -52,7 +52,7 @@ function world(w: World = {}): { f: typeof fetch; calls: { url: string; method: 
     const body = typeof init?.body === "string" ? init.body : undefined;
     calls.push({ url, method: init?.method ?? "GET", body });
     const u = new URL(url);
-    if (u.pathname === "/api/v1/ledger/calibration") return w.gate ? json({ strong_gate: w.gate }) : json({ detail: "no" }, 404);
+    if (u.pathname === "/api/v1/ledger/calibration") return w.gate ? json({ strong_gate: w.gate, fingerprint: u.searchParams.get("fingerprint") }) : json({ detail: "no" }, 404);
     if (u.pathname === "/api/v1/candles") {
       const tf = u.searchParams.get("timeframe") as Timeframe;
       if (w.missing?.includes(tf)) return json({ detail: "unsupported timeframe" }, 422);

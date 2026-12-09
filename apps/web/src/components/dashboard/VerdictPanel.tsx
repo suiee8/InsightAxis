@@ -152,6 +152,11 @@ function Result({ v }: { v: DisplayVerdict }) {
             Confidence: {v.confidence} ·{" "}
             {v.bias === "long" || v.bias === "short" ? `${v.confidenceScore}/100` : `evidence lean ${v.confidenceScore}/100 (${v.bias === "no_trade" ? "no valid plan" : "below the trade threshold"})`}
           </span>
+          {v.probabilityReason && ["4h", "1d"].includes(v.timeframe) && (
+            <span className="vd-conf">Plan win probability · {v.planWinProbability == null
+              ? v.probabilityReason
+              : `${(100 * v.planWinProbability).toFixed(1)}% over ${v.probabilityHorizonBars} bars`}</span>
+          )}
         </div>
         <div className="vd-source" data-source={v.source}>
           {model ? (

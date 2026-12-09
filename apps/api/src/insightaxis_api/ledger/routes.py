@@ -179,8 +179,10 @@ async def resolve_now(request: Request) -> dict[str, int]:
 
 @router.get("/ledger/calibration")
 @router.get("/evidence/stats/calibration")
-async def calibration(request: Request) -> dict[str, Any]:
-    return request.app.state.ledger.calibration()  # type: ignore[no-any-return]
+async def calibration(
+    request: Request, fingerprint: Annotated[str | None, Query(pattern=r"^[a-f0-9]{16}$")] = None
+) -> dict[str, Any]:
+    return request.app.state.ledger.calibration(fingerprint)  # type: ignore[no-any-return]
 
 
 @router.get("/ledger/comparison")

@@ -71,19 +71,27 @@ export interface Prepared {
 export async function prepare(input: AnalyzeInput): Promise<Prepared> {
   if (input.bars.length < MIN_BARS) throw new Error(`Need at least ${MIN_BARS} closed bars, got ${input.bars.length}.`);
   const last = input.bars[input.bars.length - 1] as Bar;
+  if (input.bars.some((bar, i) => bar.closed === false || (i > 0 && bar.t <= input.bars[i - 1]!.t))) {
+    throw new Error("Analysis needs closed bars in increasing timestamp order.");
+  }
+  const cutoff = last.t + input.tfMs;
+  const align = (row: NonNullable<AnalyzeInput["htf"]>) => {
+    const duration = (TF_MINUTES[row.timeframe] ?? Infinity) * 60_000;
+    return { ...row, bars: row.bars.filter((bar) => bar.closed !== false && bar.t + duration <= cutoff) };
+  };
   const ctx: ToolContext = {
     instrument: input.instrument,
     timeframe: input.timeframe,
     tfMs: input.tfMs,
     bars: input.bars,
-    lastPrice: input.lastPrice ?? last.c,
-    htf: input.htf,
-    mtf: input.mtf,
+    lastPrice: last.c,
+    htf: input.htf && align(input.htf),
+    mtf: input.mtf?.map(align),
     fetchers: input.fetchers ?? {},
     now: input.now ?? Date.now(),
   };
   const c: Computed = computeEngines(input.bars);
-  const h: Computed | null = input.htf && input.htf.bars.length >= MIN_BARS ? computeEngines(input.htf.bars) : null;
+  const h: Computed | null = ctx.htf && ctx.htf.bars.length >= MIN_BARS ? computeEngines(ctx.htf.bars) : null;
   const [flow, deriv, macro] = await Promise.all([orderFlowTool(ctx, c), derivativesTool(ctx), macroTool(ctx)]);
   let tf: ToolResult;
   if (input.mtf) {
@@ -232,6 +240,11 @@ function assemble(
     confidence: conf.level,
     biasLabel: biasLabelOf(output.bias, conf.level, Boolean(gate?.open)),
     confidenceScore: conf.score,
+    planWinProbability: null,
+    probabilityModelVersion: null,
+    probabilityHorizonBars: 48,
+    probabilityReason: !["4h", "1d"].includes(input.timeframe) ? "Timeframe outside the prospective study."
+      : plan?.side !== "long" ? "Requires an eligible long plan." : "Prospective probability study is paused.",
     confidenceFactors: conf.factors.map((f) => ({ text: withFact(f.text, f.facts), dir: f.dir })),
     confidenceCaps: conf.caps,
     strongGate: gate,

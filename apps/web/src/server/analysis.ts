@@ -96,8 +96,8 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
   if (main.verdict_block) throw new AnalysisError(main.verdict_block, 503);
   if (main.stale) throw new AnalysisError("The market data provider is not answering, so only old stored bars exist. Try again when the feed is back.", 503);
   if (!main.columns) throw new AnalysisError("The API returned no candles.");
-  const { bars, forming } = toBars(main.columns);
-  const lastPrice = forming ?? bars[bars.length - 1]?.c;
+  const { bars } = toBars(main.columns);
+  const lastPrice = bars[bars.length - 1]?.c;
   if (lastPrice === undefined) throw new AnalysisError("No bars for this symbol.", 404);
   const instrument = toInstrument(main, lastPrice);
 
@@ -120,8 +120,9 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
   // The ledger's gate for "Strong". If it cannot be read, nothing is labelled Strong.
   let strongGate: { open: boolean; reason: string } | null = null;
   try {
-    const cal = await getJson<{ strong_gate?: { open: boolean; reason: string } }>(f, "/api/v1/ledger/calibration", 8000);
-    if (cal.strong_gate) strongGate = { open: Boolean(cal.strong_gate.open), reason: String(cal.strong_gate.reason) };
+    const cal = await getJson<{ fingerprint?: string; strong_gate?: { open: boolean; reason: string } }>(
+      f, `/api/v1/ledger/calibration?fingerprint=${LIVE_ENGINE_FINGERPRINT}`, 8000);
+    if (cal.fingerprint === LIVE_ENGINE_FINGERPRINT && cal.strong_gate) strongGate = { open: Boolean(cal.strong_gate.open), reason: String(cal.strong_gate.reason) };
   } catch {
     strongGate = null;
   }  const fetchers: NonNullable<AnalyzeInput["fetchers"]> = {

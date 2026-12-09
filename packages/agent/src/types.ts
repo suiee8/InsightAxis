@@ -132,7 +132,7 @@ export interface ToolContext {
   tfMs: number;
   /** Closed bars, oldest first. */
   bars: readonly Bar[];
-  /** Last traded price now (the forming bar's close), or the last close. */
+  /** Price of the last completed chart bar. */
   lastPrice: number;
   /** Closed bars of a higher timeframe, if loaded. */
   htf?: { timeframe: string; bars: readonly Bar[] } | undefined;
@@ -180,6 +180,10 @@ export interface Verdict {
   biasLabel: BiasLabel;
   /** 0-100, relative weight of the evidence for the verdict, uncalibrated. Not a probability. */
   confidenceScore: number;
+  planWinProbability?: number | null;
+  probabilityModelVersion?: string | null;
+  probabilityHorizonBars?: number;
+  probabilityReason?: string;
   /** Rendered top three signals behind the confidence. */
   confidenceFactors: { text: string; dir: "bull" | "bear" }[];
   /** Why the score was capped, if it was. */
