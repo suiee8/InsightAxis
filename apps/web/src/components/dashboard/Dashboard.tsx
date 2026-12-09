@@ -171,19 +171,22 @@ export function Dashboard() {
     <div className={colorMode === "classic" ? "wrap-wide classic" : "wrap-wide"}>
       <SymbolHeader live={live} />
       <div className="dash-grid" data-side-panel={sidePanel}>
-        <div className="dash-panel-toggle filter-list" role="group" aria-label="Dashboard panel">
-          <button type="button" aria-pressed={sidePanel === "watchlist"} onClick={() => setSidePanel("watchlist")}>Watchlist</button>
-          <button type="button" aria-pressed={sidePanel === "verdict"} onClick={() => setSidePanel("verdict")}>Analyst verdict</button>
-        </div>
-        <Watchlist venues={venues} />
         {live || (!venues && !feedError) ? <ChartWorkspace liveVenues={venues} /> : (
           <section className="panel chart-panel" aria-label="Live chart">
             {venues ? <LiveOff label="Live chart" /> : <p className="ai-sub" role="alert">Live feed configuration unavailable. Check the API and reload.</p>}
           </section>
         )}
+        <div className="dash-panel-toggle filter-list" role="group" aria-label="Trading side panel">
+          <button type="button" aria-pressed={sidePanel === "watchlist"} onClick={() => setSidePanel("watchlist")}>Watchlist</button>
+          <button type="button" aria-pressed={sidePanel === "verdict"} onClick={() => setSidePanel("verdict")}>Analyst verdict</button>
+        </div>
+        <Watchlist venues={venues} />
         <VerdictPanel live={live} disabledKnown={venues !== null} />
       </div>
-      <EvidenceStatsPanel title="Dashboard evidence" comparison />
+      <details className="workspace-disclosure">
+        <summary>Trading evidence</summary>
+        <EvidenceStatsPanel title="Trading evidence" comparison />
+      </details>
     </div>
   );
 }

@@ -33,6 +33,12 @@ describe("resample", () => {
     expect(resample(mixed as Bar[], HOUR, 4 * HOUR)[0]?.bv).toBeUndefined();
   });
 
+  it("rejects interior gaps and forming constituents", () => {
+    const bars = hourly(8, 5);
+    expect(resample(bars.filter((_, i) => i !== 1), HOUR, 4 * HOUR).map(b => b.t)).toEqual([bars[4]?.t]);
+    expect(resample(bars.map((b, i) => ({ ...b, closed: i !== 6 })), HOUR, 4 * HOUR).map(b => b.t)).toEqual([bars[0]?.t]);
+  });
+
   it("is prefix-consistent: a bucket is the same whether or not later bars exist", () => {
     const bars = hourly(200, 6);
     const full = resample(bars, HOUR, 4 * HOUR);

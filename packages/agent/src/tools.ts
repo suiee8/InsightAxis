@@ -4,6 +4,7 @@ import { type Computed, ID } from "./engines";
 import { AGENT_VERSION, FactSink } from "./facts";
 import type { Signal, ToolContext, ToolResult, Unavailable } from "./types";
 
+const UTC_DAY_MS = 86_400_000;
 const finite = (x: number): boolean => Number.isFinite(x);
 const sig = (id: string, dir: "bull" | "bear", weight: number, text: string, facts: string[]): Signal => ({ id, dir, weight, text, facts });
 const sgn = (x: number): "bull" | "bear" => (x >= 0 ? "bull" : "bear");
@@ -81,7 +82,7 @@ export function trendMomentumTool(ctx: ToolContext, c: Computed): ToolResult {
     const f = s.add("adx14", "ADX 14", adx, "ratio");
     s.add("adx.plus_di", "ADX 14 +DI", pdi, "ratio");
     s.add("adx.minus_di", "ADX 14 -DI", mdi, "ratio");
-    if (adx >= 20) signals.push(sig(pdi > mdi ? "adx.up" : "adx.down", sgn(pdi - mdi), 0.75, `ADX 14 shows a trend and ${pdi > mdi ? "+DI is above -DI" : "-DI is above +DI"}`, [f, "adx.plus_di", "adx.minus_di"]));
+    if (adx >= 20 && pdi !== mdi) signals.push(sig(pdi > mdi ? "adx.up" : "adx.down", sgn(pdi - mdi), 0.75, `ADX 14 shows a trend and ${pdi > mdi ? "+DI is above -DI" : "-DI is above +DI"}`, [f, "adx.plus_di", "adx.minus_di"]));
   }
   const dir = c.at(ID.st, "dir");
   const up = c.at(ID.st, "up");
@@ -242,7 +243,7 @@ function ewSignal(deg: DegreeId, cand: Candidate, scoreFact: string): Signal | n
     if (cand.waves === "1-2-3-4") (dirBull = up), (w = 0.75);
     else if (cand.waves === "1-2-3") (dirBull = !up), (w = 0.5);
     else (dirBull = !up), (w = 0.5); // complete: a correction is expected
-  } else if (cand.status === "developing") (dirBull = !up), (w = 0.5); // A-B known: C continues A
+  } else if (cand.status === "developing") (dirBull = up), (w = 0.5); // A-B known: C continues A
   if (dirBull === null) return null;
   return sig(`ew.${deg}`, dirBull ? "bull" : "bear", w * cand.score, `The best ${deg} count (${cand.type} ${cand.dir}, waves ${cand.waves}) points ${dirBull ? "up" : "down"} next`, [scoreFact]);
 }
@@ -254,7 +255,8 @@ export function elliottTool(ctx: ToolContext, c: Computed): ToolResult {
   const top2: EwData["top"] = {};
   for (const d of DEGREES) {
     const snap = c.ew.snapshots[d];
-    const cand = snap?.candidates.find((x) => !c.ew.invalidated[x.id]);
+    const active = snap?.candidates.filter((x) => !c.ew.invalidated[x.id]) ?? [];
+    const cand = active[0];
     if (!snap || !cand) continue;
     top[d] = cand;
     s.add(`ew.${d}.type`, `Elliott Wave ${d}: best count`, `${cand.type} ${cand.dir}`, "text");
@@ -264,10 +266,16 @@ export function elliottTool(ctx: ToolContext, c: Computed): ToolResult {
     s.add(`ew.${d}.invalidation`, `Elliott Wave ${d}: invalidated by a close ${cand.invalidation.side}`, cand.invalidation.price, "price");
     const t1 = cand.targets[0];
     if (t1) s.add(`ew.${d}.target1`, `Elliott Wave ${d}: first target (${t1.label})`, t1.price, "price");
-    s.add(`ew.${d}.alternatives`, `Elliott Wave ${d}: other candidates`, Math.max(0, (snap.candidates.length ?? 1) - 1), "int");
+    s.add(`ew.${d}.alternatives`, `Elliott Wave ${d}: other candidates`, active.length - 1, "int");
     // The wave points, so the chart overlay draws prices that are facts.
     cand.points.forEach((pt, i) => s.add(`ew.${d}.pt${i}`, `Elliott Wave ${d}: point ${pt.label}`, pt.price, "price"));
-    const alt = snap.candidates.filter((x) => !c.ew.invalidated[x.id])[1];
+    const pivot = snap.pivots.find(p => p.index === cand.points.at(-1)?.index);
+    if (pivot) {
+      s.add(`ew.${d}.pivot`, `Selected ${d} countâ€™s final pivot bar (UTC)`, new Date(pivot.t).toISOString(), "text");
+      s.add(`ew.${d}.confirmed`, `Selected ${d} countâ€™s final pivot confirmed at close (UTC)`, new Date(pivot.confirmedT + ctx.tfMs).toISOString(), "text");
+      s.add(`ew.${d}.lag`, `Bars to confirm the ${d} pivot`, pivot.confirmedIndex - pivot.index, "int");
+    }
+    const alt = active[1];
     if (alt) {
       top2[d] = alt;
       s.add(`ew.${d}.alt.type`, `Elliott Wave ${d}: alternate count`, `${alt.type} ${alt.dir}`, "text");
@@ -310,15 +318,17 @@ export async function orderFlowTool(ctx: ToolContext, c: Computed): Promise<Tool
     for (let k = 0; k < 20; k++) sum += c.at(ID.vdelta, "value", k);
     if (finite(sum)) {
       const f = s.add("flow.delta.sum20", "Volume delta over the last 20 bars", sum, "volume");
-      signals.push(sig(sum >= 0 ? "delta.up" : "delta.down", sgn(sum), 0.5, `Taker ${sum >= 0 ? "buying" : "selling"} outweighed the other side over the recent bars`, [f]));
+      if (sum !== 0) signals.push(sig(sum > 0 ? "delta.up" : "delta.down", sgn(sum), 0.5, `Taker ${sum > 0 ? "buying" : "selling"} outweighed the other side over the recent bars`, [f]));
     }
     const cvd = c.at(ID.cvd, "value");
     if (finite(cvd)) {
       s.add("flow.cvd.session", "CVD since 00:00 UTC", cvd, "volume");
       const before = c.at(ID.cvd, "value", 20);
-      if (finite(before)) {
-        const f = s.add("flow.cvd.change20", "CVD change over 20 bars", cvd - before, "volume");
-        signals.push(sig(cvd - before >= 0 ? "cvd.up" : "cvd.down", sgn(cvd - before), 0.75, `CVD ${cvd - before >= 0 ? "rose" : "fell"} over the recent bars`, [f]));
+      const currentBar = ctx.bars.at(-1);
+      const previousBar = ctx.bars.at(-21);
+      // CVD resets at UTC midnight. Within a session the change repeats the volume delta vote above.
+      if (finite(before) && currentBar && previousBar && Math.floor(currentBar.t / UTC_DAY_MS) === Math.floor(previousBar.t / UTC_DAY_MS)) {
+        s.add("flow.cvd.change20", "CVD change over 20 bars in this UTC session", cvd - before, "volume");
       }
     } else unavailable.push({ id: "cvd", reason: "A bar in this UTC session has no buy/sell split, so the running total is unknown." });
   }
@@ -334,10 +344,9 @@ export async function orderFlowTool(ctx: ToolContext, c: Computed): Promise<Tool
     }
     if (!sample) unavailable.push({ id: "order_book_imbalance", reason: "The depth feed gave no reading." });
     else {
-      const f = s.add("flow.obi", "Order-book imbalance (best 10 levels, live sample)", sample.obi, "ratio");
+      s.add("flow.obi", "Order-book imbalance (best 10 levels, live context)", sample.obi, "ratio");
       s.add("flow.obi.bid", "Bid size, best 10 levels", sample.bid, "volume");
       s.add("flow.obi.ask", "Ask size, best 10 levels", sample.ask, "volume");
-      if (Math.abs(sample.obi) >= 0.3) signals.push(sig(sample.obi > 0 ? "obi.bid" : "obi.ask", sample.obi > 0 ? "bull" : "bear", 0.4, `The order book is ${sample.obi > 0 ? "bid" : "ask"}-heavy right now (a snapshot, not history)`, [f]));
     }
   }
   return { tool: "order_flow", version: AGENT_VERSION, facts: s.facts, signals, unavailable };
@@ -363,9 +372,7 @@ export async function derivativesTool(ctx: ToolContext): Promise<ToolResult> {
   } else {
     if (d.funding_rate !== null) {
       const pct = d.funding_rate * 100;
-      const f = s.add("deriv.funding", "Funding rate per interval", pct, "pct");
-      if (pct >= 0.05) signals.push(sig("funding.high", "bear", 0.5, "Funding is high: longs are paying a lot, a crowded-long read", [f]));
-      if (pct <= -0.05) signals.push(sig("funding.low", "bull", 0.5, "Funding is very negative: shorts are paying, a crowded-short read", [f]));
+      s.add("deriv.funding", "Funding rate per interval (live context)", pct, "pct");
     }
     if (d.open_interest !== null) s.add("deriv.oi", "Open interest", d.open_interest, "volume");
   }

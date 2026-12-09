@@ -1,0 +1,6 @@
+.ia-wave-layer { position: absolute; inset: 0; overflow: hidden; }
+.ia-wave-layer > canvas { position: absolute; left: 0; width: 100%; }
+.ia-wave-stars { inset-block: 0; height: 100%; }
+.ia-wave-upper, .ia-wave-lower { height: 50%; }
+.ia-wave-upper { top: 0; }
+.ia-wave-lower { bottom: 0; }

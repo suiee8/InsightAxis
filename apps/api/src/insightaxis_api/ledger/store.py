@@ -182,12 +182,15 @@ class LedgerStore:
             tuple(row[c] for c in cols),
         )
 
-    def ledger_rows(self, status: str | None = None, limit: int = 500) -> list[dict[str, Any]]:
+    def ledger_rows(self, status: str | None = None, limit: int = 500, *, fingerprint: str | None = None) -> list[dict[str, Any]]:
         q = "SELECT * FROM ledger"
         args: list[Any] = []
         if status:
             q += " WHERE status = ?"
             args.append(status)
+        if fingerprint is not None:
+            q += (" AND" if status else " WHERE") + " engine_fingerprint = ?"
+            args.append(fingerprint)
         q += " ORDER BY created_at DESC LIMIT ?"
         args.append(limit)
         return [dict(r) | {"ambiguous": bool(r["ambiguous"])} for r in self._all(q, tuple(args))]

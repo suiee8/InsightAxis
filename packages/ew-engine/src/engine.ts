@@ -4,7 +4,7 @@ import { evaluateCorrection, evaluateImpulse, type Evaluation } from "./rules";
 import { DEFAULT_DEGREES, type Candidate, type Degree, type DegreeId, type EwEvent, type EwState, type Pivot, type Snapshot, type WavePoint, type WaveType } from "./types";
 
 /** Version of the rules. Anything that cites a candidate also cites this. */
-export const EW_VERSION = "1.0.0";
+export const EW_VERSION = "1.0.1";
 
 const MAX_CANDIDATES = 6;
 const IMPULSE_LABELS = ["0", "1", "2", "3", "4", "5"];
@@ -131,7 +131,7 @@ export class EwEngine {
           candidates: enumerateCandidates(tr.degree.id, tr.zz.pivots),
         };
         tr.snapshot = snap;
-        tr.dead = new Set();
+        tr.dead = new Set(snap.candidates.filter(c => this.invalidated[c.id]).map(c => c.id));
         out.push({ type: "snapshot", snapshot: snap });
       }
     }

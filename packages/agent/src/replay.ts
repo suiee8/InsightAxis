@@ -54,15 +54,19 @@ export function engineFingerprint(source: MtfSource = "own"): string {
 export function resample(bars: readonly Bar[], fromMs: number, toMs: number): Bar[] {
   if (toMs <= fromMs || toMs % fromMs !== 0 || bars.length === 0) return [];
   const out: Bar[] = [];
-  const first = (bars[0] as Bar).t;
+  const size = toMs / fromMs;
   let cur: Bar | null = null;
+  let count = 0;
   for (const b of bars) {
     const start = Math.floor(b.t / toMs) * toMs;
-    if (start < first) continue; // the bucket began before the data: incomplete
-    if (!cur || cur.t !== start) {
-      if (cur) out.push(cur);
+    if (b.closed === false) {
+      cur = null;
+      continue;
+    }
+    if (b.t === start) {
       cur = { t: start, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v, closed: true, ...(b.bv !== undefined ? { bv: b.bv } : {}) };
-    } else {
+      count = 1;
+    } else if (cur && b.t === cur.t + count * fromMs) {
       cur.h = Math.max(cur.h, b.h);
       cur.l = Math.min(cur.l, b.l);
       cur.c = b.c;
@@ -70,11 +74,15 @@ export function resample(bars: readonly Bar[], fromMs: number, toMs: number): Ba
       // The bucket has a taker split only if every bar in it has one.
       if (cur.bv !== undefined && b.bv !== undefined) cur.bv += b.bv;
       else delete cur.bv;
+      if (++count === size) {
+        out.push(cur);
+        cur = null;
+      }
+    } else {
+      cur = null;
     }
   }
-  if (cur) out.push(cur);
-  const lastClose = (bars[bars.length - 1] as Bar).t + fromMs;
-  return out.filter((b) => b.t + toMs <= lastClose);
+  return out;
 }
 
 export interface ReplayDecision {
@@ -125,7 +133,7 @@ export async function replayDecisions(input: ReplayInput): Promise<ReplayDecisio
   // Higher timeframes, prepared once. Complete buckets only, so slicing them by end time is the same as rebuilding.
   const own = input.higher ? new Map(input.higher.map((h) => [h.timeframe, h.bars])) : null;
   const higher = higherTimeframes(timeframe, tfMs).map(({ timeframe: tf, ms }) => {
-    return { timeframe: tf, ms, bars: own ? [...(own.get(tf) ?? [])] : resample(bars, tfMs, ms) };
+    return { timeframe: tf, ms, bars: own ? (own.get(tf) ?? []) : resample(bars, tfMs, ms), end: 0 };
   });
   const out: ReplayDecision[] = [...(input.completed ?? [])];
   const startK = MIN_BARS - 1;
@@ -137,9 +145,8 @@ export async function replayDecisions(input: ReplayInput): Promise<ReplayDecisio
     const prefix = bars.slice(Math.max(0, k - REPLAY_WINDOW + 1), k + 1);
     const mtf = higher.map((h) => {
       // Buckets whose end is at or before this close: all of their bars are at or before bar k.
-      let n = h.bars.length;
-      while (n > 0 && (h.bars[n - 1] as Bar).t + h.ms > close) n--;
-      return { timeframe: h.timeframe, bars: h.bars.slice(Math.max(0, n - REPLAY_MTF_BARS), n) };
+      while (h.end < h.bars.length && (h.bars[h.end] as Bar).t + h.ms <= close) h.end++;
+      return { timeframe: h.timeframe, bars: h.bars.slice(Math.max(0, h.end - REPLAY_MTF_BARS), h.end) };
     });
     const v = await analyze({ instrument: input.instrument, timeframe, tfMs, bars: prefix, lastPrice: bar.c, mtf, now: close, llm: null, strongGate: null });
     out.push({

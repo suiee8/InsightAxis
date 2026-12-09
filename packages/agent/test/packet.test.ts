@@ -1,3 +1,6 @@
+import { enumerateCandidates, type Pivot } from "@insightaxis/ew-engine";
+import { computeEngines } from "../src/engines";
+import { elliottTool } from "../src/tools";
 import { describe, expect, it } from "vitest";
 import { prepare } from "../src";
 import { binanceSpot, bybitSpot, input, series, stock } from "./helpers";
@@ -13,6 +16,17 @@ describe("packet", () => {
     expect(a.packet.facts.length).toBeGreaterThan(30);
     const c = await prepare(input({ bars: series(400, 8, { bv: true }) }));
     expect(c.hash).not.toBe(a.hash);
+  });
+
+  it("ignores a forming quote and higher bars unavailable at the chart close", async () => {
+    const chart = input();
+    const context = { timeframe: "1h", bars: series(300, 8) };
+    const cutoff = chart.bars.at(-1)!.t + chart.tfMs;
+    const visible = context.bars.filter(b => b.t + 3_600_000 <= cutoff);
+    const a = await prepare({ ...chart, mtf: [context], lastPrice: 999999 });
+    const b = await prepare({ ...chart, mtf: [{ ...context, bars: visible }] });
+    expect(a.hash).toBe(b.hash);
+    expect(a.ctx.lastPrice).toBe(chart.bars.at(-1)!.c);
   });
 
   it("has unique fact ids and every signal points at facts that exist", async () => {
@@ -37,7 +51,21 @@ describe("packet", () => {
     expect(ids(packet)).not.toContain("volume_delta");
     expect(ids(packet)).not.toContain("cvd");
     expect(ids(packet)).not.toContain("order_book_imbalance");
-    expect(packet.signals.some((s) => s.id === "obi.bid")).toBe(true);
+    expect(packet.signals.some((s) => s.id.startsWith("obi."))).toBe(false);
+  });
+
+  it("uses one directional vote for order flow and excludes cross-session CVD comparisons", async () => {
+    const bars = series(400, 7, { bv: true });
+    const sameDay = await prepare(input({ bars }));
+    expect(sameDay.packet.signals.filter((s) => /^(delta|cvd)\./.test(s.id)).map((s) => s.id)).toEqual([expect.stringMatching(/^delta\./)]);
+    expect(sameDay.packet.facts.some((f) => f.id === "flow.cvd.change20")).toBe(true);
+
+    const midnight = bars.map((bar) => ({ ...bar, t: bar.t + 1050 * 60_000 }));
+    const crossed = await prepare(input({ bars: midnight }));
+    expect(crossed.packet.facts.some((f) => f.id === "flow.cvd.change20")).toBe(false);
+
+    const balanced = await prepare(input({ bars: bars.map((bar) => ({ ...bar, bv: bar.v / 2 })) }));
+    expect(balanced.packet.signals.some((s) => /^(delta|cvd)\./.test(s.id))).toBe(false);
   });
 
   it("anything other than Binance spot marks flow unavailable and emits no flow facts", async () => {
@@ -80,7 +108,8 @@ describe("packet", () => {
     expect(ids(ok.packet)).not.toContain("derivatives");
     expect(ids(ok.packet)).not.toContain("macro");
     expect(ids(ok.packet)).not.toContain("higher_timeframe");
-    expect(ok.packet.signals.some((s) => s.id === "funding.high")).toBe(true);
+    expect(ok.packet.facts.some((f) => f.id === "deriv.funding")).toBe(true);
+    expect(ok.packet.signals.some((s) => s.id.startsWith("funding."))).toBe(false);
     expect(ok.packet.facts.some((f) => f.id === "htf.supertrend")).toBe(true);
   });
 
@@ -89,6 +118,30 @@ describe("packet", () => {
     const scores = packet.facts.filter((f) => f.fmt === "score");
     expect(scores.length).toBeGreaterThan(0);
     for (const f of scores) expect(f.display).toMatch(/^relative score \d\.\d\d$/);
+  });
+
+  it("projects wave C in the same direction as wave A after a developing A-B count", async () => {
+    const { ctx } = await prepare(input());
+    for (const direction of [1, -1]) {
+      const c = computeEngines(ctx.bars);
+      const pivots: Pivot[] = [0, 10, 4].map((delta, i) => ({
+        kind: (i === 1) === (direction === 1) ? "high" : "low",
+        index: i * 20, confirmedIndex: i * 20 + 2,
+        t: ctx.bars[i*20]!.t, confirmedT: ctx.bars[i*20+2]!.t, price: 100 + direction*delta,
+      }));
+      const candidates = enumerateCandidates("major", pivots);
+      expect(candidates[0]?.waves).toBe("A-B");
+      c.ew = { invalidated: {}, snapshots: { major: { degree: "major", pivots, candidates,
+        index: 42, t: pivots[2]!.confirmedT } } };
+      // A-B alone has only one guideline and falls below the existing fit threshold.
+      expect(elliottTool(ctx, c).signals).toHaveLength(0);
+      const count = candidates[0]!;
+      expect(Math.sign(count.targets[1]!.price - pivots[2]!.price)).toBe(direction);
+      // Isolate the direction mapping from the confidence gate.
+      c.ew.snapshots.major!.candidates = [{ ...count, score: 1 }];
+      const result = elliottTool(ctx, c);
+      expect(result.signals.find(s => s.id === "ew.major")?.dir).toBe(direction === 1 ? "bull" : "bear");
+    }
   });
 
   it("unmodelled flag mirrors the reasons, and low-score is reported", async () => {
