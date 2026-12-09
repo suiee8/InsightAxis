@@ -6,6 +6,12 @@ The active workspace covers Bitcoin and Ethereum on Binance USDT spot, and gold 
 
 **No strategy shows a validated trading edge.** See the [evidence report](docs/EVIDENCE.md) and [four-asset calibration results](docs/FOUR-ASSET-CALIBRATION-RESULTS.md).
 
+## Service status and hosting
+
+The dashboard uses exchange quotes and the last published statistics. Open **Status** to see candle freshness, archive coverage, alerts and the statistics publication time. Demo snapshots are prominently labelled. Private hosting uses Google sign-in and an email allow-list.
+
+See the [deployment guide](docs/DEPLOYMENT.md) before exposing the app over HTTPS. For the measured UI and release limits, see [the Phase 20 re-audit](docs/SITE-AUDIT-2.md).
+
 ## Run locally without Docker
 
 Install Node.js 24 LTS, npm and [uv](https://docs.astral.sh/uv/). Then run the following.
