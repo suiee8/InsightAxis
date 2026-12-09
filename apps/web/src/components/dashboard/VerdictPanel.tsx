@@ -108,7 +108,7 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
 function Idle({ providers }: { providers: number | null }) {
   return (
     <div className="empty">
-      <Icon name="atlas" />
+      <Icon name="pulse" />
       <h3>No verdict yet</h3>
       <p>
         Analyze this chart alongside the 15m, 1H, 4H and daily timeframes using indicators, patterns and Elliott Wave.

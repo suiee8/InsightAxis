@@ -23,7 +23,7 @@ export default async function AssetClassPage({ params }: PageProps<"/atlas/[slug
     <div className="wrap">
       <section className="inspector">
         <Link className="back" href="/atlas">
-          <Icon name="atlas" />
+          <Icon name="back" />
           Back to atlas
         </Link>
         <div className="inspector-layout atlas-detail">
