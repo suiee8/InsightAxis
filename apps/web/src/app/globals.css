@@ -1178,9 +1178,9 @@ kbd { font: 0.68rem var(--mono); padding: 1px 5px; border: 1px solid var(--line)
 }
 
 @media (max-width: 640px) {
-  .collection-hud {
-    grid-template-columns: 1fr 1fr;
-  }
+  .collection-hud { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .collection-hud .hud-card { min-width: 0; padding: 12px; }
+  .collection-hud .hud-card-meta { white-space: normal; overflow-wrap: anywhere; }
   .collection-tab-btn {
     padding: 8px 12px;
   }
