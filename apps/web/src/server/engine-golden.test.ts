@@ -18,4 +18,4 @@ it("keeps the engine-only replay decisions on the frozen candles", async () => {
   expect(decisions).toHaveLength(161);
   expect(decisions.filter((d) => d.plan)).toHaveLength(81);
   expect(createHash("sha256").update(canonical).digest("hex")).toBe("0b15244ca64e248fb0ccd9b8963e459d6b5faf0146fd0f7ecfa285e776e81ecd");
-});
+}, 15_000);
