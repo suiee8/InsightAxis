@@ -28,7 +28,7 @@ function useStatus(refresh: number, auto = false) {
   return state;
 }
 export function DemoBanner() {
-  return PUBLIC_MODE === "demo" ? <p className="mode-banner" role="status">Demo data, not exchange quotes</p> : null;
+  return PUBLIC_MODE === "demo" ? <p className="mode-banner" role="status"><span className="badge" data-state="demo"><span aria-hidden="true">●</span>Demo</span> data, not exchange quotes</p> : null;
 }
 export function StatusChip() {
   const state = useStatus(0, true);

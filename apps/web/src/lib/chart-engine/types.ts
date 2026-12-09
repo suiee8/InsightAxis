@@ -4,7 +4,7 @@ import type { PatternEvent } from "@insightaxis/patterns";
 import type { BarUpdate, SnapshotBars } from "../market/types";
 
 export type ChartStyle = "candles" | "hollow" | "heikin-ashi" | "line" | "area";
-export type ColorMode = "mono" | "classic";
+export type ColorMode = "mono" | "classic" | "brand";
 /** Price axis: linear, logarithmic, or percent change from the first visible bar. */
 export type ScaleMode = "normal" | "log" | "percent";
 

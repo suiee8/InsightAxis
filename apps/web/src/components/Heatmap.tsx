@@ -9,12 +9,17 @@ import { activeMarket, marketTypeLabel } from "@/lib/markets";
 type Tile = { venue: string; symbol: string; last: number; change_pct: number | null };
 type HeatmapData = { tiles: Tile[]; fetched_at: number; missing?: string[] };
 
-/** Monochrome shading: brighter for gains, graphite for losses; classic mode uses green/red. */
-function shade(chg: number | null, classic: boolean): { background: string; borderStyle?: string } {
+/** Direction remains readable from text and border treatment as well as color. */
+function shade(chg: number | null, colorMode: "mono" | "classic" | "brand"): { background: string; borderStyle?: string } {
   if (chg === null) return { background: "transparent", borderStyle: "dashed" };
   const k = Math.min(1, Math.abs(chg) / 5);
-  if (classic) return { background: chg >= 0 ? `rgba(38,166,154,${0.08 + k * 0.42})` : `rgba(239,83,80,${0.08 + k * 0.42})` };
-  return chg >= 0 ? { background: `rgba(241,245,251,${0.04 + k * 0.26})` } : { background: `rgba(120,128,140,${0.03 + k * 0.17})`, borderStyle: "dashed" };
+  if (colorMode === "classic") return { background: chg >= 0 ? `color-mix(in srgb, var(--up) ${8 + k * 42}%, transparent)` : `color-mix(in srgb, var(--down) ${8 + k * 42}%, transparent)` };
+  if (colorMode === "brand") return chg >= 0
+    ? { background: `color-mix(in srgb, var(--brand-white) ${4 + k * 26}%, transparent)` }
+    : { background: `color-mix(in srgb, var(--accent) ${8 + k * 42}%, transparent)`, borderStyle: "dashed" };
+  return chg >= 0
+    ? { background: `color-mix(in srgb, var(--brand-white) ${4 + k * 26}%, transparent)` }
+    : { background: `color-mix(in srgb, var(--subtle) ${3 + k * 17}%, transparent)`, borderStyle: "dashed" };
 }
 
 export function Heatmap({ marketId }: { marketId?: string } = {}) {
@@ -88,7 +93,7 @@ export function Heatmap({ marketId }: { marketId?: string } = {}) {
       {tiles.length > 0 ? <div className="heatmap">
         {tiles.map(({ quote, market }) => <button
           key={market.id} type="button" className="tile"
-          style={shade(quote.change_pct, colorMode === "classic")}
+          style={shade(quote.change_pct, colorMode)}
           onClick={() => { select(market); router.push("/trading"); }}
         >
           <span className="tile-name">{market.name}<small>{marketTypeLabel(market)}</small></span>

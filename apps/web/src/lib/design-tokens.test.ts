@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONTRAST_PAIRS, contrastRatio, DESIGN_TOKENS, LIGHT_THEME_TOKENS } from "./design-tokens";
+import { CHART_CHROME, DRAWING_PALETTES, PALETTES, PALETTE_LEGENDS } from "./chart-engine/theme";
 
 const darkRoles = { ...DESIGN_TOKENS.colors.brand, ...DESIGN_TOKENS.colors.semantic };
 const lightPairs = [
@@ -10,6 +11,35 @@ const lightPairs = [
   { foreground: "canvas", background: "accent", level: "text" as const },
   { foreground: "accent", background: "canvas", level: "ui" as const },
 ] as const;
+
+const visionMatrices = {
+  protanopia: [
+    [0.567, 0.433, 0],
+    [0.558, 0.442, 0],
+    [0, 0.242, 0.758],
+  ],
+  deuteranopia: [
+    [0.625, 0.375, 0],
+    [0.7, 0.3, 0],
+    [0, 0.3, 0.7],
+  ],
+  tritanopia: [
+    [0.95, 0.05, 0],
+    [0, 0.433, 0.567],
+    [0, 0.475, 0.525],
+  ],
+  achromatopsia: [
+    [0.2126, 0.7152, 0.0722],
+    [0.2126, 0.7152, 0.0722],
+    [0.2126, 0.7152, 0.0722],
+  ],
+} as const;
+
+function simulateVision(color: string, matrix: readonly (readonly number[])[]) {
+  const value = Number.parseInt(color.slice(1), 16);
+  const channels = [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+  return `#${matrix.map((row) => Math.round(Math.min(255, row.reduce((sum, weight, index) => sum + weight * channels[index]!, 0))).toString(16).padStart(2, "0")).join("")}`;
+}
 
 describe("design token contrast", () => {
   it("keeps every supported dark-theme text and interactive combination WCAG AA", () => {
@@ -54,6 +84,27 @@ describe("design token contrast", () => {
     expect(DESIGN_TOKENS.colors.brand.accent).toBe(DESIGN_TOKENS.colors.semantic.info);
     for (const name of Object.keys(DESIGN_TOKENS.spacing)) {
       expect(css).toContain(`--spacing-${name}: var(--space-${name});`);
+    }
+  });
+
+  it("keeps chart outlines, wicks, and trend lines distinguishable in all three palettes", () => {
+    for (const mode of Object.keys(PALETTES) as (keyof typeof PALETTES)[]) {
+      const palette = PALETTES[mode];
+      for (const role of ["upBorder", "downBorder", "upWick", "downWick", "lineUp", "lineDown"] as const) {
+        expect(contrastRatio(palette[role], CHART_CHROME.background), `${mode} ${role}`).toBeGreaterThanOrEqual(3);
+      }
+      for (const simulation of Object.entries(visionMatrices)) {
+        const [name, matrix] = simulation;
+        for (const role of ["upBorder", "downBorder", "upWick", "downWick"] as const) {
+          expect(
+            contrastRatio(simulateVision(palette[role], matrix), simulateVision(CHART_CHROME.background, matrix)),
+            `${mode} ${role} under ${name}`,
+          ).toBeGreaterThanOrEqual(3);
+        }
+      }
+      expect(DRAWING_PALETTES[mode].up).not.toBe(DRAWING_PALETTES[mode].down);
+      expect(PALETTE_LEGENDS[mode]).toContain("Up candles");
+      expect(PALETTE_LEGENDS[mode]).toContain("down candles");
     }
   });
 });

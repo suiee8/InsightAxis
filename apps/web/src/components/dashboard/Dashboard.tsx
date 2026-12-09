@@ -190,7 +190,7 @@ export function Dashboard() {
     void useDashboard.persist.rehydrate();
   }, []);
   return (
-    <div className={colorMode === "classic" ? "wrap-wide classic" : "wrap-wide"}>
+    <div className={`wrap-wide${colorMode === "classic" ? " classic" : colorMode === "brand" ? " brand" : ""}`}>
       <SymbolHeader live={live} checking={!venues && !feedError} />
       <section ref={workspace} className="dash-grid" data-side-panel={sidePanel} aria-label="Trading workspace" tabIndex={-1}>
         {live || (!venues && !feedError) ? <ChartWorkspace liveVenues={venues} /> : (

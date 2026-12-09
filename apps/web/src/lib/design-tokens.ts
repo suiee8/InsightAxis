@@ -13,6 +13,16 @@ function mixHex(background: string, foreground: string, foregroundWeight: number
   return `#${channels.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
 }
 
+export function colorWithAlpha(color: string, alpha: number) {
+  const match = color.match(/^#([0-9a-f]{6})$/i);
+  if (!match) throw new Error(`Unsupported design token color: ${color}`);
+  const value = Number.parseInt(match[1]!, 16);
+  const red = (value >> 16) & 255;
+  const green = (value >> 8) & 255;
+  const blue = value & 255;
+  return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
+}
+
 export const DESIGN_TOKENS = {
   colors: {
     brand: {

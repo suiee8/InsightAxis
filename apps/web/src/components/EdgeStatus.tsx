@@ -11,7 +11,9 @@ export function EdgeStatusLabel({ status }: { status?: EdgeStatus | undefined })
   const value = edgeStatus(status);
   return (
     <p className={value === "Unvalidated" ? "vd-flag" : "ai-sub"} role="note">
-      <strong>Edge status</strong> · {value === "Unvalidated" ? PAPER_ONLY : value}
+      <strong>Edge status</strong> · {value === "Unvalidated"
+        ? <span className="badge" data-state="unvalidated"><span aria-hidden="true">⚠</span>{PAPER_ONLY}</span>
+        : value}
     </p>
   );
 }

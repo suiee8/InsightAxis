@@ -4,6 +4,7 @@ import { specsFor } from "@insightaxis/indicators";
 import type { DegreeId, EwState } from "@insightaxis/ew-engine";
 import type { Layer, PatternEvent } from "@insightaxis/patterns";
 import { topCandidate } from "@/lib/chart-engine/patterns-primitive";
+import { PALETTE_LEGENDS } from "@/lib/chart-engine/theme";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { createLightweightEngine, type LightweightEngine } from "@/lib/chart-engine/lightweight";
 import type { ChartSync } from "@/lib/chart-engine/sync";
@@ -504,12 +505,20 @@ export function ChartPanel({ sync, enabled }: { sync?: ChartSync; enabled: boole
               </select>
             </div>
             <div className="filter-list" role="group" aria-label="Candle colors">
-              <button type="button" aria-pressed={colorMode === "mono"} onClick={() => setPrefs({ colorMode: "mono" })} title="Luminous white up, graphite down">
+              <button type="button" aria-pressed={colorMode === "mono"} onClick={() => setPrefs({ colorMode: "mono" })} title={PALETTE_LEGENDS.mono}>
                 Mono
               </button>
-              <button type="button" aria-pressed={colorMode === "classic"} onClick={() => setPrefs({ colorMode: "classic" })} title="Green up, red down">
+              <button type="button" aria-pressed={colorMode === "classic"} onClick={() => setPrefs({ colorMode: "classic" })} title={PALETTE_LEGENDS.classic}>
                 Classic
               </button>
+              <button type="button" aria-pressed={colorMode === "brand"} onClick={() => setPrefs({ colorMode: "brand" })} title={PALETTE_LEGENDS.brand}>
+                Brand
+              </button>
+              <span className="sr-only" aria-live="polite">{PALETTE_LEGENDS[colorMode]}</span>
+            </div>
+            <div className={`palette-legend palette-${colorMode}`} role="group" aria-label={PALETTE_LEGENDS[colorMode]}>
+              <span><b aria-hidden="true">↑</b> Up</span>
+              <span><b aria-hidden="true">↓</b> Down</span>
             </div>
             <button type="button" className="tool" onClick={exportPng} aria-label="Export chart as PNG" title="Export PNG">
               <Icon name="download" />
