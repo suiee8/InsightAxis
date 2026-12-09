@@ -22,7 +22,7 @@ cd InsightAxis
 npm run dev
 ```
 
-The first launch installs the locked dependencies. Open the [InsightAxis Dashboard](http://localhost:3000) for the project overview or [Trading](http://localhost:3000/trading) for charts and analysis. The API health endpoint is at [localhost:8000/health](http://localhost:8000/health). The app keeps its cache and ledger under the ignored `data/` directory. Stop the two services with Ctrl+C.
+The first launch installs the locked dependencies. Open the [InsightAxis Dashboard](http://localhost:3000) for the project overview or [Trading](http://localhost:3000/trading) for charts and analysis. The dev launcher prints the actual web and API URLs if the default ports are occupied. API health is normally available at [localhost:8000/health](http://localhost:8000/health). The app keeps its cache and ledger under the ignored `data/` directory. Stop the two services with Ctrl+C.
 
 The four Binance feeds use public market endpoints and require no exchange credentials. The app reports a stale or unavailable feed when live events stop. For an existing verified Binance archive, set `IA_EVIDENCE_DIR` to its root. See the [archive setup](docs/phases/phase-11-full-history.md#verified-input-and-replay) and [live checklist](docs/LIVE-ACCEPTANCE.md).
 
@@ -32,16 +32,21 @@ On a fresh checkout, `npm run typecheck` runs `next typegen` before `tsc --noEmi
 
 Open **AI Models**, add your provider and paste your own key there. Alternatively, copy `.env.example` to a local `.env`, set the corresponding provider variable, and import it from the AI Models page. Keep `.env`, the app data directory and the API token private. The repository includes no real API credentials. The default analysis uses the deterministic engine and makes no paid AI calls.
 
-## Phases 9?11
+## Project documentation
 
-- [Phase 9](docs/phases/phase-9.md) added the verdict log and chart overlays, setup replay and calibration, additional pattern studies, and configurable AI providers with cost and privacy controls.
-- [Phase 10](docs/phases/phase-10-results.md) documented the preregistered benchmark and validation comparisons, archive audit, and evidence protocol.
-- [Phase 11](docs/phases/phase-11.md) added verified archive replay, archive health, matched-window benchmarks, and forward paper tracking. The evidence views keep archive replay, paper outcomes, and generic backtests distinct.
+| Topic | Guide |
+| --- | --- |
+| Current status and remaining release checks | [Project progress](PROGRESS.md) |
+| Local, read-only demo and private-host setup | [Deployment](docs/DEPLOYMENT.md) |
+| Supported instruments and quote sources | [Market data providers](docs/providers.md) |
+| Modules, services and data flow | [Architecture](docs/architecture.md) |
+| Replays, paper tracking and research limitations | [Evidence](docs/EVIDENCE.md) |
+| Live feed and paper logging checks | [Local acceptance checklist](docs/LIVE-ACCEPTANCE.md) |
+| Security and reporting | [Security policy](SECURITY.md) |
+| Code, dependencies and data terms | [Licences](LICENSES.md) |
 
 ## Evidence and limitations
 
-The final holdout is sealed. The stored Phase 11 engine replay showed no demonstrated risk-adjusted outperformance against both matched benchmarks. Archive coverage, the cost and funding assumptions, correlated markets and the limits of exploratory slices are documented in the [evidence report](docs/EVIDENCE.md). A clean install starts without imported market history or live paper outcomes.
+A fresh install has no imported archive history or recorded paper outcomes. Evidence and Collection display saved replay and paper results when the local statistics publisher is configured. Archived numbers describe their original symbols, windows and costs. The app is for charting and research, and provides no financial advice.
 
-Exchange feeds can be stale, unavailable or restricted by region. Candles do not resolve intrabar price order, historical execution can differ from live execution, and a paper trade is an observation rather than a real fill. The app is for research and charting. **Not financial advice.**
-
-The visual style takes inspiration from Facet’s Crystal Observatory. The release contains original artwork and interface styling with no assets from the template. Project code uses the [MIT license](LICENSE). Third-party packages and data have separate terms. [Licences and data notices](LICENSES.md)
+Project code uses the [MIT license](LICENSE). Third-party packages and market data have separate terms. [Licences and data notices](LICENSES.md)

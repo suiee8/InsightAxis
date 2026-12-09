@@ -11,9 +11,7 @@ The trades and candles shown on each chart belong to its exact exchange instrume
 
 Search and quote requests only use the active registry. Live status requires exchange events. Reconnecting clients backfill from the last committed bar, and the relay verifies closed bars against REST. Exchange availability varies by region and network. [Binance market streams](https://developers.binance.com/en/docs/products/derivatives-trading-usds-futures/websocket-market-streams/Connect)
 
-## Archived integrations
-
-## How live data is routed
+## Transport implementation and historical integrations
 
 `transport` on every instrument tells the browser what to do:
 

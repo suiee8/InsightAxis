@@ -1,5 +1,7 @@
 # InsightAxis evidence report
 
+**Edge status is Unvalidated.** The active app covers BTC and ETH spot and gold and silver USDT perpetuals. The historical studies below retain their original universes and dates. See the [four-asset experiment](FOUR-ASSET-CALIBRATION-RESULTS.md) for its result and the [real-data site audit](SITE-AUDIT-2.md) for the current app verification.
+
 ## Phase 12 local replay and collection
 
 Phase 12 uses the published full-history replay engine at revision

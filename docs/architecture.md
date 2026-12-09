@@ -1,4 +1,12 @@
-# Architecture (Phase 7)
+# Architecture
+
+## Current runtime
+
+The Next.js app serves the Dashboard, Trading, Atlas, Evidence and Collection. FastAPI handles market history, private storage and service status. A shared four-market registry limits user-facing inputs. The statistics publisher reads existing replay and paper records and writes snapshots consumed by the web server. See [deployment modes](DEPLOYMENT.md) for current network boundaries and [market providers](providers.md) for active transports.
+
+## Phase 7 design record
+
+The sections below describe the original architecture, including provider integrations that have since been retired from the active workspace.
 
 ## Repository
 

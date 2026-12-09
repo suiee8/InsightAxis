@@ -8,6 +8,10 @@
 | Demo | Publish the web service only | Explicitly selected, hash-pinned, read-only JSON snapshot |
 | Private host | HTTPS reverse proxy in front of the web service | Exchange APIs and authenticated server-side stores |
 
+## Local development
+
+Run `npm run dev` from the repository root. The launcher prints the loopback URLs for the web service and API. Open **Status** in the browser to check feed freshness, evidence coverage and the last statistics publication. See the [project README](../README.md#run-locally-without-docker) for prerequisites.
+
 ## Private host
 
 1. In Google Cloud create a Web OAuth client. Register the exact HTTPS application origin followed by `/auth/callback` as its redirect URI. Do not include a wildcard domain. Give the app access only to the users who need it. [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)

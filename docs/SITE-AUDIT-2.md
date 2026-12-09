@@ -63,4 +63,4 @@ The application reports absent data as unavailable. The replay figures apply to 
 
 Run the normal local server with the real evidence directory and the isolated stats publication. Set `IA_BROWSER_EXECUTABLE` to a local Chromium-family browser and run `node scripts/e2e/phase20-audit.mjs`. Run `node scripts/e2e/phase20-modes.mjs` separately to exercise the deployment modes. The Lighthouse measurements use the same local Trading page with reduced motion and the same local API.
 
-See the [audit bundle](../artifacts/site-audit-2/audit-bundle.zip). It contains this report and screenshots, with no environment files, database exports, candle files or raw API responses.
+The local audit bundle is at `artifacts/site-audit-2/audit-bundle.zip`. It contains this report and 70 screenshots. The bundle is a local artifact outside the tracked repository.

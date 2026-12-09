@@ -1,4 +1,6 @@
-# Repository cleanup and remaining checks
+# Historical repository cleanup and Phase 10 entry points
+
+This record documents the earlier release preparation and archive tooling. See [project status](../PROGRESS.md) for current release checks.
 
 ## Active Phase 10 files
 

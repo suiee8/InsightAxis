@@ -1,6 +1,6 @@
 ﻿# Security model
 
-What is protected, from whom, and what is not.
+This is the original local-mode security record. For current demo and private-host boundaries, Google sign-in and the latest verification, see the [deployment guide](DEPLOYMENT.md) and [deployment threat model](THREAT-MODEL.md).
 
 | Threat | Protection | Tested |
 | --- | --- | --- |
@@ -18,5 +18,5 @@ Not protected, on purpose or for now:
 - Market-data routes are open to anything that can reach the port, as before. They hold no secrets.
 - Anyone with access to the Docker daemon can read the volumes (the token, the master key, the database). The master key sits next to the database unless you set `IA_MASTER_SECRET`.
 - The token is a shared secret in a file. It is not rotated automatically. Delete `api.token` (or change `IA_API_TOKEN`) and restart to rotate it.
-- There is no user login. InsightAxis is a single-user local tool.
+- Local mode is for a single user on loopback. Private-host mode requires an allow-listed Google account.
 - The alert evaluator and the analysis run inside the web server, so the web container can use stored keys through the API. That is by design: it is the one component the token is for.
