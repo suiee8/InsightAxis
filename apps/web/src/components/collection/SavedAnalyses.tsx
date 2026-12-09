@@ -240,7 +240,6 @@ export function SavedAnalyses() {
 
                 <footer className="dossier-foot">
                   <div className="dossier-author">
-                    <Icon name="cube" />
                     <span>{modelLabel}</span>
                   </div>
 

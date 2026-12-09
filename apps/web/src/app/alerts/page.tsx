@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { AlertsPanel } from "@/components/alerts/AlertsPanel";
-import { Icon } from "@/components/icons";
 
 export const metadata: Metadata = { title: "Alerts" };
 
@@ -9,7 +8,6 @@ export default function AlertsPage() {
     <div className="wrap">
       <section className="page-intro">
         <div className="kicker">
-          <Icon name="cube" />
           Alerts
         </div>
         <h1 id="page-title" className="page-title" data-build="title">

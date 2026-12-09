@@ -29,7 +29,6 @@ export default async function AssetClassPage({ params }: PageProps<"/atlas/[slug
         <div className="inspector-layout atlas-detail">
           <div className="specimen-copy">
             <div className="kicker">
-              <Icon name="cube" />
               {marketTypeLabel(a)}
             </div>
             <h1 id="page-title" className="specimen-title" data-build="title">

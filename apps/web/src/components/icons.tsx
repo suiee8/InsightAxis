@@ -5,7 +5,6 @@ const paths = {
   star: "m12 3 2 6 6 3-6 2-2 7-2-7-6-2 6-3z",
   rotate: "M18 7a7 7 0 1 0 1 9m-1-13v5h-5",
   download: "M12 4v11m-3-3 3 3 3-3M5 16v4h14v-4",
-  cube: "m5 8 7-4 7 4v8l-7 4-7-4zm0 0 7 4 7-4m-7 4v8",
   plus: "M6 11h12m-6-6v12",
   minus: "M6 11h12",
   reset: "M7 7a7 7 0 1 1-2 8m0-11v5h5",

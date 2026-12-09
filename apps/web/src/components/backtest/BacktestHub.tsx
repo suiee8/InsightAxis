@@ -18,7 +18,6 @@ export function BacktestHub() {
       {/* Header */}
       <section className="page-intro">
         <div className="kicker">
-          <Icon name="cube" />
           Quantitative Testing
         </div>
         <h1 id="page-title" className="page-title" data-build="title">

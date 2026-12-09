@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { AiSettings } from "@/components/settings/AiSettings";
-import { Icon } from "@/components/icons";
 import { EvidenceStatsPanel } from "@/components/evidence/EvidenceStatsPanel";
 
 export const metadata: Metadata = { title: "AI models" };
@@ -10,7 +9,6 @@ export default function AiSettingsPage() {
     <div className="wrap">
       <section className="page-intro">
         <div className="kicker">
-          <Icon name="cube" />
           Settings
         </div>
         <h1 id="page-title" className="page-title" data-build="title">

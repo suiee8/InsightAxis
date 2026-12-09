@@ -5,7 +5,6 @@ import { DEFAULT_WATCHLIST, useDashboard, watchKey, type WatchItem } from "@/lib
 import { useLiveQuote } from "@/lib/live-quote";
 import { getMarketClient, useMarketStore } from "@/lib/market/client";
 import { streamKey } from "@/lib/market/types";
-import { Icon } from "../icons";
 import { ChartWorkspace } from "./ChartWorkspace";
 import { StreamBadge, venueLabel } from "./FeedBadge";
 import { VerdictPanel } from "./VerdictPanel";
@@ -46,7 +45,6 @@ function SymbolHeader({ live }: { live: boolean }) {
     <header className="dash-head" data-build="panel">
       <div>
         <div className="kicker">
-          <Icon name="cube" />
           {venueLabel(sel.venue)} · {sel.marketType === "perp" ? "USDT perpetual" : "USDT spot"} ·{" "}
           {CLASS_LABEL[sel.assetClass] ?? sel.assetClass}
           {live ? <StreamBadge streamKey={key} venue={sel.venue} /> : null}
