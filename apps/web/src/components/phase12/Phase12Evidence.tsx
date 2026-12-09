@@ -182,7 +182,7 @@ function Conclusion() {
 }
 
 export function Phase12Evidence() {
-  const { data, error } = usePhase12("?view=evidence");
+  const { data, error, retry } = usePhase12("?view=evidence");
   const selected = useDashboard((state) => state.selected);
   const chart = useDashboard((state) => state.tf);
   const [market, setMarket] = useState("");
@@ -273,7 +273,7 @@ export function Phase12Evidence() {
       <p>The final holdout is sealed. The registered validation requirements remain in <code>docs/EVIDENCE-PROTOCOL.md</code>.</p>
     </section>
     <p className="evidence-panel" id="market-evidence" role="status">{error ?? (data
-      ? "The local statistics worker has not published replay and paper evidence yet." : "Loading precomputed evidence…")}</p>
+      ? "The statistics worker has not published replay and paper evidence yet." : "Loading precomputed evidence…")} {error ? <button className="button mini-btn" onClick={retry}>Retry</button> : data ? <a href="/status">Check statistics status</a> : null}</p>
     {data && <div id="archive"><ArchiveInventory /></div>}
   </>;
   return (

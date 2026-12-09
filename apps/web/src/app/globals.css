@@ -1429,3 +1429,10 @@ kbd { font: 0.68rem var(--mono); padding: 1px 5px; border: 1px solid var(--line)
 .bull-view:is(:hover, :focus-visible) { border-color: #a9c8f5; }
 .bull-stage figcaption [role="status"] { color: var(--muted); font-size: .75rem; }
 .bull-stage figcaption [role="status"]:empty { display: none; }
+
+/* Service status */
+.mode-banner { margin: 0; padding: 10px var(--gutter); text-align: center; background: #152037; color: #e6efff; }
+.status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; margin-block: 16px; }
+.status-card { padding: 14px; }
+.status-card h2 { font-size: 1.05rem; margin-block: 0 8px; }
+.status-card p { margin-block: 4px; }

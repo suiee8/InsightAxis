@@ -55,7 +55,7 @@ function ProfileView({ mode, profile }: { mode: "visible" | "session" | "off"; p
       <h3>{mode === "session" ? "UTC session volume profile" : "Visible range volume profile"}</h3>
       <p>Observed trades only, up to the latest 20,000 captured while the profile is on. Earlier trades and gaps in the feed are unavailable.</p>
       {!profile?.supported || !bins.length ? (
-        <p role="status">{!profile ? "Waiting for trade observations…" : !profile.supported ? "Trade-level data is unavailable for this feed." : "No recorded trades in this range."}</p>
+        <p role="status">{!profile ? "Waiting for trade observationsâ€¦" : !profile.supported ? "Trade-level data is unavailable for this feed." : "No recorded trades in this range."}</p>
       ) : (
         <ol>
           {[...bins].reverse().filter((bin) => bin.quantity > 0).map((bin) => {
@@ -138,6 +138,7 @@ export function ChartPanel({ sync, enabled }: { sync?: ChartSync; enabled: boole
   const loadedKey = useRef<string | null>(null);
   const [load, setLoad] = useState<LoadState | null>(null);
   const [olderBusy, setOlderBusy] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const optionsId = useId();
   const [comparisonKey, setComparisonKey] = useState("");
@@ -342,7 +343,7 @@ export function ChartPanel({ sync, enabled }: { sync?: ChartSync; enabled: boole
       close();
       cancelAnimationFrame(raf);
     };
-  }, [enabled, venue, symbol, tf]);
+  }, [enabled, venue, symbol, tf, retry]);
 
   useEffect(() => {
     if (!profileEnabled) return;
@@ -490,7 +491,7 @@ export function ChartPanel({ sync, enabled }: { sync?: ChartSync; enabled: boole
               }}>
                 <option value="">Compare symbol</option>
                 {watchlist.filter((item) => watchKey(item) !== watchKey(selected)).map((item) => (
-                  <option value={watchKey(item)} key={watchKey(item)}>{item.symbol} · {venueLabel(item.venue)}</option>
+                  <option value={watchKey(item)} key={watchKey(item)}>{item.symbol} Â· {venueLabel(item.venue)}</option>
                 ))}
               </select>
               <select className="chart-compare" aria-label="Volume profile" value={profileMode} onChange={(event) => {
@@ -516,7 +517,7 @@ export function ChartPanel({ sync, enabled }: { sync?: ChartSync; enabled: boole
           </div>
         </div>
       </div>
-      {comparisonStream ? <p className="comparison-status" role="status">{comparisonStatus?.key === comparisonStream ? comparisonStatus.message : "Loading comparison…"}</p> : null}
+      {comparisonStream ? <p className="comparison-status" role="status">{comparisonStatus?.key === comparisonStream ? comparisonStatus.message : "Loading comparisonâ€¦"}</p> : null}
       {profileEnabled ? <ProfileView mode={profileMode} profile={profile?.key === key ? profile : null} /> : null}
 
       {selectedDrawing ? (
@@ -544,7 +545,7 @@ export function ChartPanel({ sync, enabled }: { sync?: ChartSync; enabled: boole
         <div className="chart-stage">
           {stride > 1 ? (
             <span className="chart-note chart-overview" title="Zoom in for individual candles and signals.">
-              Overview · up to {stride} candles per point
+              Overview Â· up to {stride} candles per point
             </span>
           ) : null}
           <div
@@ -561,17 +562,18 @@ export function ChartPanel({ sync, enabled }: { sync?: ChartSync; enabled: boole
                 <div className="empty" role="alert">
                   <Icon name="pulse" />
                   <h3>History unavailable</h3>
-                  <p>{current.message}. {current.retryInMs > 0
+                  <p>The candle service could not load this market. {current.retryInMs > 0
                     ? `Retrying in ${Math.round(current.retryInMs / 1000)} s.`
-                    : "Pick another timeframe or symbol."}</p>
+                    : "Retry this read or choose another timeframe."}</p>
+                  <button type="button" className="button mini-btn" onClick={() => { setLoad(null); setRetry(v=>v+1); }}>Retry</button>
                 </div>
               </div>
             ) : current?.phase !== "ready" ? (
-              <span className="chart-note" role="status">Connecting to {symbol}…</span>
+              <span className="chart-note" role="status">Connecting to {symbol}â€¦</span>
             ) : null}
             {olderBusy ? (
               <span className="chart-note" aria-live="polite">
-                Loading older bars…
+                Loading older barsâ€¦
               </span>
             ) : null}
           </div>

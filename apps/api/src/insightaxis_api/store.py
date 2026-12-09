@@ -218,6 +218,16 @@ class CandleStore:
 
         return self._run(go)
 
+    def last_close(self, venue: str, symbol: str, tf: str, duration_ms: int) -> int | None:
+        def go(con: duckdb.DuckDBPyConnection) -> int | None:
+            row = con.execute(
+                "SELECT max(ts) FROM candles WHERE venue=? AND symbol=? AND tf=?",
+                [venue, symbol, tf],
+            ).fetchone()
+            return int(row[0]) + duration_ms if row and row[0] is not None else None
+
+        return self._run(go)
+
     def count(self, venue: str | None = None) -> int:
         def go(con: duckdb.DuckDBPyConnection) -> int:
             if venue is None:

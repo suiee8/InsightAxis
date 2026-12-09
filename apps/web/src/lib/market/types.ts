@@ -75,6 +75,7 @@ export interface StreamStatus {
   state: "loading" | "waiting" | "live" | "stale" | "closed" | "reconnecting" | "error";
   delayed: boolean;
   /** Last time a bar update for this stream reached the browser. */
+  cachedAt?: number | null;
   lastUpdateAt: number | null;
   /** Exchange/event timestamp of the newest data, when the source provides one. */
   dataTime: number | null;

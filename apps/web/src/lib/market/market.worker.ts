@@ -97,6 +97,9 @@ async function getJson<T>(path: string, params: Record<string, string>, signal?:
   const res = await fetch(`${apiUrl}${path}?${q}`, {
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
   });
+  if (process.env.NEXT_PUBLIC_APP_MODE !== "demo" && /demo|fixture/i.test(res.headers.get("x-ia-source") ?? "")) {
+    throw new HttpError(503, "Demo or fixture data is blocked in this mode.");
+  }
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as { detail?: unknown };
     const detail = typeof body.detail === "string" ? body.detail : res.statusText;
@@ -545,6 +548,9 @@ async function loadHistory(ctx: StreamCtx): Promise<void> {
       candles(ctx.ref, { limit: String(Math.min(PAGE, ctx.historyBars)) }, ctx.abort.signal),
       prepareFeed,
     ]);
+    if (process.env.NEXT_PUBLIC_APP_MODE !== "demo" && /demo|fixture/i.test(body.source)) {
+      throw new HttpError(503, "Demo or fixture candles are blocked in this mode.");
+    }
     const inst = ctx.inst;
     if (!inst || ctx.abort.signal.aborted || streams.get(ctx.key) !== ctx) return;
     let bars = toBars(body.columns);
@@ -562,6 +568,7 @@ async function loadHistory(ctx: StreamCtx): Promise<void> {
     ctx.bars = bars;
     ctx.asm?.seed(bars, ctx.maxSeq);
     const meta = { source: body.source, delayed: body.delayed, stale: body.stale, fetchedAt: body.fetched_at };
+    ctx.status.cachedAt = ctx.bars.at(-1)?.t ?? null;
     lastMeta[ctx.key] = meta;
     snapshot(ctx, meta, 0);
     ctx.attempt = 0;

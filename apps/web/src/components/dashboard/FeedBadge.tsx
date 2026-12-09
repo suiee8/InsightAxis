@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useMarketStore } from "@/lib/market/client";
+import { timeLabel } from "@/lib/phase12";
 import { epochNow, type StreamStatus } from "@/lib/market/types";
 
 const VENUE_LABEL: Record<string, string> = {
@@ -20,6 +21,7 @@ function label(s: StreamStatus | undefined): { text: string; state: string } {
     case "loading":
       return { text: "Loading", state: "planned" };
     case "waiting":
+      if (s.cachedAt != null) return { text: `Cached · ${timeLabel(s.cachedAt)}`, state: "delayed" };
       return { text: s.delayed ? "Awaiting delayed feed" : "Awaiting exchange update", state: "planned" };
     case "live":
       if (s.delayed) return { text: "Delayed feed", state: "delayed" };
@@ -28,7 +30,7 @@ function label(s: StreamStatus | undefined): { text: string; state: string } {
     case "closed":
       return { text: "Market closed", state: "delayed" };
     case "stale":
-      return { text: "Stale", state: "stale" };
+      return { text: s.cachedAt != null ? `Cached · ${timeLabel(s.cachedAt)}` : "Stale", state: "stale" };
     case "reconnecting":
       return { text: "Reconnecting", state: "reconnecting" };
     case "error":
@@ -55,7 +57,7 @@ export function StreamBadge({ streamKey, venue }: { streamKey: string; venue: st
   const title = [
     `${venueLabel(venue)}: ${s ? TRANSPORT_TEXT[s.transport] : "connecting"}`,
     s?.delayed ? "data may be delayed by the provider" : null,
-    s?.dataTime ? `exchange event ${new Date(s.dataTime).toLocaleTimeString()}` : null,
+    s?.dataTime ? `exchange event ${timeLabel(s.dataTime)}` : null,
     age !== null ? `last update ${age < 60 ? `${age.toFixed(1)} s` : `${Math.round(age / 60)} min`} ago` : null,
     s?.detail || null,
   ]

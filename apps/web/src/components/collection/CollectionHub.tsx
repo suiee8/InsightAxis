@@ -57,7 +57,7 @@ function ProviderActivity({ records }: { records: Activity[] }) {
 }
 
 export function CollectionHub() {
-  const { data, error } = usePhase12("?view=collection");
+  const { data, error, retry } = usePhase12("?view=collection");
   const firstScope = data?.defaultPage ?? null;
   const [tab, setTab] = useState<Tab>("Replayed");
   const [market, setMarket] = useState("");
@@ -89,8 +89,8 @@ export function CollectionHub() {
         </button>)}
       </div>
       <section aria-label={`${tab} source`}>
-        {error ? <p role="alert">{error}</p> : null}
-        {!index ? <p className="ai-sub" role="status">{data ? "The local statistics worker has not published this collection yet." : "Loading precomputed collection statistics…"}</p> : null}
+        {error ? <p role="alert">{error} <button type="button" className="button mini-btn" onClick={retry}>Retry</button></p> : null}
+        {!index && !error ? <p className="ai-sub" role="status">{data ? "The collection needs at least one saved replay, backtest, or paper record and a stats publication." : "Loading precomputed collection statistics…"} {data && <Link href="/status">Check statistics status</Link>}</p> : null}
         {index && tab === "Replayed" ? (
           <>
             <div className="phase12-filters">

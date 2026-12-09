@@ -1,0 +1,73 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { PUBLIC_MODE } from "@/lib/config";
+import { timeLabel } from "@/lib/phase12";
+
+type Snapshot = {
+  mode: string; checked: number; stats: number | null; archive: number | null;
+  api: null | { freshness: {venue: string; symbol: string; last_close: number | null}[];
+    evidence_configured: boolean; ai_configured: boolean; ai_test_at: number | null; alerts: {rules: number; push: number; telegram: boolean} };
+  recorder: null | { updated: number; written: number | null; started: number | null; gaps: number | null };
+};
+async function fetchStatus(signal: AbortSignal) {
+  const r = await fetch("/api/system-status", { signal, cache: "no-store" });
+  if (!r.ok) throw new Error("System status unavailable");
+  return r.json() as Promise<Snapshot>;
+}
+function useStatus(refresh: number, auto = false) {
+  const [state,set] = useState<{ data?: Snapshot; error?: boolean }>();
+  useEffect(() => {
+    const controller = new AbortController();
+    const update = () => { void fetchStatus(controller.signal).then(data => set({data}), () => { if (!controller.signal.aborted) set({error:true}); }); };
+    update();
+    const timer = auto ? setInterval(update,60_000) : undefined;
+    return () => { controller.abort(); clearInterval(timer); };
+  },[refresh,auto]);
+  return state;
+}
+export function DemoBanner() {
+  return PUBLIC_MODE === "demo" ? <p className="mode-banner" role="status">Demo data, not exchange quotes</p> : null;
+}
+export function StatusChip() {
+  const state = useStatus(0, true);
+  const data = state?.data;
+  const label = PUBLIC_MODE === "demo" ? "Demo" : state?.error || (data && !data.api) ? "API unavailable"
+    : data ? "Status" : "Checking status";
+  return <Link href="/status" className="mast-control" title="Service status">{label}</Link>;
+}
+export function StatusDetails() {
+  const [refresh,setRefresh] = useState(0);
+  const state = useStatus(refresh);
+  if (!state) return <p role="status">Checking service status…</p>;
+  if (!state.data) return <p role="alert">System status is unavailable. Retry this read safely. <button type="button" className="button mini-btn" onClick={() => setRefresh(v=>v+1)}>Retry</button></p>;
+  const d = state.data;
+  const demo = d.mode === "demo";
+  const rec = d.recorder;
+  const fresh = d.api?.freshness.some(m => m.last_close != null && d.checked - m.last_close <= 8*3_600_000);
+  const cached = d.api?.freshness.some(m => m.last_close != null);
+  const row = (name:string, detail:string, updated:number|null|undefined, fix:string) => (
+    <div className="panel status-card" key={name}><h2>{name}</h2><p>{detail}</p><p className="ai-sub">Last update {timeLabel(updated)}</p><p>{fix}</p></div>
+  );
+  return <>
+    <p>Checked {timeLabel(d.checked)} <button type="button" className="button mini-btn" onClick={() => setRefresh(v=>v+1)}>Refresh</button></p>
+    <div className="status-grid">
+      {row("Market feed", demo ? "Demo snapshot" : fresh ? "Recent exchange candles" : cached ? "Cached exchange history" : "Unavailable",
+        d.api ? Math.max(...d.api.freshness.map(m=>m.last_close ?? 0)) || null : null, "Open Trading to see the current stream status.")}
+      {row("Statistics publication", d.stats ? (d.checked-d.stats>3_600_000 ? "Last publication is over one hour old" : "Published") : "No publication available",
+        d.stats, "Check the statistics publisher and refresh this page.")}
+      {row("Evidence store", d.api?.evidence_configured ? (d.archive == null ? "Configured. Verification unavailable." : `${d.archive} verified series`) : "Unavailable or unconfigured", d.archive == null ? null : d.checked,
+        "Configure a receipt-backed archive in the API service.")}
+      {row("Forward recorder", rec ? `${d.checked-rec.updated<600_000 ? "Reporting" : "Health report is stale"} · gaps ${rec.gaps ?? "not recorded"} · uptime ${rec.started ? Math.max(0, Math.floor((rec.updated-rec.started)/60000))+" min" : "not recorded"}` : "No health report configured",
+        rec?.written, "The recorder is optional. Point the server at its health report when enabled.")}
+      {row("AI provider", d.api?.ai_configured ? "Configured" : "Unavailable or unconfigured", d.api?.ai_test_at, "Test the provider in AI models.")}
+      {row("Alerts and delivery", d.api ? `${d.api.alerts.rules} enabled rules · ${d.api.alerts.push} browser subscriptions · Telegram ${d.api.alerts.telegram ? "configured" : "off"}` : "Unavailable",
+        null, "Use the alert test in Settings to verify actual delivery.")}
+    </div>
+    <section className="evidence-panel"><h2>Data freshness per market</h2>
+      {d.api?.freshness.length ? <ul>{d.api.freshness.map(m => <li key={m.symbol}>{m.symbol} · Binance · completed 4h candle close {timeLabel(m.last_close)} · {m.last_close == null ? "unavailable" : d.checked-m.last_close > 8*3_600_000 ? "cached" : "recent"}</li>)}</ul>
+        : <p>No local candle freshness is available.</p>}
+    </section>
+  </>;
+}

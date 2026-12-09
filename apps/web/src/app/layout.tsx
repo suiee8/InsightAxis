@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { AmbientLayer } from "@/components/AmbientLayer";
+import { DemoBanner } from "@/components/SystemStatus";
 import { PageAssembly } from "@/components/PageAssembly";
 import { CommandPalette } from "@/components/search/CommandPalette";
 import { Footer, Mast } from "@/components/shell";
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <AmbientLayer />
         <div className="shell">
           <Mast />
+          <DemoBanner />
           <main id="main" tabIndex={-1}>
             {children}
           </main>

@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { StatusChip } from "./SystemStatus";
+import { PUBLIC_MODE } from "@/lib/config";
 import { BrandName } from "./BrandName";
 import { AlertBell } from "./alerts/AlertBell";
 import { SearchButton } from "./search/CommandPalette";
@@ -33,7 +35,9 @@ export function Mast() {
           ))}
         </nav>
         <div className="mast-actions">
-          <AlertBell />
+          <StatusChip />
+          {PUBLIC_MODE === "private-host" ? <form action="/auth/signout" method="post"><button className="mast-control" type="submit">Sign out</button></form> : null}
+          {PUBLIC_MODE !== "demo" ? <AlertBell /> : null}
           <SearchButton />
         </div>
       </div>

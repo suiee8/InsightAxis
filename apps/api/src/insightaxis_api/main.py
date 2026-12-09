@@ -40,6 +40,7 @@ from .middleware import (
     SecurityHeadersMiddleware,
     TokenBucketLimiter,
 )
+from .ops import router as ops_router
 from .private_host import PrivateHostMiddleware
 from .providers import Provider, build_providers
 from .relay import RelayHub
@@ -156,6 +157,7 @@ def create_app(
     app = FastAPI(title="InsightAxis API", version=__version__, lifespan=lifespan)
     app.state.settings = settings
     app.include_router(router)
+    app.include_router(ops_router)
     app.include_router(ai_router)
     app.include_router(ledger_router)
     app.include_router(replay_router)

@@ -7,13 +7,15 @@ export type Phase12Data = { index: Phase12Index | null; batch: Batch | null; fre
   benchmarks?: Benchmark[]; defaultScope?: ScopeSummary | null; defaultPage?: PageOfTrades | null };
 
 export async function phase12Json<T>(query = "", signal?: AbortSignal): Promise<T> {
-  const response = await fetch(`/api/phase12${query}`, { cache: "no-store", signal });
+  const response = await fetch(`/api/phase12${query}`, { cache: "no-store", signal })
+    .catch(() => { throw new Error("The statistics service is unreachable. Retry this read safely."); });
   const body = await response.json();
   if (!response.ok) throw new Error(body.detail ?? `HTTP ${response.status}`);
   return body as T;
 }
 
 export function usePhase12(query: string) {
+  const [attempt, setAttempt] = useState(0);
   const [data, setData] = useState<Phase12Data | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -40,6 +42,6 @@ export function usePhase12(query: string) {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [query]);
-  return { data, error };
+  }, [query, attempt]);
+  return { data, error, retry: () => { setError(null); setAttempt(v=>v+1); } };
 }
