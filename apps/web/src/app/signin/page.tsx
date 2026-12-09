@@ -12,6 +12,6 @@ export default function SignIn({ searchParams }: PageProps<"/signin">) {
     <h1 className="page-title">Sign in to InsightAxis</h1>
     <p>Access is limited to Google accounts approved by the host.</p>
     <Suspense><SignInFeedback searchParams={searchParams} /></Suspense>
-    <a href="/auth/google" className="button primary">Sign in with Google</a>
+    <form action="/auth/google" method="get"><button type="submit" className="button primary">Sign in with Google</button></form>
   </div>;
 }
