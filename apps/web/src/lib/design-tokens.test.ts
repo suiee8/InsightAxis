@@ -41,6 +41,17 @@ function simulateVision(color: string, matrix: readonly (readonly number[])[]) {
   return `#${matrix.map((row) => Math.round(Math.min(255, row.reduce((sum, weight, index) => sum + weight * channels[index]!, 0))).toString(16).padStart(2, "0")).join("")}`;
 }
 
+function compositeColor(foreground: string, background: string, opacity: number) {
+  const foregroundValue = Number.parseInt(foreground.slice(1), 16);
+  const backgroundValue = Number.parseInt(background.slice(1), 16);
+  const channels = [16, 8, 0].map((shift) => {
+    const top = (foregroundValue >> shift) & 255;
+    const base = (backgroundValue >> shift) & 255;
+    return Math.round(top * opacity + base * (1 - opacity));
+  });
+  return `#${channels.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+}
+
 describe("design token contrast", () => {
   it("keeps every supported dark-theme text and interactive combination WCAG AA", () => {
     for (const pair of CONTRAST_PAIRS) {
@@ -62,29 +73,41 @@ describe("design token contrast", () => {
     }
   });
 
+  it("keeps bright hero glow backgrounds readable for primary and accent text", () => {
+    const { canvas, white, accent, accentText } = DESIGN_TOKENS.colors.brand;
+    const glowBackground = compositeColor(accent, canvas, 0.44);
+    expect(contrastRatio(white, glowBackground)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(accentText, glowBackground)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("keeps the CSS token formulas and Tailwind mappings aligned with exported tokens", async () => {
     const { readFile } = await import("node:fs/promises");
     const { fileURLToPath } = await import("node:url");
-    const css = await readFile(fileURLToPath(new URL("../app/design-tokens.css", import.meta.url)), "utf8");
+    const [css, globalCss] = await Promise.all([
+      readFile(fileURLToPath(new URL("../app/design-tokens.css", import.meta.url)), "utf8"),
+      readFile(fileURLToPath(new URL("../app/globals.css", import.meta.url)), "utf8"),
+    ]);
+    const { brand, semantic } = DESIGN_TOKENS.colors;
     const declarations = [
-      "--canvas: #05060A;",
-      "--brand-white: #F4F6FA;",
-      "--accent: #FFD447;",
-      "--accent-text: #FFE477;",
+      `--canvas: ${brand.canvas};`,
+      `--brand-white: ${brand.white};`,
+      `--accent: ${brand.accent};`,
+      `--accent-text: ${brand.accentText};`,
       "--surface: color-mix(in srgb, var(--canvas) 94%, var(--brand-white) 6%);",
       "--surface-raised: color-mix(in srgb, var(--canvas) 90%, var(--brand-white) 10%);",
       "--border-soft: color-mix(in srgb, var(--brand-white) 8%, transparent);",
       "--line: color-mix(in srgb, var(--brand-white) 14%, transparent);",
-      "--up: #2EBD85;",
-      "--down: #F6465D;",
-      "--warning: #F5B544;",
+      `--up: ${semantic.up};`,
+      `--down: ${semantic.down};`,
+      `--warning: ${semantic.warning};`,
       "--info: var(--accent);",
     ];
     for (const declaration of declarations) expect(css).toContain(declaration);
     expect(DESIGN_TOKENS.colors.brand.accent).toBe(DESIGN_TOKENS.colors.semantic.info);
     for (const name of Object.keys(DESIGN_TOKENS.spacing)) {
-      expect(css).toContain(`--spacing-${name}: var(--space-${name});`);
+      expect(globalCss).toContain(`--spacing-${name}: var(--space-${name});`);
     }
+    expect(globalCss).toContain("@theme inline {");
   });
 
   it("keeps chart outlines, wicks, and trend lines distinguishable in all three palettes", () => {

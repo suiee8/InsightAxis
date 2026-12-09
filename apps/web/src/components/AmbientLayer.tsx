@@ -27,13 +27,15 @@ function drawContours(
   const gold = DESIGN_TOKENS.colors.brand.accent;
   const paleGold = DESIGN_TOKENS.colors.brand.accentText;
   const ink = context.createLinearGradient(0, 0, width, height * 0.4);
-  ink.addColorStop(0, withAlpha(white, 0.1));
-  ink.addColorStop(0.44, withAlpha(gold, 0.22));
-  ink.addColorStop(0.78, withAlpha(paleGold, 0.2));
-  ink.addColorStop(1, withAlpha(white, 0.08));
+  ink.addColorStop(0, withAlpha(white, 0.22));
+  ink.addColorStop(0.44, withAlpha(gold, 0.62));
+  ink.addColorStop(0.78, withAlpha(paleGold, 0.48));
+  ink.addColorStop(1, withAlpha(white, 0.18));
 
   context.save();
   context.strokeStyle = ink;
+  context.shadowColor = withAlpha(gold, 0.5);
+  context.shadowBlur = quality === "reduced" ? 4 : 8;
   const reduced = quality === "reduced";
   const layers = reduced ? 2 : 3;
   const strands = reduced ? 7 : width < 650 ? 10 : 14;
@@ -45,8 +47,8 @@ function drawContours(
     const amplitude = height * (0.032 + depth * 0.023);
     const gap = height * (reduced ? 0.004 : 0.0035);
     const speed = 0.34 + depth * 0.42;
-    context.globalAlpha = 0.36 - depth * 0.07;
-    context.lineWidth = 0.55 + depth * 0.3;
+    context.globalAlpha = 0.46 - depth * 0.07;
+    context.lineWidth = 0.7 + depth * 0.35;
 
     for (let strand = 0; strand < strands; strand += 1) {
       const offset = (strand - (strands - 1) / 2) * gap;
@@ -67,6 +69,7 @@ function drawContours(
     }
   }
 
+  context.shadowBlur = 0;
   context.globalAlpha = 0.12;
   context.lineWidth = 0.6;
   const vanishingX = width * 0.5;
