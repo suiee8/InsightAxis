@@ -37,6 +37,7 @@ import { PatternsPrimitive } from "./patterns-primitive";
 import { CHART_CHROME, DRAWING_PALETTES, PALETTES, type Palette } from "./theme";
 import type { ChartEngine, ChartStyle, ColorMode, EngineInit, EngineSnapshot, ScaleMode } from "./types";
 import { VerdictOverlayPrimitive, type VerdictOverlay } from "./verdict-overlay";
+import { DESIGN_TOKENS } from "../design-tokens";
 
 const PANE_PRICE = 0;
 /** Our scale names to Lightweight Charts price scale modes. Percent is relative to the first visible bar. */
@@ -506,7 +507,7 @@ class LwcEngine implements LightweightEngine {
     this.clearComparison();
     this.comparison = {
       series: this.chart.addSeries(LineSeries, {
-        title: symbol, color: "#a99bff", lineWidth: 2, priceLineVisible: false, lastValueVisible: false,
+        title: symbol, color: DESIGN_TOKENS.colors.brand.accentText, lineWidth: 2, priceLineVisible: false, lastValueVisible: false,
       }, PANE_PRICE),
       values: new Map(values),
       factor: null,

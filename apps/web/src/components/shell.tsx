@@ -109,6 +109,7 @@ export function Footer() {
         <Link href="/about">About</Link><Link href="/methodology">Methodology</Link>
         <Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link>
         <Link href="/risk-disclaimer">Risk disclaimer</Link>
+        {PUBLIC_MODE !== "private-host" ? <Link href="/design">Design system</Link> : null}
       </nav>
       <span className="footer-notes">
         <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">Charts by TradingView Lightweight Charts™</a>

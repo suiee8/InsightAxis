@@ -48,7 +48,7 @@ export function ReplayHeatmap({ replays, minimum }: { replays: Receipt[]; minimu
   );
 }
 
-const regimeColors: Record<string, string> = { bull: "#30644a", bear: "#874a43", sideways: "#626b85" };
+const regimeColors: Record<string, string> = { bull: "var(--up)", bear: "var(--down)", sideways: "var(--muted)" };
 const axisDate = (time: number) => new Date(time).toISOString().slice(0, 10);
 
 function DatedChart({ points, first, last, drawdown = false }: { points: ReplayPoint[]; first: number; last: number; drawdown?: boolean }) {
@@ -77,10 +77,10 @@ function DatedChart({ points, first, last, drawdown = false }: { points: ReplayP
       </g>)}
       {[first, (first + last) / 2, last].map((ts, i) => <text key={ts} x={x(ts)} y="149"
         textAnchor={i === 0 ? "start" : i === 2 ? "end" : "middle"} fill="currentColor" fontSize="10">{axisDate(ts)}</text>)}
-      {!drawdown && <polyline points={line("gross")} fill="none" stroke="#e2bc77" strokeWidth="1.5" />}
+      {!drawdown && <polyline points={line("gross")} fill="none" stroke="var(--accent)" strokeWidth="1.5" />}
       <polyline points={line(drawdown ? "drawdown" : "net")} fill="none" stroke="var(--accent)" strokeWidth="1.6" />
     </svg>
-    {!drawdown && <p className="phase12-chart-key"><span style={{ color: "#e2bc77" }}>Gross</span><span style={{ color: "var(--accent)" }}>After cost</span>
+    {!drawdown && <p className="phase12-chart-key"><span style={{ color: "var(--accent)" }}>Gross</span><span style={{ color: "var(--accent-text)" }}>After cost</span>
       {Object.entries(regimeColors).map(([regime, color]) => <span key={regime}><i style={{ background: color }} />{regime}</span>)}</p>}
   </figure>;
 }

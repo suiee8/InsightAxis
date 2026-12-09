@@ -7,7 +7,7 @@
     "dev": "next dev --port 3000 --hostname 127.0.0.1",
     "build": "next build",
     "start": "next start --port 3000 --hostname 127.0.0.1",
-    "lint": "eslint",
+    "lint": "node ../../scripts/check-design-colors.mjs && eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run"
   },

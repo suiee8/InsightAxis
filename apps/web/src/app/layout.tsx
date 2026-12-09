@@ -5,8 +5,8 @@ import { PageAssembly } from "@/components/PageAssembly";
 import { CommandPalette } from "@/components/search/CommandPalette";
 import { Footer, Mast } from "@/components/shell";
 import { HeroCrosshair } from "@/components/HeroCrosshair";
+import { DESIGN_TOKENS } from "@/lib/design-tokens";
 import "./globals.css";
-import "./design-tokens.css";
 
 export const metadata: Metadata = {
   title: { default: "InsightAxis", template: "%s — InsightAxis" },
@@ -22,7 +22,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#000000",
+  themeColor: DESIGN_TOKENS.colors.brand.canvas,
   colorScheme: "dark",
 };
 

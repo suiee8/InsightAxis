@@ -1,5 +1,6 @@
 import type { IPrimitivePaneRenderer, IPrimitivePaneView, ISeriesPrimitive, SeriesAttachedParameter, Time } from "lightweight-charts";
 import type { CanvasRenderingTarget2D } from "fancy-canvas";
+import { DESIGN_TOKENS } from "../design-tokens";
 import {
   FIB_EXT_LEVELS,
   FIB_LEVELS,
@@ -117,7 +118,7 @@ export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
         for (const h of handlesOf(selected, m)) {
           ctx.beginPath();
           ctx.arc(h.x, h.y, 4.5, 0, Math.PI * 2);
-          ctx.fillStyle = "#000";
+          ctx.fillStyle = DESIGN_TOKENS.colors.brand.canvas;
           ctx.fill();
           ctx.lineWidth = 1.5;
           ctx.strokeStyle = c.accent;
