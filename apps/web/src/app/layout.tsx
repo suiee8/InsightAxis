@@ -9,6 +9,7 @@ import { DESIGN_TOKENS } from "@/lib/design-tokens";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.APP_ORIGIN ?? "http://localhost:3000"),
   title: { default: "InsightAxis", template: "%s — InsightAxis" },
   description:
     "InsightAxis: real-time charts and deterministic technical analysis with risk-defined, verifiable verdicts.",

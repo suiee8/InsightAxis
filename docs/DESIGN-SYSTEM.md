@@ -12,7 +12,9 @@ CSS values live in `apps/web/src/app/design-tokens.css`, Tailwind v4 mappings in
 `apps/web/src/app/globals.css`, and the typed export in
 `apps/web/src/lib/design-tokens.ts`. The token test checks that these stay
 aligned. `scripts/check-design-colors.mjs` rejects raw hex colours outside the
-token sources.
+token sources. The generated favicon and Open Graph image use the typed tokens;
+social image URLs resolve against `APP_ORIGIN` (with a localhost development
+fallback).
 
 | Role | Token |
 | --- | --- |
