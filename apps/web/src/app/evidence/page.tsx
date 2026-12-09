@@ -14,7 +14,7 @@ const glossary = {
   "Regime": "A price environment classified as bull, bear or sideways. On replay charts the classification uses Bitcoin daily history available at the trade's entry.",
   "Cost model": "Fees and adverse execution are charged on both entry and exit. The application replay excludes perpetual funding.",
   "Replayed and live paper": "Replay applies recorded rules to archived candles. Live paper observes new closed candles and tracks hypothetical positions prospectively. The populations have separate statistics.",
-  "Holdout sealed": "The final test period stays sealed until a nominated configuration has explicit approval.",
+  "Holdout": "A separate period reserved for a pre-specified confirmation test.",
 };
 
 export default function EvidencePage() {

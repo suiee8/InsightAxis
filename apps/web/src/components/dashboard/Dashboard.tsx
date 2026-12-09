@@ -60,13 +60,13 @@ const fmtPct = (x: number): string => `${x >= 0 ? "+" : ""}${x.toFixed(2)}%`;
 const fmtCompact = (x: number): string => x.toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 2 });
 const displaySymbol = (w: WatchItem): string => (w.symbol.split(":")[0] ?? w.symbol).replace("/", "");
 
-function SymbolHeader({ live }: { live: boolean }) {
+function SymbolHeader({ live, checking }: { live: boolean; checking: boolean }) {
   const sel = useDashboard((s) => s.selected);
   const tf = useDashboard((s) => s.tf);
-  const ticker = useMarketStore((s) => s.tickers[watchKey(sel)]);
+  const ticker = useMarketStore((s) => live ? s.tickers[watchKey(sel)] : undefined);
   const quote = useLiveQuote();
   const key = streamKey({ venue: sel.venue, symbol: sel.symbol, tf });
-  const last = quote.key === key && quote.last !== null ? quote.last : (ticker?.last ?? null);
+  const last = live && quote.key === key && quote.last !== null ? quote.last : (ticker?.last ?? null);
   const chg = ticker && last !== null && ticker.ref ? ((last - ticker.ref) / ticker.ref) * 100 : null;
   const exchange = sel.marketType === "spot" || sel.marketType === "perp";
   return (
@@ -75,23 +75,24 @@ function SymbolHeader({ live }: { live: boolean }) {
         <div className="kicker">
           {venueLabel(sel.venue)} · {sel.marketType === "perp" ? "USDT perpetual" : "USDT spot"} ·{" "}
           {CLASS_LABEL[sel.assetClass] ?? sel.assetClass}
-          {live ? <StreamBadge streamKey={key} venue={sel.venue} /> : null}
+          <span className="dash-feed">{live
+            ? <StreamBadge streamKey={key} venue={sel.venue} />
+            : <span className="badge">{checking ? "Checking feed" : "Feed unavailable"}</span>}</span>
         </div>
         <h1 className="dash-title" data-build="title">
           <span data-sample>{displaySymbol(sel)}</span>
           <em data-sample>{sel.name}</em>
         </h1>
       </div>
-      {live ? <div className="quote" aria-live="off">
+      <div className="quote" aria-live="off">
         <div className="quote-row">
-          <span className="quote-last" aria-label={`Last price ${fmtPrice(last)}`}>
+          <span className="quote-last" aria-label={last === null ? "Last price unavailable" : `Last price ${fmtPrice(last)} USDT`}>
             {fmtPrice(last)}
           </span>
-          {chg !== null ? (
-            <span className="quote-chg" data-dir={chg >= 0 ? "up" : "down"} title={exchange ? "Change over the last 24 hours" : "Change since the previous close"}>
-              {fmtPct(chg)}
-            </span>
-          ) : null}
+          <span className="quote-unit">USDT</span>
+          <span className="quote-chg" data-dir={chg === null ? undefined : chg >= 0 ? "up" : "down"} title={exchange ? "Change over the last 24 hours" : "Change since the previous close"}>
+            {chg === null ? "—" : fmtPct(chg)}
+          </span>
         </div>
         <dl className="quote-stats">
           <div>
@@ -102,20 +103,12 @@ function SymbolHeader({ live }: { live: boolean }) {
             <dt>{exchange ? "24h low" : "Day low"}</dt>
             <dd>{fmtPrice(ticker?.low, last ?? undefined)}</dd>
           </div>
-          {ticker?.quoteVolume ? (
-            <div>
-              <dt>24h vol</dt>
-              <dd>{fmtCompact(ticker.quoteVolume)}</dd>
-            </div>
-          ) : null}
-          {ticker?.delayed ? (
-            <div>
-              <dt>Quote</dt>
-              <dd>delayed</dd>
-            </div>
-          ) : null}
+          <div>
+            <dt>24h vol</dt>
+            <dd>{ticker?.quoteVolume == null ? "—" : fmtCompact(ticker.quoteVolume)}</dd>
+          </div>
         </dl>
-      </div> : null}
+      </div>
     </header>
   );
 }
@@ -178,6 +171,7 @@ export function Dashboard() {
   }
   const [venues, setVenues] = useState<string[] | null>(null);
   const [feedError, setFeedError] = useState(false);
+  const [feedAttempt, setFeedAttempt] = useState(0);
   const [showEvidence,setShowEvidence] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
@@ -189,7 +183,7 @@ export function Dashboard() {
       .then((result) => setVenues(result.venues))
       .catch(() => { if (!controller.signal.aborted) setFeedError(true); });
     return () => controller.abort();
-  }, []);
+  }, [feedAttempt]);
   const live = venues?.includes(selectedVenue) ?? false;
   const [sidePanel, setSidePanel] = useState<"watchlist" | "verdict">("verdict");
   useEffect(() => {
@@ -197,11 +191,19 @@ export function Dashboard() {
   }, []);
   return (
     <div className={colorMode === "classic" ? "wrap-wide classic" : "wrap-wide"}>
-      <SymbolHeader live={live} />
+      <SymbolHeader live={live} checking={!venues && !feedError} />
       <section ref={workspace} className="dash-grid" data-side-panel={sidePanel} aria-label="Trading workspace" tabIndex={-1}>
         {live || (!venues && !feedError) ? <ChartWorkspace liveVenues={venues} /> : (
           <section className="panel chart-panel" aria-label="Live chart">
-            {venues ? <LiveOff label="Live chart" /> : <p className="ai-sub" role="alert">Live feed configuration unavailable. Check the API and reload.</p>}
+            {venues ? <LiveOff label="Live chart" /> : (
+              <div>
+                <p className="ai-sub" role="alert">The market feed settings service did not respond. It is safe to try again.</p>
+                <button type="button" className="button mini-btn" onClick={() => {
+                  setFeedError(false);
+                  setFeedAttempt((attempt) => attempt + 1);
+                }}>Retry feed settings</button>
+              </div>
+            )}
           </section>
         )}
         <div className="dash-panel-toggle filter-list" role="group" aria-label="Trading side panel">

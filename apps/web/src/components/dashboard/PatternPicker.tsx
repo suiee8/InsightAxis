@@ -11,6 +11,7 @@ export function PatternPicker() {
   const toggle = useDashboard((s) => s.togglePatternLayer);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -18,7 +19,10 @@ export function PatternPicker() {
       if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        if (box.current?.contains(document.activeElement)) trigger.current?.focus();
+        setOpen(false);
+      }
     };
     document.addEventListener("pointerdown", onDown);
     document.addEventListener("keydown", onKey);
@@ -31,6 +35,7 @@ export function PatternPicker() {
   return (
     <div className="picker" ref={box}>
       <button
+        ref={trigger}
         type="button"
         className="picker-button"
         aria-expanded={open}

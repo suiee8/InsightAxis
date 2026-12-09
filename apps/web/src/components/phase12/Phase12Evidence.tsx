@@ -176,7 +176,7 @@ function TrustProgress({ replay, index }: { replay: ScopeSummary | null; index: 
 
 function Conclusion() {
   return <section className="evidence-panel phase12-headline" aria-labelledby="evidence-conclusion">
-    <header><h2 id="evidence-conclusion">No configuration shows a validated edge</h2><span className="badge" data-state="offline">Holdout sealed</span></header>
+    <header><h2 id="evidence-conclusion">No configuration shows a validated edge</h2></header>
     <p>The archived comparison did not support advancing a configuration. The replay below describes what happened in the saved archive.</p>
   </section>;
 }

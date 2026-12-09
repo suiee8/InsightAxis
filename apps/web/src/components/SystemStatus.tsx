@@ -33,9 +33,9 @@ export function DemoBanner() {
 export function StatusChip() {
   const state = useStatus(0, true);
   const data = state?.data;
-  const label = PUBLIC_MODE === "demo" ? "Demo" : state?.error || (data && !data.api) ? "API unavailable"
-    : data ? (data.api?.freshness.some(m => m.last_close != null && data.checked - m.last_close <= 8*3_600_000) ? "Data ready" : "Data status") : "Checking status";
-  return <Link href="/status" className="mast-control" title="Service status">{label}</Link>;
+  const label = PUBLIC_MODE === "demo" ? "Demo data" : state?.error || (data && !data.api) ? "API offline"
+    : data ? (data.api?.freshness.some(m => m.last_close != null && data.checked - m.last_close <= 8*3_600_000) ? "Data ready" : "Data status") : "Checking";
+  return <Link href="/status" className="mast-control status-chip" aria-label={`Service status, ${label}`}>{label}</Link>;
 }
 export function StatusDetails() {
   const [refresh,setRefresh] = useState(0);

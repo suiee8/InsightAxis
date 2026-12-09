@@ -14,6 +14,7 @@ export function IndicatorPicker() {
   const reset = useDashboard((s) => s.resetIndicators);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const full = indicators.length >= MAX_INDICATORS;
 
   useEffect(() => {
@@ -22,7 +23,10 @@ export function IndicatorPicker() {
       if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        if (box.current?.contains(document.activeElement)) trigger.current?.focus();
+        setOpen(false);
+      }
     };
     document.addEventListener("pointerdown", onDown);
     document.addEventListener("keydown", onKey);
@@ -35,6 +39,7 @@ export function IndicatorPicker() {
   return (
     <div className="picker" ref={box}>
       <button
+        ref={trigger}
         type="button"
         className="picker-button"
         aria-expanded={open}

@@ -63,6 +63,7 @@ export function CommandPalette() {
   } | null>(null);
   const [active, setActive] = useState(0);
   const [announce, setAnnounce] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const listId = useId();
 
   // Global shortcut: Ctrl+K / Cmd+K, and "/" when not typing.
@@ -110,7 +111,9 @@ export function CommandPalette() {
         setAnnounce(`${results.length} result${results.length === 1 ? "" : "s"}`);
       } catch (e) {
         if (!ctl.signal.aborted) {
-          setFound({ query, filter, results: [], unavailable: [], error: e instanceof TypeError ? "The market search service is unreachable. Change the query to try again." : "Market search could not complete." });
+          setFound({ query, filter, results: [], unavailable: [], error: e instanceof TypeError
+            ? "The market search service is unreachable. It is safe to retry."
+            : "The market search service could not complete the request. It is safe to retry." });
         }
       }
     }, 180);
@@ -118,7 +121,7 @@ export function CommandPalette() {
       clearTimeout(t);
       ctl.abort();
     };
-  }, [q, filter, open]);
+  }, [q, filter, open, attempt]);
 
   const query = clean(q).trim();
   const response = found && found.query === query && found.filter === filter ? found : null;
@@ -166,6 +169,16 @@ export function CommandPalette() {
       className="palette"
       aria-label="Search symbols"
       onClose={() => setOpen(false)}
+      onKeyDown={(event) => {
+        if (event.key !== "Tab") return;
+        const controls = event.currentTarget.querySelectorAll<HTMLElement>("input, button:not(:disabled)");
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
+          event.preventDefault();
+          (event.shiftKey ? last : first)?.focus();
+        }
+      }}
       onClick={(e) => {
         if (e.target === ref.current) setOpen(false); // backdrop click
       }}
@@ -188,7 +201,7 @@ export function CommandPalette() {
             autoComplete="off"
             spellCheck={false}
           />
-          <kbd>Esc</kbd>
+          <button type="button" className="button mini-btn" onClick={() => setOpen(false)}>Close</button>
         </div>
         <div className="filter-list palette-filters" role="group" aria-label="Asset class">
           {FILTERS.map((f) => (
@@ -198,10 +211,19 @@ export function CommandPalette() {
           ))}
         </div>
         <p className="palette-caption">
-          {busy ? "Searching exchanges…" : query ? `${rows.length} ${rows.length === 1 ? "result" : "results"} across enabled venues` : "From your watchlist"}
+          {response?.error ? "Market search unavailable" : busy ? "Searching exchanges…" : query ? `${rows.length} ${rows.length === 1 ? "result" : "results"} across enabled venues` : "From your watchlist"}
           {response?.unavailable.length ? ` · unavailable: ${response.unavailable.map(venueLabel).join(", ")}` : ""}
         </p>
-        {response?.error ? <p className="palette-error" role="alert">{response.error}</p> : null}
+        {response?.error ? (
+          <div className="palette-error">
+            <p role="alert">{response.error}</p>
+            <button type="button" className="button mini-btn" onClick={() => {
+              setFound(null);
+              setAttempt((value) => value + 1);
+              inputRef.current?.focus();
+            }}>Retry search</button>
+          </div>
+        ) : null}
         <ul className="palette-list" id={listId} role="listbox" aria-label="Results">
           {rows.map((row, i) => {
             const k = watchKey(row.item);
