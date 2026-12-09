@@ -60,12 +60,14 @@ hue. The chart plot remains flat; tooltip and crosshair accents use the tokens.
 
 ## Background and motion
 
-`AmbientLayer` draws original perspective contour ribbons using Canvas 2D. It
-uses a near-black base, fine CSS grain/grid, and restrained gold hero glow.
-Rendering is capped at 30 fps, pauses for hidden tabs and reduced motion, and
-reduces detail after slow frames before freezing as a still layer if drawing
-remains slow. The chart canvas is not part of this effect. Cursor tracking is
-limited to the hero crosshair.
+`AmbientLayer` draws three evenly spaced perspective contour ribbons using
+Canvas 2D. Their gold-white strokes fade gently at the side edges over a
+viewport-wide, low-intensity gold wash, with fine CSS grain/grid. The hero glow
+is broad and centered; the cursor crosshair uses only fine intersecting lines,
+with no radial cursor glow. Rendering is capped at 30 fps, pauses for hidden
+tabs and reduced motion, and reduces detail after slow frames before freezing
+as a still layer if drawing remains slow. The chart canvas is not part of this
+effect.
 
 Decorative motion uses CSS and the Web Animations API. The persisted Motion
 toggle and `prefers-reduced-motion` disable decorative effects. Price and chart

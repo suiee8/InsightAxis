@@ -27,28 +27,29 @@ function drawContours(
   const gold = DESIGN_TOKENS.colors.brand.accent;
   const paleGold = DESIGN_TOKENS.colors.brand.accentText;
   const ink = context.createLinearGradient(0, 0, width, height * 0.4);
-  ink.addColorStop(0, withAlpha(white, 0.22));
-  ink.addColorStop(0.44, withAlpha(gold, 0.62));
-  ink.addColorStop(0.78, withAlpha(paleGold, 0.48));
-  ink.addColorStop(1, withAlpha(white, 0.18));
+  ink.addColorStop(0, withAlpha(white, 0.2));
+  ink.addColorStop(0.2, withAlpha(gold, 0.54));
+  ink.addColorStop(0.5, withAlpha(paleGold, 0.58));
+  ink.addColorStop(0.8, withAlpha(gold, 0.54));
+  ink.addColorStop(1, withAlpha(white, 0.2));
 
   context.save();
   context.strokeStyle = ink;
   context.shadowColor = withAlpha(gold, 0.5);
   context.shadowBlur = quality === "reduced" ? 4 : 8;
   const reduced = quality === "reduced";
-  const layers = reduced ? 2 : 3;
-  const strands = reduced ? 7 : width < 650 ? 10 : 14;
+  const layers = 3;
+  const strands = reduced ? 3 : 5;
   const steps = reduced ? 64 : Math.min(144, Math.max(72, Math.ceil(width / 12)));
 
   for (let layer = 0; layer < layers; layer += 1) {
     const depth = (layer + 1) / layers;
-    const baseY = height * (0.2 + layer * 0.105);
-    const amplitude = height * (0.032 + depth * 0.023);
-    const gap = height * (reduced ? 0.004 : 0.0035);
+    const baseY = height * (0.2 + layer * 0.3);
+    const amplitude = height * (0.025 + depth * 0.018);
+    const gap = height * (reduced ? 0.006 : 0.005);
     const speed = 0.34 + depth * 0.42;
-    context.globalAlpha = 0.46 - depth * 0.07;
-    context.lineWidth = 0.7 + depth * 0.35;
+    context.globalAlpha = 0.4 - depth * 0.04;
+    context.lineWidth = 0.8 + depth * 0.3;
 
     for (let strand = 0; strand < strands; strand += 1) {
       const offset = (strand - (strands - 1) / 2) * gap;

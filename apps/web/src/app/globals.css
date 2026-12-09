@@ -43,7 +43,6 @@ button:enabled { cursor: pointer; }
 button:disabled { opacity: .55; }
 .skip:not(:focus) { position: absolute; clip-path: inset(50%); }
 .skip:focus { position: fixed; top: 12px; left: 12px; z-index: 50; background: var(--panel); padding: 10px 16px; }
-#starfield { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at top, color-mix(in srgb, var(--brand-white) 4%, transparent), transparent 55%); }
 .shell { position: relative; min-height: 100vh; display: flex; flex-direction: column; }
 #main { flex: 1; }
 .wrap, .wrap-wide { margin-inline: auto; width: calc(100% - 2 * var(--gutter)); max-width: 1320px; }
