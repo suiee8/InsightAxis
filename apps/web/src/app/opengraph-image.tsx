@@ -3,7 +3,7 @@ import { DESIGN_TOKENS } from "@/lib/design-tokens";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-export const alt = "InsightAxis — Canary Gold design system";
+export const alt = "InsightAxis Crystal Observatory";
 
 export default function OpenGraphImage() {
   const { canvas, white, accent, accentText } = DESIGN_TOKENS.colors.brand;

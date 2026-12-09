@@ -76,9 +76,9 @@ export function CollectionHub() {
   const updated: Record<Tab, number | null> = { "Live paper": index?.paper.updated ?? null,
     "Replayed": latest(replays), "Backtest": latest(index?.backtests ?? []) };
   return (
-    <div className="wrap collection-wrap phase12-page">
+    <section id="market-research" className="collection-wrap phase12-page" aria-labelledby="market-research-title">
       <header className="page-intro">
-        <h1 className="page-title">Your <em>collection</em></h1>
+        <h2 id="market-research-title" className="page-title" data-build="title"><span data-sample>Saved</span> <em data-sample>research</em></h2>
         <p>{PAPER_ONLY}. <Link href="/evidence#validation" prefetch={false}>See the registered validation criteria.</Link></p>
       </header>
       <div className="collection-hud" aria-label="Collection populations">
@@ -123,6 +123,6 @@ export function CollectionHub() {
         ))}
       </div>
       {open === "ledger" ? <LedgerView onCalibration={ignoreCalibration} /> : open === "saved" ? <SavedAnalyses /> : open === "layouts" ? <LayoutStudio /> : null}
-    </div>
+    </section>
   );
 }

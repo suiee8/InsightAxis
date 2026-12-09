@@ -6,11 +6,6 @@
   font-display: swap;
 }
 
-.atlas-overview {
-  width: calc(100% - 2 * clamp(24px, 5.35vw, 94px));
-  max-width: 1380px;
-}
-
 .atlas-overview .atlas-intro { column-gap: 24px; }
 .atlas-intro .kicker {
   margin-bottom: 14px;

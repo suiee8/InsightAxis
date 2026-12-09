@@ -73,7 +73,7 @@ See the [locked dependency inventory](docs/dependency-licenses.md) for direct, t
 
 ## Design template
 
-The visual style is inspired by Facet’s Crystal Observatory. The shared interface uses original icon paths and styles. Atlas uses the Charging Bull artwork introduced in commit `a15d21c` and the separately licensed Latin Modern font.
+The private InsightAxis repository uses the Facet Crystal Observatory template supplied by the maintainer, who confirmed permission to reuse and commit it. The template’s artwork, meshes, renderer, motion code and styles retain their own rights. The Latin Modern Roman italic font by Bogusław Jackowski and Janusz M. Nowacki is distributed under its [GUST Font License](apps/web/public/facet/font-license.txt).
 
 ## Data and services
 

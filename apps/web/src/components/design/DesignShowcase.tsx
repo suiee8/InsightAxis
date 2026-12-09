@@ -26,7 +26,7 @@ const bars = [
 const swatches = [
   ["Canvas", DESIGN_TOKENS.colors.brand.canvas],
   ["White", DESIGN_TOKENS.colors.brand.white],
-  ["Canary gold", DESIGN_TOKENS.colors.brand.accent],
+  ["Silver", DESIGN_TOKENS.colors.brand.accent],
   ["Accent text", DESIGN_TOKENS.colors.brand.accentText],
   ["Up", DESIGN_TOKENS.colors.semantic.up],
   ["Down", DESIGN_TOKENS.colors.semantic.down],
@@ -40,7 +40,7 @@ const contrastPairs = [
   { label: "Up on canvas", foreground: DESIGN_TOKENS.colors.semantic.up, background: DESIGN_TOKENS.colors.brand.canvas, level: "text" },
   { label: "Down on surface", foreground: DESIGN_TOKENS.colors.semantic.down, background: DESIGN_TOKENS.colors.brand.surface, level: "text" },
   { label: "Warning on surface", foreground: DESIGN_TOKENS.colors.semantic.warning, background: DESIGN_TOKENS.colors.brand.surface, level: "text" },
-  { label: "Gold UI boundary on canvas", foreground: DESIGN_TOKENS.colors.brand.accent, background: DESIGN_TOKENS.colors.brand.canvas, level: "UI" },
+  { label: "Silver UI boundary on canvas", foreground: DESIGN_TOKENS.colors.brand.accent, background: DESIGN_TOKENS.colors.brand.canvas, level: "UI" },
 ] as const;
 
 function CandlePreview({ mode }: { mode: ColorMode }) {
@@ -82,9 +82,9 @@ export function DesignShowcase() {
   return (
     <div className="wrap design-showcase">
       <header className="page-intro design-intro">
-        <p className="kicker">Phase 21 · Canary Gold</p>
+        <p className="kicker">Crystal Observatory</p>
         <h1 className="page-title">Design <em>system</em></h1>
-        <p>One token source for the black, white, and canary-gold interface. Live trading data and engine behavior are unchanged.</p>
+        <p>Shared type, color, and interaction styles for the observatory and trading workspace.</p>
         <p className="design-note">Light-theme tokens are prepared and contrast-tested, but are not shipped.</p>
       </header>
 
@@ -264,13 +264,13 @@ export function DesignShowcase() {
         <h2 id="motion-title">Motion catalogue</h2>
         <ul className="motion-list">
           <li>Price count-up and tick flash · 200 ms</li>
-          <li>Sliding navigation indicator · 200 ms</li>
-          <li>Scroll reveal · staggered up to 180 ms</li>
+          <li>Crystal rotation by drag or keyboard</li>
+          <li>Crystal fragments assemble sections on scroll</li>
           <li>Skeleton shimmer · transform only</li>
           <li>Live status pulse · transform and opacity</li>
-          <li>Page transition · 200 ms</li>
+          <li>Starfield and crystal debris respond to pointer movement</li>
           <li>Button press feedback · 120 ms</li>
-          <li>Ambient background · at most 30 fps</li>
+          <li>Card tilt and crystal idle drift</li>
         </ul>
         <p className="design-note">System reduced-motion preferences and the persisted Motion toggle both disable decorative motion.</p>
       </section>

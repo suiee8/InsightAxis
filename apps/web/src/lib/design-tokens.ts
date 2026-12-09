@@ -1,6 +1,6 @@
-const CANVAS = "#05060A";
-const BRAND_WHITE = "#F4F6FA";
-const CANARY_GOLD = "#FFD447";
+const CANVAS = "#000000";
+const BRAND_WHITE = "#FFFFFF";
+const SILVER = "#B8B8B8";
 
 function mixHex(background: string, foreground: string, foregroundWeight: number) {
   const backgroundValue = Number.parseInt(background.slice(1), 16);
@@ -28,8 +28,8 @@ export const DESIGN_TOKENS = {
     brand: {
       canvas: CANVAS,
       white: BRAND_WHITE,
-      accent: CANARY_GOLD,
-      accentText: "#FFE477",
+      accent: SILVER,
+      accentText: "#E0E0E0",
       surface: mixHex(CANVAS, BRAND_WHITE, 0.06),
       surfaceRaised: mixHex(CANVAS, BRAND_WHITE, 0.1),
       borderSoft: colorWithAlpha(BRAND_WHITE, 0.08),
@@ -37,14 +37,14 @@ export const DESIGN_TOKENS = {
       muted: mixHex(CANVAS, BRAND_WHITE, 0.7),
       subtle: mixHex(CANVAS, BRAND_WHITE, 0.58),
       hover: colorWithAlpha(BRAND_WHITE, 0.07),
-      goldGlow: colorWithAlpha(CANARY_GOLD, 0.22),
-      goldGlowStrong: colorWithAlpha(CANARY_GOLD, 0.44),
+      accentGlow: colorWithAlpha(SILVER, 0.22),
+      accentGlowStrong: colorWithAlpha(SILVER, 0.44),
     },
     semantic: {
       up: "#2EBD85",
       down: "#F6465D",
       warning: "#F5B544",
-      info: CANARY_GOLD,
+      info: SILVER,
     },
   },
   spacing: {
@@ -70,12 +70,12 @@ export const DESIGN_TOKENS = {
     dialog: "0 24px 72px rgba(0, 0, 0, 0.58)",
   },
   glow: {
-    card: `0 0 0 1px ${colorWithAlpha(CANARY_GOLD, 0.34)}, 0 0 24px ${colorWithAlpha(CANARY_GOLD, 0.2)}, 0 0 52px ${colorWithAlpha(CANARY_GOLD, 0.22)}`,
-    focus: `0 0 0 2px ${CANVAS}, 0 0 0 4px ${CANARY_GOLD}, 0 0 18px ${colorWithAlpha(CANARY_GOLD, 0.44)}`,
+    card: `0 0 0 1px ${colorWithAlpha(SILVER, 0.34)}, 0 0 24px ${colorWithAlpha(SILVER, 0.2)}, 0 0 52px ${colorWithAlpha(SILVER, 0.22)}`,
+    focus: `0 0 0 2px ${CANVAS}, 0 0 0 4px ${SILVER}, 0 0 18px ${colorWithAlpha(SILVER, 0.44)}`,
   },
   type: {
     sans: "Arial, Helvetica, sans-serif",
-    serif: "Georgia, serif",
+    serif: '"LM Roman", Georgia, serif',
     mono: "ui-monospace, SFMono-Regular, Consolas, monospace",
     xs: "0.75rem",
     sm: "0.875rem",

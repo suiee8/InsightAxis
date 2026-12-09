@@ -1,12 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { AmbientLayer } from "@/components/AmbientLayer";
+import { FacetMotion } from "@/components/facet/FacetMotion";
 import { DemoBanner } from "@/components/SystemStatus";
-import { PageAssembly } from "@/components/PageAssembly";
 import { CommandPalette } from "@/components/search/CommandPalette";
 import { Footer, Mast } from "@/components/shell";
-import { HeroCrosshair } from "@/components/HeroCrosshair";
 import { DESIGN_TOKENS } from "@/lib/design-tokens";
 import "./globals.css";
+import "./facet.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_ORIGIN ?? "http://localhost:3000"),
@@ -34,9 +33,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a className="skip" href="#main">
           Skip to content
         </a>
-        <AmbientLayer />
-        <HeroCrosshair />
-        <div className="shell">
+        <FacetMotion />
+        <div className="shell facet-shell">
           <Mast />
           <DemoBanner />
           <main id="main" tabIndex={-1}>
@@ -45,7 +43,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Footer />
           <div className="sr-only" id="announce" aria-live="polite" aria-atomic="true" />
         </div>
-        <PageAssembly />
         <CommandPalette />
       </body>
     </html>

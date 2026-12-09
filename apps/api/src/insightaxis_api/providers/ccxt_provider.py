@@ -97,7 +97,13 @@ class CcxtProvider:
             cls = getattr(ccxt_async, venue, None)
             if cls is None:
                 raise ValueError(f"ccxt has no exchange named {venue!r}")
-            exchange = cls({"enableRateLimit": True, "timeout": timeout_ms})
+            # Respect the machine's HTTP proxy and trust store for exchange traffic.
+            exchange = cls({
+                "enableRateLimit": True,
+                "timeout": timeout_ms,
+                "aiohttp_trust_env": True,
+                "options": {"include_OS_certificates": True},
+            })
             # Narrow the market types loaded where the venue exposes that option as a dict
             # (coinbase uses a string here, so it is left alone).
             fm = exchange.options.get("fetchMarkets")

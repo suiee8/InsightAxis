@@ -81,7 +81,7 @@ export const PALETTES: Record<ColorMode, Palette> = {
 export const PALETTE_LEGENDS: Record<ColorMode, string> = {
   mono: "Up candles are white; down candles are graphite.",
   classic: "Up candles are green; down candles are red.",
-  brand: "Up candles are white; down candles are canary gold.",
+  brand: "Up candles are white. Down candles are silver.",
 };
 
 export const CHART_CHROME = {

@@ -255,7 +255,11 @@ class RelayHub:
 def _default_pro(venue: str) -> Any:
     import ccxt.pro as ccxtpro
 
-    return getattr(ccxtpro, venue)({"enableRateLimit": True})
+    return getattr(ccxtpro, venue)({
+        "enableRateLimit": True,
+        "aiohttp_trust_env": True,
+        "options": {"include_OS_certificates": True},
+    })
 
 
 async def _close(ws: WebSocket, code: int, reason: str) -> None:
