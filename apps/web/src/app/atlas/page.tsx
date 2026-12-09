@@ -14,7 +14,7 @@ export default function AtlasPage() {
       <section className="page-intro inspector-layout atlas-intro">
         <div className="specimen-copy" style={{ alignSelf: "center" }}>
           <div className="kicker">
-            <Icon name="atlas" />
+            <Icon name="grid" />
             Asset atlas
           </div>
           <h1 id="page-title" className="page-title" data-build="title">
