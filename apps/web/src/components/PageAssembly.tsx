@@ -4,6 +4,7 @@ import { motionDisabled, subscribeMotion } from "@/lib/motion";
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { DESIGN_TOKENS } from "@/lib/design-tokens";
 
 const heading = 'h1, h2, h3, [data-build="title"]';
 const blocks = [
@@ -45,6 +46,7 @@ export function PageAssembly() {
     if (!surface || !context || !shell) return;
 
     const seen = new WeakSet<Element>();
+    const revealAnimations = new Set<Animation>();
     let sparks: Spark[] = [];
     let width = 0;
     let height = 0;
@@ -58,7 +60,7 @@ export function PageAssembly() {
       surface.width = Math.max(1, Math.round(width * ratio));
       surface.height = Math.max(1, Math.round(height * ratio));
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
-      context.fillStyle = "#fff";
+      context.fillStyle = DESIGN_TOKENS.colors.brand.accent;
     };
     const draw = (now: number) => {
       context.clearRect(0, 0, width, height);
@@ -106,6 +108,17 @@ export function PageAssembly() {
       visible.forEach(({ target, boundingClientRect }, index) => {
         observer.unobserve(target);
         seen.add(target);
+        if (target.matches(".panel, .card, .ai-block, .evidence-panel, .status-card")) {
+          const reveal = (target as HTMLElement).animate(
+            [
+              { opacity: 0.78, transform: "translateY(8px)" },
+              { opacity: 1, transform: "translateY(0)" },
+            ],
+            { duration: 320, delay: Math.min(index, 5) * 36, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
+          );
+          revealAnimations.add(reveal);
+          reveal.onfinish = () => revealAnimations.delete(reveal);
+        }
         animate(target as HTMLElement, boundingClientRect, now, index);
       });
       if (!frame && sparks.length) frame = requestAnimationFrame(draw);
@@ -130,6 +143,8 @@ export function PageAssembly() {
       cancelAnimationFrame(frame);
       frame = 0;
       sparks = [];
+      revealAnimations.forEach((animation) => animation.cancel());
+      revealAnimations.clear();
       context.clearRect(0, 0, width, height);
     };
     const refresh = () => {
@@ -149,6 +164,25 @@ export function PageAssembly() {
       cancelAnimationFrame(scanFrame);
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", refresh);
+      unsubscribeMotion();
+    };
+  }, [pathname]);
+
+  useEffect(() => {
+    const main = document.querySelector<HTMLElement>("#main");
+    if (!main || motionDisabled() || typeof main.animate !== "function") return;
+    const transition = main.animate(
+      [
+        { opacity: 0.9, transform: "translateY(4px)" },
+        { opacity: 1, transform: "translateY(0)" },
+      ],
+      { duration: 200, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" },
+    );
+    const unsubscribeMotion = subscribeMotion(() => {
+      if (motionDisabled()) transition.cancel();
+    });
+    return () => {
+      transition.cancel();
       unsubscribeMotion();
     };
   }, [pathname]);

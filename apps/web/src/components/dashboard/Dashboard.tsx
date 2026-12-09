@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DEFAULT_WATCHLIST, useDashboard, watchKey, type WatchItem } from "@/lib/dashboard-store";
+import { motionDisabled, subscribeMotion } from "@/lib/motion";
 import { useLiveQuote } from "@/lib/live-quote";
 import { getMarketClient, useMarketStore } from "@/lib/market/client";
 import { streamKey } from "@/lib/market/types";
@@ -60,6 +61,88 @@ const fmtPct = (x: number): string => `${x >= 0 ? "+" : ""}${x.toFixed(2)}%`;
 const fmtCompact = (x: number): string => x.toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 2 });
 const displaySymbol = (w: WatchItem): string => (w.symbol.split(":")[0] ?? w.symbol).replace("/", "");
 
+function PriceCountUp({ value, reference }: { value: number | null; reference?: number }) {
+  const element = useRef<HTMLSpanElement>(null);
+  const previous = useRef<number | null>(null);
+  const current = useRef(value);
+  const [displayed, setDisplayed] = useState(value);
+
+  useEffect(() => {
+    const prior = previous.current;
+    previous.current = value;
+    if (value === null || prior === null || value === prior || motionDisabled()) {
+      current.current = value;
+      setDisplayed(value);
+      return;
+    }
+
+    const from = current.current ?? prior;
+    const started = performance.now();
+    const direction = value > prior ? "up" : "down";
+    let frame = 0;
+    let lastFrame = 0;
+    let animation: Animation | undefined;
+    let done = false;
+
+    const finish = () => {
+      if (done) return;
+      done = true;
+      cancelAnimationFrame(frame);
+      animation?.cancel();
+      current.current = value;
+      setDisplayed(value);
+    };
+    const render = (now: number) => {
+      if (now - lastFrame < 1000 / 30) {
+        frame = requestAnimationFrame(render);
+        return;
+      }
+      lastFrame = now;
+      const progress = Math.min(1, (now - started) / 200);
+      const eased = 1 - (1 - progress) ** 3;
+      const next = from + (value - from) * eased;
+      current.current = next;
+      setDisplayed(next);
+      if (progress === 1) finish();
+      else frame = requestAnimationFrame(render);
+    };
+    const node = element.current;
+    if (node && typeof node.animate === "function") {
+      animation = node.animate(
+        [
+          { opacity: 0.62, transform: `translateY(${direction === "up" ? 2 : -2}px)` },
+          { opacity: 1, transform: "translateY(0)" },
+        ],
+        { duration: 200, easing: "ease-out" },
+      );
+    }
+    const unsubscribeMotion = subscribeMotion(() => {
+      if (motionDisabled()) finish();
+    });
+    const onVisibilityChange = () => {
+      if (document.hidden) finish();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    frame = requestAnimationFrame(render);
+    return () => {
+      cancelAnimationFrame(frame);
+      animation?.cancel();
+      unsubscribeMotion();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [value]);
+
+  return (
+    <span
+      ref={element}
+      className="quote-last"
+      aria-label={value === null ? "Last price unavailable" : `Last price ${fmtPrice(value)} USDT`}
+    >
+      {fmtPrice(displayed, reference)}
+    </span>
+  );
+}
+
 function SymbolHeader({ live, checking }: { live: boolean; checking: boolean }) {
   const sel = useDashboard((s) => s.selected);
   const tf = useDashboard((s) => s.tf);
@@ -86,9 +169,7 @@ function SymbolHeader({ live, checking }: { live: boolean; checking: boolean }) 
       </div>
       <div className="quote" aria-live="off">
         <div className="quote-row">
-          <span className="quote-last" aria-label={last === null ? "Last price unavailable" : `Last price ${fmtPrice(last)} USDT`}>
-            {fmtPrice(last)}
-          </span>
+          <PriceCountUp value={last} reference={last ?? undefined} />
           <span className="quote-unit">USDT</span>
           <span className="quote-chg" data-dir={chg === null ? undefined : chg >= 0 ? "up" : "down"} title={exchange ? "Change over the last 24 hours" : "Change since the previous close"}>
             {chg === null ? "—" : fmtPct(chg)}
