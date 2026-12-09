@@ -4,7 +4,9 @@ import { DemoBanner } from "@/components/SystemStatus";
 import { PageAssembly } from "@/components/PageAssembly";
 import { CommandPalette } from "@/components/search/CommandPalette";
 import { Footer, Mast } from "@/components/shell";
+import { HeroCrosshair } from "@/components/HeroCrosshair";
 import "./globals.css";
+import "./design-tokens.css";
 
 export const metadata: Metadata = {
   title: { default: "InsightAxis", template: "%s — InsightAxis" },
@@ -32,6 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         <AmbientLayer />
+        <HeroCrosshair />
         <div className="shell">
           <Mast />
           <DemoBanner />

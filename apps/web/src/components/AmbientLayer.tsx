@@ -1,127 +1,195 @@
 "use client";
 
 import { motionDisabled, subscribeMotion } from "@/lib/motion";
-
 import "./ambient-waves.css";
 import { useEffect, useRef } from "react";
+import { DESIGN_TOKENS } from "@/lib/design-tokens";
 
-const starCount = 56;
+type Quality = "full" | "reduced";
+
+function withAlpha(hex: string, alpha: number) {
+  const value = Number.parseInt(hex.slice(1), 16);
+  const red = (value >> 16) & 255;
+  const green = (value >> 8) & 255;
+  const blue = value & 255;
+  return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
+}
+
+function drawContours(
+  context: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  time: number,
+  quality: Quality,
+) {
+  context.clearRect(0, 0, width, height);
+  const white = DESIGN_TOKENS.colors.brand.white;
+  const gold = DESIGN_TOKENS.colors.brand.accent;
+  const paleGold = DESIGN_TOKENS.colors.brand.accentText;
+  const ink = context.createLinearGradient(0, 0, width, height * 0.4);
+  ink.addColorStop(0, withAlpha(white, 0.1));
+  ink.addColorStop(0.44, withAlpha(gold, 0.22));
+  ink.addColorStop(0.78, withAlpha(paleGold, 0.2));
+  ink.addColorStop(1, withAlpha(white, 0.08));
+
+  context.save();
+  context.strokeStyle = ink;
+  const reduced = quality === "reduced";
+  const layers = reduced ? 2 : 3;
+  const strands = reduced ? 7 : width < 650 ? 10 : 14;
+  const steps = reduced ? 64 : Math.min(144, Math.max(72, Math.ceil(width / 12)));
+
+  for (let layer = 0; layer < layers; layer += 1) {
+    const depth = (layer + 1) / layers;
+    const baseY = height * (0.2 + layer * 0.105);
+    const amplitude = height * (0.032 + depth * 0.023);
+    const gap = height * (reduced ? 0.004 : 0.0035);
+    const speed = 0.34 + depth * 0.42;
+    context.globalAlpha = 0.36 - depth * 0.07;
+    context.lineWidth = 0.55 + depth * 0.3;
+
+    for (let strand = 0; strand < strands; strand += 1) {
+      const offset = (strand - (strands - 1) / 2) * gap;
+      const phase = strand * 0.12 + layer * 1.7;
+      context.beginPath();
+      for (let step = 0; step <= steps; step += 1) {
+        const progress = step / steps;
+        const perspective = 0.28 + progress * 0.72;
+        const swell = Math.sin(progress * Math.PI * 2.2 - time * speed + phase);
+        const ripple = Math.sin(progress * Math.PI * 4.1 - time * (speed * 1.72) + phase * 0.6);
+        const counter = Math.cos(progress * Math.PI * 1.4 + time * (speed * 0.48) - phase);
+        const y = baseY + offset + amplitude * perspective * (0.68 * swell + 0.2 * ripple + 0.12 * counter);
+        const x = progress * width;
+        if (step === 0) context.moveTo(x, y);
+        else context.lineTo(x, y);
+      }
+      context.stroke();
+    }
+  }
+
+  context.globalAlpha = 0.12;
+  context.lineWidth = 0.6;
+  const vanishingX = width * 0.5;
+  const vanishingY = height * 0.15;
+  for (let ray = 0; ray <= 8; ray += 1) {
+    const endX = width * ray / 8;
+    context.beginPath();
+    context.moveTo(vanishingX, vanishingY);
+    context.lineTo(endX, height * 0.53);
+    context.stroke();
+  }
+  for (let line = 1; line <= 4; line += 1) {
+    const y = height * (0.18 + line * 0.075);
+    context.beginPath();
+    context.moveTo(0, y);
+    context.quadraticCurveTo(vanishingX, y - height * 0.035, width, y);
+    context.stroke();
+  }
+
+  context.globalAlpha = 0.5;
+  context.strokeStyle = withAlpha(white, 0.32);
+  context.lineWidth = 0.7;
+  for (let y = 16, tick = 0; y < height * 0.72; y += 72, tick += 1) {
+    const length = tick % 4 === 0 ? 9 : 5;
+    context.beginPath();
+    context.moveTo(12, y);
+    context.lineTo(12 + length, y);
+    context.moveTo(width - 12, y);
+    context.lineTo(width - 12 - length, y);
+    context.stroke();
+  }
+  context.restore();
+}
 
 export function AmbientLayer() {
-  const upperRef = useRef<HTMLCanvasElement>(null);
-  const lowerRef = useRef<HTMLCanvasElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const context = canvas?.getContext("2d");
-    const upperCanvas = upperRef.current;
-    const lowerCanvas = lowerRef.current;
-    if (!canvas || !context || !upperCanvas || !lowerCanvas) return;
+    if (!canvas || !context) return;
 
+    let width = 0;
+    let height = 0;
     let time = 0;
-    let previous = 0;
+    let lastFrame = 0;
     let frame = 0;
-    let drawWaves: () => void;
+    let slowFrames = 0;
+    let quality: Quality = "full";
+    let frozen = false;
 
-    const paint = () => {
+    const resize = () => {
       const width = document.documentElement.clientWidth;
       const height = window.innerHeight;
       const ratio = Math.min(window.devicePixelRatio || 1, 1.25);
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
-
-      const ribbon = (surface: HTMLCanvasElement, upper: boolean) => {
-        surface.width = canvas.width;
-        surface.height = Math.ceil(canvas.height / 2);
-        const ctx = surface.getContext("2d");
-        if (!ctx) return () => {};
-        const h = surface.height / ratio;
-        ctx.setTransform(surface.width / width, 0, 0, ratio, 0, 0);
-        const ink = ctx.createLinearGradient(0, 0, width, 0);
-        ink.addColorStop(0, upper ? "#ededed40" : "#ededed80");
-        ink.addColorStop(.46, "#ededed30");
-        ink.addColorStop(.82, upper ? "#f5f5f5ac" : "#ededed58");
-        ink.addColorStop(1, "#ededed46");
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = .8;
-        const strands = width < 650 ? 30 : 46;
-        const steps = Math.min(180, Math.max(64, Math.ceil(width / 10)));
-        const midline = new Float32Array(steps + 1);
-        const spread = new Float32Array(steps + 1);
-        const bend = new Float32Array(steps + 1);
-        return () => {
-          const t = upper ? time : time * .82 + 4;
-          for (let i = 0; i <= steps; i++) {
-            const x = 2 * Math.PI * i / steps;
-            // The short ripple overtakes the swell. A slower counter-wave
-            // changes the local amplitude and twists the ribbon through itself.
-            const swell = Math.sin(x - .39 * t);
-            const ripple = Math.sin(2.3 * x - 1.48 * t);
-            const counter = Math.cos(1.4 * x + .57 * t);
-            midline[i] = h * (.5 + swell * (.18 + .055 * counter) + .077 * ripple);
-            spread[i] = h * (.11 * Math.cos(x - .39 * t) + .052 * counter);
-            bend[i] = h * .055 * Math.sin(2 * x - .91 * t);
-          }
-          ctx.clearRect(0, 0, width, h);
-          ctx.beginPath();
-          for (let strand = 0; strand < strands; strand++) {
-            const depth = 2 * strand / (strands - 1) - 1;
-            for (let i = 0; i <= steps; i++) {
-              const y = midline[i]! + depth * spread[i]! + (1 - depth * depth) * bend[i]!;
-              if (i === 0) ctx.moveTo(0, y);
-              else ctx.lineTo(i * width / steps, y);
-            }
-          }
-          ctx.stroke();
-        };
-      };
-      const upper = ribbon(upperCanvas, true);
-      const lower = ribbon(lowerCanvas, false);
-      drawWaves = () => { upper(); lower(); };
-      drawWaves();
-      context.fillStyle = "#fff";
-      for (let index = 0; index < starCount; index++) {
-        const starX = ((index * 0.61803398875) % 1) * width;
-        const starY = ((index * 0.41421356237) % 1) * height;
-        const size = index % 13 === 0 ? 2 : 1;
-        context.globalAlpha = 0.18 + ((index * 0.7548776) % 1) * 0.55;
-        context.fillRect(starX, starY, size, size);
-      }
+      context.globalAlpha = 1;
+      drawContours(context, width, height, time, quality);
     };
 
-    const animate = (now: number) => {
-      if (previous) time += Math.min(now - previous, 64) / 1000;
-      previous = now;
-      drawWaves();
-      frame = requestAnimationFrame(animate);
+    const draw = (now: number) => {
+      if (now - lastFrame < 1000 / 30) {
+        frame = requestAnimationFrame(draw);
+        return;
+      }
+      if (lastFrame) time += Math.min(now - lastFrame, 64) / 1000;
+      lastFrame = now;
+      const started = performance.now();
+      drawContours(context, width, height, time, quality);
+      const duration = performance.now() - started;
+      slowFrames = duration > 24 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
+
+      if (slowFrames >= 6 && quality === "full") {
+        quality = "reduced";
+        slowFrames = 0;
+      } else if (slowFrames >= 10) {
+        frozen = true;
+        frame = 0;
+        return;
+      }
+      frame = requestAnimationFrame(draw);
+    };
+
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      lastFrame = 0;
     };
     const syncMotion = () => {
-      cancelAnimationFrame(frame);
-      previous = 0;
-      if (!document.hidden && !motionDisabled()) frame = requestAnimationFrame(animate);
+      stop();
+      if (document.hidden) return;
+      if (motionDisabled() || frozen) {
+        drawContours(context, width, height, time, quality);
+        return;
+      }
+      frame = requestAnimationFrame(draw);
     };
-    paint();
+    const onResize = () => {
+      width = document.documentElement.clientWidth;
+      height = window.innerHeight;
+      resize();
+    };
+
+    width = document.documentElement.clientWidth;
+    height = window.innerHeight;
+    resize();
     syncMotion();
     document.addEventListener("visibilitychange", syncMotion);
     const unsubscribeMotion = subscribeMotion(syncMotion);
-    window.addEventListener("resize", paint, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
     return () => {
-      cancelAnimationFrame(frame);
+      stop();
       document.removeEventListener("visibilitychange", syncMotion);
       unsubscribeMotion();
-      window.removeEventListener("resize", paint);
+      window.removeEventListener("resize", onResize);
     };
   }, []);
 
   return (
     <div id="starfield" aria-hidden="true">
-      <div className="ia-wave-layer">
-        <canvas className="ia-wave-stars" ref={canvasRef} />
-        <canvas className="ia-wave-upper" ref={upperRef} />
-        <canvas className="ia-wave-lower" ref={lowerRef} />
-      </div>
+      <canvas className="ia-wave-canvas" ref={canvasRef} />
     </div>
   );
 }
