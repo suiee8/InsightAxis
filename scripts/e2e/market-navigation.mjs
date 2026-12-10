@@ -27,6 +27,18 @@ try {
     assert.equal(await page.locator(".bull-stage button").count(), 0);
     assert.equal(await page.locator(".market-card").count(), 4);
     assert.equal(await page.getByRole("button", { name: "Tools", exact: true }).count(), 0);
+    const stars = page.locator(".starfield-surface");
+    const animatedLayers = () => stars.evaluateAll(surfaces =>
+      surfaces.filter(surface => surface.getAnimations().some(animation => animation.playState === "running")).length,
+    );
+    assert.equal(await animatedLayers(), 0, "Reduced motion keeps the starfield still");
+    assert.equal(await page.locator(".starfield-entrance").count(), 0);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.locator('.starfield[data-motion="on"]').waitFor();
+    assert.ok(await animatedLayers() > 0, "Starfield layers animate when motion is enabled");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.locator('.starfield[data-motion="off"]').waitFor();
+    assert.equal(await animatedLayers(), 0, "The animation stops when reduced motion is enabled again");
 
     await nav("Markets").click();
     await page.getByRole("link", { name: "Gold", exact: true }).click();
@@ -124,7 +136,7 @@ try {
     assert.equal(await timeframe.inputValue(), "1d");
 
     assert.deepEqual(errors, []);
-    console.log(`PASS ${width}px · automatic 3D · deep links · one chart · ${bars} candles · quote recovery and direction · planner journal`);
+    console.log(`PASS ${width}px · automatic 3D · starfield motion preference · deep links · one chart · ${bars} candles · quote recovery and direction · planner journal`);
     await context.close();
   }
 } finally {

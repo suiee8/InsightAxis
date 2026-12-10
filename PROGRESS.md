@@ -24,6 +24,12 @@ The workspace checks below were run for [the streaming-quote and motion revision
 
 The API suite recorded 395 passes and 5 skips during the [workspace redesign](https://github.com/suiee8/InsightAxis/commit/92578018b2b643af5b566655e9a604b6bae6eee5). The run used `POLARS_SKIP_CPU_CHECK=1` for a Windows Polars startup issue.
 
+## Dashboard animation verification
+
+A headless Edge profile at 1440 and 390 CSS pixels recorded zero starfield canvas fills during steady-state motion and pointer movement. The previous background issued about 39,000 and 10,000 fills respectively during the same sample. The star layers drift on the compositor, the title burst draws within its own bounds, and the bull fades in after its first rendered frame.
+
+The production build and 153 web tests passed. Web lint reported two existing warnings. The browser smoke test passed at both widths with real candle history required and checked that the starfield starts and stops when the reduced-motion preference changes. The Dashboard audit passed at 1440, 768, and 390 CSS pixels with zero accessibility violations or horizontal overflow.
+
 ## Hosted verification
 
 Hosted HTTPS, a real Google sign-in, and delivery through configured notification clients require checks against the target deployment. [Deployment checklist](docs/DEPLOYMENT.md#api-boundaries-and-checks)

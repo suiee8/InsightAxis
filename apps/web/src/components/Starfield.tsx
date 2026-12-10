@@ -14,13 +14,13 @@ function random(seed: number) {
 }
 
 function sizeCanvas(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, width: number, height: number) {
-  const ratio = Math.min(window.devicePixelRatio || 1, 1.7);
+  const ratio = Math.min(window.devicePixelRatio || 1, 1.7, Math.sqrt(2_400_000 / (width * height)));
   canvas.width = Math.max(1, Math.round(width * ratio));
   canvas.height = Math.max(1, Math.round(height * ratio));
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 }
 
-function sparkle(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number) {
+function sparkle(ctx: CanvasRenderingContext2D | Path2D, x: number, y: number, radius: number) {
   ctx.moveTo(x, y - radius * 3);
   ctx.quadraticCurveTo(x + radius * .13, y - radius * .18, x + radius * 2.2, y);
   ctx.quadraticCurveTo(x + radius * .15, y + radius * .15, x, y + radius * 3);
@@ -32,98 +32,112 @@ function makeStars(width: number, height: number) {
   const rand = random(4871);
   const referenceCount = Math.min(305, Math.max(75, Math.round(width * height / 4500)));
   return Array.from({ length: Math.round(referenceCount * 1.65) }, (_, index) => ({
-    x: rand(), y: rand(), depth: .15 + rand() * .87,
+    x: rand(), y: rand(), layer: Math.floor(rand() * 3),
     radius: .41 + rand() ** 2.4 * .85, opacity: .18 + rand() ** 1.65 * .7,
-    phase: rand() * 6.28, flare: index % 41 === 9,
+    flare: index % 41 === 9,
   }));
 }
 
-const wrap = (value: number, size: number) => ((value % size) + size) % size - 20;
+const depths = [.32, .65, 1];
 
 export function Starfield() {
-  const surface = useRef<HTMLCanvasElement>(null);
+  const field = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const canvas = surface.current;
-    const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
+    const root = field.current;
+    if (!root) return;
+    const layers = [...root.querySelectorAll("canvas")].map(canvas => ({
+      canvas, ctx: canvas.getContext("2d"), layer: canvas.parentElement!,
+    }));
 
     const listeners = new AbortController();
     const passive = { signal: listeners.signal, passive: true };
-    let width = 0, height = 0, frame = 0, last = 0, time = 0;
-    let pointerX = 0, pointerY = 0, smoothX = 0, smoothY = 0;
+    let width = 0, height = 0, ratio = 0, frame = 0;
+    let pointerX = 0, pointerY = 0;
     let animated = !motionDisabled();
-    let stars: ReturnType<typeof makeStars> = [];
-    ctx.fillStyle = "white";
 
-    function paint() {
-      if (!ctx) return;
-      ctx.clearRect(0, 0, width, height);
-      const scroll = animated ? window.scrollY : 0;
-      for (const star of stars) {
-        const x = wrap(star.x * (width + 40) - smoothX * star.depth * 12 + time * .38 * star.depth + 40, width + 40);
-        const y = wrap(star.y * (height + 40) - smoothY * star.depth * 8 - scroll * star.depth * .104 + 20, height + 40);
-        const alpha = star.opacity * (.84 + .16 * Math.sin(time * .27 + star.phase));
-        ctx.globalAlpha = star.flare ? alpha * .87 : alpha;
+    function resize() {
+      const { clientWidth, clientHeight } = layers[0]!.layer;
+      if (!clientWidth || !clientHeight) return;
+      if (width === clientWidth && height === clientHeight && ratio === window.devicePixelRatio) return;
+      width = clientWidth;
+      height = clientHeight;
+      ratio = window.devicePixelRatio;
+      for (const { canvas, ctx } of layers) {
+        if (!ctx) continue;
+        sizeCanvas(canvas, ctx, width, height);
+        ctx.fillStyle = "white";
+      }
+      for (const star of makeStars(width, height)) {
+        const ctx = layers[star.layer]?.ctx;
+        if (!ctx) continue;
+        const x = star.x * width;
+        const y = star.y * height;
+        ctx.globalAlpha = star.opacity * (star.flare ? .87 : 1);
         ctx.beginPath();
         if (star.flare) sparkle(ctx, x, y, Math.max(.72, star.radius) * 1.4);
         else ctx.arc(x, y, star.radius, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.globalAlpha = 1;
     }
 
-    function tick(now: number) {
-      if (!animated || document.hidden) return;
-      if (!last || now - last >= 1000 / 30 - 1) {
-        const elapsed = last ? Math.min(.12, (now - last) / 1000) : 0;
-        last = now;
-        const smoothing = 1 - Math.exp(-elapsed * 5.7);
-        smoothX += (pointerX - smoothX) * smoothing;
-        smoothY += (pointerY - smoothY) * smoothing;
-        time += elapsed;
-        paint();
-      }
-      frame = requestAnimationFrame(tick);
+    function moveLayers() {
+      frame = 0;
+      const x = animated ? -pointerX * 12 : 0;
+      const y = animated ? -pointerY * 8 - Math.min(18, Math.max(0, window.scrollY) * .025) : 0;
+      layers.forEach(({ layer }, index) => {
+        const depth = depths[index]!;
+        layer.style.transform = `translate3d(${x * depth}px, ${y * depth}px, 0)`;
+      });
     }
 
-    function sync() {
-      cancelAnimationFrame(frame);
-      last = 0;
-      if (document.hidden) return;
-      paint();
-      if (animated) frame = requestAnimationFrame(tick);
+    function queueMove() {
+      if (!frame && animated && !document.hidden) frame = requestAnimationFrame(moveLayers);
     }
 
-    function resize() {
-      if (!canvas || !ctx) return;
-      width = document.documentElement.clientWidth;
-      height = window.innerHeight;
-      sizeCanvas(canvas, ctx, width, height);
-      ctx.fillStyle = "white";
-      stars = makeStars(width, height);
-      sync();
-    }
+    const syncVisibility = () => { root.dataset.paused = String(document.hidden); };
 
     window.addEventListener("pointermove", event => {
       if (!animated || event.pointerType === "touch") return;
       pointerX = 2 * event.clientX / window.innerWidth - 1;
       pointerY = 2 * event.clientY / window.innerHeight - 1;
+      queueMove();
     }, passive);
+    document.documentElement.addEventListener("pointerleave", () => {
+      pointerX = pointerY = 0;
+      queueMove();
+    }, passive);
+    window.addEventListener("scroll", queueMove, passive);
     window.addEventListener("resize", resize, passive);
-    document.addEventListener("visibilitychange", sync, passive);
-    const unsubscribe = subscribeMotion(() => {
+    document.addEventListener("visibilitychange", syncVisibility, passive);
+    const syncMotion = () => {
       animated = !motionDisabled();
-      if (!animated) pointerX = pointerY = smoothX = smoothY = time = 0;
-      sync();
-    });
+      root.dataset.motion = animated ? "on" : "off";
+      if (!animated) pointerX = pointerY = 0;
+      cancelAnimationFrame(frame);
+      moveLayers();
+    };
+    const unsubscribe = subscribeMotion(syncMotion);
+    const observer = new ResizeObserver(resize);
+    observer.observe(root);
     resize();
+    syncMotion();
+    syncVisibility();
     return () => {
       listeners.abort();
       unsubscribe();
+      observer.disconnect();
       cancelAnimationFrame(frame);
     };
   }, []);
-  return <canvas className="starfield" ref={surface} aria-hidden="true" />;
+  return (
+    <div className="starfield" ref={field} aria-hidden="true">
+      {depths.map((depth) => (
+        <div className="starfield-layer" key={depth}>
+          <canvas className="starfield-surface" />
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function titlePoints(element: HTMLElement, count: number, rand: () => number) {
@@ -159,7 +173,6 @@ export function StarfieldEntrance({ heading }: { heading: RefObject<HTMLHeadingE
     if (!ctx) return;
     canvas.className = "starfield-entrance";
     canvas.setAttribute("aria-hidden", "true");
-    document.body.append(canvas);
     let frame = 0;
     const listeners = new AbortController();
     const stop = () => {
@@ -192,31 +205,60 @@ export function StarfieldEntrance({ heading }: { heading: RefObject<HTMLHeadingE
         }),
       );
       if (!particles.length) return stop();
-      sizeCanvas(canvas, ctx, width, height);
+      // Each projected path stays between its two endpoints. Allow room for the largest flare.
+      let left = width, top = height, right = 0, bottom = 0;
+      for (const p of particles) {
+        const zoom = 800 / (800 - p.depth);
+        left = Math.min(left, width / 2 + Math.min(p.x, p.originX * zoom));
+        right = Math.max(right, width / 2 + Math.max(p.x, p.originX * zoom));
+        top = Math.min(top, height / 2 + Math.min(p.y, p.originY * zoom));
+        bottom = Math.max(bottom, height / 2 + Math.max(p.y, p.originY * zoom));
+      }
+      const padding = 40;
+      left = Math.max(0, Math.floor(left - padding));
+      top = Math.max(0, Math.floor(top - padding));
+      const canvasWidth = Math.min(width, Math.ceil(right + padding)) - left;
+      const canvasHeight = Math.min(height, Math.ceil(bottom + padding)) - top;
+      if (canvasWidth <= 0 || canvasHeight <= 0) return stop();
+      Object.assign(canvas.style, {
+        left: `${left}px`, top: `${top}px`, width: `${canvasWidth}px`, height: `${canvasHeight}px`,
+      });
+      sizeCanvas(canvas, ctx, canvasWidth, canvasHeight);
       ctx.fillStyle = "white";
-      window.addEventListener("scroll", stop, { passive: true, signal: listeners.signal });
-      const start = performance.now();
+      const passive = { passive: true, signal: listeners.signal };
+      window.addEventListener("scroll", stop, passive);
+      document.addEventListener("visibilitychange", stop, passive);
+      document.body.append(canvas);
+      const opacitySteps = 24;
+      let start: number | undefined;
       const draw = (now: number) => {
-        ctx.clearRect(0, 0, width, height);
-        if (now - start >= 890 || document.hidden) {
-          stop();
-          return;
-        }
+        start ??= now;
+        const elapsed = now - start;
+        if (elapsed >= 890 || document.hidden) return stop();
+        ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+        const paths: Path2D[] = [];
         for (const p of particles) {
-          const progress = (now - start - p.delay) / p.duration;
+          const progress = (elapsed - p.delay) / p.duration;
           if (progress <= 0 || progress >= 1) continue;
           const remaining = (1 - progress) ** 2.35;
           const zoom = 800 / (800 - p.depth * remaining);
-          const x = width / 2 + (p.x + (p.originX - p.x) * remaining) * zoom;
-          const y = height / 2 + (p.y + (p.originY - p.y) * remaining) * zoom;
+          const x = width / 2 - left + (p.x + (p.originX - p.x) * remaining) * zoom;
+          const y = height / 2 - top + (p.y + (p.originY - p.y) * remaining) * zoom;
           const size = p.size * zoom * (.7 + remaining * 1.35);
-          ctx.globalAlpha = p.opacity * Math.min(1, progress * 8) * Math.min(1, (1 - progress) / .21);
-          ctx.beginPath();
-          if (p.flare) sparkle(ctx, x, y, size);
-          else ctx.arc(x, y, size * .5, 0, Math.PI * 2);
-          ctx.fill();
+          const alpha = p.opacity * Math.min(1, progress * 8) * Math.min(1, (1 - progress) / .21);
+          const step = Math.round(alpha * opacitySteps);
+          if (!step) continue;
+          const path = paths[step] ??= new Path2D();
+          if (p.flare) sparkle(path, x, y, size);
+          else {
+            path.moveTo(x + size * .5, y);
+            path.arc(x, y, size * .5, 0, Math.PI * 2);
+          }
         }
-        ctx.globalAlpha = 1;
+        paths.forEach((path, step) => {
+          ctx.globalAlpha = step / opacitySteps;
+          ctx.fill(path);
+        });
         frame = requestAnimationFrame(draw);
       };
       frame = requestAnimationFrame(draw);

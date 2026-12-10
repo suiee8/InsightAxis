@@ -33,13 +33,12 @@ export default function BullCanvas({ onReady }: { onReady(ready: boolean): void 
       onReady(false);
       return;
     }
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     renderer.toneMapping = ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1;
     const scene = new Scene();
     const studio = new RoomEnvironment();
     const lighting = new PMREMGenerator(renderer);
-    const reflections = lighting.fromScene(studio, 0.08);
+    const reflections = lighting.fromScene(studio, 0.08, 0.1, 100, { size: 64 });
     scene.environment = reflections.texture;
     scene.environmentIntensity = 0.46;
     studio.dispose();
@@ -65,6 +64,7 @@ export default function BullCanvas({ onReady }: { onReady(ready: boolean): void 
     let disposed = false;
     let visible = true;
     let contextLost = false;
+    let rendered = false;
     let model: Object3D | undefined;
     let orbitRadius = 2.1;
     let halfHeight = 1.7;
@@ -83,6 +83,10 @@ export default function BullCanvas({ onReady }: { onReady(ready: boolean): void 
       controls.update(lastFrame ? Math.min((now - lastFrame) / 1000, 0.05) : 0);
       lastFrame = now;
       renderer.render(scene, camera);
+      if (!rendered) {
+        rendered = true;
+        onReady(true);
+      }
       if (controls.autoRotate) requestDraw();
     }
     function syncMotion() {
@@ -110,7 +114,8 @@ export default function BullCanvas({ onReady }: { onReady(ready: boolean): void 
       camera.top = half;
       camera.bottom = -half;
       camera.updateProjectionMatrix();
-      renderer.setSize(width, height);
+      const displayedScale = node.getBoundingClientRect().width / width;
+      renderer.setDrawingBufferSize(width, height, Math.min(devicePixelRatio, 1.5) * displayedScale);
       requestDraw();
     };
     const observer = new ResizeObserver(resize);
@@ -128,15 +133,13 @@ export default function BullCanvas({ onReady }: { onReady(ready: boolean): void 
     const lost = (event: Event) => {
       event.preventDefault();
       contextLost = true;
+      rendered = false;
       onReady(false);
       syncVisibility();
     };
     const restored = () => {
       contextLost = false;
-      if (model) {
-        resize();
-        onReady(true);
-      }
+      if (model) resize();
     };
     renderer.domElement.addEventListener("webglcontextlost", lost);
     renderer.domElement.addEventListener("webglcontextrestored", restored);
@@ -156,11 +159,6 @@ export default function BullCanvas({ onReady }: { onReady(ready: boolean): void 
       scene.add(model);
       node.append(renderer.domElement);
       resize();
-      if (!contextLost) {
-        renderer.render(scene, camera);
-        onReady(true);
-      }
-      requestDraw();
     }, undefined, () => { if (!disposed) onReady(false); });
     return () => {
       disposed = true;
