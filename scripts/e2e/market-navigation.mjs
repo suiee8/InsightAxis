@@ -32,12 +32,10 @@ try {
       surfaces.filter(surface => surface.getAnimations().some(animation => animation.playState === "running")).length,
     );
     assert.equal(await animatedLayers(), 0, "Reduced motion keeps the starfield still");
-    assert.equal(await page.locator(".starfield-entrance").count(), 0);
+    assert.equal(await page.locator(".starfield-entrance").isVisible(), false);
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.locator('.starfield[data-motion="on"]').waitFor();
     assert.ok(await animatedLayers() > 0, "Starfield layers animate when motion is enabled");
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.locator('.starfield[data-motion="off"]').waitFor();
     assert.equal(await animatedLayers(), 0, "The animation stops when reduced motion is enabled again");
 
     await nav("Markets").click();

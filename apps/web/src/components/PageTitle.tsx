@@ -1,6 +1,4 @@
-"use client";
-
-import { useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { StarfieldEntrance } from "./Starfield";
 
 export function PageTitle({
@@ -12,12 +10,11 @@ export function PageTitle({
   className?: string;
   animate?: boolean;
 }) {
-  const heading = useRef<HTMLHeadingElement>(null);
   return (
-    <h1 ref={heading} id={id} className={className}>
-      <span data-entrance-title>{primary}</span>{" "}
-      <em data-entrance-title>{accent}</em>
-      {animate && <StarfieldEntrance heading={heading} />}
+    <h1 id={id} className={animate ? `${className} starfield-title` : className}>
+      <span>{primary}</span>{" "}
+      <em>{accent}</em>
+      {animate && <StarfieldEntrance />}
     </h1>
   );
 }

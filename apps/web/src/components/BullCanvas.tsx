@@ -1,182 +1,196 @@
 "use client";
 
-import { motionDisabled, subscribeMotion } from "@/lib/motion";
-
 import { useEffect, useRef } from "react";
-import {
-  ACESFilmicToneMapping, Box3, Color, DirectionalLight, HemisphereLight,
-  Group, OrthographicCamera, PMREMGenerator, Scene, Vector3, WebGLRenderer, type Object3D, type Mesh,
-} from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { OrthographicCamera } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
-
-function disposeModel(model: Object3D) {
-  model.traverse((child) => {
-    const mesh = child as Mesh;
-    if (!mesh.isMesh) return;
-    mesh.geometry.dispose();
-    for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) material.dispose();
-  });
-}
+import { motionDisabled, subscribeMotion } from "@/lib/motion";
+import type { BullFrame, BullRenderEvent, BullRenderMessage } from "./bull-scene";
 
 export default function BullCanvas({ onReady }: { onReady(ready: boolean): void }) {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const node = host.current;
-    if (!node) return;
-    let renderer: WebGLRenderer;
-    try {
-      renderer = new WebGLRenderer({ antialias: true, alpha: true });
-    } catch {
-      onReady(false);
-      return;
-    }
-    renderer.toneMapping = ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1;
-    const scene = new Scene();
-    const studio = new RoomEnvironment();
-    const lighting = new PMREMGenerator(renderer);
-    const reflections = lighting.fromScene(studio, 0.08, 0.1, 100, { size: 64 });
-    scene.environment = reflections.texture;
-    scene.environmentIntensity = 0.46;
-    studio.dispose();
-    lighting.dispose();
-    const camera = new OrthographicCamera(-2, 2, 2, -2, 0.1, 50);
+    const element = host.current;
+    if (!element) return;
+    const node = element;
+
+    const lifetime = new AbortController();
+    const { signal } = lifetime;
+    const modelUrl = new URL("/atlas-bull.glb", window.location.href).href;
+    const camera = new OrthographicCamera();
     camera.position.set(6.15, 1.34, 5.34);
-    const controls = new OrbitControls(camera, renderer.domElement);
+    const controls = new OrbitControls(camera, node);
     controls.enablePan = false;
     controls.enableZoom = false;
-    controls.enableDamping = true;
-
-    controls.autoRotateSpeed = 0.65;
-    controls.minPolarAngle = Math.PI * 0.30;
-    controls.maxPolarAngle = Math.PI * 0.60;
+    controls.autoRotateSpeed = .65;
+    controls.minPolarAngle = Math.PI * .30;
+    controls.maxPolarAngle = Math.PI * .60;
     controls.update();
-    scene.add(new HemisphereLight(0xffffff, 0x444444, 2.0));
-    for (const [x, y, z, intensity] of [[2, 5, 5, 3.6], [-5, 4, -4, 5.1], [4, 2, -3, 2.1]] as const) {
-      const light = new DirectionalLight(new Color(0xffffff), intensity);
-      light.position.set(x, y, z);
-      scene.add(light);
+
+    let canvas: HTMLCanvasElement | undefined;
+    let worker: Worker | undefined;
+    let local: { draw(frame: BullFrame): void; dispose(): void } | undefined;
+    let drawSurface: ((frame: BullFrame) => void) | undefined;
+    let ready = false, presented = false, visible = false, inFlight = false, dirty = true;
+    let frame = 0, lastFrame = 0, yaw = 0;
+    let size: Pick<BullFrame, "width" | "height" | "pixelRatio"> | undefined;
+
+    function schedule() {
+      if (!signal.aborted && ready && visible && !document.hidden && !inFlight && !frame) {
+        frame = requestAnimationFrame(draw);
+      }
     }
 
-    let disposed = false;
-    let visible = true;
-    let contextLost = false;
-    let rendered = false;
-    let model: Object3D | undefined;
-    let orbitRadius = 2.1;
-    let halfHeight = 1.7;
-    let frame = 0;
-    let lastFrame = 0;
     function requestDraw() {
-      if (!frame && !disposed && !contextLost && model && visible && !document.hidden) frame = requestAnimationFrame(draw);
+      dirty = true;
+      schedule();
     }
+
     function draw(now: number) {
       frame = 0;
-      if (disposed || contextLost || !model || !visible || document.hidden) return;
-      if (lastFrame && now - lastFrame < 1000 / 30 - 1 && controls.autoRotate) {
-        requestDraw();
+      if (!ready || !visible || document.hidden || !drawSurface || !size) return;
+      if (!dirty && lastFrame && now - lastFrame < 1000 / 30 - 1) {
+        schedule();
         return;
       }
-      controls.update(lastFrame ? Math.min((now - lastFrame) / 1000, 0.05) : 0);
+      inFlight = true;
+      controls.update(lastFrame ? Math.min((now - lastFrame) / 1000, .05) : 0);
       lastFrame = now;
-      renderer.render(scene, camera);
-      if (!rendered) {
-        rendered = true;
-        onReady(true);
-      }
-      if (controls.autoRotate) requestDraw();
+      dirty = false;
+      drawSurface({ ...size, eye: camera.position.toArray(), yaw });
     }
+
+    function detachSurface() {
+      ready = presented = inFlight = false;
+      drawSurface = undefined;
+      worker?.terminate();
+      worker = undefined;
+      local?.dispose();
+      local = undefined;
+      canvas?.remove();
+    }
+
+    function notify(event: BullRenderEvent) {
+      if (signal.aborted) return;
+      if (event === "failed") {
+        const wasWorker = Boolean(worker);
+        detachSurface();
+        onReady(false);
+        if (wasWorker) startLocal();
+      } else if (event === "lost") {
+        ready = presented = inFlight = false;
+        onReady(false);
+      } else if (event === "ready") {
+        ready = true;
+        requestDraw();
+      } else {
+        inFlight = false;
+        if (!ready) return;
+        if (!presented) {
+          presented = true;
+          onReady(true);
+        }
+        if (controls.autoRotate || dirty) schedule();
+      }
+    }
+
+    function attachCanvas() {
+      canvas = document.createElement("canvas");
+      node.append(canvas);
+      return canvas;
+    }
+
+    function startLocal() {
+      const surface = attachCanvas();
+      void import("./bull-scene").then(({ loadBullScene }) => loadBullScene(surface, modelUrl, signal, notify))
+        .then(result => {
+          if (signal.aborted) {
+            result.dispose();
+            return;
+          }
+          local = result;
+          drawSurface = (pose) => {
+            try {
+              result.draw(pose);
+            } catch {
+              notify("failed");
+            }
+          };
+          notify("ready");
+        }, () => notify("failed"));
+    }
+
+    function start() {
+      if (!("transferControlToOffscreen" in HTMLCanvasElement.prototype) || typeof Worker === "undefined") {
+        startLocal();
+        return;
+      }
+      try {
+        const offscreen = attachCanvas().transferControlToOffscreen();
+        const renderWorker = new Worker(new URL("./bull.worker.ts", import.meta.url), { type: "module", name: "dashboard-bull" });
+        worker = renderWorker;
+        renderWorker.onmessage = ({ data }: MessageEvent<BullRenderEvent>) => notify(data);
+        renderWorker.onerror = () => notify("failed");
+        renderWorker.onmessageerror = () => notify("failed");
+        const startMessage: BullRenderMessage = { type: "start", canvas: offscreen, modelUrl };
+        renderWorker.postMessage(startMessage, [offscreen]);
+        drawSurface = (pose) => {
+          const message: BullRenderMessage = { type: "draw", frame: pose };
+          renderWorker.postMessage(message);
+        };
+      } catch {
+        detachSurface();
+        startLocal();
+      }
+    }
+
     function syncMotion() {
       controls.autoRotate = !motionDisabled();
-      controls.enableDamping = !motionDisabled();
+      controls.enableDamping = controls.autoRotate;
       requestDraw();
     }
     function syncVisibility() {
       cancelAnimationFrame(frame);
-      frame = 0;
-      lastFrame = 0;
+      frame = lastFrame = 0;
       requestDraw();
     }
-    syncMotion();
-    controls.addEventListener("change", requestDraw);
-    const unsubscribeMotion = subscribeMotion(syncMotion);
-    document.addEventListener("visibilitychange", syncVisibility);
-    const resize = () => {
+    function resizeSurface() {
       const { clientWidth: width, clientHeight: height } = node;
       if (!width || !height) return;
-      const aspect = width / height;
-      const half = Math.max(halfHeight, orbitRadius / aspect);
-      camera.left = -half * aspect;
-      camera.right = half * aspect;
-      camera.top = half;
-      camera.bottom = -half;
-      camera.updateProjectionMatrix();
-      const displayedScale = node.getBoundingClientRect().width / width;
-      renderer.setDrawingBufferSize(width, height, Math.min(devicePixelRatio, 1.5) * displayedScale);
+      const scale = node.getBoundingClientRect().width / width;
+      size = { width, height, pixelRatio: Math.min(devicePixelRatio, 1.5) * scale };
       requestDraw();
-    };
-    const observer = new ResizeObserver(resize);
-    observer.observe(node);
-    const visibility = new IntersectionObserver(([entry]) => { visible = Boolean(entry?.isIntersecting); syncVisibility(); });
-    visibility.observe(node);
-    const rotate = (event: KeyboardEvent) => {
-      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-      if (!model) return;
-      event.preventDefault();
-      model.rotation.y += event.key === "ArrowLeft" ? -0.16 : 0.16;
-      requestDraw();
-    };
-    node.addEventListener("keydown", rotate);
-    const lost = (event: Event) => {
-      event.preventDefault();
-      contextLost = true;
-      rendered = false;
-      onReady(false);
+    }
+
+    controls.addEventListener("change", requestDraw);
+    const unsubscribeMotion = subscribeMotion(syncMotion);
+    syncMotion();
+    document.addEventListener("visibilitychange", syncVisibility, { signal });
+    window.addEventListener("resize", resizeSurface, { signal, passive: true });
+    const resize = new ResizeObserver(resizeSurface);
+    resize.observe(node);
+    const intersection = new IntersectionObserver(([entry]) => {
+      visible = Boolean(entry?.isIntersecting);
       syncVisibility();
-    };
-    const restored = () => {
-      contextLost = false;
-      if (model) resize();
-    };
-    renderer.domElement.addEventListener("webglcontextlost", lost);
-    renderer.domElement.addEventListener("webglcontextrestored", restored);
-    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load("/atlas-bull.glb", ({ scene: sculpture }) => {
-      if (disposed) {
-        disposeModel(sculpture);
-        return;
-      }
-      const bounds = new Box3().setFromObject(sculpture);
-      const size = bounds.getSize(new Vector3());
-      orbitRadius = Math.hypot(size.x, size.z) * 0.54;
-      halfHeight = size.y * 0.64;
-      sculpture.position.sub(bounds.getCenter(new Vector3()));
-      const pivot = new Group();
-      pivot.add(sculpture);
-      model = pivot;
-      scene.add(model);
-      node.append(renderer.domElement);
-      resize();
-    }, undefined, () => { if (!disposed) onReady(false); });
+    });
+    intersection.observe(node);
+    node.addEventListener("keydown", (event) => {
+      if (!presented || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+      event.preventDefault();
+      yaw += event.key === "ArrowLeft" ? -.16 : .16;
+      requestDraw();
+    }, { signal });
+    resizeSurface();
+    start();
+
     return () => {
-      disposed = true;
+      lifetime.abort();
       cancelAnimationFrame(frame);
-      observer.disconnect();
-      visibility.disconnect();
-      node.removeEventListener("keydown", rotate);
-      renderer.domElement.removeEventListener("webglcontextlost", lost);
-      renderer.domElement.removeEventListener("webglcontextrestored", restored);
+      resize.disconnect();
+      intersection.disconnect();
       unsubscribeMotion();
-      document.removeEventListener("visibilitychange", syncVisibility);
       controls.removeEventListener("change", requestDraw);
       controls.dispose();
-      if (model) disposeModel(model);
-      reflections.dispose();
-      renderer.dispose();
-      renderer.forceContextLoss();
-      renderer.domElement.remove();
+      detachSurface();
     };
   }, [onReady]);
   return <div className="bull-canvas" ref={host} tabIndex={0} role="group" aria-label="3D bull sculpture. Use the left and right arrow keys to rotate." />;

@@ -26,9 +26,11 @@ The API suite recorded 395 passes and 5 skips during the [workspace redesign](ht
 
 ## Dashboard animation verification
 
-A headless Edge profile at 1440 and 390 CSS pixels recorded zero starfield canvas fills during steady-state motion and pointer movement. The previous background issued about 39,000 and 10,000 fills respectively during the same sample. The star layers drift on the compositor, the title burst draws within its own bounds, and the bull fades in after its first rendered frame.
+The starfield and the denser title burst are included in the first page render and animate via CSS transforms and opacity. The bull renders in a worker where canvas transfer is supported. It loads the prefiltered studio lighting and warms the shaders before fading in. Regenerate the lighting asset with `node scripts/bake-bull-lighting.mjs`.
 
-The production build and 153 web tests passed. Web lint reported two existing warnings. The browser smoke test passed at both widths with real candle history required and checked that the starfield starts and stops when the reduced-motion preference changes. The Dashboard audit passed at 1440, 768, and 390 CSS pixels with zero accessibility violations or horizontal overflow.
+Run `node scripts/e2e/dashboard-motion.mjs` against the running app to check the first-render particles, ongoing star motion, worker rendering, and the 3D fallback. The browser checks cover desktop and mobile layouts at 1440 and 390 CSS pixels.
+
+The production motion test saw the burst on the same frame as the heading at both widths. Its longest frame gaps during worker startup were 32 ms at 1440 px and 17 ms at 390 px in headless Edge. The production build, all 153 web tests, and the desktop and mobile market smoke tests passed. The Dashboard audit reported zero accessibility violations or horizontal overflow at 1440, 768, and 390 px. Web lint reported two existing warnings.
 
 ## Hosted verification
 
