@@ -9,7 +9,6 @@ import { SourceScope } from "@/components/phase12/SourceScope";
 import { usePhase12 } from "@/components/phase12/usePhase12";
 import { pctLabel, timeLabel, type Activity, type Phase12Index, type Provenance as Receipt } from "@/lib/phase12";
 
-const LayoutStudio = dynamic(() => import("./LayoutStudio").then((module) => module.LayoutStudio), { ssr: false });
 const LedgerView = dynamic(() => import("./LedgerView").then((module) => module.LedgerView), { ssr: false });
 const SavedAnalyses = dynamic(() => import("./SavedAnalyses").then((module) => module.SavedAnalyses), { ssr: false });
 
@@ -62,7 +61,7 @@ export function CollectionHub() {
   const [tab, setTab] = useState<Tab>("Replayed");
   const [market, setMarket] = useState("");
   const [timeframe, setTimeframe] = useState("4h");
-  const [open, setOpen] = useState<"ledger" | "saved" | "layouts" | null>(null);
+  const [open, setOpen] = useState<"ledger" | "saved" | null>(null);
   const index = data?.index;
   const replays = index?.replays ?? [];
   const markets = [...new Set(replays.map((run) => run.symbol).filter((value): value is string => Boolean(value)))].sort();
@@ -78,7 +77,8 @@ export function CollectionHub() {
   return (
     <section id="market-research" className="collection-wrap phase12-page" aria-labelledby="market-research-title">
       <header className="page-intro">
-        <h2 id="market-research-title" className="page-title" data-build="title"><span data-sample>Saved</span> <em data-sample>research</em></h2>
+        <h1 id="market-research-title" className="page-title">Collection</h1>
+        <p>Review saved analyses, simulated trades, and historical runs.</p>
         <p>{PAPER_ONLY}. <Link href="/evidence#validation" prefetch={false}>See the registered validation criteria.</Link></p>
       </header>
       <div className="collection-hud" aria-label="Collection populations">
@@ -118,11 +118,11 @@ export function CollectionHub() {
         ) : null}
       </section>
       <div className="phase12-filters" aria-label="Collection tools">
-        {([["ledger", "Recorded verdicts"], ["saved", "Saved analyses"], ["layouts", "Chart layouts"]] as const).map(([key, label]) => (
+        {([["ledger", "Recorded verdicts"], ["saved", "Saved analyses"]] as const).map(([key, label]) => (
           <button key={key} type="button" className="button mini-btn" aria-pressed={open === key} onClick={() => setOpen(open === key ? null : key)}>{label}</button>
         ))}
       </div>
-      {open === "ledger" ? <LedgerView onCalibration={ignoreCalibration} /> : open === "saved" ? <SavedAnalyses /> : open === "layouts" ? <LayoutStudio /> : null}
+      {open === "ledger" ? <LedgerView onCalibration={ignoreCalibration} /> : open === "saved" ? <SavedAnalyses /> : null}
     </section>
   );
 }

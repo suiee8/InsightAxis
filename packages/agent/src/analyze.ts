@@ -52,6 +52,7 @@ export interface AnalyzeInput {
   mtf?: { timeframe: string; bars: readonly Bar[] }[] | undefined;
   /** The ledger's calibration gate for "Strong". Absent or closed: no verdict is labelled Strong. */
   strongGate?: { open: boolean; reason: string } | null;
+  requireHigherTimeframeForHighConfidence?: boolean;
   fetchers?: Fetchers;
   now?: number;
   /** Null or omitted: engine-only verdict. */
@@ -211,7 +212,6 @@ function assemble(
   const summary = render(output.summary);
   const reasons = output.reasons.map(render);
   const risks = output.risks.map(render);
-  const conf = confidenceOf(p, output.bias);
   const withFact = (text: string, facts: string[]): string => {
     const f = facts.map((id) => byId.get(id)).find((x) => x && typeof x.value === "number");
     return f ? `${text} (${f.display})` : text;
@@ -224,6 +224,10 @@ function assemble(
     chart: r.timeframe === p.instrument.timeframe,
     ...(r.reason ? { reason: r.reason } : {}),
   }));
+  const chartMinutes = TF_MINUTES[input.timeframe] ?? 0;
+  const higherRows = rows.filter(row => (TF_MINUTES[row.timeframe] ?? 0) > chartMinutes);
+  const missingHigher = higherRows.length > 0 && higherRows.every(row => row.bias === "unavailable");
+  const conf = confidenceOf(p, output.bias, input.requireHigherTimeframeForHighConfidence && missingHigher);
   const gate = input.strongGate ?? null;
   return {
     id: globalThis.crypto.randomUUID(),

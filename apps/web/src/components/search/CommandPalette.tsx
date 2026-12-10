@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { create } from "zustand";
 import { API_URL } from "@/lib/config";
+import { activeMarket, tradingPath } from "@/lib/markets";
 import { fromInstrument, useDashboard, watchKey, type WatchItem } from "@/lib/dashboard-store";
 import type { Instrument } from "@/lib/market/types";
 import { venueLabel } from "../dashboard/FeedBadge";
@@ -134,7 +135,10 @@ export function CommandPalette() {
   const choose = (row: Row): void => {
     select(row.item);
     setOpen(false);
-    if (pathname !== "/trading") router.push("/trading");
+    const market = activeMarket(row.item.venue, row.item.symbol);
+    if (!market) return;
+    if (pathname === "/trading") window.history.replaceState(null, "", tradingPath(market));
+    else router.push(tradingPath(market));
   };
   const addRow = (row: Row): void => {
     add(row.item);

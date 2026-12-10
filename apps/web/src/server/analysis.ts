@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { activeMarket } from "@/lib/markets";
 import type { EdgeStatus } from "@/components/EdgeStatus";
 import type { Bar } from "@insightaxis/indicators";
-import { analyze, engineFingerprint, MTF_ORDER, type AnalyzeInput, type DerivativesInput, type LlmClient, type LlmRequest, type LlmResult, type Verdict } from "@insightaxis/agent";
+import { analyze, engineFingerprint, MIN_BARS, MTF_ORDER, type AnalyzeInput, type DerivativesInput, type LlmClient, type LlmRequest, type LlmResult, type Verdict } from "@insightaxis/agent";
 import {
   type AnalyzeRequest,
   type CandlesResponse,
@@ -80,11 +80,23 @@ export interface RunOptions {
 
 // The live analyst uses inputs that the ordinary closed-bar replay does not have.
 const LIVE_ENGINE_FINGERPRINT = createHash("sha256")
-  .update(`insightaxis/live-analyst/v2:${engineFingerprint()}`)
+  .update(`insightaxis/live-analyst/v3:${engineFingerprint()}`)
   .digest("hex")
   .slice(0, 16);
 
 export type LiveVerdict = Verdict & { edgeStatus: EdgeStatus };
+
+function checkedBars(response: CandlesResponse, req: AnalyzeRequest): Bar[] {
+  if (response.instrument?.venue !== req.venue || response.instrument.symbol !== req.symbol) {
+    throw new AnalysisError("The candle service returned a different market.");
+  }
+  if (!response.columns) throw new AnalysisError("The API returned no candles.");
+  try {
+    return toBars(response.columns, true).bars;
+  } catch {
+    throw new AnalysisError("The candle service returned invalid price history.", 503);
+  }
+}
 
 /** Loads market data, runs the analysis on the server, saves the verdict, returns it. */
 export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): Promise<LiveVerdict> {
@@ -92,42 +104,45 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
   const f = opts.fetch ?? fetch;
   const paper = Boolean(opts.paperVerdictId);
   const scope = paper ? "&paper_live=true" : "";
-  const main = await getJson<CandlesResponse>(f, candlesPath(req, req.timeframe, 1000) + scope);
+  const main = await getJson<CandlesResponse>(f, candlesPath(req, req.timeframe, 1000) + scope).catch(error => {
+    if (error instanceof AnalysisError) throw error;
+    throw new AnalysisError("The candle service did not respond. Try the analysis again.", 503);
+  });
   if (/demo|fixture/i.test(main.source ?? "")) throw new AnalysisError("Demo or fixture candles are unavailable for analysis.", 503);
   if (main.verdict_block) throw new AnalysisError(main.verdict_block, 503);
   if (main.stale) throw new AnalysisError("The market data provider is not answering, so only old stored bars exist. Try again when the feed is back.", 503);
-  if (!main.columns) throw new AnalysisError("The API returned no candles.");
-  const { bars } = toBars(main.columns);
+  const bars = checkedBars(main, req);
   const lastPrice = bars[bars.length - 1]?.c;
   if (lastPrice === undefined) throw new AnalysisError("No bars for this symbol.", 404);
+  if (bars.length < MIN_BARS) {
+    throw new AnalysisError(`Analysis needs ${MIN_BARS} closed candles. This market supplied ${bars.length}.`, 503);
+  }
   const instrument = toInstrument(main, lastPrice);
 
-  // Per-timeframe table (mtf_confluence): 1d, 4h, 1h, 15m. The chart timeframe reuses its own bars. A timeframe the venue
-  // does not have (Yahoo has no 4h) or that fails to load becomes an "unavailable" row, never a guess.
-  const mtf = (
-    await Promise.all(
-      MTF_ORDER.filter((tf) => tf !== req.timeframe).map(async (tf) => {
-        try {
-          const r = await getJson<CandlesResponse>(f, candlesPath(req, tf, 300) + scope, 20_000);
-          if (r.verdict_block || r.stale) throw new AnalysisError(r.verdict_block ?? `${tf} feed is stale.`, 503);
-          if (/demo|fixture/i.test(r.source ?? "")) return null;
-          return r.columns ? { timeframe: tf as string, bars: toBars(r.columns).bars } : null;
-        } catch (e) {
-          if (paper || (e instanceof AnalysisError && e.status === 503)) throw e;
-          return null;
-        }
-      }),
-    )
-  ).filter((x): x is { timeframe: string; bars: Bar[] } => x !== null);
-  // The ledger's gate for "Strong". If it cannot be read, nothing is labelled Strong.
-  let strongGate: { open: boolean; reason: string } | null = null;
-  try {
-    const cal = await getJson<{ fingerprint?: string; strong_gate?: { open: boolean; reason: string } }>(
-      f, `/api/v1/ledger/calibration?fingerprint=${LIVE_ENGINE_FINGERPRINT}`, 8000);
-    if (cal.fingerprint === LIVE_ENGINE_FINGERPRINT && cal.strong_gate) strongGate = { open: Boolean(cal.strong_gate.open), reason: String(cal.strong_gate.reason) };
-  } catch {
-    strongGate = null;
-  }  const fetchers: NonNullable<AnalyzeInput["fetchers"]> = {
+  // The chart timeframe reuses its own bars. A missing secondary interval becomes an unavailable row.
+  const timeframeReads = Promise.all(MTF_ORDER.filter(tf => tf !== req.timeframe).map(async tf => {
+    try {
+      const response = await getJson<CandlesResponse>(f, candlesPath(req, tf, 300) + scope, 20_000);
+      if (response.verdict_block || response.stale) throw new AnalysisError(response.verdict_block ?? `${tf} feed is stale.`, 503);
+      if (/demo|fixture/i.test(response.source ?? "")) return null;
+      return response.columns ? { timeframe: tf, bars: checkedBars(response, req) } : null;
+    } catch (error) {
+      if (paper || (error instanceof AnalysisError && error.status === 503)) throw error;
+      return null;
+    }
+  }));
+  const calibration = getJson<{ fingerprint?: string; strong_gate?: { open: boolean; reason: string } }>(
+    f, `/api/v1/ledger/calibration?fingerprint=${LIVE_ENGINE_FINGERPRINT}`, 8000).catch(() => null);
+  const candidateLlm = paper ? null : opts.llm === undefined ? apiLlm(f) : opts.llm;
+  const providerStatus = candidateLlm ?
+    getJson<{ configured: number; tools_eligible: number }>(f, "/api/v1/ai/status", 8000).catch(() => null) : null;
+  const [timeframes, cal, providers] = await Promise.all([timeframeReads, calibration, providerStatus]);
+  const mtf = timeframes.filter(row => row !== null);
+  const strongGate = cal?.fingerprint === LIVE_ENGINE_FINGERPRINT && cal.strong_gate ?
+    { open: cal.strong_gate.open === true, reason: String(cal.strong_gate.reason) } : null;
+  const llm = providers && providers.configured > 0 ? candidateLlm : null;
+  const toolCalling = Boolean(llm && providers && providers.tools_eligible > 0);
+  const fetchers: NonNullable<AnalyzeInput["fetchers"]> = {
     derivatives: async () => {
       if (instrument.marketType !== "perp") return null;
       const d = await getJson<DerivativesInput & { available?: boolean }>(f, `/api/v1/derivatives?venue=${encodeURIComponent(req.venue)}&symbol=${encodeURIComponent(req.symbol)}`, 15_000);
@@ -136,19 +151,7 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
   };
   if (isBinanceSpot(instrument)) fetchers.book = () => (opts.sample ?? sampleBook)(binanceStreamSymbol(instrument.symbol));
 
-  let toolCalling = false;
-  let llm: LlmClient | null = paper ? null : opts.llm === undefined ? apiLlm(f) : opts.llm;
-  if (llm) {
-    try {
-      const st = await getJson<{ configured: number; tools_eligible: number }>(f, "/api/v1/ai/status", 8000);
-      if (st.configured === 0) llm = null;
-      else toolCalling = st.tools_eligible > 0;
-    } catch {
-      llm = null;
-    }
-  }
-
-  const verdict = await analyze({ instrument, timeframe: req.timeframe, tfMs: timeframeMs(req.timeframe), bars, lastPrice, mtf, strongGate, fetchers, ...(opts.now ? { now: opts.now } : {}), llm, toolCalling });
+  const verdict = await analyze({ instrument, timeframe: req.timeframe, tfMs: timeframeMs(req.timeframe), bars, lastPrice, mtf, strongGate, requireHigherTimeframeForHighConfidence: true, fetchers, ...(opts.now ? { now: opts.now } : {}), llm, toolCalling });
   // Replayed history of this market and setup, for the card. Never part of the packet a model sees.
   if (!paper) try {
     const q = new URLSearchParams({ venue: req.venue, symbol: req.symbol, timeframe: req.timeframe, setup: verdict.setup, score: String(verdict.confidenceScore) });

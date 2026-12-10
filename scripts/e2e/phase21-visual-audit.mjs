@@ -5,7 +5,7 @@ import { chromium } from "playwright-core";
 import axe from "axe-core";
 
 const target = process.env.IA_AUDIT_URL ?? "http://127.0.0.1:3000";
-const output = path.resolve("docs/design-system/after");
+const output = path.resolve("artifacts/workspace-audit");
 const routes = [
   ["home", "/"],
   ["trading", "/trading"],
@@ -29,7 +29,6 @@ const routes = [
   ["risk-disclaimer", "/risk-disclaimer"],
   ["signin", "/signin"],
   ["404", "/__phase21_visual_audit_not_found__"],
-  ["design", "/design"],
 ];
 const widths = [1440, 768, 390];
 const selectedRoutes = process.env.IA_AUDIT_ROUTE
@@ -67,6 +66,13 @@ try {
         });
         assert.ok(response, `${route} returned no response`);
         await page.evaluate(() => document.fonts.ready);
+        if (route === "/trading") {
+          await page.waitForFunction(() => (window.__insightaxis?.bars() ?? 0) > 0 ||
+            document.querySelector(".chart-overlay [role=alert], .chart-message .ai-sub, .chart-message [role=alert]"),
+          null, { timeout: 15_000 }).catch(() => {});
+        } else if (route === "/" || route.startsWith("/atlas")) {
+          await page.locator(".market-card-value strong, .market-feed-notice").first().waitFor({ timeout: 15_000 }).catch(() => {});
+        }
         await page.addScriptTag({ content: axe.source });
         const violations = await page.evaluate(async () => (
           await window.axe.run({

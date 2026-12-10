@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Verdict } from "@insightaxis/agent";
 import { PositionRisk } from "@/components/dashboard/PositionRisk";
 
@@ -17,25 +17,38 @@ export function Planner() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [journal, setJournal] = useState<Entry[] | null>(null);
+  const request = useRef<AbortController>(null);
+  useEffect(() => () => request.current?.abort(), []);
   const plan = result?.plan;
   const stopDistance = plan ? Math.abs(plan.entry - plan.stop) : 0;
   const spot = result && activeMarket("binance", result.symbol)?.marketType === "spot";
   const share = spot && plan && stopDistance > 0 ? (plan.entry + plan.stop) * costRate / stopDistance : null;
 
-  async function analyze(form: FormData) {
+  async function analyze(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (request.current) return;
+    const form = new FormData(event.currentTarget);
+    const controller = new AbortController();
+    request.current = controller;
     setBusy(true);
     setResult(null);
+    setNote("");
     setMessage("Reading the selected market…");
     try {
       const response = await fetch("/api/analyze", { method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ venue: "binance", symbol: form.get("market"), timeframe: form.get("timeframe") }) });
-      if (!response.ok) throw new Error();
-      setResult(await response.json());
+        signal: controller.signal, body: JSON.stringify({ venue: "binance", symbol: form.get("market"), timeframe: form.get("timeframe") }) });
+      const body = await response.json();
+      if (!response.ok) {
+        setMessage(typeof body.detail === "string" ? body.detail : "Analysis is temporarily unavailable.");
+        return;
+      }
+      setResult(body);
       setMessage("");
     } catch {
-      setMessage("Could not read this market. Check the data feed and try again.");
+      if (!controller.signal.aborted) setMessage("Could not read this market. Check the data feed and try again.");
     } finally {
-      setBusy(false);
+      request.current = null;
+      if (!controller.signal.aborted) setBusy(false);
     }
   }
 
@@ -59,10 +72,20 @@ export function Planner() {
   }
 
   return <>
-    <form className="evidence-panel" action={analyze}>
-      <label>Market <select name="market">{ACTIVE_MARKETS.map((market) => <option key={market.id} value={market.symbol}>{market.name} · {marketTypeLabel(market)}</option>)}</select></label>{" "}
-      <label>Timeframe <select name="timeframe" defaultValue="4h">{intervals.map((value) => <option key={value}>{value}</option>)}</select></label>{" "}
-      <button type="submit" className="button primary" disabled={busy}>Analyze</button>
+    <form className="evidence-panel planner-fields" onSubmit={analyze} aria-label="Analyze a market">
+      <div className="planner-field">
+        <label htmlFor="planner-market">Market</label>
+        <select id="planner-market" name="market" disabled={busy}>
+          {ACTIVE_MARKETS.map(market => <option key={market.id} value={market.symbol}>{market.name} · {marketTypeLabel(market)}</option>)}
+        </select>
+      </div>
+      <div className="planner-field">
+        <label htmlFor="planner-timeframe">Timeframe</label>
+        <select id="planner-timeframe" name="timeframe" defaultValue="4h" disabled={busy}>
+          {intervals.map(value => <option key={value}>{value}</option>)}
+        </select>
+      </div>
+      <button type="submit" className="button primary" disabled={busy}>{busy ? "Analyzing…" : "Analyze"}</button>
     </form>
     <p role="status">{message}</p>
     {result && <section className="evidence-panel" aria-label="Descriptive engine read">
@@ -71,7 +94,7 @@ export function Planner() {
         <p>Entry {plan.entry} · Stop {plan.stop}</p><p>Estimated stop-side round-trip cost {share === null ? "—" : `${share.toFixed(3)} R`}.</p>
         <p>{spot ? "Fee 10 bp and adverse slippage 2 bp per side." : "USDT perpetual. Funding and execution costs are unavailable in this planner."}</p>
         {spot && <PositionRisk verdictId={result.id} money={(value) => value.toLocaleString(undefined, { maximumFractionDigits: 2 })} />}
-        <label>Journal note <textarea maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+        <label className="planner-note">Journal note <textarea maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} /></label>
         <button className="button" type="button" onClick={save}>Save simulated plan and note</button>
       </> : <p>No trade plan is available for this read.</p>}
     </section>}

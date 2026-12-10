@@ -42,8 +42,7 @@ import { DESIGN_TOKENS } from "../design-tokens";
 const PANE_PRICE = 0;
 /** Our scale names to Lightweight Charts price scale modes. Percent is relative to the first visible bar. */
 const SCALE: Record<ScaleMode, PriceScaleMode> = { normal: PriceScaleMode.Normal, log: PriceScaleMode.Logarithmic, percent: PriceScaleMode.Percentage };
-const PANE_VOLUME = 1;
-const FIRST_OWN_PANE = 2;
+const FIRST_OWN_PANE = 1;
 const INITIAL_VISIBLE_BARS = 180;
 /**
  * Lightweight Charts rebuilds a series' full point list on every data change (O(N) per
@@ -71,20 +70,10 @@ export interface ViewInfo {
 }
 
 type KeyAction = "left" | "right" | "up" | "down" | "zoomIn" | "zoomOut" | "reset";
-export interface ChartTimeRange {
-  from: number;
-  to: number;
-}
-export interface ChartSyncListener {
-  crosshair(time: number | null): void;
-  range(range: ChartTimeRange): void;
-}
+type ChartTimeRange = { from: number; to: number };
 
 export interface LightweightEngine extends ChartEngine {
-  setSyncListener(listener: ChartSyncListener | null): void;
   visibleTimeRange(): ChartTimeRange | null;
-  syncCrosshair(time: number | null): void;
-  syncRange(range: ChartTimeRange): void;
   setComparison(symbol: string, values: ReadonlyMap<number, number>): boolean;
   updateComparison(time: number, close: number): void;
   clearComparison(): void;
@@ -249,7 +238,6 @@ class LwcEngine implements LightweightEngine {
   private tfMs = TF_MS["1m"];
 
   private hover: number | null = null;
-  private syncListener: ChartSyncListener | null = null;
   /** Mirror indices of the bars currently handed to the chart (inclusive). */
   private winA = 0;
   private winB = -1;
@@ -316,7 +304,7 @@ class LwcEngine implements LightweightEngine {
         mouseWheel: true,
         pressedMouseMove: true,
         horzTouchDrag: true,
-        vertTouchDrag: true,
+        vertTouchDrag: false,
       },
       handleScale: {
         axisPressedMouseMove: true,
@@ -362,15 +350,15 @@ class LwcEngine implements LightweightEngine {
 
     this.overlayPrim = new VerdictOverlayPrimitive({ overlay: () => this.overlay, mapper: () => this.mapper(), colors: () => DRAWING_PALETTES[this.mode] });
     this.scaleMode = init.scaleMode ?? "normal";
-    this.addPriceSeries();
     this.vol = this.chart.addSeries(
       HistogramSeries,
-      { priceFormat: { type: "volume" }, priceLineVisible: false, lastValueVisible: false },
-      PANE_VOLUME,
+      { priceScaleId: "volume", priceFormat: { type: "volume" }, priceLineVisible: false, lastValueVisible: false },
+      PANE_PRICE,
     );
-    this.chart.priceScale("right", PANE_VOLUME).applyOptions({ scaleMargins: { top: 0.12, bottom: 0 } });
+    this.vol.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+    this.addPriceSeries();
     this.chart.panes().forEach((p) => p.setPreserveEmptyPane(true));
-    this.applyStretch(0);
+    this.applyStretch();
 
     this.chart.subscribeCrosshairMove(this.onCrosshair);
     this.chart.timeScale().subscribeVisibleLogicalRangeChange(this.onRange);
@@ -465,42 +453,12 @@ class LwcEngine implements LightweightEngine {
     return this.tfMs;
   }
 
-  setSyncListener(listener: ChartSyncListener | null): void {
-    this.syncListener = listener;
-  }
-
   visibleTimeRange(): ChartTimeRange | null {
     const range = this.visibleMirror();
     return range && this.t.length ? {
       from: logicalToTime(this.t, this.tfMs, range.from),
       to: logicalToTime(this.t, this.tfMs, range.to),
     } : null;
-  }
-
-  syncCrosshair(time: number | null): void {
-    const i = time === null ? -1 : lowerBound(this.t, time + 1) - 1;
-    if (i < this.winA || i > this.winB || time === null || !this.price || time - (this.t[i] as number) >= this.tfMs) {
-      this.chart.clearCrosshairPosition();
-      this.hover = null;
-    } else {
-      const start = this.bucketStart(i);
-      this.chart.setCrosshairPosition(this.c[this.bucketEnd(start)] as number, ts(this.t[start] as number), this.price);
-      this.hover = start;
-    }
-    this.scheduleLegend();
-  }
-
-  syncRange(range: ChartTimeRange): void {
-    if (this.t.length < 2 || range.to < (this.t[0] as number) || range.from > (this.t.at(-1) as number)) return;
-    const from = timeToLogical(this.t, this.tfMs, range.from);
-    const to = Math.max(from + 2, timeToLogical(this.t, this.tfMs, range.to));
-    const vis = { from, to };
-    if (from < this.winA || to > this.winB + 6 * this.stride) {
-      const [a, b] = this.plan(vis);
-      this.setWindow(a, b, vis);
-    } else {
-      this.chart.timeScale().setVisibleLogicalRange({ from: this.plotIndex(from), to: this.plotIndex(to) });
-    }
   }
 
   setComparison(symbol: string, values: ReadonlyMap<number, number>): boolean {
@@ -969,14 +927,8 @@ class LwcEngine implements LightweightEngine {
     return { type: "price" as const, precision: 2, minMove: 0.01 };
   }
 
-  private applyStretch(ownPanes: number): void {
-    const panes = this.chart.panes();
-    panes.forEach((p, i) => {
-      if (i === PANE_PRICE) p.setStretchFactor(0.6);
-      else if (i === PANE_VOLUME) p.setStretchFactor(0.12);
-      else p.setStretchFactor(0.14);
-    });
-    void ownPanes;
+  private applyStretch(): void {
+    this.chart.panes().forEach((pane, index) => pane.setStretchFactor(index === PANE_PRICE ? 0.72 : 0.14));
   }
 
   /** Create or replace indicator series when the set of indicators changed. */
@@ -1045,7 +997,7 @@ class LwcEngine implements LightweightEngine {
       r.parts = this.legendParts(m);
       this.inds.push(r);
     }
-    this.applyStretch(nextPane - FIRST_OWN_PANE);
+    this.applyStretch();
     this.buildLegends();
   }
 
@@ -1308,7 +1260,7 @@ class LwcEngine implements LightweightEngine {
       return values;
     };
     this.priceLegend = row(PANE_PRICE, [`${this.symbol} · ${this.timeframe}`]);
-    this.volLegend = row(PANE_VOLUME, ["Volume"]);
+    this.volLegend = row(PANE_PRICE, ["Volume"]);
     for (const r of this.inds) {
       if (r.meta.pane === "none") continue;
       const label = document.createElement("span");
@@ -1343,16 +1295,11 @@ class LwcEngine implements LightweightEngine {
       this.hover = i < this.t.length ? i : null;
     }
     this.scheduleLegend();
-    if (p.sourceEvent || p.time === undefined) this.syncListener?.crosshair(p.time === undefined ? null : Number(p.time) * 1000);
   };
 
   /** Ask for older history once per snapshot when fewer than 40 bars remain to the left. */
   private onRange = (r: LogicalRange | null): void => {
     if (!r || this.t.length === 0) return;
-    if (this.syncListener) {
-      const range = this.visibleTimeRange();
-      if (range) this.syncListener.range(range);
-    }
     if (!this.rewindowTimer) this.rewindowTimer = setTimeout(() => this.checkWindow(), 60);
     if (!this.nearStartArmed) return;
     // Page in older history only while browsing (zoomed in). Zoomed all the way out, every

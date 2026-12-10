@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BullStage } from "@/components/BullStage";
+import { StarfieldEntrance } from "@/components/Starfield";
 import { MarketDashboard } from "@/components/home/MarketDashboard";
-import { ProjectName } from "@/components/ProjectName";
 
-const description = "Exchange charts, deterministic market reads, and paper-trading evidence for Bitcoin, Ethereum, gold and silver.";
+const description = "Exchange charts, rule-based market analysis, and paper-trading research for Bitcoin, Ethereum, gold, and silver.";
 export const metadata: Metadata = {
   title: { absolute: "InsightAxis — Dashboard" },
   description,
@@ -13,28 +14,20 @@ export const metadata: Metadata = {
 export default function DashboardPage() {
   return (
     <div className="facet-wrap project-home">
-      <section className="workspace-intro" aria-labelledby="page-title">
-        <div className="workspace-intro-copy">
-          <p className="workspace-brand"><ProjectName /><span>Market workspace</span></p>
-          <h1 id="page-title" data-build="title">Markets at a <em>glance</em></h1>
-          <p>Track live quotes, published market reads, paper activity, and recent alerts.</p>
+      <StarfieldEntrance />
+      <section className="project-hero" aria-labelledby="page-title">
+        <div className="project-hero-copy">
+          <p className="project-eyebrow">Market research workspace</p>
+          <h1 id="page-title"><span data-entrance-title>InsightAxis</span> <em data-entrance-title>Dashboard</em></h1>
+          <p>Track four Binance markets, inspect engine signals, and follow paper trades from plan to outcome.</p>
+          <div className="project-actions">
+            <Link className="button primary" href="/trading">Open trading</Link>
+            <Link className="button" href="/methodology">Methodology</Link>
+          </div>
         </div>
-        <nav className="workspace-intro-actions" aria-label="Dashboard shortcuts">
-          <Link className="facet-button facet-primary" href="/trading" data-build="control">Open trading</Link>
-          <Link className="facet-button facet-secondary" href="/atlas">Browse markets</Link>
-          <Link className="facet-section-link" href="/evidence#forward-paper">Start paper logging</Link>
-        </nav>
+        <BullStage />
       </section>
       <MarketDashboard />
-      <section className="evidence-panel" aria-labelledby="dashboard-edge" data-build="panel">
-        <h2 id="dashboard-edge">No configuration shows a validated edge</h2>
-        <p>Unvalidated: paper trading only.</p>
-        <Link href="/evidence">Review published evidence</Link>
-      </section>
-      <nav className="project-links" aria-label="Research and saved work">
-        <Link href="/evidence#market-evidence">Run replay</Link>
-        <Link href="/collection#market-research">Open saved work</Link>
-      </nav>
     </div>
   );
 }

@@ -4,7 +4,6 @@ import { useState } from "react";
 import { BacktestPanel } from "./BacktestPanel";
 import { ReplayPanel } from "./ReplayPanel";
 import { useDashboard } from "@/lib/dashboard-store";
-import { Icon } from "../icons";
 import { venueLabel } from "../dashboard/FeedBadge";
 import { EvidenceStatsPanel } from "@/components/evidence/EvidenceStatsPanel";
 
@@ -15,14 +14,9 @@ export function BacktestHub() {
 
   return (
     <div className="wrap backtest-wrap">
-      {/* Header */}
       <section className="page-intro">
-        <div className="kicker">
-          Quantitative Testing
-        </div>
-        <h1 id="page-title" className="page-title" data-build="title">
-          <span data-sample>Strategy</span> <em data-sample>backtesting</em>
-        </h1>
+        <h1 id="page-title" className="page-title">Backtests</h1>
+        <p>Test strategy rules or replay analyst verdicts on historical candles.</p>
       </section>
 
       {/* Market Focus & Mode Switcher HUD */}
@@ -33,36 +27,30 @@ export function BacktestHub() {
           <span className="dossier-tf">{tf.toUpperCase()}</span>
         </div>
 
-        <div className="filter-list" role="tablist" aria-label="Backtest mode">
+        <div className="filter-list" role="group" aria-label="Backtest mode">
           <button
             type="button"
-            role="tab"
-            aria-selected={tab === "strategy"}
+            aria-pressed={tab === "strategy"}
             onClick={() => setTab("strategy")}
             className="bt-tab-btn"
           >
-            <Icon name="trend" />
-            Strategy Backtest
+            Strategy backtest
           </button>
           <button
             type="button"
-            role="tab"
-            aria-selected={tab === "replay"}
+            aria-pressed={tab === "replay"}
             onClick={() => setTab("replay")}
             className="bt-tab-btn"
           >
-            <Icon name="rotate" />
-            Analyst Engine Replay
+            Analyst engine replay
           </button>
         </div>
       </div>
 
-      <EvidenceStatsPanel title="Backtest evidence" comparison />
-
-      {/* Main Content View */}
       <div className="backtest-main-view">
         {tab === "strategy" ? <BacktestPanel /> : <ReplayPanel />}
       </div>
+      <EvidenceStatsPanel title="Backtest evidence" comparison />
     </div>
   );
 }

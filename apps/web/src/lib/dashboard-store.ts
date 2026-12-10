@@ -5,7 +5,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { PATTERN_LAYERS, type PatternLayer } from "./chart-engine/patterns-layers";
 import type { ChartStyle, ColorMode, ScaleMode } from "./chart-engine/types";
-import type { Instrument, Timeframe } from "./market/types";
+import { TIMEFRAMES, type Instrument, type Timeframe } from "./market/types";
 import { ACTIVE_MARKETS, activeMarket } from "./markets";
 
 /** What the dashboard needs to know about a symbol before the API answers. */
@@ -48,10 +48,6 @@ interface DashboardState {
   indicators: string[];
   /** Pattern layers drawn on the chart (see PATTERN_LAYERS). Off by default. */
   patternLayers: PatternLayer[];
-  chartLayout: 1 | 2 | 4;
-  additionalCharts: { market: WatchItem; timeframe: Timeframe }[];
-  setChartLayout(count: DashboardState["chartLayout"]): void;
-  setAdditionalChart(index: number, chart: DashboardState["additionalCharts"][number]): void;
   set(patch: Partial<Pick<DashboardState, "tf" | "style" | "colorMode" | "scaleMode">>): void;
   toggleIndicator(key: string): void;
   togglePatternLayer(layer: PatternLayer): void;
@@ -64,6 +60,7 @@ interface DashboardState {
 
 export const MAX_INDICATORS = 10;
 const KNOWN = new Set(CATALOG.map((c) => c.key));
+const CHART_DEFAULTS = CATALOG.filter(entry => entry.defaultOn && entry.group === "Overlays").map(entry => entry.key);
 const PATTERN_LAYER_IDS = new Set<string>(PATTERN_LAYERS.map((l) => l.id));
 
 /** UI preferences only (no secrets, no market data). */
@@ -76,18 +73,8 @@ export const useDashboard = create<DashboardState>()(
       colorMode: "mono",
       scaleMode: "normal",
       watchlist: DEFAULT_WATCHLIST,
-      indicators: [...DEFAULT_KEYS],
+      indicators: [...CHART_DEFAULTS],
       patternLayers: [],
-      chartLayout: 1,
-      additionalCharts: DEFAULT_WATCHLIST.slice(1, 4).map((market) => ({ market, timeframe: "1m" })),
-      setChartLayout: (chartLayout) => set({ chartLayout }),
-      setAdditionalChart: (index, chart) => {
-        const market = savedMarket(chart.market);
-        if (!market) return;
-        set((s) => ({
-          additionalCharts: s.additionalCharts.map((current, i) => i === index ? { ...chart, market } : current),
-        }));
-      },
       set: (patch) => set(patch),
       togglePatternLayer: (layer) =>
         set((s) => (PATTERN_LAYER_IDS.has(layer) ? { patternLayers: s.patternLayers.includes(layer) ? s.patternLayers.filter((l) => l !== layer) : [...s.patternLayers, layer] } : s)),
@@ -97,7 +84,7 @@ export const useDashboard = create<DashboardState>()(
           if (s.indicators.includes(key)) return { indicators: s.indicators.filter((k) => k !== key) };
           return s.indicators.length >= MAX_INDICATORS ? s : { indicators: [...s.indicators, key] };
         }),
-      resetIndicators: () => set({ indicators: [...DEFAULT_KEYS] }),
+      resetIndicators: () => set({ indicators: [...CHART_DEFAULTS] }),
       select: (item) => {
         const selected = savedMarket(item);
         if (selected) set({ selected });
@@ -112,33 +99,37 @@ export const useDashboard = create<DashboardState>()(
     }),
     {
       name: "ia.dashboard.v1",
-      version: 6,
+      version: 7,
       // Rehydrated in an effect after React hydration so server and client markup match.
       skipHydration: true,
-      partialize: (s) => ({ selected: s.selected, tf: s.tf, style: s.style, colorMode: s.colorMode, scaleMode: s.scaleMode, watchlist: s.watchlist, indicators: s.indicators, patternLayers: s.patternLayers, chartLayout: s.chartLayout, additionalCharts: s.additionalCharts }),
+      partialize: (s): Partial<DashboardState> => ({ selected: s.selected, tf: s.tf, style: s.style, colorMode: s.colorMode, scaleMode: s.scaleMode, watchlist: s.watchlist, indicators: s.indicators, patternLayers: s.patternLayers }),
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as Partial<DashboardState> & { symbol?: string };
         const selected = savedMarket(saved.selected) ?? activeMarket("binance", saved.symbol);
         const watchlist = Array.isArray(saved.watchlist) ? saved.watchlist.flatMap((item) => savedMarket(item) ?? []) : [];
         return {
           ...current,
-          ...saved,
           selected: selected ?? current.selected,
+          tf: saved.tf && TIMEFRAMES.includes(saved.tf) ? saved.tf : current.tf,
+          style: saved.style === "heikin-ashi" || saved.style === "hollow" || saved.style === "line" || saved.style === "area" ? saved.style : current.style,
+          colorMode: saved.colorMode === "classic" || saved.colorMode === "brand" ? saved.colorMode : current.colorMode,
+          scaleMode: saved.scaleMode === "log" || saved.scaleMode === "percent" ? saved.scaleMode : current.scaleMode,
           watchlist: watchlist.length
             ? [...new Map(watchlist.map((item) => [watchKey(item), item])).values()]
             : current.watchlist,
-          additionalCharts: current.additionalCharts.map((fallback, i) => {
-            const chart = saved.additionalCharts?.[i];
-            const market = savedMarket(chart?.market);
-            return chart && market ? { ...chart, market } : fallback;
-          }),
           indicators: Array.isArray(saved.indicators)
-            ? saved.indicators.filter((key) => KNOWN.has(key)) : current.indicators,
+            ? [...new Set(saved.indicators.filter((key) => KNOWN.has(key)))].slice(0, MAX_INDICATORS) : current.indicators,
           patternLayers: Array.isArray(saved.patternLayers)
             ? saved.patternLayers.filter((key) => PATTERN_LAYER_IDS.has(key)) : current.patternLayers,
         };
       },
-      migrate: (persisted) => persisted as DashboardState,
+      migrate: (persisted) => {
+        const saved = (persisted ?? {}) as Partial<DashboardState>;
+        const indicators = saved.indicators;
+        const oldDefaults = Array.isArray(indicators) && indicators.length === DEFAULT_KEYS.length &&
+          DEFAULT_KEYS.every(key => indicators.includes(key));
+        return { ...saved, indicators: oldDefaults ? [...CHART_DEFAULTS] : indicators };
+      },
     },
   ),
 );

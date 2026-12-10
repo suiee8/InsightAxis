@@ -41,6 +41,7 @@ interface World {
   derivatives?: unknown;
   gate?: { open: boolean; reason: string };
   missing?: string[];
+  changeCandles?: (payload: CandlesPayload) => CandlesPayload;
 }
 
 function world(w: World = {}): { f: typeof fetch; calls: { url: string; method: string; body: string | undefined }[] } {
@@ -56,12 +57,13 @@ function world(w: World = {}): { f: typeof fetch; calls: { url: string; method: 
     if (u.pathname === "/api/v1/candles") {
       const tf = u.searchParams.get("timeframe") as Timeframe;
       if (w.missing?.includes(tf)) return json({ detail: "unsupported timeframe" }, 422);
+      const columns = payload(tf === "1m" ? 600 : 300, tf === "1m" ? 5 : 9, w.bv ?? venue === "binance");
       return json({
         instrument: { venue, symbol: u.searchParams.get("symbol"), asset_class: w.assetClass ?? "crypto", market_type: w.marketType ?? "spot", delayed: false, transport: "direct", price_precision: 2 },
         delayed: false,
         stale: w.stale ?? false,
         verdict_block: w.verdictBlock?.tf === tf ? w.verdictBlock.reason : undefined,
-        columns: payload(tf === "1m" ? 600 : 300, tf === "1m" ? 5 : 9, w.bv ?? venue === "binance"),
+        columns: w.changeCandles ? w.changeCandles(columns) : columns,
       });
     }
     if (u.pathname === "/api/v1/derivatives") return json(w.derivatives ?? { available: false, reason: "none" });
@@ -199,6 +201,14 @@ describe("runAnalysis", () => {
 
   it("refuses stale data", async () => {
     await expect(runAnalysis(req, { fetch: world({ stale: true }).f, save: false })).rejects.toBeInstanceOf(AnalysisError);
+  });
+
+  it("rejects invalid candle inputs before recording a verdict", async () => {
+    const fixture = world({ changeCandles: (columns) => ({ ...columns, c: columns.c.slice(1) }) });
+    await expect(runAnalysis(req, { fetch: fixture.f })).rejects.toMatchObject({
+      status: 503, message: "The candle service returned invalid price history.",
+    });
+    expect(fixture.calls).toHaveLength(1);
   });
 });
 

@@ -7,9 +7,6 @@ export default function AlertsPage() {
   return (
     <div className="wrap">
       <section className="page-intro">
-        <div className="kicker">
-          Alerts
-        </div>
         <h1 id="page-title" className="page-title" data-build="title">
           <span data-sample>Market</span> <em data-sample>alerts</em>
         </h1>

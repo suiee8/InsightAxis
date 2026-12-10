@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { PATTERN_LAYERS } from "@/lib/chart-engine/patterns-layers";
 import { useDashboard } from "@/lib/dashboard-store";
-import { Icon } from "../icons";
 
 /** Popover with one switch per pattern layer. Everything is off until you turn it on. */
 export function PatternPicker() {
@@ -44,7 +43,7 @@ export function PatternPicker() {
         title="Structure and patterns"
         data-testid="pattern-button"
       >
-        <Icon name="zigzag" /> Patterns <span className="count">{layers.length}</span>
+        Patterns <span className="count">{layers.length}</span>
       </button>
       {open ? (
         <div className="picker-pop" id="pattern-picker" role="group" aria-label="Structure and patterns">

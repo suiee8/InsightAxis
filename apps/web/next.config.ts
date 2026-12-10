@@ -61,6 +61,12 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  async redirects() {
+    return [
+      { source: "/atlas/specimens/:path*", destination: "/atlas", permanent: true },
+      { source: "/design", destination: "/about", permanent: true },
+    ];
+  },
 };
 
 export default nextConfig;

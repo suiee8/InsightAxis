@@ -4,16 +4,13 @@ import dynamic from "next/dynamic";
 import { useState } from "react";
 
 const ReferenceTools = dynamic(() => import("./phase12/ReferenceTools").then((mod) => mod.ReferenceTools));
-const EvidenceStats = dynamic(() => import("./evidence/EvidenceStatsPanel").then((mod) => mod.EvidenceStatsPanel));
 
-export function WorkspaceDisclosure({ section }: { section: "reference" | "atlas" }) {
+export function WorkspaceDisclosure() {
   const [open, setOpen] = useState(false);
-  const reference = section === "reference";
   return (
-    <details className={reference ? "wrap-wide workspace-disclosure" : "workspace-disclosure"}
-      onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary>{reference ? "Reference tools" : "Atlas evidence"}</summary>
-      {open && (reference ? <ReferenceTools initial={null} /> : <EvidenceStats title="Atlas evidence" />)}
+    <details className="workspace-disclosure" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>Market reference</summary>
+      {open && <ReferenceTools initial={null} />}
     </details>
   );
 }

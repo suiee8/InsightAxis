@@ -33,7 +33,7 @@ export default function BullCanvas({ onReady }: { onReady(ready: boolean): void 
       onReady(false);
       return;
     }
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     renderer.toneMapping = ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1;
     const scene = new Scene();
@@ -64,17 +64,22 @@ export default function BullCanvas({ onReady }: { onReady(ready: boolean): void 
 
     let disposed = false;
     let visible = true;
+    let contextLost = false;
     let model: Object3D | undefined;
     let orbitRadius = 2.1;
     let halfHeight = 1.7;
     let frame = 0;
     let lastFrame = 0;
     function requestDraw() {
-      if (!frame && !disposed && model && visible && !document.hidden) frame = requestAnimationFrame(draw);
+      if (!frame && !disposed && !contextLost && model && visible && !document.hidden) frame = requestAnimationFrame(draw);
     }
     function draw(now: number) {
       frame = 0;
-      if (disposed || !model || !visible || document.hidden) return;
+      if (disposed || contextLost || !model || !visible || document.hidden) return;
+      if (lastFrame && now - lastFrame < 1000 / 30 - 1 && controls.autoRotate) {
+        requestDraw();
+        return;
+      }
       controls.update(lastFrame ? Math.min((now - lastFrame) / 1000, 0.05) : 0);
       lastFrame = now;
       renderer.render(scene, camera);
@@ -120,8 +125,19 @@ export default function BullCanvas({ onReady }: { onReady(ready: boolean): void 
       requestDraw();
     };
     node.addEventListener("keydown", rotate);
-    const lost = (event: Event) => { event.preventDefault(); onReady(false); };
-    const restored = () => { if (model) onReady(true); };
+    const lost = (event: Event) => {
+      event.preventDefault();
+      contextLost = true;
+      onReady(false);
+      syncVisibility();
+    };
+    const restored = () => {
+      contextLost = false;
+      if (model) {
+        resize();
+        onReady(true);
+      }
+    };
     renderer.domElement.addEventListener("webglcontextlost", lost);
     renderer.domElement.addEventListener("webglcontextrestored", restored);
     new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load("/atlas-bull.glb", ({ scene: sculpture }) => {
@@ -140,8 +156,10 @@ export default function BullCanvas({ onReady }: { onReady(ready: boolean): void 
       scene.add(model);
       node.append(renderer.domElement);
       resize();
-      renderer.render(scene, camera);
-      onReady(true);
+      if (!contextLost) {
+        renderer.render(scene, camera);
+        onReady(true);
+      }
       requestDraw();
     }, undefined, () => { if (!disposed) onReady(false); });
     return () => {
@@ -163,5 +181,5 @@ export default function BullCanvas({ onReady }: { onReady(ready: boolean): void 
       renderer.domElement.remove();
     };
   }, [onReady]);
-  return <div className="bull-canvas" ref={host} tabIndex={0} role="group" aria-label="Rotating 3D bull sculpture" />;
+  return <div className="bull-canvas" ref={host} tabIndex={0} role="group" aria-label="3D bull sculpture. Use the left and right arrow keys to rotate." />;
 }

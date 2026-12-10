@@ -1,56 +1,34 @@
 import type { Metadata } from "next";
-import { pageMetadata } from "@/lib/site-metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Icon } from "@/components/icons";
-import { Heatmap } from "@/components/Heatmap";
+import { MarketQuotes } from "@/components/MarketQuotes";
 import { ACTIVE_MARKETS, marketTypeLabel } from "@/lib/markets";
+import { pageMetadata } from "@/lib/site-metadata";
 
 export function generateStaticParams() {
-  return ACTIVE_MARKETS.map((a) => ({ slug: a.id }));
+  return ACTIVE_MARKETS.map(market => ({ slug: market.id }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/atlas/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const a = ACTIVE_MARKETS.find((x) => x.id === slug);
-  return a ? pageMetadata(`${a.name} · Atlas`, `Market overview for ${a.name} on Binance ${marketTypeLabel(a)}.`) : pageMetadata("Market atlas","InsightAxis market catalogue.");
+  const market = ACTIVE_MARKETS.find(item => item.id === slug);
+  return market ? pageMetadata(market.name, `Binance ${marketTypeLabel(market)} quotes for ${market.name}.`) : pageMetadata("Markets", "InsightAxis market catalogue.");
 }
 
-export default async function AssetClassPage({ params }: PageProps<"/atlas/[slug]">) {
+export default async function MarketPage({ params }: PageProps<"/atlas/[slug]">) {
   const { slug } = await params;
-  const a = ACTIVE_MARKETS.find((x) => x.id === slug);
-  if (!a) notFound();
+  const market = ACTIVE_MARKETS.find(item => item.id === slug);
+  if (!market) notFound();
+
   return (
-    <div className="wrap">
-      <section className="inspector">
-        <Link className="back" href="/atlas">
-          <Icon name="back" />
-          Back to atlas
-        </Link>
-        <div className="inspector-layout atlas-detail">
-          <div className="specimen-copy">
-            <div className="kicker">
-              {marketTypeLabel(a)}
-            </div>
-            <h1 id="page-title" className="specimen-title" data-build="title">
-              <span data-sample>{a.name}</span>
-            </h1>
-            <p className="body-copy">{a.symbol} · {marketTypeLabel(a)}</p>
-          </div>
-          <dl className="facts" data-build="panel">
-            <div>
-              <dt>Providers</dt>
-              <dd>Binance</dd>
-            </div>
-          </dl>
-        </div>
-      </section>
-      <section className="section" aria-labelledby="atlas-markets">
-        <div className="section-heading">
-          <h2 id="atlas-markets">Market quotes</h2>
-        </div>
-        <Heatmap marketId={a.id} />
-      </section>
+    <div className="facet-wrap market-detail">
+      <header className="page-intro">
+        <Link className="market-chart-link" href="/atlas">← All markets</Link>
+        <h1 className="page-title">{market.name}</h1>
+        <p>{market.symbol} · Binance {marketTypeLabel(market)}</p>
+        {market.marketType === "perp" && <p>This perpetual contract has exchange funding and tracks the metal through a derivative.</p>}
+      </header>
+      <MarketQuotes marketId={market.id} />
     </div>
   );
 }

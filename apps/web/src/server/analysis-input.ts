@@ -78,18 +78,26 @@ export interface CandlesResponse {
 }
 
 /** Closed bars, oldest first, plus the price of the forming bar when there is one. */
-export function toBars(p: CandlesPayload): { bars: Bar[]; forming: number | null } {
+export function toBars(p: CandlesPayload, validate = false): { bars: Bar[]; forming: number | null } {
   const bars: Bar[] = [];
   let forming: number | null = null;
+  let previous = -1;
   for (let i = 0; i < p.ts.length; i++) {
-    const closed = p.is_closed[i] === true;
-    if (!closed) {
-      forming = p.c[i] as number;
+    const { t, o, h, l, c, v } = { t: p.ts[i]!, o: p.o[i]!, h: p.h[i]!, l: p.l[i]!, c: p.c[i]!, v: p.v[i]! };
+    const closed = p.is_closed[i];
+    if (validate && (!Number.isSafeInteger(t) || t <= previous || ![o, h, l, c, v].every(Number.isFinite) ||
+      l <= 0 || v < 0 || l > Math.min(o, c) || h < Math.max(o, c) ||
+      (closed !== true && !(closed === false && i === p.ts.length - 1)))) {
+      throw new Error("Invalid candle");
+    }
+    previous = t;
+    if (closed !== true) {
+      forming = c;
       continue;
     }
-    const b: Bar = { t: p.ts[i] as number, o: p.o[i] as number, h: p.h[i] as number, l: p.l[i] as number, c: p.c[i] as number, v: p.v[i] as number, closed: true };
+    const b: Bar = { t, o, h, l, c, v, closed };
     const bv = p.bv?.[i];
-    if (typeof bv === "number" && Number.isFinite(bv)) b.bv = bv;
+    if (typeof bv === "number" && Number.isFinite(bv) && (!validate || (bv >= 0 && bv <= v))) b.bv = bv;
     bars.push(b);
   }
   return { bars, forming };

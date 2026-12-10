@@ -22,3 +22,5 @@ export const activeMarket = (venue?: string, symbol?: string) =>
 
 export const marketTypeLabel = (market: ActiveMarket) =>
   market.marketType === "perp" ? "USDT perpetual" : "USDT spot";
+
+export const tradingPath = (market: Pick<ActiveMarket, "id">) => `/trading?market=${market.id}`;

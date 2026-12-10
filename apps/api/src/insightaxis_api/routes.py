@@ -323,7 +323,31 @@ async def quotes(
         else:
             for s, q in r.items():
                 out[f"{venue}:{s}"] = q
-    return {"quotes": out, "errors": errors, "fetched_at": now_ms()}
+
+    fetched_at = now_ms()
+    missing = [(venue, symbol) for venue, symbols in by_venue.items()
+               for symbol in symbols if f"{venue}:{symbol}" not in out]
+    last_closes: dict[str, Any] = {}
+    if missing:
+        def stored_closes() -> dict[str, Any]:
+            stored = {}
+            store = request.app.state.store
+            for venue, symbol in missing:
+                candidates = []
+                for tf in (Timeframe.H4, Timeframe.D1):
+                    bars = store.read(venue, symbol, tf.value, 0, last_closed_open(tf, fetched_at), 1)
+                    if len(bars.ts):
+                        candidates.append({
+                            "price": float(bars.c[-1]), "ts": int(bars.ts[-1]) + tf.ms,
+                            "timeframe": tf.value,
+                        })
+                if candidates:
+                    stored[f"{venue}:{symbol}"] = max(candidates, key=lambda row: row["ts"])
+            return stored
+
+        last_closes = await asyncio.to_thread(stored_closes)
+
+    return {"quotes": out, "last_closes": last_closes, "errors": errors, "fetched_at": fetched_at}
 
 
 @router.get("/api/v1/derivatives", tags=["market-data"])

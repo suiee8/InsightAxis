@@ -1,25 +1,55 @@
 "use client";
+
 import { useEffect, useState } from "react";
 
 export function useResource<T>(url: string | null, every = 0) {
-  const [result, set] = useState<{ url:string; data?:T; error?:true }>();
-  const [attempt, retry] = useState(0);
+  const [result, setResult] = useState<{ url: string; data?: T; error?: true }>();
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
     if (!url) return;
     const controller = new AbortController();
-    async function read() {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let pending = false;
+
+    async function read(endpoint: string) {
+      if (pending || document.hidden || controller.signal.aborted) return;
+      pending = true;
       try {
-        const r = await fetch(url!, { cache:"no-store", signal:AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)]) });
-        if (!r.ok) throw new Error("unavailable");
-        const data = await r.json() as T;
-        if (!controller.signal.aborted) set({url:url!,data});
+        const response = await fetch(endpoint, {
+          cache: "no-store",
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(18_000)]),
+        });
+        if (!response.ok) throw new Error("Resource unavailable");
+        const data = await response.json() as T;
+        if (!controller.signal.aborted) setResult({ url: endpoint, data });
       } catch {
-        if (!controller.signal.aborted) set({url:url!,error:true});
+        if (!controller.signal.aborted) {
+          setResult(previous => ({ url: endpoint, data: previous?.url === endpoint ? previous.data : undefined, error: true }));
+        }
+      } finally {
+        pending = false;
+        if (every && !controller.signal.aborted && !document.hidden) {
+          timer = setTimeout(() => void read(endpoint), every);
+        }
       }
     }
-    void read();
-    const timer = every ? setInterval(read,every) : undefined;
-    return () => { controller.abort(); clearInterval(timer); };
-  },[url,every,attempt]);
-  return { ...(result?.url === url ? result : {}), retry: () => { set(undefined); retry(v=>v+1); } };
+
+    const resume = () => {
+      clearTimeout(timer);
+      if (every || !pending) void read(url);
+    };
+    void read(url);
+    if (every || document.hidden) document.addEventListener("visibilitychange", resume);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", resume);
+    };
+  }, [url, every, attempt]);
+
+  return {
+    ...(result?.url === url ? result : {}),
+    retry: () => setAttempt(value => value + 1),
+  };
 }

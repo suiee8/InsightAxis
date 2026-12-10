@@ -1,18 +1,13 @@
+import { Suspense } from "react";
 import { pageMetadata } from "@/lib/site-metadata";
-import { EdgeStatusLabel } from "@/components/EdgeStatus";
 import { Dashboard } from "@/components/dashboard/Dashboard";
-import { WatchlistCandleRefresh } from "@/components/phase12/WatchlistCandleRefresh";
-import { WorkspaceDisclosure } from "@/components/WorkspaceDisclosure";
 
 export const metadata = pageMetadata("Trading workspace","Use live exchange charts, technical indicators, drawings and paper-only engine verdicts.");
 
 export default function TradingPage() {
   return (
-    <>
-      <div className="wrap-wide trading-edge"><EdgeStatusLabel /></div>
+    <Suspense fallback={<div className="wrap-wide"><h1>Trading workspace</h1><p role="status">Preparing market data…</p></div>}>
       <Dashboard />
-      <WatchlistCandleRefresh />
-      <WorkspaceDisclosure section="reference" />
-    </>
+    </Suspense>
   );
 }

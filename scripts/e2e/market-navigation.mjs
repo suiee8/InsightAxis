@@ -1,60 +1,106 @@
-// Run against a production web build. The venue gate is delayed deliberately to exercise
-// the transition; market history still comes from the configured API.
+// Run against the local web and API. IA_REQUIRE_HISTORY=1 also requires real chart candles.
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 
 const base = process.env.IA_WEB_URL ?? "http://127.0.0.1:3000";
-const browser = await chromium.launch({ channel: process.env.IA_BROWSER ?? "msedge" });
+const browser = await chromium.launch({
+  channel: process.env.IA_BROWSER ?? "msedge",
+  args: ["--enable-unsafe-swiftshader"],
+});
+
 try {
-  for (const width of [1280, 390]) {
-    const context = await browser.newContext({ viewport: { width, height: 860 } });
+  for (const width of [1440, 390]) {
+    const context = await browser.newContext({ viewport: { width, height: 864 }, reducedMotion: "reduce" });
     const page = await context.newPage();
-    const errors = [], resources = [];
-    page.on("pageerror", (error) => errors.push(error.message));
-    page.on("request", (request) => resources.push(request.url()));
-    const nav = (name) => page.locator("nav.navigation").getByRole("link", { name, exact: true });
-    await page.goto(base);
-    await nav("Atlas").click();
-    const poster = page.locator(".bull-stage img");
-    await poster.waitFor();
-    await poster.evaluate((img) => img.decode());
-    assert.equal(await page.locator(".atlas-market").count(), 4);
-    assert.equal(await page.locator(".bull-canvas").count(), 0);
-    assert.equal(resources.some((url) => url.endsWith(".glb")), false);
-    const explore = page.getByRole("button", { name: "Explore in 3D" });
-    await explore.click();
-    await page.locator('.bull-stage[data-model-ready="true"], .bull-view:has-text("Retry 3D")').waitFor();
-    if (await page.getByRole("button", { name: "Close 3D" }).count()) {
-      await page.getByRole("button", { name: "Close 3D" }).click();
-    }
-    await nav("Dashboard").click();
-    let release;
-    const gate = new Promise((resolve) => { release = resolve; });
-    await page.route("**/api/v1/evidence/live-venues", async (route) => {
-      await gate;
-      await route.fulfill({ json: { venues: ["binance"] } });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem("old-chart-layout-set")) return;
+      sessionStorage.setItem("old-chart-layout-set", "true");
+      localStorage.setItem("ia.dashboard.v1", JSON.stringify({ version: 6, state: { chartLayout: 2 } }));
     });
-    await page.getByRole("link", { name: "Open Trading" }).click();
-    const chart = page.locator(".chart-host").first();
-    await chart.waitFor();
-    await chart.evaluate((element) => { element.dataset.navigationTest = "mounted"; });
-    await page.getByRole("status").filter({ hasText: "Connecting to" }).waitFor();
-    assert.equal(resources.some((url) => url.includes("view=reference")), false);
-    release();
-    await page.waitForFunction(() => (window.__insightaxis?.bars() ?? 0) > 0 || document.querySelector(".chart-overlay [role=alert]"));
-    assert.equal(await chart.getAttribute("data-navigation-test"), "mounted");
+    const nav = name => page.getByRole("navigation", { name: "Workspace", exact: true }).getByRole("link", { name, exact: true });
+
+    await page.goto(base, { waitUntil: "domcontentloaded" });
+    await page.locator('.bull-stage[data-model-ready="true"] canvas').waitFor();
+    assert.equal(await page.locator(".bull-stage button").count(), 0);
+    assert.equal(await page.locator(".market-card").count(), 4);
+    assert.equal(await page.getByRole("button", { name: "Tools", exact: true }).count(), 0);
+
+    await nav("Markets").click();
+    await page.getByRole("link", { name: "Gold", exact: true }).click();
+    await page.getByRole("heading", { name: "Gold", exact: true, level: 1 }).waitFor();
+
+    await page.getByRole("link", { name: "Open chart for Gold" }).click();
+    await page.getByRole("heading", { name: /Gold XAU/ }).waitFor();
+    await page.locator(".chart-host").waitFor();
+    assert.equal(await page.locator(".chart-host").count(), 1);
+    await page.getByRole("button", { name: "Chart settings" }).click();
+    await page.getByLabel("Drawing tool", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Chart settings" }).click();
+    await page.getByRole("button", { name: "Bar replay", exact: true }).click();
+    await page.getByRole("region", { name: "Bar replay chart" }).waitFor();
+    assert.equal(await page.locator(".chart-host").count(), 1);
+    await page.getByRole("button", { name: "Live chart", exact: true }).click();
+
+    await page.locator('.wl-item[data-symbol="BTC/USDT"]').click();
+    await page.waitForURL(/market=btc/);
+    await page.waitForFunction(() => (window.__insightaxis?.bars() ?? 0) > 0 || document.querySelector(".chart-overlay [role=alert]"), null, { timeout: 45_000 });
     const bars = await page.evaluate(() => window.__insightaxis?.bars() ?? 0);
-    if (process.env.IA_REQUIRE_HISTORY === "1") assert.ok(bars > 0, "Expected real candles from the configured API");
-    await page.locator("summary").filter({ hasText: "Reference tools" }).click();
-    await page.getByRole("heading", { name: "Reference tools", exact: true }).waitFor();
+    if (process.env.IA_REQUIRE_HISTORY === "1") assert.ok(bars > 0, "Expected candles from the configured API");
+    if (bars > 0) {
+      const panes = page.locator(".chart-host .legend-pane");
+      assert.equal(await panes.count(), 1, "Volume belongs on the default price pane");
+      await page.getByRole("button", { name: "Chart settings" }).click();
+      await page.getByTestId("indicator-button").click();
+      await page.getByRole("checkbox", { name: /RSI 14/ }).check();
+      await page.waitForFunction(() => document.querySelectorAll(".chart-host .legend-pane").length === 2);
+      await page.getByRole("checkbox", { name: /RSI 14/ }).uncheck();
+      await page.waitForFunction(() => document.querySelectorAll(".chart-host .legend-pane").length === 1);
+      await page.getByRole("button", { name: "Chart settings" }).click();
+    }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+
+    await page.route("**/api/v1/evidence/live-venues", route => route.fulfill({ json: { venues: [] } }));
+    await page.reload();
+    await page.getByRole("status").filter({ hasText: "Live chart is disabled" }).waitFor();
+    assert.equal(await page.locator(".chart-host").count(), 0);
+
+    await page.route(/\/api\/v1\/quotes\?/, route => route.fulfill({ json: {
+      quotes: {},
+      last_closes: { "binance:BTC/USDT": { price: 105, ts: 1_800_000_000_000, timeframe: "4h" } },
+    } }));
     await nav("Dashboard").click();
-    await page.unroute("**/api/v1/evidence/live-venues");
-    await page.route("**/api/v1/evidence/live-venues", (route) => route.fulfill({ json: { venues: [] } }));
-    await nav("Trading").click();
-    await page.getByRole("status").filter({ hasText: "Live chart disabled" }).waitFor();
+    const cachedPrice = page.locator(".market-card").filter({ has: page.getByRole("heading", { name: "Bitcoin", exact: true }) });
+    await cachedPrice.getByText("Stored 4h close", { exact: false }).waitFor();
+    await page.route(/\/api\/v1\/quotes\?/, route => route.fulfill({ status: 503, json: { detail: "Test outage" } }));
+    await page.getByRole("button", { name: "Retry quotes" }).click();
+    await page.getByText("The quote service could not be refreshed.").waitFor();
+    await cachedPrice.getByText("Stored 4h close", { exact: false }).waitFor();
+
+    await page.route("**/api/analyze", route => {
+      const { symbol, timeframe } = route.request().postDataJSON();
+      assert.equal(symbol, "XAU/USDT:USDT");
+      assert.equal(timeframe, "1d");
+      return route.fulfill({ json: {
+        id: "planner-smoke", symbol, timeframe, biasLabel: "Lean long", confidence: "medium",
+        plan: { entry: 3850, stop: 3830 },
+      } });
+    });
+    await nav("Planner").click();
+    const market = page.getByLabel("Market", { exact: true });
+    const timeframe = page.getByLabel("Timeframe", { exact: true });
+    await market.selectOption("XAU/USDT:USDT");
+    await timeframe.selectOption("1d");
+    await page.getByRole("button", { name: "Analyze", exact: true }).click();
+    await page.getByLabel("Journal note").fill("Planner smoke test");
+    await page.getByRole("button", { name: "Save simulated plan and note" }).click();
+    await page.getByRole("region", { name: "Browser paper journal" }).getByText("Planner smoke test", { exact: true }).waitFor();
+    assert.equal(await market.inputValue(), "XAU/USDT:USDT");
+    assert.equal(await timeframe.inputValue(), "1d");
+
     assert.deepEqual(errors, []);
-    console.log(`PASS ${width}px · stable chart host · ${bars} bars · disabled venue · on-demand reference tools and bull`);
+    console.log(`PASS ${width}px · automatic 3D · deep links · one live/replay chart · ${bars} candles · quote recovery · planner journal`);
     await context.close();
   }
 } finally {

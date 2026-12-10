@@ -1,4 +1,4 @@
-﻿// InsightAxis push handler. It only shows what the server sends and opens the app when a notification is clicked.
+// InsightAxis push handler. It only shows what the server sends and opens the app when a notification is clicked.
 self.addEventListener("push", (event) => {
   let data = {};
   try {
@@ -11,7 +11,7 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(title, {
       body: String(data.body || "").slice(0, 300),
       tag: data.data && data.data.event_id ? "ia-" + data.data.event_id : "ia-alert",
-      icon: "/icon.svg",
+      icon: "/icon.png",
       data: { url: "/alerts" },
     }),
   );
@@ -20,8 +20,9 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
-      for (const c of list) if ("focus" in c) return c.focus();
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (list) => {
+      const openAlerts = list.find(client => new URL(client.url).pathname === "/alerts");
+      if (openAlerts) return openAlerts.focus();
       return self.clients.openWindow("/alerts");
     }),
   );

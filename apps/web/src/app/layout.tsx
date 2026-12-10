@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { FacetMotion } from "@/components/facet/FacetMotion";
+import { Starfield } from "@/components/Starfield";
 import { DemoBanner } from "@/components/SystemStatus";
 import { CommandPalette } from "@/components/search/CommandPalette";
 import { Footer, Mast } from "@/components/shell";
 import { DESIGN_TOKENS } from "@/lib/design-tokens";
 import "./globals.css";
-import "./facet.css";
+import "./workspace.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_ORIGIN ?? "http://localhost:3000"),
@@ -33,8 +33,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a className="skip" href="#main">
           Skip to content
         </a>
-        <FacetMotion />
-        <div className="shell facet-shell">
+        <Starfield />
+        <div className="shell">
           <Mast />
           <DemoBanner />
           <main id="main" tabIndex={-1}>

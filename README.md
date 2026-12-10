@@ -2,7 +2,7 @@
 
 InsightAxis is a local-first market charting and technical-analysis app. It combines live exchange charts, deterministic indicators and pattern analysis, a verdict ledger, paper tracking, and a browser for historical evidence. An optional AI provider can explain a verdict grounded in the engine output.
 
-The current interface uses a monochrome Crystal Observatory design. The Dashboard presents the specimen experience; Atlas combines the specimen archive with the live-market atlas and keeps the existing BullStage visualization. Trading, Evidence, Collection, Backtest and the other workspace routes remain available.
+The Dashboard shows market quotes, project information, paper tracking, and the rotating 3D bull. Trading has one price chart with on-demand indicators, drawing controls, bar replay, and the analyst verdict. Markets, Evidence, Backtests, Planner, and Collection have dedicated pages.
 
 The active workspace covers Bitcoin and Ethereum on Binance USDT spot, and gold and silver on Binance USDT perpetuals. The metals prices are contract quotes. Their funding and risk differ from spot metals. Older market names in the evidence archive describe earlier programs.
 

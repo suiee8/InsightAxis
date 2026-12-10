@@ -71,9 +71,9 @@ See the [locked dependency inventory](docs/dependency-licenses.md) for direct, t
 | TradingView Advanced Charts | Proprietary (licensed to companies for public web projects) | Optional engine behind a feature flag, off by default; requires your own license and files. |
 
 
-## Design template
+## Fonts and design attribution
 
-The private InsightAxis repository uses the Facet Crystal Observatory template supplied by the maintainer, who confirmed permission to reuse and commit it. The template’s artwork, meshes, renderer, motion code and styles retain their own rights. The Latin Modern Roman italic font by Bogusław Jackowski and Janusz M. Nowacki is distributed under its [GUST Font License](apps/web/public/facet/font-license.txt).
+The starfield and opening particles are adapted from the Facet Crystal Observatory template supplied by the maintainer, who confirmed permission to reuse and commit it. The template retains its own rights. The Latin Modern Roman italic font by Bogusław Jackowski and Janusz M. Nowacki is distributed under its [GUST Font License](apps/web/public/fonts/GUST-FONT-LICENSE.txt).
 
 ## Data and services
 

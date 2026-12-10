@@ -1,5 +1,6 @@
 import { pageMetadata } from "@/lib/site-metadata";
 import { Phase12Evidence } from "@/components/phase12/Phase12Evidence";
+import { WorkspaceDisclosure } from "@/components/WorkspaceDisclosure";
 
 export const metadata = pageMetadata("Trading evidence","Review archived benchmarks, replay costs, and verified market-data coverage.");
 
@@ -32,6 +33,7 @@ export default function EvidencePage() {
         </nav>
       </header>
       <Phase12Evidence />
+      <WorkspaceDisclosure />
       <details id="read-evidence" className="evidence-panel">
         <summary>Evidence glossary</summary>
         <dl className="phase12-meaning">{Object.entries(glossary).map(([term, definition]) => (

@@ -7,7 +7,6 @@ import { topCandidate } from "@/lib/chart-engine/patterns-primitive";
 import { PALETTE_LEGENDS } from "@/lib/chart-engine/theme";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { createLightweightEngine, type LightweightEngine } from "@/lib/chart-engine/lightweight";
-import type { ChartSync } from "@/lib/chart-engine/sync";
 import { engineLayers, ewDegrees } from "@/lib/chart-engine/patterns-layers";
 import { CHART_STYLES, SCALE_MODES } from "@/lib/chart-engine/types";
 import { overlayKey, useVerdictOverlay } from "@/lib/verdict-overlay-store";
@@ -20,7 +19,7 @@ import { LatencyStats } from "@/lib/market/latency";
 import { TIMEFRAMES, epochNow, streamKey, type Instrument, type StreamRef } from "@/lib/market/types";
 import { Icon } from "../icons";
 import { DrawingInfo } from "./DrawingInfo";
-import { DrawingRail } from "./DrawingRail";
+import { DrawingControls } from "./DrawingControls";
 import { venueLabel } from "./FeedBadge";
 import { IndicatorPicker } from "./IndicatorPicker";
 import { PatternPicker } from "./PatternPicker";
@@ -119,7 +118,7 @@ function historyBars(): number {
   return Number.isFinite(n) && n >= 50 ? Math.min(250_000, Math.floor(n)) : window.matchMedia("(max-width: 700px)").matches ? 500 : DEFAULT_HISTORY;
 }
 
-export function ChartPanel({ sync, enabled }: { sync?: ChartSync; enabled: boolean }) {
+export function ChartPanel() {
   const selected = useDashboard((s) => s.selected);
   const watchlist = useDashboard((s) => s.watchlist);
   const tf = useDashboard((s) => s.tf);
@@ -231,11 +230,6 @@ export function ChartPanel({ sync, enabled }: { sync?: ChartSync; enabled: boole
   }, []);
 
   useEffect(() => engineRef.current?.setStyle(style), [style]);
-  useEffect(() => {
-    const engine = engineRef.current;
-    const host = hostRef.current;
-    if (engine && host && sync) return sync.attach(engine, host);
-  }, [sync]);
   useEffect(() => engineRef.current?.setColorMode(colorMode), [colorMode]);
   useEffect(() => engineRef.current?.setScaleMode(scaleMode), [scaleMode]);
   // The verdict overlay is drawn only on the market and timeframe it was made for.
@@ -274,7 +268,6 @@ export function ChartPanel({ sync, enabled }: { sync?: ChartSync; enabled: boole
 
   // Stream lifecycle: history from the API; live bars direct from the exchange or via the relay.
   useEffect(() => {
-    if (!enabled) return;
     const k = streamKey({ venue, symbol, tf });
     const pending: number[] = [];
     let raf = 0;
@@ -344,7 +337,7 @@ export function ChartPanel({ sync, enabled }: { sync?: ChartSync; enabled: boole
       close();
       cancelAnimationFrame(raf);
     };
-  }, [enabled, venue, symbol, tf, retry]);
+  }, [venue, symbol, tf, retry]);
 
   useEffect(() => {
     if (!profileEnabled) return;
@@ -352,7 +345,7 @@ export function ChartPanel({ sync, enabled }: { sync?: ChartSync; enabled: boole
   }, [key, profileEnabled]);
 
   useEffect(() => {
-    if (!enabled || profileMode === "off") return;
+    if (profileMode === "off") return;
     const request = () => {
       const now = Date.now();
       const range = profileMode === "session"
@@ -368,16 +361,15 @@ export function ChartPanel({ sync, enabled }: { sync?: ChartSync; enabled: boole
       clearInterval(timer);
       profileRange.current = null;
     };
-  }, [enabled, key, profileMode]);
+  }, [key, profileMode]);
 
   // Indicator picker: recompute indicators in the worker without reloading history.
   useEffect(() => {
-    if (!enabled) return;
     const sig = indicators.join("|");
     if (sig === openedWith.current) return;
     openedWith.current = sig;
     getMarketClient().setSpecs(key, specsFor(indicators));
-  }, [enabled, indicators, key]);
+  }, [indicators, key]);
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -520,10 +512,10 @@ export function ChartPanel({ sync, enabled }: { sync?: ChartSync; enabled: boole
               <span><b aria-hidden="true">↑</b> Up</span>
               <span><b aria-hidden="true">↓</b> Down</span>
             </div>
-            <button type="button" className="tool" onClick={exportPng} aria-label="Export chart as PNG" title="Export PNG">
-              <Icon name="download" />
-            </button>
+            <button type="button" className="button mini-btn" onClick={exportPng}>Export PNG</button>
           </div>
+          <DrawingControls tool={tool} onTool={chooseTool} canUndo={draw.canUndo} canRedo={draw.canRedo}
+            count={draw.count} onUndo={() => store?.undo()} onRedo={() => store?.redo()} onClear={() => store?.clear()} />
         </div>
       </div>
       {comparisonStream ? <p className="comparison-status" role="status">{comparisonStatus?.key === comparisonStream ? comparisonStatus.message : "Loading comparisonâ€¦"}</p> : null}
@@ -541,16 +533,6 @@ export function ChartPanel({ sync, enabled }: { sync?: ChartSync; enabled: boole
       ) : null}
 
       <div className="chart-body">
-        <DrawingRail
-          tool={tool}
-          onTool={chooseTool}
-          canUndo={draw.canUndo}
-          canRedo={draw.canRedo}
-          count={draw.count}
-          onUndo={() => store?.undo()}
-          onRedo={() => store?.redo()}
-          onClear={() => store?.clear()}
-        />
         <div className="chart-stage">
           {stride > 1 ? (
             <span className="chart-note chart-overview" title="Zoom in for individual candles and signals.">

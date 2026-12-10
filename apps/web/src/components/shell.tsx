@@ -2,64 +2,40 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef } from "react";
-import { StatusChip } from "./SystemStatus";
 import { PUBLIC_MODE } from "@/lib/config";
-import { AlertBell } from "./alerts/AlertBell";
-import { SearchButton } from "./search/CommandPalette";
 import { ProjectName } from "./ProjectName";
 
-const primary = [
+const sections = [
   { href: "/", label: "Dashboard" },
-  { href: "/atlas", label: "Atlas" },
-  { href: "/collection", label: "Collection" },
-];
-const workspace = [
   { href: "/trading", label: "Trading" },
-  { href: "/backtest", label: "Backtest" },
+  { href: "/atlas", label: "Markets" },
   { href: "/evidence", label: "Evidence" },
+  { href: "/backtest", label: "Backtests" },
   { href: "/planner", label: "Planner" },
-  { href: "/settings/ai", label: "AI models" },
+  { href: "/collection", label: "Collection" },
 ];
 
 export function Mast() {
   const path = usePathname();
-  const menu = useRef<HTMLDetailsElement>(null);
-  const summary = useRef<HTMLElement>(null);
-  const active = (href: string) => (href === "/" ? path === href : path === href || path.startsWith(`${href}/`));
-  const close = () => { if (menu.current) menu.current.open = false; };
 
   return (
-    <header className="facet-mast">
-      <div className="facet-mast-inner facet-wrap">
-        <Link className="facet-wordmark" href="/" aria-label="InsightAxis home">
+    <header className="site-mast">
+      <div className="site-mast-inner facet-wrap">
+        <Link className="facet-wordmark" href="/" aria-label="InsightAxis dashboard">
           <ProjectName />
         </Link>
-        <nav className="facet-navigation" aria-label="Workspace">
-          {primary.map(({ href, label }) => (
-            <Link key={href} href={href} aria-current={active(href) ? "page" : undefined}>{label}</Link>
-          ))}
+        <nav className="site-navigation" aria-label="Workspace">
+          {sections.map(({ href, label }) => {
+            const active = path === href || (href !== "/" && path.startsWith(`${href}/`));
+            return <Link key={href} href={href} aria-current={active ? "page" : undefined}>{label}</Link>;
+          })}
         </nav>
-        <div className="facet-mast-actions">
-          <details className="facet-workspace-menu" ref={menu} onKeyDown={event => {
-            if (event.key === "Escape" && menu.current?.open) { close(); summary.current?.focus(); }
-          }}>
-            <summary ref={summary} className="facet-tools-trigger" data-active={workspace.some(({ href }) => active(href))}>Tools</summary>
-            <div className="facet-workspace-popover">
-              <nav aria-label="Market tools">
-                {workspace.map(({ href, label }) => (
-                  <Link key={href} href={href} onClick={close} aria-current={active(href) ? "page" : undefined}>{label}</Link>
-                ))}
-              </nav>
-              <div className="facet-workspace-actions">
-                <StatusChip />
-                {PUBLIC_MODE !== "demo" && <AlertBell />}
-                <SearchButton />
-                {PUBLIC_MODE === "private-host" && <form action="/auth/signout" method="post"><button className="mast-control" type="submit">Sign out</button></form>}
-              </div>
-            </div>
-          </details>
-        </div>
+        <nav className="site-utility" aria-label="Account and services">
+          <Link href="/status" aria-current={path === "/status" ? "page" : undefined}>Status</Link>
+          {PUBLIC_MODE !== "demo" && <Link href="/settings/ai" aria-current={path.startsWith("/settings/") ? "page" : undefined}>Settings</Link>}
+          {PUBLIC_MODE === "private-host" &&
+            <form action="/auth/signout" method="post"><button type="submit">Sign out</button></form>}
+        </nav>
       </div>
     </header>
   );
@@ -67,17 +43,18 @@ export function Mast() {
 
 export function Footer() {
   return (
-    <footer className="facet-footer facet-wrap">
-      <span className="facet-signature"><ProjectName /></span>
-      <nav className="footer-links" aria-label="About and policies">
-        <Link href="/about">About</Link><Link href="/methodology">Methodology</Link>
-        <Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link>
+    <footer className="site-footer facet-wrap">
+      <ProjectName />
+      <nav className="footer-links" aria-label="Project and policies">
+        <Link href="/about">About</Link>
+        <Link href="/methodology">Methodology</Link>
+        <Link href="/data-health">Data coverage</Link>
+        {PUBLIC_MODE !== "demo" && <Link href="/alerts">Alerts</Link>}
+        <Link href="/privacy">Privacy</Link>
+        <Link href="/terms">Terms</Link>
         <Link href="/risk-disclaimer">Risk disclaimer</Link>
-        {PUBLIC_MODE !== "private-host" && <Link href="/design">Design system</Link>}
       </nav>
-      <span className="footer-notes">
-        <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">Charts by TradingView Lightweight Charts™</a>
-      </span>
+      <a className="footer-credit" href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">Charts by TradingView Lightweight Charts™</a>
     </footer>
   );
 }

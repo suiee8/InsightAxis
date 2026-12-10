@@ -3,7 +3,6 @@
 import { CATALOG, type CatalogGroup } from "@insightaxis/indicators";
 import { useEffect, useRef, useState } from "react";
 import { MAX_INDICATORS, useDashboard } from "@/lib/dashboard-store";
-import { Icon } from "../icons";
 
 const GROUPS: CatalogGroup[] = ["Overlays", "Bands and stops", "Oscillators", "Volume"];
 
@@ -48,7 +47,7 @@ export function IndicatorPicker() {
         title="Indicators"
         data-testid="indicator-button"
       >
-        <Icon name="sliders" /> Indicators <span className="count">{indicators.length}</span>
+        Indicators <span className="count">{indicators.length}</span>
       </button>
       {open ? (
         <div className="picker-pop" id="indicator-picker" role="group" aria-label="Indicators">

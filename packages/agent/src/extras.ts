@@ -32,12 +32,16 @@ function topHtf(packet: Packet): Signal | undefined {
   return [...packet.signals].filter((s) => /^(htf|mtf)\./.test(s.id)).sort((a, b) => b.weight - a.weight)[0];
 }
 
-export function confidenceOf(packet: Packet, bias: Bias): Confidence {
+export function confidenceOf(packet: Packet, bias: Bias, missingHigherTimeframes = false): Confidence {
   const { balance, count } = packet.evidence;
   const directional = bias === "long" || bias === "short";
   const aligned = bias === "long" ? balance : bias === "short" ? -balance : Math.abs(balance);
   let score = Math.round(100 * Math.max(0, aligned) * Math.min(1, count / FULL_COVERAGE_SIGNALS));
   const caps: string[] = [];
+  if (directional && missingHigherTimeframes && score > CAP_BELOW_HIGH) {
+    caps.push("capped below high: higher-timeframe evidence is unavailable");
+    score = CAP_BELOW_HIGH;
+  }
   if (directional && packet.flags.unmodelledStructurePossible && score > CAP_BELOW_HIGH) {
     score = CAP_BELOW_HIGH;
     caps.push("capped below high: the Elliott Wave structure may be unmodelled");

@@ -10,7 +10,6 @@ import { OVERLAY_GROUPS, type Verdict } from "@insightaxis/agent";
 import { useDashboard } from "@/lib/dashboard-store";
 import { overlayKey, useVerdictOverlay } from "@/lib/verdict-overlay-store";
 import { Icon } from "../icons";
-import { EvidenceStatsPanel } from "@/components/evidence/EvidenceStatsPanel";
 
 import { LiveOff } from "./LiveOff";
 
@@ -33,7 +32,8 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
 
   useEffect(() => {
     let stop = false;
-    fetch("/api/ai/status")
+    if (!live) return;
+    fetch("/api/ai/status", { cache: "no-store", signal: AbortSignal.timeout(8000) })
       .then((r) => (r.ok ? r.json() : null))
       .then((j: { configured?: number } | null) => {
         if (!stop) setProviders(j?.configured ?? null);
@@ -42,7 +42,9 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
     return () => {
       stop = true;
     };
-  }, [run.state]);
+  }, [live]);
+
+  useEffect(() => () => ctl.current?.abort(), []);
 
   // A verdict belongs to one symbol and timeframe. Showing it, or its overlay, on another would be wrong.
   useEffect(() => {
@@ -68,13 +70,13 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
       });
       const body = (await res.json()) as Verdict | { detail?: string };
       if (!res.ok) throw new Error((body as { detail?: string }).detail ?? `HTTP ${res.status}`);
-      if (lastKey.current === key) {
+      if (!c.signal.aborted && ctl.current === c && lastKey.current === key) {
         const v = body as DisplayVerdict;
         setRun({ state: "done", verdict: v });
         showOverlay(key, v.overlay ?? [], v.asOf);
       }
     } catch (e) {
-      if ((e as Error).name === "AbortError") return;
+      if (c.signal.aborted || ctl.current !== c || lastKey.current !== key) return;
       setRun({ state: "error", message: e instanceof Error ? e.message : "The analysis failed." });
     }
   };
@@ -100,7 +102,6 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
         ) : null}
         {run.state === "done" ? <Result v={run.verdict} /> : null}
       </div>
-      <EvidenceStatsPanel title="Analyze evidence" comparison />
       {children}
     </aside>
   );
@@ -208,7 +209,7 @@ function Result({ v }: { v: DisplayVerdict }) {
 
       {v.timeframes?.length ? (
         <section>
-          <h3>By timeframe</h3>
+          <h3>Timeframe agreement</h3>
           <table className="vd-tf">
             <thead>
               <tr>

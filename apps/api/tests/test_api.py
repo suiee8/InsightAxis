@@ -171,6 +171,19 @@ def test_quotes_endpoint(client: TestClient) -> None:
     assert client.get("/api/v1/quotes", params={"ids": "binance:bad sym"}).status_code == 422
 
 
+def test_quotes_fall_back_to_a_labelled_stored_close(client: TestClient, fake: FakeProvider) -> None:
+    params = {"symbol": "BTC/USDT", "timeframe": "4h", "limit": 5}
+    candles = client.get("/api/v1/candles", params=params).json()["columns"]
+    final = max(i for i, closed in enumerate(candles["is_closed"]) if closed)
+    fake.mode = "down"
+    body = client.get("/api/v1/quotes", params={"ids": "binance:BTC/USDT"}).json()
+
+    assert body["quotes"] == {}
+    assert body["last_closes"]["binance:BTC/USDT"] == {
+        "price": candles["c"][final], "ts": candles["ts"][final] + 240 * MIN, "timeframe": "4h",
+    }
+
+
 def test_time_endpoint(client: TestClient) -> None:
     body = client.get("/api/v1/time").json()
     assert body["server_time"] == T_NOW and "venues" in body

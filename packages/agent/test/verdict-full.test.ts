@@ -46,6 +46,9 @@ describe("confidence 0-100", () => {
     const { packet } = await prepare(input());
     const strong = { ...packet, evidence: { bull: 6, bear: 0.5, balance: 0.85, count: 8 }, flags: { ...packet.flags, unmodelledStructurePossible: false }, signals: [] };
     expect(confidenceOf(strong, "long")).toMatchObject({ score: 85, level: "high", caps: [] });
+    expect(confidenceOf(strong, "long", true)).toMatchObject({
+      score: 64, level: "medium", caps: ["capped below high: higher-timeframe evidence is unavailable"],
+    });
     expect(confidenceOf({ ...strong, flags: { ...strong.flags, unmodelledStructurePossible: true } }, "long")).toMatchObject({ score: 64, level: "medium" });
     const htf = { ...strong, signals: [{ id: "mtf.1d.down", dir: "bear" as const, weight: 1, text: "x", facts: [] }] };
     expect(confidenceOf(htf, "long").score).toBe(64);
