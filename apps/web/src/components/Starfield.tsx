@@ -1,16 +1,11 @@
 import { StarfieldMotion } from "./StarfieldMotion";
-
-function random(seed: number) {
-  return () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
-}
+import { HeadingParticles } from "./HeadingParticles";
+import { seededRandom } from "@/lib/motion";
 
 const shades = [.26, .42, .6, .78, .94];
 
 function starPaths(seed: number, count: number, width: number, height: number, scale: number) {
-  const rand = random(seed);
+  const rand = seededRandom(seed);
   const paths = shades.map(() => "");
   for (let i = 0; i < count; i++) {
     const x = Math.round(rand() * width);
@@ -52,10 +47,10 @@ export function Starfield() {
 
 export function StarfieldEntrance() {
   return (
-    <span className="starfield-entrance" aria-hidden="true">
+    <HeadingParticles>
       {entrance.map((paths, index) => (
         <StarLayer key={index} className="starfield-sparks" viewBox="0 0 640 280" paths={paths} />
       ))}
-    </span>
+    </HeadingParticles>
   );
 }

@@ -20,6 +20,7 @@ try {
     assert.equal(response?.status(), 200);
     const spark = initialPage.locator(".starfield-sparks").first();
     assert.equal(await spark.evaluate(node => getComputedStyle(node).animationName), "starfield-gather");
+    assert.equal(await spark.locator("path").first().evaluate(node => getComputedStyle(node).fill), "rgb(255, 255, 255)");
     const starCount = selector => initialPage.locator(selector).evaluateAll(paths =>
       paths.reduce((sum, path) => sum + (path.getAttribute("d")?.match(/M/g)?.length ?? 0), 0),
     );
@@ -36,7 +37,16 @@ try {
     await page.addInitScript(() => {
       const probe = window.dashboardMotion = {
         heading: null, burst: null, workerStart: null, rendered: null,
-        frameGaps: [], longTasks: [], mainWebGL: 0,
+        frameGaps: [], longTasks: [], mainWebGL: 0, glyphPaints: {}, glyphColors: {},
+      };
+      const fill = CanvasRenderingContext2D.prototype.fill;
+      CanvasRenderingContext2D.prototype.fill = function (...args) {
+        if (this.canvas.classList.contains("starfield-glyphs")) {
+          const route = location.pathname;
+          probe.glyphPaints[route] = (probe.glyphPaints[route] ?? 0) + 1;
+          probe.glyphColors[route] = this.fillStyle;
+        }
+        return fill.apply(this, args);
       };
       const originalTransfer = HTMLCanvasElement.prototype.transferControlToOffscreen;
       HTMLCanvasElement.prototype.transferControlToOffscreen = function () {
@@ -82,6 +92,24 @@ try {
     const workerGaps = probe.frameGaps.filter(([end, duration]) => end - duration >= probe.workerStart && end <= probe.rendered);
     const max = samples => Math.round(Math.max(0, ...samples.map(([, duration]) => duration)));
     console.log(`PASS ${profile.viewport.width}px · burst ${Math.round(probe.burst - probe.heading)}ms after heading · 3D worker · longest frame gap ${max(workerGaps)}ms during startup · longest main-thread task ${max(workerTasks)}ms after transfer`);
+
+    const navigation = page.getByRole("navigation", { name: "Workspace", exact: true });
+    for (const [link, path, title] of [["Markets", "/atlas", "Market quotes"], ["Evidence", "/evidence", "Trading evidence"], ["Backtests", "/backtest", "Strategy backtests"]]) {
+      await navigation.getByRole("link", { name: link, exact: true }).click();
+      await page.getByRole("heading", { name: title, level: 1, exact: true }).waitFor();
+      await page.waitForFunction(route => window.dashboardMotion.glyphPaints[route] > 0, path);
+      assert.equal(await page.evaluate(route => window.dashboardMotion.glyphColors[route], path), "#ffffff");
+    }
+    const backToEvidence = await page.evaluate(() => window.dashboardMotion.glyphPaints["/evidence"]);
+    await page.goBack();
+    await page.waitForFunction(previous => window.dashboardMotion.glyphPaints["/evidence"] > previous, backToEvidence);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    assert.equal(await page.locator(".starfield-glyphs:visible").count(), 0);
+    await navigation.getByRole("link", { name: "Dashboard", exact: true }).click();
+    await page.getByRole("heading", { name: /Insight\s*Axis Dashboard/, level: 1 }).waitFor();
+    assert.equal(await page.locator(".starfield-entrance:visible").count(), 0);
+    assert.deepEqual(errors, []);
+    console.log(`PASS ${profile.viewport.width}px · white glyph formation on navigation and history · reduced motion`);
     await page.close();
   }
 

@@ -10,11 +10,12 @@ export function PageTitle({
   className?: string;
   animate?: boolean;
 }) {
+  const titleKey = `${typeof primary === "string" ? primary : ""} ${typeof accent === "string" ? accent : ""}`;
   return (
     <h1 id={id} className={animate ? `${className} starfield-title` : className}>
-      <span>{primary}</span>{" "}
-      <em>{accent}</em>
-      {animate && <StarfieldEntrance />}
+      <span data-entrance-title>{primary}</span>{" "}
+      <em data-entrance-title>{accent}</em>
+      {animate && <StarfieldEntrance key={titleKey} />}
     </h1>
   );
 }

@@ -26,9 +26,11 @@ The API suite recorded 395 passes and 5 skips during the [workspace redesign](ht
 
 ## Dashboard animation verification
 
-The starfield and the denser title burst are included in the first page render and animate via CSS transforms and opacity. The bull renders in a worker where canvas transfer is supported. It loads the prefiltered studio lighting and warms the shaders before fading in. Regenerate the lighting asset with `node scripts/bake-bull-lighting.mjs`.
+The starfield and the denser title burst are included in the first page render and animate via CSS transforms and opacity. During page transitions, particles converge on the rendered heading letters. The bull renders in a worker where canvas transfer is supported. It loads the prefiltered studio lighting and warms the shaders before fading in. Regenerate the lighting asset with `node scripts/bake-bull-lighting.mjs`.
 
-Run `node scripts/e2e/dashboard-motion.mjs` against the running app to check the first-render particles, ongoing star motion, worker rendering, and the 3D fallback. The browser checks cover desktop and mobile layouts at 1440 and 390 CSS pixels.
+Run `node scripts/e2e/dashboard-motion.mjs` against the running app to check the first-render particles, letter formation on navigation and browser Back, reduced motion, ongoing star motion, worker rendering, and the 3D fallback. The browser checks cover desktop and mobile layouts at 1440 and 390 CSS pixels.
+
+The production build and motion test passed with the restored letter formation. The test observed it when switching between Markets, Evidence, and Backtests and when returning with the Back button at both widths.
 
 The production motion test saw the burst on the same frame as the heading at both widths. Its longest frame gaps during worker startup were 32 ms at 1440 px and 17 ms at 390 px in headless Edge. The production build, all 153 web tests, and the desktop and mobile market smoke tests passed. The Dashboard audit reported zero accessibility violations or horizontal overflow at 1440, 768, and 390 px. Web lint reported two existing warnings.
 
