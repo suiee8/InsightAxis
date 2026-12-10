@@ -1,3 +1,4 @@
+import { PageTitle } from "@/components/PageTitle";
 import type { Metadata } from "next";
 import { StatusDetails } from "@/components/SystemStatus";
 export const metadata: Metadata = {
@@ -5,5 +6,5 @@ export const metadata: Metadata = {
   openGraph: { title: "InsightAxis system status", description: "Check exchange data freshness, evidence, and service readiness." },
 };
 export default function StatusPage() {
-  return <div className="wrap"><h1 className="page-title">System status</h1><StatusDetails /></div>;
+  return <div className="wrap"><header className="page-intro"><PageTitle primary="System" accent="status" /></header><StatusDetails /></div>;
 }

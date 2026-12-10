@@ -23,18 +23,21 @@ try {
 
     await page.goto(base, { waitUntil: "domcontentloaded" });
     await page.locator('.bull-stage[data-model-ready="true"] canvas').waitFor();
+    assert.equal(await page.locator(".bull-canvas").evaluate(node => getComputedStyle(node).scale), "0.765");
     assert.equal(await page.locator(".bull-stage button").count(), 0);
     assert.equal(await page.locator(".market-card").count(), 4);
     assert.equal(await page.getByRole("button", { name: "Tools", exact: true }).count(), 0);
 
     await nav("Markets").click();
     await page.getByRole("link", { name: "Gold", exact: true }).click();
-    await page.getByRole("heading", { name: "Gold", exact: true, level: 1 }).waitFor();
+    await page.getByRole("heading", { name: "Gold market", exact: true, level: 1 }).waitFor();
 
     await page.getByRole("link", { name: "Open chart for Gold" }).click();
     await page.getByRole("heading", { name: /Gold XAU/ }).waitFor();
     await page.locator(".chart-host").waitFor();
     assert.equal(await page.locator(".chart-host").count(), 1);
+    assert.equal(await page.locator(".trading-heading .badge").count(), 0);
+    assert.equal(await page.locator(".chart-workspace .badge").count(), 1);
     await page.getByRole("button", { name: "Chart settings" }).click();
     await page.getByLabel("Drawing tool", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Chart settings" }).click();
@@ -45,9 +48,14 @@ try {
 
     await page.locator('.wl-item[data-symbol="BTC/USDT"]').click();
     await page.waitForURL(/market=btc/);
-    await page.waitForFunction(() => (window.__insightaxis?.bars() ?? 0) > 0 || document.querySelector(".chart-overlay [role=alert]"), null, { timeout: 45_000 });
+    const requireHistory = process.env.IA_REQUIRE_HISTORY === "1";
+    await page.waitForFunction(required => {
+      const loaded = window.__insightaxis?.loaded()?.startsWith("binance:BTC/USDT:");
+      return (loaded && (window.__insightaxis?.bars() ?? 0) > 0) ||
+        (!required && document.querySelector(".chart-overlay [role=alert]"));
+    }, requireHistory, { timeout: 45_000 });
     const bars = await page.evaluate(() => window.__insightaxis?.bars() ?? 0);
-    if (process.env.IA_REQUIRE_HISTORY === "1") assert.ok(bars > 0, "Expected candles from the configured API");
+    if (requireHistory) assert.ok(bars > 0, "Expected candles from the configured API");
     if (bars > 0) {
       const panes = page.locator(".chart-host .legend-pane");
       assert.equal(await panes.count(), 1, "Volume belongs on the default price pane");
@@ -78,6 +86,22 @@ try {
     await page.getByText("The quote service could not be refreshed.").waitFor();
     await cachedPrice.getByText("Stored 4h close", { exact: false }).waitFor();
 
+    let last = 100;
+    await page.route(/\/api\/v1\/quotes\?/, route => route.fulfill({ json: {
+      quotes: { "binance:BTC/USDT": { last, change_pct: null, delayed: false, ts: Date.now() } },
+    } }));
+    const retryQuotes = page.getByRole("button", { name: "Retry quotes" });
+    await retryQuotes.click();
+    await cachedPrice.locator('[data-price="100"]').waitFor();
+    last = 101;
+    await retryQuotes.click();
+    const rise = cachedPrice.locator('[data-price="101"][data-move="up"]');
+    await rise.waitFor();
+    assert.equal(await rise.evaluate(node => node.getAnimations().length), 0, "Reduced motion keeps price shifts stationary");
+    last = 98;
+    await retryQuotes.click();
+    await cachedPrice.locator('[data-price="98"][data-move="down"]').waitFor();
+
     await page.route("**/api/analyze", route => {
       const { symbol, timeframe } = route.request().postDataJSON();
       assert.equal(symbol, "XAU/USDT:USDT");
@@ -100,7 +124,7 @@ try {
     assert.equal(await timeframe.inputValue(), "1d");
 
     assert.deepEqual(errors, []);
-    console.log(`PASS ${width}px · automatic 3D · deep links · one live/replay chart · ${bars} candles · quote recovery · planner journal`);
+    console.log(`PASS ${width}px · automatic 3D · deep links · one chart · ${bars} candles · quote recovery and direction · planner journal`);
     await context.close();
   }
 } finally {

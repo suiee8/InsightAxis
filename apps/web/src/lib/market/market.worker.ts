@@ -9,7 +9,7 @@ import { LiveBarAssembler, type BarEvent, type Trade } from "./live-bar";
 import { BOOK_LEVELS, imbalance } from "./book";
 import { applyEvents } from "./series";
 import { ManagedSocket, relayProtocol } from "./socket";
-import { PROTOCOLS, directRoute, type DirectRoute, type Parsed, type Protocol } from "./venues";
+import { PROTOCOLS, directRoute, tickerRoute, type DirectRoute, type Parsed, type Protocol } from "./venues";
 import { volumeProfile } from "./volume-profile";
 import {
   TF_MS,
@@ -182,7 +182,7 @@ const venueOf = (protocolId: string): string => protocolId.split("-")[0] as stri
 function directSocket(p: Protocol): ManagedSocket {
   let s = sockets.get(p.id);
   if (!s) {
-    const base = wsUrls[venueOf(p.id)] ?? "";
+    const base = wsUrls[p.id] ?? wsUrls[venueOf(p.id)] ?? "";
     s = new ManagedSocket(p, base, {
       onMessage: (raw, recvAt) => onDirectMessage(p, raw, recvAt),
       onStatus: (status) => post({ type: "feed", status }),
@@ -225,8 +225,8 @@ function syncSockets(): void {
     else relayKeys.add(ctx.key);
   }
   for (const w of tickerItems.values()) {
-    const r = directRoute(w.venue, w.symbol, w.marketType);
-    if (r && w.marketType === "spot") want.get(r.protocol.id)?.add(r.protocol.tickerStream(r.sym));
+    const r = tickerRoute(w.venue, w.symbol, w.marketType);
+    if (r) want.get(r.protocol.id)?.add(r.protocol.tickerStream(r.sym));
   }
   for (const p of PROTOCOLS) {
     const set = want.get(p.id) as Set<string>;
@@ -241,11 +241,15 @@ const pendingTickers = new Map<string, Ticker>();
 let tickerTimer: ReturnType<typeof setTimeout> | null = null;
 
 function queueTicker(t: Ticker): void {
+  if (!Number.isFinite(t.eventTime) || !Number.isFinite(t.last) || t.last <= 0) return;
+  const pending = pendingTickers.get(t.key);
+  if (pending && pending.eventTime > t.eventTime) return;
   pendingTickers.set(t.key, t);
   if (tickerTimer) return;
   tickerTimer = setTimeout(() => {
     tickerTimer = null;
-    post({ type: "tickers", tickers: [...pendingTickers.values()] });
+    const tickers = [...pendingTickers.values()].filter(ticker => tickerItems.has(ticker.key));
+    if (tickers.length) post({ type: "tickers", tickers });
     pendingTickers.clear();
   }, 250);
 }
@@ -266,7 +270,7 @@ function onDirectMessage(p: Protocol, raw: string, recvAt: number): void {
   sockets.get(p.id)?.noteLag(m.eventTime, recvAt, clock.venueOffsetMs[venue] ?? null);
   if (m.kind === "ticker") {
     for (const w of tickerItems.values()) {
-      const r = directRoute(w.venue, w.symbol, w.marketType);
+      const r = tickerRoute(w.venue, w.symbol, w.marketType);
       if (r?.protocol === p && r.sym === m.sym) {
         queueTicker({ key: instrumentKey(w.venue, w.symbol), ...m.ticker, quoteVolume: m.ticker.quoteVolume, eventTime: m.eventTime, delayed: false });
       }
@@ -727,42 +731,10 @@ function closeStream(key: string): void {
 
 // ---- watchlist quotes --------------------------------------------------------------------------
 
-let quoteTimer: ReturnType<typeof setInterval> | null = null;
-
-async function pollQuotes(): Promise<void> {
-  const ids = [...tickerItems.values()]
-    .filter((w) => !(directRoute(w.venue, w.symbol, w.marketType) && w.marketType === "spot"))
-    .map((w) => instrumentKey(w.venue, w.symbol));
-  if (!ids.length) return;
-  try {
-    const body = await getJson<{ quotes: Record<string, { last: number; ref: number | null; high: number | null; low: number | null; volume_quote: number | null; ts: number; delayed: boolean }> }>(
-      "/api/v1/quotes",
-      { ids: ids.join(",") },
-    );
-    post({
-      type: "tickers",
-      tickers: Object.entries(body.quotes).map(([key, q]) => ({
-        key,
-        last: q.last,
-        ref: q.ref,
-        high: q.high,
-        low: q.low,
-        quoteVolume: q.volume_quote,
-        eventTime: q.ts,
-        delayed: q.delayed,
-      })),
-    });
-  } catch {
-    /* quotes are best-effort; the next poll retries */
-  }
-}
-
 function setTickers(items: WatchRef[]): void {
   tickerItems.clear();
   for (const w of items) tickerItems.set(instrumentKey(w.venue, w.symbol), w);
   syncSockets();
-  void pollQuotes();
-  if (!quoteTimer) quoteTimer = setInterval(() => void pollQuotes(), 15_000);
 }
 
 // Network changes: workers receive online/offline events too.

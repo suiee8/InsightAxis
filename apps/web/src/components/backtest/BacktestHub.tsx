@@ -1,5 +1,6 @@
 "use client";
 
+import { PageTitle } from "@/components/PageTitle";
 import { useState } from "react";
 import { BacktestPanel } from "./BacktestPanel";
 import { ReplayPanel } from "./ReplayPanel";
@@ -15,7 +16,7 @@ export function BacktestHub() {
   return (
     <div className="wrap backtest-wrap">
       <section className="page-intro">
-        <h1 id="page-title" className="page-title">Backtests</h1>
+        <PageTitle id="page-title" primary="Strategy" accent="backtests" />
         <p>Test strategy rules or replay analyst verdicts on historical candles.</p>
       </section>
 

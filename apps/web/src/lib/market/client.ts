@@ -5,6 +5,7 @@ import { create } from "zustand";
 import { API_URL, WS_URLS } from "../config";
 import type { BookReading } from "./book";
 import {
+  instrumentKey,
   streamKey,
   type ClockStatus,
   type FeedStatus,
@@ -56,6 +57,7 @@ export const useMarketStore = create<MarketState>(() => ({ books: {}, feeds: {},
 class MarketClient {
   private readonly worker: Worker;
   private readonly handlers = new Map<string, Set<StreamHandlers>>();
+  private readonly tickerSubscriptions = new Set<readonly WatchRef[]>();
 
   constructor() {
     this.worker = new Worker(new URL("./market.worker.ts", import.meta.url), { type: "module", name: "market" });
@@ -91,8 +93,22 @@ class MarketClient {
     this.send({ type: "volume-profile", key, range });
   }
 
-  setTickers(items: WatchRef[]): void {
-    this.send({ type: "tickers", items });
+  watchTickers(items: readonly WatchRef[]): () => void {
+    const subscription = [...items];
+    this.tickerSubscriptions.add(subscription);
+    this.syncTickers();
+    return () => {
+      this.tickerSubscriptions.delete(subscription);
+      this.syncTickers();
+    };
+  }
+
+  private syncTickers(): void {
+    const symbols = new Map<string, WatchRef>();
+    for (const items of this.tickerSubscriptions) {
+      for (const item of items) symbols.set(instrumentKey(item.venue, item.symbol), item);
+    }
+    this.send({ type: "tickers", items: [...symbols.values()] });
   }
 
   private send(m: ToWorker): void {
@@ -142,7 +158,10 @@ class MarketClient {
       case "tickers":
         useMarketStore.setState((s) => {
           const next = { ...s.tickers };
-          for (const t of m.tickers) next[t.key] = t;
+          for (const t of m.tickers) {
+            const previous = next[t.key];
+            if (!previous || previous.eventTime <= t.eventTime) next[t.key] = t;
+          }
           return { tickers: next };
         });
         break;

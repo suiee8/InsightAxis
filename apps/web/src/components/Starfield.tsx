@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import { motionDisabled, subscribeMotion } from "@/lib/motion";
 
 // The reference uses a seeded field so desktop and mobile resize without random jumps.
@@ -151,7 +151,7 @@ function titlePoints(element: HTMLElement, count: number, rand: () => number) {
   return points;
 }
 
-export function StarfieldEntrance() {
+export function StarfieldEntrance({ heading }: { heading: RefObject<HTMLHeadingElement | null> }) {
   useEffect(() => {
     if (motionDisabled()) return;
     const canvas = document.createElement("canvas");
@@ -169,12 +169,15 @@ export function StarfieldEntrance() {
     };
 
     void document.fonts.ready.then(() => {
-      if (listeners.signal.aborted || document.hidden) return stop();
+      const title = heading.current;
+      if (listeners.signal.aborted || document.hidden || !title) return stop();
       const width = document.documentElement.clientWidth;
       const height = window.innerHeight;
+      const bounds = title.getBoundingClientRect();
+      if (bounds.bottom < 0 || bounds.top > height) return stop();
       const rand = random(2000);
       const count = width < 600 ? 80 : 137;
-      const particles = [...document.querySelectorAll<HTMLElement>("[data-entrance-title]")].flatMap(element =>
+      const particles = [...title.querySelectorAll<HTMLElement>("[data-entrance-title]")].flatMap(element =>
         titlePoints(element, count, rand).map(({ x, y }, index) => {
           const angle = rand() * Math.PI * 2;
           const depth = (rand() - .17) * 440;
@@ -191,6 +194,7 @@ export function StarfieldEntrance() {
       if (!particles.length) return stop();
       sizeCanvas(canvas, ctx, width, height);
       ctx.fillStyle = "white";
+      window.addEventListener("scroll", stop, { passive: true, signal: listeners.signal });
       const start = performance.now();
       const draw = (now: number) => {
         ctx.clearRect(0, 0, width, height);
@@ -219,11 +223,10 @@ export function StarfieldEntrance() {
     });
     const unsubscribe = subscribeMotion(() => { if (motionDisabled()) stop(); });
     window.addEventListener("resize", stop, { signal: listeners.signal });
-    window.addEventListener("scroll", stop, { passive: true, signal: listeners.signal });
     return () => {
       stop();
       unsubscribe();
     };
-  }, []);
+  }, [heading]);
   return null;
 }

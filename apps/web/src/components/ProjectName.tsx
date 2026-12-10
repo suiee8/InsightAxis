@@ -1,3 +1,3 @@
 export function ProjectName() {
-  return <span className="facet-wordmark-name">Insight<span>Axis</span></span>;
+  return <span className="facet-wordmark-name">Insight<span className="wordmark-axis">Axis</span></span>;
 }

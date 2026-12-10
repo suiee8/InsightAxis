@@ -91,7 +91,7 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
         </button>
       </div>
       <div aria-live="polite" className="vd-body">
-        {!live ? (disabledKnown ? <LiveOff label="Live Analyze verdict" /> : <p className="ai-sub">Waiting for the live chart configuration.</p>)
+        {!live ? (disabledKnown ? <LiveOff label="Analyst verdict" /> : <p className="ai-sub">Checking market feed settings.</p>)
           : run.state === "idle" ? <Idle providers={providers} /> : null}
         {running ? <p className="vd-note">Running the tools on the server, then asking the model to write it up. This can take up to a minute.</p> : null}
         {run.state === "error" ? (

@@ -1,3 +1,4 @@
+import { PageTitle } from "@/components/PageTitle";
 import { pageMetadata } from "@/lib/site-metadata";
 import { AlertsPanel } from "@/components/alerts/AlertsPanel";
 
@@ -7,9 +8,7 @@ export default function AlertsPage() {
   return (
     <div className="wrap">
       <section className="page-intro">
-        <h1 id="page-title" className="page-title" data-build="title">
-          <span data-sample>Market</span> <em data-sample>alerts</em>
-        </h1>
+        <PageTitle id="page-title" primary="Market" accent="alerts" />
         <p>Price levels, indicator crosses, patterns, wave invalidations and verdict changes, delivered in the app, to your browser and optionally to Telegram.</p>
       </section>
       <AlertsPanel />

@@ -102,6 +102,8 @@ export const binance: Protocol = {
 /** "BTC/USDT" -> "btcusdt" (Binance stream naming). */
 export const binanceSymbol = (symbol: string): string => symbol.replace("/", "").toLowerCase();
 
+const binancePerpTicker: Protocol = { ...binance, id: "binance-perp", chartStreams: () => [] };
+
 // ---- Bybit v5 (spot and linear perpetuals) -------------------------------------------------
 
 const BYBIT_INTERVAL: Record<Timeframe, string> = { "1m": "1", "5m": "5", "15m": "15", "1h": "60", "4h": "240", "1d": "D" };
@@ -185,4 +187,11 @@ export function directRoute(venue: string, symbol: string, marketType: string): 
   return null;
 }
 
-export const PROTOCOLS: Protocol[] = [binance, bybitSpot, bybitLinear];
+export function tickerRoute(venue: string, symbol: string, marketType: string) {
+  if (venue === "binance" && marketType === "perp") {
+    return { protocol: binancePerpTicker, sym: binanceSymbol(symbol.split(":")[0] ?? symbol) };
+  }
+  return marketType === "spot" ? directRoute(venue, symbol, marketType) : null;
+}
+
+export const PROTOCOLS: Protocol[] = [binance, binancePerpTicker, bybitSpot, bybitLinear];

@@ -1,3 +1,4 @@
+import { PageTitle } from "@/components/PageTitle";
 import { pageMetadata } from "@/lib/site-metadata";
 import { MarketQuotes } from "@/components/MarketQuotes";
 
@@ -7,7 +8,7 @@ export default function AtlasPage() {
   return (
     <div className="facet-wrap">
       <header className="page-intro">
-        <h1 className="page-title">Markets</h1>
+        <PageTitle primary="Market" accent="quotes" />
         <p>Compare Binance spot and perpetual contracts. Each market links to its own quote and trading view.</p>
       </header>
       <section aria-label="Binance markets">

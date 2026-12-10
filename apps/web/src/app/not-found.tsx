@@ -1,3 +1,4 @@
+import { PageTitle } from "@/components/PageTitle";
 import Link from "next/link";
 import { Icon } from "@/components/icons";
 
@@ -6,7 +7,7 @@ export default function NotFound() {
     <div className="wrap" style={{ padding: "60px 0" }}>
       <div className="empty" data-build="panel">
         <Icon name="grid" />
-        <h1 style={{ fontSize: "1.5rem", fontWeight: 400, letterSpacing: "-0.04em", margin: 0 }}>Page not found</h1>
+        <PageTitle className="page-title not-found-title" primary="Page" accent="not found" />
         <p>That address does not exist in InsightAxis.</p>
         <Link className="button primary" href="/">
           <Icon name="grid" />

@@ -3,7 +3,7 @@ import { timeLabel, type Provenance as Receipt } from "@/lib/phase12";
 export function Provenance({ receipt, compact = false }: { receipt: Receipt; compact?: boolean }) {
   return (
     <div className={compact ? "phase12-provenance phase12-provenance-compact" : "phase12-provenance"}>
-      <span className="badge" data-state="planned">{receipt.source}</span>
+      <span className="badge" data-state="planned">{receipt.source === "Live paper" ? "Forward paper" : receipt.source}</span>
       <span>n = {receipt.n == null ? "unrecorded" : receipt.n.toLocaleString()}</span>
       <span>{receipt.first == null ? "Period unrecorded" : `${timeLabel(receipt.first)} – ${timeLabel(receipt.last)}`}</span>
       <span>Engine <code>{receipt.fingerprint ?? "Unrecorded"}</code></span>

@@ -26,7 +26,7 @@ export function SourceScope({ receipt, initial = null, combined }: { receipt: Re
   }, [initial, receipt.id, receipt.updated]);
   return (
     <section className="evidence-panel">
-      <header><h2>{receipt.source === "Replayed" ? `${receipt.symbol} · ${receipt.timeframe} replay` : "Live paper observations"}</h2></header>
+      <header><h2>{receipt.source === "Replayed" ? `${receipt.symbol} · ${receipt.timeframe} replay` : "Forward paper observations"}</h2></header>
       <Provenance receipt={receipt} />
       {scope?.stress["1x"] ? <SeriesSummary series={scope.stress["1x"]} /> : <p role="status">{error || "Loading saved statistics…"}</p>}
       {scope && <TradeTable key={receipt.id} scope={receipt.id} firstPage={scope} />}

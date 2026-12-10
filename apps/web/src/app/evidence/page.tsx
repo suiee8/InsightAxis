@@ -1,3 +1,4 @@
+import { PageTitle } from "@/components/PageTitle";
 import { pageMetadata } from "@/lib/site-metadata";
 import { Phase12Evidence } from "@/components/phase12/Phase12Evidence";
 import { WorkspaceDisclosure } from "@/components/WorkspaceDisclosure";
@@ -22,7 +23,7 @@ export default function EvidencePage() {
   return (
     <div className="wrap">
       <header className="page-intro">
-        <h1 className="page-title">Trading <em>evidence</em></h1>
+        <PageTitle primary="Trading" accent="evidence" />
         <nav className="evidence-jump" aria-label="Evidence sections">
           <a className="button mini-btn" href="#validation">Validation status</a>
           <a className="button mini-btn" href="#meaning">What this means</a>

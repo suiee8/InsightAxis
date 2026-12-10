@@ -4,14 +4,16 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { AnimatedPrice } from "@/components/AnimatedPrice";
 import { EdgeStatusLabel } from "@/components/EdgeStatus";
+import { PageTitle } from "@/components/PageTitle";
 import { DEFAULT_WATCHLIST, useDashboard, watchKey, type WatchItem } from "@/lib/dashboard-store";
 import { useLiveQuote } from "@/lib/live-quote";
-import { ACTIVE_MARKETS, marketTypeLabel, tradingPath } from "@/lib/markets";
-import { getMarketClient, useMarketStore } from "@/lib/market/client";
+import { ACTIVE_MARKETS, marketTypeLabel, tradingPath, type ActiveMarket } from "@/lib/markets";
+import { useMarketStore } from "@/lib/market/client";
 import { streamKey } from "@/lib/market/types";
+import { useMarketQuotes } from "@/lib/market/use-market-quotes";
 import { useResource } from "@/lib/use-resource";
-import { StreamBadge } from "./FeedBadge";
 import { LiveOff } from "./LiveOff";
 
 const ChartWorkspace = dynamic(() => import("./ChartWorkspace").then(m => m.ChartWorkspace), {
@@ -24,60 +26,64 @@ const VerdictPanel = dynamic(() => import("./VerdictPanel").then(m => m.VerdictP
   loading: () => <p role="status">Loading analyst verdict…</p>,
 });
 
-const price = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: 4 });
 const percent = (value: number) => `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`;
 
 function ChartMessage({ children }: { children: React.ReactNode }) {
   return <section className="panel chart-panel chart-message" aria-label="Trading chart">{children}</section>;
 }
 
-function Quote({ live }: { live: boolean }) {
-  const selected = useDashboard(s => s.selected);
+function MarketOverview({ current, live, venues, onSelect }: {
+  current: ActiveMarket;
+  live: boolean;
+  venues?: string[];
+  onSelect(item: WatchItem): void;
+}) {
+  const { quoteFor } = useMarketQuotes(ACTIVE_MARKETS, venues);
   const tf = useDashboard(s => s.tf);
-  const key = streamKey({ venue: selected.venue, symbol: selected.symbol, tf });
+  const key = streamKey({ venue: current.venue, symbol: current.symbol, tf });
+  const currentMarket = watchKey(current);
   const candlePrice = useLiveQuote(s => s.key === key ? s.last : null);
-  const ticker = useMarketStore(s => s.tickers[watchKey(selected)]);
-  const last = live ? ticker?.last ?? candlePrice : null;
-  const change = ticker?.ref && last != null ? ((last - ticker.ref) / ticker.ref) * 100 : null;
+  const chartStreaming = useMarketStore(s => s.streams[key]?.state === "live");
+  const quote = quoteFor(current);
+  const chartFallback = live && candlePrice !== null && (!quote || (quote.stored && chartStreaming));
+  const last = chartFallback ? candlePrice : quote?.last;
+  const change = quote?.change;
   return (
-    <div className="trading-quote">
-      {last != null && <>
-        <strong>{price(last)} <small>USDT</small></strong>
-        {change != null && <span className="market-change" data-dir={change >= 0 ? "up" : "down"}>{percent(change)} <small>24h</small></span>}
-      </>}
-      {live && <StreamBadge streamKey={key} venue={selected.venue} />}
-    </div>
-  );
-}
-
-function Markets({ venues, onSelect }: { venues?: string[]; onSelect(item: WatchItem): void }) {
-  const selected = useDashboard(s => s.selected);
-  const tickers = useMarketStore(s => s.tickers);
-  useEffect(() => {
-    if (!venues?.length) return;
-    const client = getMarketClient();
-    client.setTickers(DEFAULT_WATCHLIST.filter(w => venues.includes(w.venue)));
-    return () => client.setTickers([]);
-  }, [venues]);
-
-  return (
-    <aside className="panel trading-markets" aria-labelledby="watch-title">
-      <div className="panel-head"><h2 id="watch-title">Watchlist</h2></div>
-      <ul className="wl-list">
-        {DEFAULT_WATCHLIST.map(item => {
-          const key = watchKey(item);
-          const ticker = venues?.includes(item.venue) ? tickers[key] : undefined;
-          return <li key={key}>
-            <button type="button" className="wl-item" data-venue={item.venue} data-symbol={item.symbol}
-              aria-pressed={key === watchKey(selected)} onClick={() => onSelect(item)}>
-              <span>{item.name}</span>
-              {ticker && <span className="wl-last">{price(ticker.last)}</span>}
-              <small className="wl-name">{item.marketType === "perp" ? "Perpetual" : "Spot"}</small>
-            </button>
-          </li>;
-        })}
-      </ul>
-    </aside>
+    <>
+      <header className="trading-heading">
+        <div>
+          <p className="project-eyebrow">Trading workspace</p>
+          <PageTitle primary={current.name} accent={current.symbol.split(":")[0]} />
+          <p>Binance · {marketTypeLabel(current)}</p>
+        </div>
+        {last != null && <div className="trading-quote">
+          <strong><AnimatedPrice key={currentMarket} value={last} animate={live && (chartFallback || !quote?.stored)} /> <small>USDT</small></strong>
+          {change != null && <span className="market-change" data-dir={change >= 0 ? "up" : "down"}>{percent(change)} <small>24h</small></span>}
+          {quote?.stored && !chartFallback && <small>{quote.source}</small>}
+        </div>}
+      </header>
+      <aside className="panel trading-markets" aria-labelledby="watch-title">
+        <div className="panel-head"><h2 id="watch-title">Watchlist</h2></div>
+        <ul className="wl-list">
+          {DEFAULT_WATCHLIST.map(item => {
+            const key = watchKey(item);
+            const selected = key === currentMarket;
+            const itemQuote = selected && chartFallback ? null : quoteFor(item);
+            const itemPrice = itemQuote?.last ?? (selected && chartFallback ? candlePrice : null);
+            return <li key={key}>
+              <button type="button" className="wl-item" data-venue={item.venue} data-symbol={item.symbol}
+                aria-pressed={selected} onClick={() => onSelect(item)}>
+                <span>{item.name}</span>
+                {itemPrice !== null && <span className="wl-last" title={itemQuote?.source}>
+                  <AnimatedPrice value={itemPrice} animate={Boolean(venues?.includes(item.venue)) && !itemQuote?.stored} />
+                </span>}
+                <small className="wl-name">{item.marketType === "perp" ? "Perpetual" : "Spot"}</small>
+              </button>
+            </li>;
+          })}
+        </ul>
+      </aside>
+    </>
   );
 }
 
@@ -88,7 +94,7 @@ export function Dashboard() {
   const colorMode = useDashboard(s => s.colorMode);
   const select = useDashboard(s => s.select);
   const [hydrated, setHydrated] = useState(false);
-  const feed = useResource<{ venues: string[] }>("/api/v1/evidence/live-venues");
+  const feed = useResource<{ venues: string[] }>("/api/v1/evidence/live-venues", 60_000);
   const venues = feed.data?.venues;
   const live = venues?.includes(selected.venue) ?? false;
 
@@ -115,16 +121,8 @@ export function Dashboard() {
 
   return (
     <div className={`wrap-wide trading-page${colorMode === "mono" ? "" : ` ${colorMode}`}`}>
-      <header className="trading-heading">
-        <div>
-          <p className="project-eyebrow">Trading workspace</p>
-          <h1>{current.name} <span>{current.symbol.split(":")[0]}</span></h1>
-          <p>Binance · {marketTypeLabel(current)}</p>
-        </div>
-        <Quote live={live && ready} />
-      </header>
       <section className="dash-grid" aria-label="Trading workspace">
-        <Markets venues={venues} onSelect={selectMarket} />
+        <MarketOverview current={current} live={live && ready} venues={venues} onSelect={selectMarket} />
         {live && ready ? <ChartWorkspace /> :
           <ChartMessage>
             {feed.error ? <div role="alert"><p>The market feed could not be reached.</p><button type="button" className="button" onClick={feed.retry}>Retry feed</button></div> :

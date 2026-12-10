@@ -1,3 +1,4 @@
+import { PageTitle } from "@/components/PageTitle";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -24,7 +25,7 @@ export default async function MarketPage({ params }: PageProps<"/atlas/[slug]">)
     <div className="facet-wrap market-detail">
       <header className="page-intro">
         <Link className="market-chart-link" href="/atlas">← All markets</Link>
-        <h1 className="page-title">{market.name}</h1>
+        <PageTitle primary={market.name} accent="market" />
         <p>{market.symbol} · Binance {marketTypeLabel(market)}</p>
         {market.marketType === "perp" && <p>This perpetual contract has exchange funding and tracks the metal through a derivative.</p>}
       </header>

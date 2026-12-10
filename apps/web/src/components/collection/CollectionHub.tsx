@@ -1,5 +1,6 @@
 "use client";
 
+import { PageTitle } from "@/components/PageTitle";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
@@ -12,7 +13,7 @@ import { pctLabel, timeLabel, type Activity, type Phase12Index, type Provenance 
 const LedgerView = dynamic(() => import("./LedgerView").then((module) => module.LedgerView), { ssr: false });
 const SavedAnalyses = dynamic(() => import("./SavedAnalyses").then((module) => module.SavedAnalyses), { ssr: false });
 
-const tabs = ["Live paper", "Replayed", "Backtest"] as const;
+const tabs = ["Forward paper", "Replayed", "Backtest"] as const;
 type Tab = typeof tabs[number];
 const latest = (items: Receipt[]) => Math.max(0, ...items.map((run) => run.updated ?? 0)) || null;
 const ignoreCalibration = () => {};
@@ -68,16 +69,16 @@ export function CollectionHub() {
   const symbol = market || (markets.includes("BTC/USDT") ? "BTC/USDT" : markets[0] ?? "");
   const picked = replays.find((run) => run.symbol === symbol && run.timeframe === timeframe);
   const counts: Record<Tab, string> = {
-    "Live paper": index ? `${index.paper.n ?? 0} resolved · ${index.paper.open ?? 0} open` : "Awaiting statistics",
+    "Forward paper": index ? `${index.paper.n ?? 0} resolved · ${index.paper.open ?? 0} open` : "Awaiting statistics",
     "Replayed": index ? `${replays.length} saved scopes · ${replays.reduce((n, run) => n + (run.n ?? 0), 0).toLocaleString()} trades` : "Awaiting statistics",
     "Backtest": index ? `${index.backtests.length} eligible saved runs` : "Awaiting statistics",
   };
-  const updated: Record<Tab, number | null> = { "Live paper": index?.paper.updated ?? null,
+  const updated: Record<Tab, number | null> = { "Forward paper": index?.paper.updated ?? null,
     "Replayed": latest(replays), "Backtest": latest(index?.backtests ?? []) };
   return (
     <section id="market-research" className="collection-wrap phase12-page" aria-labelledby="market-research-title">
       <header className="page-intro">
-        <h1 id="market-research-title" className="page-title">Collection</h1>
+        <PageTitle id="market-research-title" primary="Research" accent="collection" />
         <p>Review saved analyses, simulated trades, and historical runs.</p>
         <p>{PAPER_ONLY}. <Link href="/evidence#validation" prefetch={false}>See the registered validation criteria.</Link></p>
       </header>
@@ -104,7 +105,7 @@ export function CollectionHub() {
             {picked ? <SourceScope key={picked.id} receipt={picked} combined={index.replay_groups} initial={firstScope?.meta.id === picked.id ? firstScope : null} /> : <p className="ai-empty">No verified full-window replay is saved for this selection.</p>}
           </>
         ) : null}
-        {index && tab === "Live paper" ? <><ForwardCounts counts={index.forward_eligibility} /><SourceScope key="paper" receipt={index.paper} /><ProviderActivity records={index.activity} /></> : null}
+        {index && tab === "Forward paper" ? <><ForwardCounts counts={index.forward_eligibility} /><SourceScope key="paper" receipt={index.paper} /><ProviderActivity records={index.activity} /></> : null}
         {index && tab === "Backtest" ? (
           <section className="evidence-panel" aria-label="Backtest history">
             <h2>Saved backtest runs</h2>

@@ -309,8 +309,8 @@ export function Phase12Evidence() {
                 {progress?.detail || progress?.status === "running" ? <p role="status">{progress.detail ?? "Replay in progress."}</p> : null}
               </div>}
           </section>
-          <section aria-label="Matching live paper">
-            <h3>Live paper for this market and interval</h3>
+          <section aria-label="Matching forward paper observations">
+            <h3>Forward paper for this market and interval</h3>
             <p><strong>{paperWatch?.enabled ? "Watch running" : paperWatch ? "Watch stopped" : "Watch not configured"}</strong></p>
             {paperWatch && <p className="ai-sub">Last processed candle open {timeLabel(paperWatch.last_processed_bar)}.</p>}
             {paperReceipt ? <Provenance receipt={paperReceipt} /> : <p>Recorded paper positions and resolved outcomes will appear here as this watch observes new closed candles. <a href="#forward-paper">View the paper watches</a>.</p>}

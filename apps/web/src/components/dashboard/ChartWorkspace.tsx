@@ -6,6 +6,7 @@ import { useDashboard } from "@/lib/dashboard-store";
 import { streamKey } from "@/lib/market/types";
 import { BarReplay } from "./BarReplay";
 import { ChartPanel } from "./ChartPanel";
+import { StreamBadge } from "./FeedBadge";
 
 export function ChartWorkspace() {
   const selected = useDashboard((s) => s.selected);
@@ -19,6 +20,7 @@ export function ChartWorkspace() {
         <button type="button" aria-pressed={!replay} onClick={() => setReplay(false)}>Live chart</button>
         <button type="button" aria-pressed={replay} onClick={() => setReplay(true)}>Bar replay</button>
         <TimeZoneSelect />
+        {!replay && <StreamBadge streamKey={streamKey(stream)} venue={selected.venue} />}
       </div>
       {replay ? <BarReplay key={streamKey(stream)} {...stream} /> : <ChartPanel key={streamKey(stream)} />}
     </div>

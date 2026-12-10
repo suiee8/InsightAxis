@@ -1,6 +1,6 @@
 import registry from "../../../api/src/insightaxis_api/market_registry.json";
 
-type ActiveMarket = {
+export type ActiveMarket = {
   id: string;
   venue: string;
   symbol: string;

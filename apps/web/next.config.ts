@@ -7,6 +7,7 @@ const monorepoRoot = path.join(__dirname, "..", "..");
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 const binanceWs = process.env.NEXT_PUBLIC_BINANCE_WS_URL ?? "wss://stream.binance.com:9443";
+const binancePerpWs = process.env.NEXT_PUBLIC_BINANCE_PERP_WS_URL || "wss://fstream.binance.com/market";
 const bybitWs = process.env.NEXT_PUBLIC_BYBIT_WS_URL ?? "wss://stream.bybit.com";
 const relayWs = process.env.NEXT_PUBLIC_RELAY_WS_URL ?? apiUrl.replace(/^http/, "ws");
 const isDev = process.env.NODE_ENV !== "production";
@@ -18,6 +19,7 @@ const connectSrc = [
   apiUrl,
   relayWs,
   binanceWs,
+  new URL(binancePerpWs).origin,
   bybitWs,
   "wss://data-stream.binance.vision",
   ...(isDev ? [`ws://localhost:${devPort}`, `ws://127.0.0.1:${devPort}`] : []),
