@@ -2,29 +2,34 @@
 
 ## Current release
 
-- The active markets are BTC and ETH on Binance USDT spot and gold and silver on Binance USDT perpetuals.
-- The Dashboard uses the monochrome Crystal Observatory interface. Atlas combines the specimen archive with the market atlas and retains the BullStage visualization; the existing trading and research routes remain available.
-- **Edge status is Unvalidated.** Evidence separates historical replays and prospective paper outcomes. The experimental calibration result remains available for review. [Evidence report](docs/EVIDENCE.md) · [Four-asset calibration](docs/FOUR-ASSET-CALIBRATION-RESULTS.md)
-- The app supports local use, a hash-pinned read-only demo, and private hosting with Google sign-in and an email allow-list. [Deployment](docs/DEPLOYMENT.md)
+- The Dashboard, Markets, market details, and Trading watchlist share streaming Binance quotes for Bitcoin, Ethereum, gold, and silver. Market cards label their last available source and timestamp.
+- Trading uses one price chart with volume overlaid. Chart settings control indicators, patterns, drawings, and export. Bar Replay replaces the chart while selected.
+- The workspace has a shared starfield, particle entrances, dual-font page headlines, and automatic 3D on the Dashboard. Reduced-motion preferences apply across the interface.
+- Research routes expose saved analysis, replay, backtests, and forward paper observation. **Edge status is Unvalidated.** [Evidence report](docs/EVIDENCE.md)
+- Local, demo, and private-host modes have distinct data and access boundaries. [Deployment](docs/DEPLOYMENT.md)
 
-## Phase 20 verified audit baseline
+## Verification ledger
 
-The real-data release audit covered 63 route and viewport cases, seven interaction checks and seven simulated service failures. It found zero scoped automated accessibility violations or horizontal page overflow. Production build, TypeScript checks, affected frontend tests and lint, and 42 backend security and ledger checks passed. Demo and private-host smoke checks passed. [Full audit](docs/SITE-AUDIT-2.md)
+The workspace checks below were run for [the streaming-quote and motion revision](https://github.com/suiee8/InsightAxis/commit/db70439a178ee9b462b86e12699a1bfb269dc78e). The documentation cleanup has its own local path and file-scope checks.
 
-These figures document the Phase 20 release baseline; they are not a claim that the full audit was repeated after the later frontend redesign.
+| Check | Command | Coverage | Result |
+| --- | --- | --- | --- |
+| Production build | `npm run build` | Web source, Next.js configuration, route generation | Passed |
+| TypeScript | `npm run typecheck` | Web and TypeScript packages | Passed |
+| Web tests | `npm test --workspace @insightaxis/web` | Web and market feed tests | 153 passed |
+| Lint | `npm run lint` | Web code, design tokens, Python source | Passed with two existing warnings |
+| Browser smoke | `npm run e2e` | Desktop and mobile market navigation, chart mode, quote direction and recovery, and planner journal | Passed with real candle history required |
+| Responsive and accessibility audit | `npm run e2e:design` | Routes at 1440, 768, and 390 CSS pixels | 66 cases passed |
+| Binance quote flow | Browser check with REST quote responses withheld | Dashboard, Markets, Trading watchlist, and gold detail | Exchange ticks continued updating the displayed prices |
 
-| Trading metric | Desktop | Mobile | Target |
-| --- | ---: | ---: | --- |
-| Lighthouse performance | 100 | 85 | ≥92 desktop, ≥90 mobile |
-| Total blocking time | 4 ms | 157 ms | <150 ms |
-| Cumulative layout shift | 0.0256 | 0.0151 | <0.05 |
+The API suite recorded 395 passes and 5 skips during the [workspace redesign](https://github.com/suiee8/InsightAxis/commit/92578018b2b643af5b566655e9a604b6bae6eee5). The run used `POLARS_SKIP_CPU_CHECK=1` for a Windows Polars startup issue.
 
-## Remaining release work
+## Hosted verification
 
-- Improve mobile performance and blocking time, and reduce the two emitted JavaScript chunks above 250 kB.
-- Verify hosted HTTPS, a real Google sign-in, and delivery with configured notification clients.
-- Complete a screen-reader pass and keyboard checks across state-dependent controls. [Audit limits](docs/SITE-AUDIT-2.md#remaining-release-checks)
+Hosted HTTPS, a real Google sign-in, and delivery through configured notification clients require checks against the target deployment. [Deployment checklist](docs/DEPLOYMENT.md#api-boundaries-and-checks)
 
 ## Historical records
 
-Research protocols, reports and provenance remain under [Evidence](docs/EVIDENCE.md) and [historical phase reports](docs/phases/). The detailed earlier engineering and verification ledger remains in [Git history](https://github.com/suiee8/InsightAxis/blob/d77cb4d03f40837f28c0b4884ca1eba9b23fca14/PROGRESS.md).
+UI baselines and superseded test runners are available in Git history. [Synthetic site audit](https://github.com/suiee8/InsightAxis/blob/92578018b2b643af5b566655e9a604b6bae6eee5/docs/SITE-AUDIT.md) · [Real-data Phase 20 audit](https://github.com/suiee8/InsightAxis/blob/92578018b2b643af5b566655e9a604b6bae6eee5/docs/SITE-AUDIT-2.md) · [Design screenshots](https://github.com/suiee8/InsightAxis/tree/92578018b2b643af5b566655e9a604b6bae6eee5/docs/design-system)
+
+Research protocols, data receipts, and published results are documented separately. [Evidence report](docs/EVIDENCE.md) · [Phase reports](docs/phases/)

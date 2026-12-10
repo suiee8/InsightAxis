@@ -1,21 +1,24 @@
-# Current design system
+# Interface design
 
-The active interface uses a monochrome Crystal Observatory treatment. The Dashboard presents an interactive specimen stage and market summaries. Atlas combines the specimen archive with the market atlas and retains the existing `BullStage` visualization. Trading, Evidence, Collection, Backtest, and the other workspace routes remain available.
+The shared workspace uses a black starfield, mint accents, and distinct colors for rising and falling prices. Page headings combine Bricolage Grotesque with italic Latin Modern Roman. Technical values use tabular numerals and compact labels.
 
-## Styles and tokens
+## Source files
 
-`apps/web/src/app/layout.tsx` imports `facet.css` and `globals.css`; `globals.css` imports `design-tokens.css`. The Atlas route also imports `atlas.css`. Unused template and ambient-wave stylesheets have been removed so the active sources are unambiguous.
+| Source | Responsibility |
+| --- | --- |
+| [Design tokens](../apps/web/src/app/design-tokens.css) | Shared typography, spacing, surfaces, motion, and color primitives. |
+| [Global styles](../apps/web/src/app/globals.css) | Base layout and common controls, chart panels, and research tables. |
+| [Workspace styles](../apps/web/src/app/workspace.css) | Navigation, dashboard, market cards, trading layout, and responsive behavior. |
+| [PageTitle](../apps/web/src/components/PageTitle.tsx) and [Starfield](../apps/web/src/components/Starfield.tsx) | Shared two-font titles, the decorative background, and page entrances. |
+| [BullStage](../apps/web/src/components/BullStage.tsx) | Dashboard sculpture that starts in 3D on supported browsers, with an image fallback. |
+| [AnimatedPrice](../apps/web/src/components/AnimatedPrice.tsx) | Directional color and movement when the displayed quote changes. |
 
-The shared tokens use a black canvas, white text, silver accents, semantic green/red for up/down values, and a separate warning color. Typography combines Arial, italic LM Roman for display emphasis, and monospace for technical labels. Shared spacing, radii, focus, and motion values are defined in `design-tokens.css`; chart palettes remain owned by the charting components.
+## Interactions
 
-## Layout and motion
+The masthead exposes the workspace routes directly. The layout wraps navigation and market cards on small screens. Market cards show press feedback and retain keyboard focus outlines. Chart feed status is part of the chart controls. Quote cards show the source and timestamp.
 
-The shared shell provides the masthead, navigation, workspace controls, and footer. The Dashboard and Atlas use the namespaced `facet-*` styles. Atlas keeps the six-form specimen archive and the existing market view, including `BullStage`; other routes keep their current application-specific layouts and behavior.
+The site follows the device's reduced-motion preference. The starfield remains still, title particles are skipped, and market price changes use color without movement. The 3D bull remains available with reduced automatic movement.
 
-`FacetMotion` renders decorative canvases without changing server-rendered markup during initial hydration. Its drawing runtime starts after the page load and two animation frames. Motion is on by default and has no in-app toggle; the system reduced-motion preference is respected. Route changes use a lightweight fade/slide instead of rerunning particle assembly, avoiding expensive canvas work during navigation. This decorative layer does not replace the chart renderer or market data behavior.
+## Verification
 
-Browser extensions can add attributes such as `bis_skin_checked` to the document before React hydrates. Those attributes are injected by the browser environment and are not emitted by the application; when diagnosing hydration output, verify in a clean browser profile with extensions disabled.
-
-## Verification and historical records
-
-Run the web workspace's lint, typecheck, and test scripts after changing the interface. Release-wide accessibility, performance, and route audit evidence is retained in [the Phase 20 audit](SITE-AUDIT-2.md); it is a historical baseline rather than a post-redesign performance claim. Earlier design experiments and phase reports remain in the repository for provenance and are not descriptions of the active interface.
+With the app running, `npm run e2e:design` checks 1440, 768, and 390 CSS pixels for page errors, accessibility violations, and horizontal overflow. It writes screenshots and a JSON report to `artifacts/workspace-audit/`. Use `IA_AUDIT_ROUTE` or `IA_AUDIT_WIDTHS` to run a subset. [Verification ledger](../PROGRESS.md#verification-ledger)

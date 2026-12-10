@@ -1,22 +1,12 @@
 # InsightAxis
 
-InsightAxis is a local-first market charting and technical-analysis app. It combines live exchange charts, deterministic indicators and pattern analysis, a verdict ledger, paper tracking, and a browser for historical evidence. An optional AI provider can explain a verdict grounded in the engine output.
+InsightAxis is a local-first market charting and research workspace for Bitcoin and Ethereum on Binance USDT spot and gold and silver on Binance USDT perpetuals. It combines exchange charts, deterministic technical analysis, historical replay, and paper trading. Optional AI providers explain results grounded in the analysis engine's output.
 
-The Dashboard shows market quotes, project information, paper tracking, and the rotating 3D bull. Trading has one price chart with on-demand indicators, drawing controls, bar replay, and the analyst verdict. Markets, Evidence, Backtests, Planner, and Collection have dedicated pages.
-
-The active workspace covers Bitcoin and Ethereum on Binance USDT spot, and gold and silver on Binance USDT perpetuals. The metals prices are contract quotes. Their funding and risk differ from spot metals. Older market names in the evidence archive describe earlier programs.
-
-**No strategy shows a validated trading edge.** See the [evidence report](docs/EVIDENCE.md) and [four-asset calibration results](docs/FOUR-ASSET-CALIBRATION-RESULTS.md).
-
-## Service status and hosting
-
-The dashboard uses exchange quotes and the last published statistics. Open **Status** to see candle freshness, archive coverage, alerts and the statistics publication time. Demo snapshots are prominently labelled. Private hosting uses Google sign-in and an email allow-list.
-
-See the [deployment guide](docs/DEPLOYMENT.md) before exposing the app over HTTPS. For the measured UI and release limits, see [the Phase 20 re-audit](docs/SITE-AUDIT-2.md).
+**Edge status is Unvalidated.** InsightAxis supports research and paper trading. [Evidence report](docs/EVIDENCE.md) · [Four-asset calibration results](docs/FOUR-ASSET-CALIBRATION-RESULTS.md)
 
 ## Run locally without Docker
 
-Install Node.js 24 LTS, npm and [uv](https://docs.astral.sh/uv/). Then run the following.
+Install Node.js 24 with npm and [uv](https://docs.astral.sh/uv/). Then clone the repository and start the stack.
 
 ```sh
 git clone https://github.com/suiee8/InsightAxis.git
@@ -24,32 +14,45 @@ cd InsightAxis
 npm run dev
 ```
 
-The first launch installs the locked dependencies. Open the [InsightAxis Dashboard](http://localhost:3000) for the project overview or [Trading](http://localhost:3000/trading) for charts and analysis. The dev launcher prints the actual web and API URLs if the default ports are occupied. API health is normally available at [localhost:8000/health](http://localhost:8000/health). The app keeps its cache and ledger under the ignored `data/` directory. Stop the two services with Ctrl+C.
+The launcher installs the locked dependencies on first use and prints the web and API URLs. The default addresses are the [Dashboard](http://localhost:3000/) and [API health](http://localhost:8000/health). Stop both services with Ctrl+C. The app stores its local cache and ledger under the ignored `data/` directory unless you configure another path.
 
-The four Binance feeds use public market endpoints and require no exchange credentials. The app reports a stale or unavailable feed when live events stop. For an existing verified Binance archive, set `IA_EVIDENCE_DIR` to its root. See the [archive setup](docs/phases/phase-11-full-history.md#verified-input-and-replay) and [live checklist](docs/LIVE-ACCEPTANCE.md).
+## Workspace
 
-On a fresh checkout, `npm run typecheck` runs `next typegen` before `tsc --noEmit` in the web workspace so route types are available before TypeScript checks.
+| Page | What you can do |
+| --- | --- |
+| [Dashboard](http://localhost:3000/) | Track current quotes, paper observations, and project status alongside the 3D bull. |
+| [Trading](http://localhost:3000/trading) | Use one price chart with volume, optional indicators, drawings, bar replay, and analyst verdicts. |
+| [Markets](http://localhost:3000/atlas) | Open instrument detail pages and jump directly to their charts. |
+| [Evidence](http://localhost:3000/evidence) and [Backtests](http://localhost:3000/backtest) | Review archive coverage, replay results, forward observations, and simulated strategy runs. |
+| [Planner](http://localhost:3000/planner) and [Collection](http://localhost:3000/collection) | Size simulated positions, keep a browser journal, and review saved research. |
+| [Status](http://localhost:3000/status), [Alerts](http://localhost:3000/alerts), and [Settings](http://localhost:3000/settings/ai) | Check data freshness, configure notifications, and manage optional AI providers. |
 
-## Optional AI keys
+Current quotes stream from public Binance feeds and animate in the direction of the last price change. A quote can fall back to a REST snapshot or a timestamped stored close during an interruption. Saved entries and replay prices represent their recorded observations. The metals quotes are perpetual-contract prices. [Market data and fallback behavior](docs/providers.md)
 
-Open **AI Models**, add your provider and paste your own key there. Alternatively, copy `.env.example` to a local `.env`, set the corresponding provider variable, and import it from the AI Models page. Keep `.env`, the app data directory and the API token private. The repository includes no real API credentials. The default analysis uses the deterministic engine and makes no paid AI calls.
+## Configuration
+
+- **Historical evidence.** Point `IA_EVIDENCE_DIR` at an existing verified Binance archive for receipt-backed replay. A fresh install starts with an empty local paper ledger. [Verified archive setup](docs/phases/phase-11-full-history.md#verified-input-and-replay)
+- **Optional AI.** Open **Settings** to add and test an AI provider. The deterministic analyst works without a provider or exchange API keys. Keep credentials in server configuration and follow the names in [the environment example](.env.example).
+- **Hosting.** The web app supports local use, a hash-pinned read-only demo, and private hosting with a Google sign-in allow-list. [Deployment guide](docs/DEPLOYMENT.md)
+
+## Verification
+
+```sh
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+With the local web and API running, `npm run e2e` exercises the workspace with the installed browser. `npm run e2e:design` runs the responsive layout and accessibility audit and writes the report to `artifacts/workspace-audit/`. See [the verification ledger](PROGRESS.md#verification-ledger) for the latest results.
 
 ## Project documentation
 
 | Topic | Guide |
 | --- | --- |
-| Current status and remaining release checks | [Project progress](PROGRESS.md) |
-| Active visual design and motion | [Design system](docs/DESIGN-SYSTEM.md) |
-| Local, read-only demo and private-host setup | [Deployment](docs/DEPLOYMENT.md) |
-| Supported instruments and quote sources | [Market data providers](docs/providers.md) |
-| Modules, services and data flow | [Architecture](docs/architecture.md) |
-| Replays, paper tracking and research limitations | [Evidence](docs/EVIDENCE.md) |
-| Live feed and paper logging checks | [Local acceptance checklist](docs/LIVE-ACCEPTANCE.md) |
-| Security and reporting | [Security policy](SECURITY.md) |
-| Code, dependencies and data terms | [Licences](LICENSES.md) |
-
-## Evidence and limitations
-
-A fresh install has no imported archive history or recorded paper outcomes. Evidence and Collection display saved replay and paper results when the local statistics publisher is configured. Archived numbers describe their original symbols, windows and costs. The app is for charting and research, and provides no financial advice.
-
-Project code uses the [MIT license](LICENSE). Third-party packages and market data have separate terms. [Licences and data notices](LICENSES.md)
+| Current release and checks | [Project status](PROGRESS.md) |
+| Interface, layout, and motion | [Design system](docs/DESIGN-SYSTEM.md) |
+| Application and service boundaries | [Architecture](docs/architecture.md) |
+| Exchange checks and paper logging | [Live acceptance checklist](docs/LIVE-ACCEPTANCE.md) |
+| Reporting and access control | [Security policy](SECURITY.md) |
+| Project, dependency, and data terms | [Licence notices](LICENSES.md) |
