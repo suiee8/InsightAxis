@@ -11,7 +11,7 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(title, {
       body: String(data.body || "").slice(0, 300),
       tag: data.data && data.data.event_id ? "ia-" + data.data.event_id : "ia-alert",
-      icon: "/icon",
+      icon: "/icon.png",
       data: { url: "/alerts" },
     }),
   );

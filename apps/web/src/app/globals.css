@@ -13,6 +13,7 @@
   --color-semantic-warning: var(--warning);
   --color-semantic-info: var(--info);
   --font-ia-sans: var(--sans);
+  --font-ia-serif: var(--serif);
   --font-ia-mono: var(--mono);
   --spacing-1: var(--space-1);
   --spacing-2: var(--space-2);

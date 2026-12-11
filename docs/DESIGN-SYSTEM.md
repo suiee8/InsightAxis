@@ -1,6 +1,6 @@
 # Interface design
 
-The workspace uses a slate background, a blue accent, and distinct colors for rising and falling prices. Interface text and page headings share a system sans-serif stack. Quotes use tabular numerals, and chart annotations use monospace where fixed character widths aid comparison.
+The shared workspace uses a black starfield, mint accents, and distinct colors for rising and falling prices. Page headings combine Bricolage Grotesque with italic Latin Modern Roman. Technical values use tabular numerals and compact labels.
 
 ## Source files
 
@@ -9,15 +9,15 @@ The workspace uses a slate background, a blue accent, and distinct colors for ri
 | [Design tokens](../apps/web/src/app/design-tokens.css) | Shared typography, spacing, surfaces, motion, and color primitives. |
 | [Global styles](../apps/web/src/app/globals.css) | Base layout and common controls, chart panels, and research tables. |
 | [Workspace styles](../apps/web/src/app/workspace.css) | Navigation, dashboard, market cards, trading layout, and responsive behavior. |
-| [PageTitle](../apps/web/src/components/PageTitle.tsx) | Shared page heading markup. |
-| [ProjectName](../apps/web/src/components/ProjectName.tsx) | Shared wordmark and mark used in navigation and metadata images. |
+| [PageTitle](../apps/web/src/components/PageTitle.tsx) and [Starfield](../apps/web/src/components/Starfield.tsx) | Shared two-font titles, the decorative background, and page entrances. |
+| [BullStage](../apps/web/src/components/BullStage.tsx) | Dashboard sculpture that starts in 3D on supported browsers, with an image fallback. |
 | [AnimatedPrice](../apps/web/src/components/AnimatedPrice.tsx) | Directional color and movement when the displayed quote changes. |
 
 ## Interactions
 
 The masthead exposes the workspace routes directly. The layout wraps navigation and market cards on small screens. Market cards show press feedback and retain keyboard focus outlines. Chart feed status is part of the chart controls. Quote cards show the source and timestamp.
 
-With reduced motion enabled, market prices show direction using color without movement.
+The site follows the device's reduced-motion preference. The starfield remains still, title particles are skipped, and market price changes use color without movement. The 3D bull remains available with reduced automatic movement.
 
 ## Verification
 

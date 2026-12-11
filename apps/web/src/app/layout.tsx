@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Starfield } from "@/components/Starfield";
 import { DemoBanner } from "@/components/SystemStatus";
 import { CommandPalette } from "@/components/search/CommandPalette";
 import { Footer, Mast } from "@/components/shell";
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a className="skip" href="#main">
           Skip to content
         </a>
+        <Starfield />
         <div className="shell">
           <Mast />
           <DemoBanner />

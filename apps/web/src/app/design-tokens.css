@@ -1,9 +1,9 @@
 :root {
   color-scheme: dark;
-  --canvas: #10151D;
+  --canvas: #000000;
   --brand-white: #FFFFFF;
-  --accent: #ADC7F4;
-  --accent-text: #D2E0FA;
+  --accent: #B8B8B8;
+  --accent-text: #E0E0E0;
   --surface: color-mix(in srgb, var(--canvas) 94%, var(--brand-white) 6%);
   --surface-raised: color-mix(in srgb, var(--canvas) 90%, var(--brand-white) 10%);
   --border-soft: color-mix(in srgb, var(--brand-white) 8%, transparent);
@@ -14,14 +14,15 @@
   --accent-glow: color-mix(in srgb, var(--accent) 22%, transparent);
   --accent-glow-strong: color-mix(in srgb, var(--accent) 44%, transparent);
   --up: #2EBD85;
-  --down: #FF6578;
+  --down: #F6465D;
   --warning: #F5B544;
   --info: var(--accent);
   --black: var(--canvas);
   --white: var(--brand-white);
   --ink: var(--brand-white);
   --panel: var(--surface);
-  --sans: system-ui, "Segoe UI", sans-serif;
+  --sans: Arial, Helvetica, sans-serif;
+  --serif: "LM Roman", Georgia, serif;
   --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;

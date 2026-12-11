@@ -20,7 +20,7 @@ The launcher installs the locked dependencies on first use and prints the web an
 
 | Page | What you can do |
 | --- | --- |
-| [Dashboard](http://localhost:3000/) | Track current quotes, paper observations, and project status across the workspace. |
+| [Dashboard](http://localhost:3000/) | Track current quotes, paper observations, and project status alongside the 3D bull. |
 | [Trading](http://localhost:3000/trading) | Use one price chart with volume, optional indicators, drawings, bar replay, and analyst verdicts. |
 | [Markets](http://localhost:3000/atlas) | Open instrument detail pages and jump directly to their charts. |
 | [Evidence](http://localhost:3000/evidence) and [Backtests](http://localhost:3000/backtest) | Review archive coverage, replay results, forward observations, and simulated strategy runs. |

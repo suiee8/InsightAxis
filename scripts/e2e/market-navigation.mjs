@@ -7,6 +7,7 @@ const base = process.env.IA_WEB_URL ?? "http://127.0.0.1:3000";
 const navigation = { waitUntil: "domcontentloaded", timeout: 60_000 };
 const browser = await chromium.launch({
   channel: process.env.IA_BROWSER ?? "msedge",
+  args: ["--enable-unsafe-swiftshader"],
 });
 
 const trackErrors = (page, errors) => {
@@ -48,9 +49,21 @@ try {
     const nav = name => page.getByRole("navigation", { name: "Workspace", exact: true }).getByRole("link", { name, exact: true });
 
     await page.goto(base, navigation);
-    await page.getByRole("heading", { name: "Market dashboard", exact: true }).waitFor();
-    await page.getByRole("link", { name: "Open trading", exact: true }).waitFor();
+    await page.locator('.bull-stage[data-model-ready="true"] canvas').waitFor();
+    assert.equal(await page.locator(".bull-canvas").evaluate(node => getComputedStyle(node).scale), "0.765");
+    assert.equal(await page.locator(".bull-stage button").count(), 0);
     assert.equal(await page.locator(".market-card").count(), 4);
+    assert.equal(await page.getByRole("button", { name: "Tools", exact: true }).count(), 0);
+    const stars = page.locator(".starfield-surface");
+    const animatedLayers = () => stars.evaluateAll(surfaces =>
+      surfaces.filter(surface => surface.getAnimations().some(animation => animation.playState === "running")).length,
+    );
+    assert.equal(await animatedLayers(), 0, "Reduced motion keeps the starfield still");
+    assert.equal(await page.locator(".starfield-entrance").isVisible(), false);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    assert.ok(await animatedLayers() > 0, "Starfield layers animate when motion is enabled");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    assert.equal(await animatedLayers(), 0, "The animation stops when reduced motion is enabled again");
 
     await nav("Markets").click();
     await page.getByRole("link", { name: "Gold", exact: true }).click();
@@ -148,7 +161,7 @@ try {
     assert.equal(await timeframe.inputValue(), "1d");
 
     assert.deepEqual(errors, []);
-    console.log(`PASS ${width}px · dashboard · deep links · one chart · ${bars} candles · quote recovery and direction · planner journal`);
+    console.log(`PASS ${width}px · automatic 3D · starfield motion preference · deep links · one chart · ${bars} candles · quote recovery and direction · planner journal`);
     await context.close();
   }
 } finally {
