@@ -23,7 +23,7 @@ const r = (value: number) => `${value.toFixed(2)}R`;
 const regime = (before: string | null, current: string | null) =>
   before && current ? before === current ? current : `${before} → ${current}` : "Unavailable";
 
-export function LearningOutcome({ id, timeframe, money }: { id: string; timeframe: string; money: (n: number) => string }) {
+export function LearningOutcome({ id, timeframe, money, poll = true }: { id: string; timeframe: string; money: (n: number) => string; poll?: boolean }) {
   const [record, setRecord] = useState<LearningRecord | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   useEffect(() => {
@@ -45,12 +45,12 @@ export function LearningOutcome({ id, timeframe, money }: { id: string; timefram
       } catch {
         if (!controller.signal.aborted) setUnavailable(true);
       } finally {
-        if (!terminal && !controller.signal.aborted) timer = setTimeout(() => void refresh(), 60_000);
+        if (poll && !terminal && !controller.signal.aborted) timer = setTimeout(() => void refresh(), 60_000);
       }
     }
     void refresh();
     return () => { controller.abort(); clearTimeout(timer); };
-  }, [id]);
+  }, [id, poll]);
 
   const observed = record?.outcome;
   const thesis = record?.thesis;

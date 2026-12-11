@@ -87,6 +87,7 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
     <aside className="panel verdict" aria-labelledby="verdict-title" data-build="card">
       <div className="panel-head">
         <h2 id="verdict-title">Analyst verdict</h2>
+        <Link className="mini-btn" href="/learning">Learning</Link>
         <button type="button" className="vd-run" onClick={() => void analyze()} disabled={running || !live} aria-busy={running}>
           {running ? "Analyzing…" : run.state === "done" ? "Analyze again" : "Analyze"}
         </button>
