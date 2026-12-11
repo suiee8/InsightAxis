@@ -11,10 +11,10 @@ Install Node.js 24 with npm and [uv](https://docs.astral.sh/uv/). Then clone the
 ```sh
 git clone https://github.com/suiee8/InsightAxis.git
 cd InsightAxis
-npm run dev
+npm run preview
 ```
 
-The launcher installs the locked dependencies on first use and prints the web and API URLs. The default addresses are the [Dashboard](http://localhost:3000/) and [API health](http://localhost:8000/health). Stop both services with Ctrl+C. The app stores its local cache and ledger under the ignored `data/` directory unless you configure another path.
+The preview launcher installs the locked dependencies on first use, builds the production web app on every start, and prints the web and API URLs. The default addresses are the [Dashboard](http://127.0.0.1:3000/) and [API health](http://127.0.0.1:8000/health). Stop both services with Ctrl+C. Use `npm run dev` when editing code with hot reload. The app stores its local cache and ledger under the ignored `data/` directory unless you configure another path.
 
 ## Workspace
 

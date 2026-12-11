@@ -10,7 +10,7 @@
 
 ## Local development
 
-Run `npm run dev` from the repository root. The launcher prints the loopback URLs for the web service and API. Open **Status** in the browser to check feed freshness, evidence coverage and the last statistics publication. See the [project README](../README.md#run-locally-without-docker) for prerequisites.
+Run `npm run preview` from the repository root. The launcher builds the production web app, starts the API, and prints both loopback URLs. Open **Status** in the browser to check feed freshness, evidence coverage and the last statistics publication. Use `npm run dev` for hot reload during development. See the [project README](../README.md#run-locally-without-docker) for prerequisites.
 
 ## Private host
 

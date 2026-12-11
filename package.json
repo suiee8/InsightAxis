@@ -16,6 +16,7 @@
   },
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "preview": "node scripts/dev.mjs --preview",
     "build": "npm run build --workspace @insightaxis/web",
     "start": "node scripts/stage-standalone.mjs && node scripts/start-web.mjs",
     "start:api": "uv run --project apps/api uvicorn insightaxis_api.main:app --host 127.0.0.1 --port 8000",

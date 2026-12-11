@@ -1,25 +1,27 @@
 #!/usr/bin/env node
-// No-Docker development runner: installs dependencies on first run, then starts the API
-// (uvicorn --reload) and the web app (next dev) on available loopback ports.
+// Local stack runner. Preview builds the standalone web app before starting it.
 // Ctrl+C stops both.
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 
+const preview = process.argv.includes("--preview");
+const mode = preview ? "preview" : "dev";
 const [nodeMajor, nodeMinor] = process.versions.node.split(".").map(Number);
 if (!((nodeMajor === 22 && nodeMinor >= 12) || nodeMajor === 24 || nodeMajor >= 26)) {
-  console.error(`[dev] Node ${process.versions.node} is unsupported. Use Node.js 24 LTS.`);
+  console.error(`[${mode}] Node ${process.versions.node} is unsupported. Use Node.js 24 LTS.`);
   process.exit(1);
 }
 
 const root = path.resolve(import.meta.dirname, "..");
+const webDir = path.join(root, "apps", "web");
 const isWin = process.platform === "win32";
 
 function need(cmd, args, hint) {
   const r = spawnSync(cmd, args, { encoding: "utf8" });
   if (r.status !== 0) {
-    console.error(`\n[dev] '${cmd}' was not found. ${hint}\n`);
+    console.error(`\n[${mode}] '${cmd}' was not found. ${hint}\n`);
     process.exit(1);
   }
   return r.stdout.trim();
@@ -27,11 +29,11 @@ function need(cmd, args, hint) {
 
 need("uv", ["--version"], "Install uv (it also installs Python 3.13 for you): https://docs.astral.sh/uv/getting-started/installation/");
 
-function run(cmd, args, label) {
+function run(cmd, args, label, env = {}) {
   // uv's default 30 s download timeout is too short for the large wheels (numba, polars) on a slow connection.
-  const r = spawnSync(cmd, args, { cwd: root, stdio: "inherit", shell: isWin && cmd === "npm", env: { ...process.env, UV_HTTP_TIMEOUT: process.env.UV_HTTP_TIMEOUT ?? "300" } });
+  const r = spawnSync(cmd, args, { cwd: root, stdio: "inherit", shell: isWin && cmd === "npm", env: { ...process.env, UV_HTTP_TIMEOUT: process.env.UV_HTTP_TIMEOUT ?? "300", ...env } });
   if (r.status !== 0) {
-    console.error(`[dev] ${label} failed`);
+    console.error(`[${mode}] ${label} failed`);
     process.exit(r.status ?? 1);
   }
 }
@@ -41,7 +43,7 @@ if (!fs.existsSync(next)) run("npm", ["ci", "--no-audit", "--no-fund"], "npm ci"
 const venv = path.join(root, "apps", "api", ".venv");
 const python = path.join(venv, isWin ? "Scripts/python.exe" : "bin/python");
 if (!process.env.UV_PROJECT_ENVIRONMENT && fs.existsSync(venv) && !fs.existsSync(python)) {
-  console.log("[dev] Repairing the incomplete project Python environment.");
+  console.log(`[${mode}] Repairing the incomplete project Python environment.`);
   run("uv", ["venv", "--allow-existing", "--python", "3.13", "apps/api/.venv"], "uv venv");
 }
 run("uv", ["sync", "--locked", "--project", "apps/api"], "uv sync");
@@ -67,9 +69,29 @@ async function availablePort(first) {
 }
 
 const [apiPort, webPort] = await Promise.all([replayAvailable ? 8012 : availablePort(8000), availablePort(3000)]);
-const apiUrl = `http://localhost:${apiPort}`;
-const webUrl = `http://localhost:${webPort}`;
-const corsOrigins = [process.env.IA_CORS_ORIGINS, webUrl, `http://127.0.0.1:${webPort}`].filter(Boolean).join(",");
+const loopback = "127.0.0.1";
+const publicHost = preview ? loopback : "localhost";
+const apiUrl = `http://${publicHost}:${apiPort}`;
+const webUrl = `http://${publicHost}:${webPort}`;
+const corsOrigins = [process.env.IA_CORS_ORIGINS, `http://localhost:${webPort}`, `http://${loopback}:${webPort}`]
+  .filter(Boolean).join(",");
+
+const webEnv = {
+  IA_DEV_WEB_PORT: String(webPort),
+  IA_INTERNAL_API_URL: `http://${loopback}:${apiPort}`,
+  NEXT_PUBLIC_API_URL: apiUrl,
+  NEXT_PUBLIC_RELAY_WS_URL: `ws://${publicHost}:${apiPort}`,
+  IA_PHASE12_DIR: phase12,
+  IA_PHASE12_REPLAY: process.env.IA_PHASE12_REPLAY ?? "1",
+  IA_API_TOKEN_FILE: process.env.IA_API_TOKEN_FILE ?? path.resolve(root, process.env.IA_DATA_DIR ?? "data", "api.token"),
+  NEXT_PUBLIC_IA_ARCHIVE_REPLAY: replayAvailable ? "1" : process.env.NEXT_PUBLIC_IA_ARCHIVE_REPLAY,
+};
+
+if (preview) {
+  Object.assign(webEnv, { NODE_ENV: "production", HOSTNAME: loopback, PORT: String(webPort), APP_ORIGIN: process.env.APP_ORIGIN ?? webUrl });
+  run(process.execPath, [next, "build", webDir], "production build", webEnv);
+  run(process.execPath, ["scripts/stage-standalone.mjs"], "standalone staging");
+}
 
 const procs = [];
 function start(label, cmd, args, env) {
@@ -120,19 +142,14 @@ process.on("SIGINT", () => shutdown(0));
 process.on("SIGTERM", () => shutdown(0));
 
 if (!replayAvailable) {
-  start("api", "uv", ["run", "--locked", "--project", "apps/api", "uvicorn", "insightaxis_api.main:app", "--reload", "--reload-dir", "apps/api/src", "--host", "127.0.0.1", "--port", String(apiPort)], {
+  const reload = preview ? [] : ["--reload", "--reload-dir", "apps/api/src"];
+  start("api", "uv", ["run", "--locked", "--project", "apps/api", "uvicorn", "insightaxis_api.main:app", ...reload, "--host", loopback, "--port", String(apiPort)], {
     IA_CORS_ORIGINS: corsOrigins,
   });
 }
-start("web", process.execPath, [next, "dev", path.join(root, "apps", "web"), "--hostname", "127.0.0.1", "--port", String(webPort)], {
-  IA_DEV_WEB_PORT: String(webPort),
-  IA_INTERNAL_API_URL: `http://127.0.0.1:${apiPort}`,
-  NEXT_PUBLIC_API_URL: apiUrl,
-  NEXT_PUBLIC_RELAY_WS_URL: `ws://localhost:${apiPort}`,
-  IA_PHASE12_DIR: phase12,
-  IA_PHASE12_REPLAY: process.env.IA_PHASE12_REPLAY ?? "1",
-  IA_API_TOKEN_FILE: process.env.IA_API_TOKEN_FILE ?? path.resolve(root, process.env.IA_DATA_DIR ?? "data", "api.token"),
-  NEXT_PUBLIC_IA_ARCHIVE_REPLAY: replayAvailable ? "1" : process.env.NEXT_PUBLIC_IA_ARCHIVE_REPLAY,
-});
-console.log(`[dev] API  ${apiUrl}/health`);
-console.log(`[dev] Web  ${webUrl}`);
+const webArgs = preview
+  ? ["scripts/start-web.mjs"]
+  : [next, "dev", webDir, "--hostname", loopback, "--port", String(webPort)];
+start("web", process.execPath, webArgs, webEnv);
+console.log(`[${mode}] API  ${apiUrl}/health`);
+console.log(`[${mode}] Web  ${webUrl}`);
