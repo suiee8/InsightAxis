@@ -1,5 +1,7 @@
 export { analyze, prepare, extractJson, MIN_BARS, MAX_TOOL_ROUNDS } from "./analyze";
 export type { AnalyzeInput, LlmClient, LlmRequest, LlmResult, Prepared } from "./analyze";
+export { captureAnalysis } from "./analysisSnapshot";
+export type { AnalysisSnapshot } from "./analysisSnapshot";
 export { engineOutput, LEAN } from "./engineVerdict";
 export { AGENT_VERSION } from "./facts";
 export { buildPacket, canonical, evidenceOf, hashPacket } from "./packet";

@@ -7,6 +7,7 @@ import sqlite3
 import threading
 import time
 import uuid
+from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -14,8 +15,10 @@ import orjson
 
 from ..feed_integrity import HOLDOUT_END_MS
 from ..market_scope import active_market
+from ..provenance import json_sha256
 from ..store import CandleStore
 from ..timeframes import Timeframe, last_closed_open
+from .dossier_schema import UP as DOSSIER_SCHEMA
 from .replay import cost_r
 
 SCHEMA = """
@@ -126,6 +129,13 @@ LEDGER_EXTRA += (
     ("engine_fingerprint", "TEXT"),
     ("paper_reference_fingerprint", "TEXT"),
     ("paper_note", "TEXT"),
+    ("mfe_r", "REAL"),
+    ("mae_r", "REAL"),
+    ("observed_bar_at", "INTEGER"),
+    ("observed_close", "REAL"),
+    ("review_reason", "TEXT"),
+    ("review_net_r", "REAL"),
+    ("review_version", "TEXT"),
 )
 PAPER_EXTRA = (("fee_bps", "REAL NOT NULL DEFAULT 10"), ("slippage_bps", "REAL NOT NULL DEFAULT 2"))
 MAX_RUNS_PER_MARKET = 20
@@ -142,13 +152,18 @@ class LedgerStore:
         self._db.row_factory = sqlite3.Row
         self._lock = threading.Lock()
         with self._lock:
-            self._db.executescript(SCHEMA)
+            self._db.executescript(SCHEMA + DOSSIER_SCHEMA)
             have = {r[1] for r in self._db.execute("PRAGMA table_info(ledger)").fetchall()}
             for name, kind in LEDGER_EXTRA:
                 if name not in have:
                     self._db.execute(
                         f"ALTER TABLE ledger ADD COLUMN {name} {kind}"
                     )  # names are constants above
+            self._db.execute(
+                """CREATE INDEX IF NOT EXISTS ledger_feedback_cohort ON ledger
+                   (engine_fingerprint, venue, symbol, timeframe, setup, side, created_at DESC)
+                   WHERE status='resolved' AND source='engine' AND ambiguous=0 AND review_net_r IS NOT NULL"""
+            )
             have_paper = {r[1] for r in self._db.execute("PRAGMA table_info(paper_positions)")}
             for name, kind in PAPER_EXTRA:
                 if name not in have_paper:
@@ -175,12 +190,94 @@ class LedgerStore:
 
     # ---- ledger --------------------------------------------------------------------------------
 
-    def add_ledger(self, row: dict[str, Any]) -> None:
+    def add_ledger(self, row: dict[str, Any], dossier: dict[str, Any] | None = None) -> None:
         cols = list(row)
-        self._exec(
-            f"INSERT OR IGNORE INTO ledger ({','.join(cols)}) VALUES ({','.join('?' * len(cols))})",  # noqa: S608 (keys are ours)
-            tuple(row[c] for c in cols),
+        with self._lock, self._db:
+            self._db.execute(
+                f"INSERT OR IGNORE INTO ledger ({','.join(cols)}) VALUES ({','.join('?' * len(cols))})",  # noqa: S608 (keys are ours)
+                tuple(row[c] for c in cols),
+            )
+            if dossier:
+                self._insert_dossier(row["verdict_id"], dossier)
+
+    def _insert_dossier(self, id_: str, dossier: dict[str, Any], review_after: int | None = None) -> None:
+        self._db.execute(
+            "INSERT OR IGNORE INTO learning_dossiers_v1 VALUES (?, ?, ?, ?, ?, ?)",
+            (id_, dossier["stream"], dossier["analysis"]["createdAt"], review_after,
+             json_sha256(dossier), orjson.dumps(dossier)),
         )
+
+    def learning_record(self, id_: str) -> dict[str, Any] | None:
+        row = self._one(
+            """SELECT d.body AS dossier, d.sha256 AS dossier_sha256, o.body AS outcome,
+                      o.sha256 AS outcome_sha256, r.body AS review, r.sha256 AS review_sha256, t.body AS thesis
+               FROM learning_dossiers_v1 d LEFT JOIN learning_outcomes_v1 o USING (id)
+               LEFT JOIN learning_reviews_v1 r USING (id) LEFT JOIN learning_theses_v1 t USING (id)
+               WHERE d.id=?""", (id_,),
+        )
+        if row is None:
+            return None
+        return {name: orjson.loads(row[name]) if row[name] else None for name in ("dossier", "outcome", "review", "thesis")} | {
+            name: row[name] for name in ("dossier_sha256", "outcome_sha256", "review_sha256")
+        }
+
+    def save_thesis(self, row: dict[str, Any], thesis: dict[str, Any]) -> None:
+        vid = row["verdict_id"]
+        stamp = thesis["closed_at"]
+        with self._lock, self._db:
+            old = self._db.execute("SELECT closed_at, body FROM learning_theses_v1 WHERE id=?", (vid,)).fetchone()
+            if old and old["closed_at"] >= stamp:
+                return
+            self._db.execute(
+                "INSERT INTO learning_theses_v1 VALUES (?,?,?) ON CONFLICT (id) DO UPDATE SET closed_at=excluded.closed_at, body=excluded.body",
+                (vid, stamp, orjson.dumps(thesis)),
+            )
+            previous = orjson.loads(old["body"]) if old else {
+                "regime": thesis["initial_regime"], "higher_regime": thesis["initial_higher_regime"],
+                "invalidation": "intact",
+            }
+            changes = [label for key, label in (("regime", "Chart regime"), ("higher_regime", "Higher-timeframe regime"),
+                                                ("invalidation", "Invalidation level"))
+                       if thesis[key] is not None and previous[key] is not None and thesis[key] != previous[key]]
+            if changes:
+                self._db.execute(
+                    """INSERT INTO alert_events (at, kind, symbol, venue, timeframe, title, body, price)
+                       VALUES (?, 'thesis_change', ?, ?, ?, ?, ?, ?)""",
+                    (stamp, row["symbol"], row["venue"], row["timeframe"], "Analysis thesis changed",
+                     f"{', '.join(changes)} changed for analysis {vid}.", thesis["price"]),
+                )
+                self._db.execute("DELETE FROM alert_events WHERE id <= (SELECT MAX(id) FROM alert_events) - 2000")
+
+    def attribution_rows(self, limit: int = 20_000) -> list[dict[str, Any]]:
+        rows = self._all(
+            """SELECT d.id, d.stream, d.created_at, json_extract(CAST(d.body AS TEXT),'$.analysis.symbol') AS symbol,
+                      json_extract(CAST(d.body AS TEXT),'$.analysis.timeframe') AS timeframe,
+                      json_extract(CAST(d.body AS TEXT),'$.analysis.setup') AS setup,
+                      json_extract(CAST(d.body AS TEXT),'$.features.regime') AS regime,
+                      json_extract(CAST(d.body AS TEXT),'$.analysis.engineFingerprint') AS fingerprint,
+                      json_extract(CAST(r.body AS TEXT),'$.available_at') AS available_at,
+                      json_extract(CAST(r.body AS TEXT),'$.attribution') AS causes
+               FROM learning_reviews_v1 r JOIN learning_dossiers_v1 d USING (id)
+               WHERE json_type(CAST(r.body AS TEXT),'$.attribution')='object'
+                 AND json_extract(CAST(d.body AS TEXT),'$.coverage')='captured'
+               ORDER BY d.created_at DESC, d.id LIMIT ?""", (limit,),
+        )
+        return [dict(row) | {"causes": [cause for side in orjson.loads(row["causes"]).values() for cause in side]}
+                for row in rows]
+
+    def pending_reviews(self, now: int, limit: int = 128) -> list[dict[str, Any]]:
+        return [dict(row) for row in self._all(
+            """SELECT l.* FROM learning_dossiers_v1 d JOIN ledger l ON d.id=l.verdict_id
+               WHERE d.review_after <= ? ORDER BY d.review_after, d.id LIMIT ?""", (now, limit),
+        )]
+
+    def finish_review(self, id_: str, review: dict[str, Any] | None, retry_after: int | None) -> None:
+        with self._lock, self._db:
+            self._db.execute("UPDATE learning_dossiers_v1 SET review_after=? WHERE id=? AND review_after IS NOT NULL",
+                             (retry_after, id_))
+            if review is not None:
+                self._db.execute("INSERT OR IGNORE INTO learning_reviews_v1 VALUES (?, ?, ?)",
+                                 (id_, json_sha256(review), orjson.dumps(review)))
 
     def ledger_rows(self, status: str | None = None, limit: int = 500, *, fingerprint: str | None = None) -> list[dict[str, Any]]:
         q = "SELECT * FROM ledger"
@@ -224,7 +321,20 @@ class LedgerStore:
         r = self._one("SELECT * FROM ledger WHERE verdict_id = ?", (vid,))
         return dict(r) | {"ambiguous": bool(r["ambiguous"])} if r else None
 
-    def update_ledger(self, vid: str, **ch: Any) -> bool:
+    def feedback_cohort(self, row: dict[str, Any], version: str) -> list[dict[str, Any]]:
+        keys = ("venue", "symbol", "timeframe", "setup", "side", "engineFingerprint")
+        return [dict(item) for item in self._all(
+            """SELECT created_at, resolved_at, exit_ts, review_net_r FROM ledger
+               WHERE venue=? AND symbol=? AND timeframe=? AND setup=? AND side=? AND engine_fingerprint=?
+               AND source='engine' AND status='resolved' AND ambiguous=0 AND review_version=?
+               AND review_net_r IS NOT NULL AND resolved_at <= ? AND created_at < ?
+               ORDER BY created_at DESC, verdict_id LIMIT 20000""",
+            (*(row[key] for key in keys), version, row["createdAt"], row["createdAt"]),
+        )]
+
+    def update_ledger(
+        self, vid: str, *, learning_outcome: dict[str, Any] | None = None, review_after: int | None = None, **ch: Any,
+    ) -> bool:
         allowed = {
             "status",
             "outcome",
@@ -236,6 +346,13 @@ class LedgerStore:
             "checked_at",
             "resolved_at",
             "paper_note",
+            "mfe_r",
+            "mae_r",
+            "observed_bar_at",
+            "observed_close",
+            "review_reason",
+            "review_net_r",
+            "review_version",
         }
         if not set(ch) <= allowed:
             raise KeyError(set(ch) - allowed)
@@ -246,6 +363,11 @@ class LedgerStore:
                 (*ch.values(), vid),
             ).rowcount
             if changed and ch.get("status") == "resolved":
+                if learning_outcome and self._db.execute(
+                    "UPDATE learning_dossiers_v1 SET review_after=? WHERE id=?", (review_after, vid),
+                ).rowcount:
+                    self._db.execute("INSERT OR IGNORE INTO learning_outcomes_v1 VALUES (?, ?, ?)",
+                                     (vid, json_sha256(learning_outcome), orjson.dumps(learning_outcome)))
                 paper = self._db.execute(
                     """SELECT l.entry, l.stop, p.fee_bps, p.slippage_bps
                        FROM paper_positions p JOIN ledger l USING (verdict_id) WHERE p.verdict_id = ?""",
@@ -606,7 +728,42 @@ class LedgerStore:
 
     # ---- replay runs -----------------------------------------------------------------------------
 
-    def add_run(self, run: dict[str, Any], trades: list[dict[str, Any]]) -> str:
+    def stage_replay_dossiers(self, upload_id: str, items: list[tuple[int, dict[str, Any]]]) -> None:
+        now = int(time.time() * 1000)
+        with self._lock, self._db:
+            self._db.execute("BEGIN IMMEDIATE")
+            self._db.execute("DELETE FROM learning_replay_upload_v1 WHERE stored_at < ?", (now - 7 * 86_400_000,))
+            for at, body in items:
+                digest = json_sha256(body)
+                current = self._db.execute(
+                    "SELECT sha256 FROM learning_replay_upload_v1 WHERE upload_id=? AND bar_at=?", (upload_id, at),
+                ).fetchone()
+                if current and current["sha256"] != digest:
+                    raise ValueError("Replay dossier upload conflicts with its checkpoint.")
+                self._db.execute(
+                    "INSERT INTO learning_replay_upload_v1 VALUES (?,?,?,?,?) "
+                    "ON CONFLICT (upload_id,bar_at) DO UPDATE SET stored_at=excluded.stored_at",
+                    (upload_id, at, orjson.dumps(body), digest, now),
+                )
+
+    def staged_replay_manifest(self, upload_id: str, bars: list[int]) -> str | None:
+        rows = self._all("SELECT bar_at, sha256 FROM learning_replay_upload_v1 WHERE upload_id=? ORDER BY bar_at",
+                         (upload_id,))
+        return json_sha256([row["sha256"] for row in rows]) if [row["bar_at"] for row in rows] == bars else None
+
+    def _staged_replay_records(self, upload_id: str) -> Iterator[tuple[int, dict[str, Any]]]:
+        # Called inside add_run's transaction and lock. Iterate the cursor without holding the upload in RAM.
+        rows = self._db.execute("SELECT bar_at, body FROM learning_replay_upload_v1 WHERE upload_id=? ORDER BY bar_at",
+                                (upload_id,))
+        for row in rows:
+            yield row["bar_at"], orjson.loads(row["body"])
+
+    def add_run(
+        self, run: dict[str, Any], trades: list[dict[str, Any]],
+        *, learning_records: Iterable[tuple[dict[str, Any], dict[str, Any] | None, dict[str, Any] | None]] = (),
+        upload_id: str | None = None,
+        build_learning: Callable[[Iterator[tuple[int, dict[str, Any]]]], Iterable[tuple[dict[str, Any], dict[str, Any] | None, dict[str, Any] | None]]] | None = None,
+    ) -> str:
         rid = uuid.uuid4().hex[:16]
         if run["summary"].get("full_window"):
             meta = run["summary"]["provenance"]
@@ -652,6 +809,18 @@ class LedgerStore:
             if provenance:
                 context = {k: v for k, v in run.items() if k != "summary"}
                 self._insert_provenance(rid, "replay", context, provenance)
+            if upload_id and build_learning:
+                learning_records = build_learning(self._staged_replay_records(upload_id))
+            for receipt, observed, review in learning_records:
+                record_id = f"replay:{rid}:{receipt['analysis']['createdAt']}"
+                receipt["analysis"]["id"] = record_id
+                self._insert_dossier(record_id, receipt)
+                if observed:
+                    self._db.execute("INSERT INTO learning_outcomes_v1 VALUES (?, ?, ?)",
+                                     (record_id, json_sha256(observed), orjson.dumps(observed)))
+                if review:
+                    self._db.execute("INSERT INTO learning_reviews_v1 VALUES (?, ?, ?)",
+                                     (record_id, json_sha256(review), orjson.dumps(review)))
             # Keep the newest runs per market.
             old = self._db.execute(
                 "SELECT id FROM replay_runs WHERE venue=? AND symbol=? AND timeframe=? AND NOT (coalesce(json_extract(summary, '$.archive_verified'),0)=1 AND coalesce(json_extract(summary, '$.full_window'),0)=0) AND NOT EXISTS                 (SELECT 1 FROM paper_positions WHERE replay_id = replay_runs.id) ORDER BY created_at DESC LIMIT -1 OFFSET ?",

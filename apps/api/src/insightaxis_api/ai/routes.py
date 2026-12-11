@@ -6,13 +6,14 @@ routes through its own server (no Origin header), never directly from page scrip
 
 from __future__ import annotations
 
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import orjson
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
+from ..ledger.dossiers import SnapshotIn
 from ..market_scope import require_active_market
 from ..security import require_token
 from .client import ProviderError
@@ -262,21 +263,29 @@ class VerdictIn(BaseModel):
     packetHash: str = Field(max_length=64)
     engineFingerprint: str | None = Field(default=None, pattern=r"^[0-9a-f]{16}$")
     paperReferenceFingerprint: str | None = Field(default=None, pattern=r"^[0-9a-f]{16}$")
+    captureStream: Literal["live", "paper"] = "live"
+    analysisSnapshot: SnapshotIn | None = None
 
 
 @router.post("/verdicts", status_code=201, dependencies=[Guard])
-async def save_verdict(body: VerdictIn, request: Request) -> dict[str, str]:
+async def save_verdict(body: VerdictIn, request: Request) -> dict[str, Any]:
     require_active_market(body.venue, body.symbol)
     v = body.model_dump()
+    if body.analysisSnapshot is not None:
+        v["analysisSnapshot"] = body.analysisSnapshot.model_dump(exclude_unset=True)
     if len(orjson.dumps(v)) > 400_000:
         raise HTTPException(413, "the verdict is too large")
-    request.app.state.ai_store.save_verdict(v)
     ledger = request.app.state.ledger
+    ai_store = request.app.state.ai_store
+    v["forwardReview"] = ledger.review_context(v)
+    ai_store.save_verdict(v, queue_projection=True)
+    v = ai_store.get_verdict(body.id) or v
     ledger.add_verdict(v)
+    ai_store.complete_ledger_projection(body.id)
     note = await ledger.enroll_paper(body.id)
     if note:
         ledger.store.update_ledger(body.id, paper_note=note)
-    return {"id": body.id, "edgeStatus": ledger.verdict_status(v)}
+    return {"id": body.id, "edgeStatus": ledger.verdict_status(v), "forwardReview": v.get("forwardReview")}
 
 
 @router.get("/verdicts")

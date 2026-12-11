@@ -4,6 +4,7 @@ labelled "replayed" and never mixed with the live ledger."""
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Iterable
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -18,6 +19,7 @@ from ..provenance import candles_sha256, json_sha256, record, require_code_commi
 from ..security import require_token
 from ..store import Bars
 from ..timeframes import Timeframe
+from .dossiers import SnapshotIn, replay_records
 from .overview import summarize_evidence
 from .replay import band_of, resolve_decisions, summarize_run
 from .resolve import HORIZON_BARS
@@ -37,6 +39,14 @@ class PlanIn(BaseModel):
     invalidation: float | None = None
 
 
+class ReplayLearningIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    snapshot: SnapshotIn
+    timeframes: list[dict[str, Any]] = Field(max_length=5)
+    packetHash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    targets: list[float] = Field(max_length=3)
+
+
 class DecisionIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     barT: int = Field(ge=0)
@@ -48,6 +58,7 @@ class DecisionIn(BaseModel):
     pattern: str = Field(max_length=60)
     waveType: str = Field(max_length=30)
     plan: PlanIn | None = None
+    learning: ReplayLearningIn | None = None
 
 
 class RunIn(BaseModel):
@@ -65,7 +76,29 @@ class RunIn(BaseModel):
     full_window: bool = False
     archive_receipt_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     higher_receipts: dict[str, str] = Field(default_factory=dict, max_length=4)
+    dossiers_upload_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     decisions: list[DecisionIn] = Field(min_length=1, max_length=MAX_DECISIONS)
+
+
+class StagedDecisionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    barT: int = Field(ge=0, lt=PRE_HOLDOUT_END_MS)
+    learning: ReplayLearningIn
+
+
+@router.put("/dossiers/{upload_id}", status_code=204, dependencies=[Guard])
+def upload_replay_dossiers(
+    request: Request, upload_id: str,
+    body: Annotated[list[StagedDecisionIn], Field(min_length=1, max_length=128)],
+) -> None:
+    if len(upload_id) != 64 or any(c not in "0123456789abcdef" for c in upload_id):
+        raise HTTPException(422, "Invalid replay dossier upload ID.")
+    try:
+        request.app.state.ledger.store.stage_replay_dossiers(
+            upload_id, [(item.barT, item.learning.model_dump()) for item in body],
+        )
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from None
 
 
 @router.post("/runs", status_code=201, dependencies=[Guard])
@@ -73,6 +106,9 @@ async def create_run(body: RunIn, request: Request) -> dict[str, Any]:
     require_active_market(body.venue, body.symbol)
     tf = body.timeframe
     ds = [d.model_dump() for d in body.decisions]
+    for decision in ds:
+        if decision["learning"] is None:
+            decision.pop("learning")
     if (
         not body.pre_holdout
         or (not body.full_window and len(ds) > ARCHIVE_BARS)
@@ -119,6 +155,12 @@ async def create_run(body: RunIn, request: Request) -> dict[str, Any]:
         expected_higher["1d"] = daily_receipt
     if body.higher_receipts != expected_higher:
         raise HTTPException(422, "Higher timeframe archive receipt manifests differ.")
+    store = request.app.state.ledger.store
+    staged_sha = None
+    if body.dossiers_upload_id:
+        staged_sha = store.staged_replay_manifest(body.dossiers_upload_id, [d["barT"] for d in ds])
+        if not staged_sha or any("learning" in d for d in ds):
+            raise HTTPException(422, "Replay dossier upload is incomplete or does not match the decision bars.")
     try:
         out = resolve_decisions(
             ds,
@@ -143,7 +185,8 @@ async def create_run(body: RunIn, request: Request) -> dict[str, Any]:
     submitted_sha = json_sha256(ds)
     provenance = record(
         revision=revision,
-        data_sha256=json_sha256([body.decision_input_sha256, submitted_sha, resolution_sha]),
+        data_sha256=json_sha256([body.decision_input_sha256, submitted_sha, resolution_sha, staged_sha]
+                               if staged_sha else [body.decision_input_sha256, submitted_sha, resolution_sha]),
         engine_fingerprint=body.fingerprint,
         cost_model=costs,
         code_sha256=source_sha256(
@@ -163,6 +206,8 @@ async def create_run(body: RunIn, request: Request) -> dict[str, Any]:
         resolution_first_ts=int(b.ts[0]),
         resolution_last_ts=int(b.ts[-1]),
     )
+    if staged_sha:
+        provenance["dossiers_sha256"] = staged_sha
     summary = summarize_run(out)
     try:
         reference, _ = await asyncio.to_thread(
@@ -208,7 +253,19 @@ async def create_run(body: RunIn, request: Request) -> dict[str, Any]:
             "horizon_bars": HORIZON_BARS,
         }
     )
-    rid = request.app.state.ledger.store.add_run(
+    market = {"venue": body.venue, "symbol": body.symbol, "timeframe": tf.value, "fingerprint": body.fingerprint,
+              "archive_receipt_sha256": archive_receipt_sha}
+
+    def build_staged(records: Iterable[tuple[int, dict[str, Any]]]):
+        def attach():
+            for decision, (timestamp, learning) in zip(ds, records, strict=True):
+                if timestamp != decision["barT"]:
+                    raise ValueError("Replay upload changed before it was committed.")
+                yield decision | {"learning": learning}
+        return replay_records(market, attach(), out["trades"], b, tf.ms)
+
+    rid = await asyncio.to_thread(
+        store.add_run,
         {
             "venue": body.venue,
             "symbol": body.symbol,
@@ -224,6 +281,9 @@ async def create_run(body: RunIn, request: Request) -> dict[str, Any]:
             "summary": summary,
         },
         out["trades"],
+        learning_records=replay_records(market, ds, out["trades"], b, tf.ms),
+        upload_id=body.dossiers_upload_id,
+        build_learning=build_staged,
     )
     return {
         "id": rid,

@@ -1,13 +1,14 @@
 import { createHash } from "node:crypto";
 import type { Bar } from "@insightaxis/indicators";
 import { PATTERNS_VERSION } from "@insightaxis/patterns";
+import { captureAnalysis, type AnalysisSnapshot } from "./analysisSnapshot";
 import { analyze, MIN_BARS } from "./analyze";
 import { SPECS } from "./engines";
 import { LEAN } from "./engineVerdict";
 import { AGENT_VERSION } from "./facts";
 import { MTF_MIN_BARS, MTF_ORDER } from "./mtf";
 import { ENTRY_ZONE_ATR, FALLBACK_STOP_ATR, MAX_STOP_ATR, MIN_RR1, MIN_STOP_ATR, STOP_BUFFER_ATR } from "./plans";
-import type { Instrument } from "./types";
+import type { Instrument, Verdict } from "./types";
 
 /**
  * Replay of the engine-only verdict over history. A decision at bar k sees only bars up to and including k (and higher
@@ -97,6 +98,7 @@ export interface ReplayDecision {
   pattern: string;
   waveType: string;
   plan: { side: "long" | "short"; entry: number; stop: number; target1: number; rr1: number; invalidation: number | null } | null;
+  learning?: { snapshot: AnalysisSnapshot; timeframes: Verdict["timeframes"]; packetHash: string; targets: number[] };
 }
 
 export interface ReplayInput {
@@ -114,6 +116,8 @@ export interface ReplayInput {
   step?: number;
   /** Resume at the first uncommitted decision using the same complete input window. */
   completed?: readonly ReplayDecision[];
+  captureDossiers?: boolean;
+  onDossier?: (barT: number, dossier: NonNullable<ReplayDecision["learning"]>) => void | Promise<void>;
   checkpoint?: (decisions: readonly ReplayDecision[], total: number) => Promise<void>;
   onProgress?: (done: number, total: number) => void;
   /** Optional scheduling yield for background jobs. It cannot change inputs or decisions. */
@@ -148,7 +152,12 @@ export async function replayDecisions(input: ReplayInput): Promise<ReplayDecisio
       while (h.end < h.bars.length && (h.bars[h.end] as Bar).t + h.ms <= close) h.end++;
       return { timeframe: h.timeframe, bars: h.bars.slice(Math.max(0, h.end - REPLAY_MTF_BARS), h.end) };
     });
-    const v = await analyze({ instrument: input.instrument, timeframe, tfMs, bars: prefix, lastPrice: bar.c, mtf, now: close, llm: null, strongGate: null });
+    let snapshot: AnalysisSnapshot | undefined;
+    const v = await analyze({ instrument: input.instrument, timeframe, tfMs, bars: prefix, lastPrice: bar.c, mtf, now: close, llm: null, strongGate: null }, input.captureDossiers ? (packet, prepared) => {
+      snapshot = captureAnalysis(packet, prepared.atr, { timeframe, bars: prefix }, prepared.ctx.mtf ?? [], true);
+    } : undefined);
+    const learning = snapshot ? { snapshot, timeframes: v.timeframes, packetHash: v.packetHash, targets: v.plan?.targets ?? [] } : undefined;
+    if (learning && input.onDossier) await input.onDossier(bar.t, learning);
     out.push({
       barT: bar.t,
       createdAt: close,
@@ -159,6 +168,7 @@ export async function replayDecisions(input: ReplayInput): Promise<ReplayDecisio
       pattern: v.pattern,
       waveType: v.waveType,
       plan: v.plan ? { side: v.plan.side, entry: v.plan.entry, stop: v.plan.stop, target1: v.plan.targets[0] as number, rr1: v.plan.rr[0] as number, invalidation: v.plan.invalidation } : null,
+      ...(learning && !input.onDossier && { learning }),
     });
     done++;
     if (input.checkpoint && (done % 128 === 0 || done === total)) await input.checkpoint(out, total);

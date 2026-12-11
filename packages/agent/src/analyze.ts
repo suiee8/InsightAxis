@@ -66,6 +66,7 @@ export interface Prepared {
   results: ToolResult[];
   packet: Packet;
   hash: string;
+  atr: readonly number[];
 }
 
 /** Runs every tool on the backend and assembles the analysis packet. No model is involved. */
@@ -105,7 +106,7 @@ export async function prepare(input: AnalyzeInput): Promise<Prepared> {
   const { result: plansResult, plans } = plansTool(ctx, c, first);
   const results = [...first, plansResult];
   const packet = buildPacket(ctx, c, h, results, plans, results.map((r) => r.tool));
-  return { ctx, results, packet, hash: hashPacket(packet) };
+  return { ctx, results, packet, hash: hashPacket(packet), atr: c.atr };
 }
 
 export function extractJson(text: string): unknown {
@@ -276,8 +277,9 @@ function assemble(
 }
 
 /** The whole analysis: tools, packet, one model call (or none), validation, and the engine-only fallback. */
-export async function analyze(input: AnalyzeInput): Promise<Verdict> {
+export async function analyze(input: AnalyzeInput, capturePacket?: (packet: Packet, prepared: Prepared) => void): Promise<Verdict> {
   const prep = await prepare(input);
+  capturePacket?.(prep.packet, prep);
   const attempts: Attempt[] = [];
   const engine = (reason: string, retried = false): Verdict => {
     const out = engineOutput(prep.packet);

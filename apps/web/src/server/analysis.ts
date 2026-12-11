@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { activeMarket } from "@/lib/markets";
 import type { EdgeStatus } from "@/components/EdgeStatus";
 import type { Bar } from "@insightaxis/indicators";
-import { analyze, engineFingerprint, MIN_BARS, MTF_ORDER, type AnalyzeInput, type DerivativesInput, type LlmClient, type LlmRequest, type LlmResult, type Verdict } from "@insightaxis/agent";
+import { analyze, captureAnalysis, engineFingerprint, MIN_BARS, MTF_ORDER, type AnalysisSnapshot, type AnalyzeInput, type DerivativesInput, type ForwardReview, type LlmClient, type LlmRequest, type LlmResult, type Verdict } from "@insightaxis/agent";
 import {
   type AnalyzeRequest,
   type CandlesResponse,
@@ -84,7 +84,7 @@ const LIVE_ENGINE_FINGERPRINT = createHash("sha256")
   .digest("hex")
   .slice(0, 16);
 
-export type LiveVerdict = Verdict & { edgeStatus: EdgeStatus };
+export type LiveVerdict = Verdict & { edgeStatus: EdgeStatus; recorded: boolean; forwardReview: ForwardReview | null };
 
 function checkedBars(response: CandlesResponse, req: AnalyzeRequest): Bar[] {
   if (response.instrument?.venue !== req.venue || response.instrument.symbol !== req.symbol) {
@@ -151,7 +151,11 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
   };
   if (isBinanceSpot(instrument)) fetchers.book = () => (opts.sample ?? sampleBook)(binanceStreamSymbol(instrument.symbol));
 
-  const verdict = await analyze({ instrument, timeframe: req.timeframe, tfMs: timeframeMs(req.timeframe), bars, lastPrice, mtf, strongGate, requireHigherTimeframeForHighConfidence: true, fetchers, ...(opts.now ? { now: opts.now } : {}), llm, toolCalling });
+  let analysisSnapshot: AnalysisSnapshot | undefined;
+  const verdict = await analyze({ instrument, timeframe: req.timeframe, tfMs: timeframeMs(req.timeframe), bars, lastPrice, mtf, strongGate, requireHigherTimeframeForHighConfidence: true, fetchers, ...(opts.now ? { now: opts.now } : {}), llm, toolCalling }, (packet, prepared) => {
+    if (opts.save !== false) analysisSnapshot = captureAnalysis(packet, prepared.atr,
+      { timeframe: req.timeframe, bars }, prepared.ctx.mtf ?? [], false);
+  });
   // Replayed history of this market and setup, for the card. Never part of the packet a model sees.
   if (!paper) try {
     const q = new URLSearchParams({ venue: req.venue, symbol: req.symbol, timeframe: req.timeframe, setup: verdict.setup, score: String(verdict.confidenceScore) });
@@ -161,12 +165,16 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
     verdict.replayStats = { available: false, reason: "replay statistics could not be read" };
   }
   let edgeStatus: EdgeStatus = "Unvalidated";
+  let recorded = false;
+  let forwardReview: ForwardReview | null = null;
   if (opts.paperVerdictId) verdict.id = opts.paperVerdictId;
   if (opts.save !== false) {
     try {
-      const saved = await f(`${internalApi()}/api/v1/verdicts`, { method: "POST", headers: { "content-type": "application/json", ...authHeaders() }, body: JSON.stringify({ ...verdict, engineFingerprint: LIVE_ENGINE_FINGERPRINT, paperReferenceFingerprint: engineFingerprint() }), signal: AbortSignal.timeout(10_000) });
+      const saved = await f(`${internalApi()}/api/v1/verdicts`, { method: "POST", headers: { "content-type": "application/json", ...authHeaders() }, body: JSON.stringify({ ...verdict, analysisSnapshot, captureStream: paper ? "paper" : "live", engineFingerprint: LIVE_ENGINE_FINGERPRINT, paperReferenceFingerprint: engineFingerprint() }), signal: AbortSignal.timeout(10_000) });
       if (saved.ok) {
-        const receipt = (await saved.json()) as { edgeStatus?: unknown };
+        const receipt = (await saved.json()) as { edgeStatus?: unknown; forwardReview?: ForwardReview | null };
+        recorded = true;
+        forwardReview = receipt.forwardReview ?? null;
         if (receipt.edgeStatus === "Validated in replay" || receipt.edgeStatus === "Validated in forward paper test") edgeStatus = receipt.edgeStatus;
       } else if (paper) {
         throw new AnalysisError(`Could not save paper verdict: HTTP ${saved.status}`);
@@ -176,5 +184,5 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
       /* the verdict is still returned; saving is best effort */
     }
   }
-  return { ...verdict, edgeStatus };
+  return { ...verdict, edgeStatus, recorded, forwardReview };
 }

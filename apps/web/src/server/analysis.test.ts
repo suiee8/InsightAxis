@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { hashPacket } from "@insightaxis/agent";
 import { AnalysisError, runAnalysis } from "./analysis";
 import { higherTimeframe, parseRequest, toBars, toMacro, type CandlesPayload, type Timeframe } from "./analysis-input";
 import { sampleBook } from "./book-sampler";
@@ -118,6 +119,10 @@ describe("runAnalysis", () => {
     expect(w.calls.some((c) => c.url.includes("/ai/complete"))).toBe(false);
     expect(v.enginesUsed.map((e) => e.id)).toEqual(expect.arrayContaining(["indicators", "patterns", "ew-engine"]));
     expect(v.facts.some((f) => f.id === "price.last")).toBe(true);
+    const saved = JSON.parse(w.calls.find(call => call.url.endsWith("/api/v1/verdicts"))!.body!);
+    expect(v.recorded).toBe(true);
+    expect(hashPacket(saved.analysisSnapshot.packet)).toBe(v.packetHash);
+    expect(saved.analysisSnapshot.inputs[0]).toMatchObject({ timeframe: "1m", count: 599, last: v.asOf });
   });
 
   it("sends one call with the packet, records provider and model, and saves the verdict", async () => {

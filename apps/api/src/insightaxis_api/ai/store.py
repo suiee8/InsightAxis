@@ -43,6 +43,9 @@ CREATE TABLE IF NOT EXISTS verdicts (
   body TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS verdicts_by_symbol ON verdicts (symbol, venue, created_at DESC);
+CREATE TABLE IF NOT EXISTS verdict_ledger_outbox (
+  verdict_id TEXT PRIMARY KEY REFERENCES verdicts(id)
+);
 CREATE TABLE IF NOT EXISTS usage (
   day TEXT NOT NULL,
   provider_id TEXT NOT NULL,
@@ -242,11 +245,11 @@ class AiStore:
 
     # ---- verdicts ------------------------------------------------------------------------------
 
-    def save_verdict(self, v: dict[str, Any]) -> None:
+    def save_verdict(self, v: dict[str, Any], *, queue_projection: bool = False) -> None:
         prov = v.get("provider") or {}
-        with self._lock:
+        with self._lock, self._db:
             self._db.execute(
-                "INSERT OR REPLACE INTO verdicts (id,created_at,symbol,venue,timeframe,source,provider_label,model,bias,packet_hash,body)"
+                "INSERT OR IGNORE INTO verdicts (id,created_at,symbol,venue,timeframe,source,provider_label,model,bias,packet_hash,body)"
                 " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                 (
                     v["id"],
@@ -262,10 +265,21 @@ class AiStore:
                     orjson.dumps(v).decode(),
                 ),
             )
-            self._db.commit()
+            if queue_projection:
+                self._db.execute("INSERT OR IGNORE INTO verdict_ledger_outbox VALUES (?)", (v["id"],))
+
+    def pending_ledger_verdicts(self, limit: int = 128) -> list[str]:
+        with self._lock:
+            return [row[0] for row in self._db.execute(
+                "SELECT verdict_id FROM verdict_ledger_outbox ORDER BY rowid LIMIT ?", (limit,),
+            )]
+
+    def complete_ledger_projection(self, verdict_id: str) -> None:
+        with self._lock, self._db:
+            self._db.execute("DELETE FROM verdict_ledger_outbox WHERE verdict_id=?", (verdict_id,))
 
     def list_verdicts(self, symbol: str | None, venue: str | None, limit: int) -> list[dict[str, Any]]:
-        q = "SELECT body FROM verdicts"
+        q = "SELECT json_remove(body, '$.analysisSnapshot') FROM verdicts"
         where, args = [], []
         if symbol:
             where.append("symbol = ?")

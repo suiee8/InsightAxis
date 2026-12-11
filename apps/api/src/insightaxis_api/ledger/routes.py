@@ -16,11 +16,26 @@ from ..market_scope import active_market, require_active_market
 from ..models import Symbol, Venue
 from ..security import require_token
 from ..timeframes import Timeframe
+from .dossiers import attribution_counts
 from .overview import EvidenceOverview, PaperTracking, PooledScope, evidence_overview, paper_tracking
 from .replay_routes import replay_breakdown
 from .risk import DAY_MS, FEE_BPS, SLIPPAGE_BPS, RiskPolicy, assess_position
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_token)])
+
+
+@router.get("/learning/attribution")
+def learning_attribution(request: Request) -> dict[str, Any]:
+    return {"edge_status": "Unvalidated", "groups": attribution_counts(request.app.state.ledger.store.attribution_rows())}
+
+
+@router.get("/learning/verdicts/{verdict_id}")
+def learning_verdict(verdict_id: str, request: Request, summary: bool = False) -> dict[str, Any]:
+    store = request.app.state.ledger.store
+    record = store.learning_record(verdict_id)
+    if record is None:
+        raise HTTPException(404, "No dossier is available for this analysis.")
+    return {key: record[key] for key in ("thesis", "outcome", "review")} if summary else record
 
 
 @router.get("/evidence/stats")

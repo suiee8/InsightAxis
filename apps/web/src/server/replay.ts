@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { setImmediate } from "node:timers/promises";
@@ -97,13 +97,14 @@ export async function runReplay(
   const decisionInputHash = createHash("sha256").update(JSON.stringify(decisionInput)).digest("hex");
   const t0 = Date.now();
   const root = process.env.IA_REPLAY_CHECKPOINT_DIR ?? join(process.cwd(), ".next", "cache", "archive-replay");
-  const key = createHash("sha256").update(JSON.stringify([req, revision, decisionInputHash, body.receipt_sha256, higherInfo])).digest("hex");
+  const key = createHash("sha256").update(JSON.stringify([req, revision, decisionInputHash, body.receipt_sha256, higherInfo, "dossier-stream-v1"])).digest("hex");
   const checkpointFile = join(root, key + ".json");
   let completed: ReplayDecision[] = [];
   if (full) {
     await mkdir(root, { recursive: true });
     try {
-      completed = JSON.parse(await readFile(checkpointFile, "utf8")) as ReplayDecision[];
+      const checkpoint = JSON.parse(await readFile(checkpointFile, "utf8")) as { storedAt: number; decisions: ReplayDecision[] };
+      if (Date.now() - checkpoint.storedAt < 6 * 86_400_000) completed = checkpoint.decisions;
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     }
@@ -116,9 +117,24 @@ export async function runReplay(
   const rssMib = Number(process.env.IA_REPLAY_RSS_MIB ?? 1250);
   if (full && (!Number.isFinite(rssMib) || rssMib <= 0)) throw new AnalysisError("IA_REPLAY_RSS_MIB must be positive.", 503);
   const maxRss = rssMib * 1024 ** 2;
+  const batch: Pick<ReplayDecision, "barT" | "learning">[] = [];
+  const flush = async (): Promise<void> => {
+    if (!batch.length) return;
+    const stage = await f(`${internalApi()}/api/v1/replay/dossiers/${key}`, {
+      method: "PUT", headers: { "content-type": "application/json", ...authHeaders() },
+      body: JSON.stringify(batch), signal: AbortSignal.timeout(30_000),
+    });
+    if (!stage.ok) throw new AnalysisError(`Replay dossier upload failed: HTTP ${stage.status}`, 502);
+    batch.length = 0;
+  };
   const decisions = await replayDecisions({
     ...decisionInput,
     completed,
+    captureDossiers: true,
+    onDossier: full ? async (barT, learning) => {
+      batch.push({ barT, learning });
+      if (batch.length === 32) await flush();
+    } : undefined,
     yieldControl: preHoldout ? async () => {
       if (full && process.memoryUsage.rss() > maxRss) {
         throw new AnalysisError("Replay paused at its RAM limit. The latest checkpoint was kept.", 503);
@@ -126,8 +142,9 @@ export async function runReplay(
       await setImmediate();
     } : undefined,
     checkpoint: full && (async (snapshot, total) => {
+      await flush();
       const temp = checkpointFile + ".tmp";
-      await writeFile(temp, JSON.stringify(snapshot), { mode: 0o600 });
+      await writeFile(temp, JSON.stringify({ storedAt: Date.now(), decisions: snapshot }), { mode: 0o600 });
       await rename(temp, checkpointFile);
       full.progress(snapshot.length, total);
     }),
@@ -137,7 +154,7 @@ export async function runReplay(
     f(`${internalApi()}/api/v1/replay/runs`, {
       method: "POST",
       headers: { "content-type": "application/json", ...authHeaders() },
-      body: JSON.stringify({ venue: req.venue, symbol: req.symbol, timeframe: req.timeframe, fee_bps: req.fee_bps, slippage_bps: req.slippage_bps, fingerprint: engineFingerprint(req.mtf_source), agent_version: AGENT_VERSION, decision_input_sha256: decisionInputHash, decision_code_commit: revision, decisions, ...(preHoldout ? { pre_holdout: true, ...(full ? { full_window: true } : {}), archive_receipt_sha256: body.receipt_sha256, higher_receipts: Object.fromEntries(higherInfo.map(h => [h.timeframe, h.receipt_sha256])) } : {}) }),
+      body: JSON.stringify({ venue: req.venue, symbol: req.symbol, timeframe: req.timeframe, fee_bps: req.fee_bps, slippage_bps: req.slippage_bps, fingerprint: engineFingerprint(req.mtf_source), agent_version: AGENT_VERSION, decision_input_sha256: decisionInputHash, decision_code_commit: revision, decisions, ...(preHoldout ? { pre_holdout: true, ...(full ? { full_window: true, dossiers_upload_id: key } : {}), archive_receipt_sha256: body.receipt_sha256, higher_receipts: Object.fromEntries(higherInfo.map(h => [h.timeframe, h.receipt_sha256])) } : {}) }),
       signal: AbortSignal.timeout(120_000),
     });
   // The replay blocks the event loop for tens of seconds after the candles request, so fetch's idle timer cannot
@@ -153,5 +170,6 @@ export async function runReplay(
   }
   const out = (await post.json()) as Record<string, unknown>;
   if (!post.ok) throw new AnalysisError(typeof out.detail === "string" ? out.detail : `Replay failed: HTTP ${post.status}`, 502);
+  if (full) await unlink(checkpointFile).catch(() => undefined);
   return { ...out, bars: bars.length, decide_ms: ms, mtf_source: req.mtf_source, higher: higherInfo };
 }

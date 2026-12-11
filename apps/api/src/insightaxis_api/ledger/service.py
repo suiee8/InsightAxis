@@ -13,10 +13,14 @@ from typing import Any
 import numpy as np
 
 from ..ai.store import AiStore
+from ..feed_integrity import valid_ohlcv
 from ..history import HistoryService
 from ..market_scope import active_market
+from ..store import Bars
 from ..timeframes import Timeframe
+from .dossiers import dossier, outcome, post_mortem, track_thesis, trend_regime
 from .edge import UNVALIDATED, ApprovedHoldout
+from .feedback import REVIEW_VERSION, cohort_review, review_path
 from .paper import paper_report
 from .resolve import HORIZON_BARS, first_bar_open, resolve_plan
 from .risk import DAY_MS, FEE_BPS, SLIPPAGE_BPS, RiskPolicy, assess_position
@@ -53,7 +57,7 @@ class LedgerService:
     def __init__(
         self,
         store: LedgerStore,
-        ai_store: AiStore,
+        ai_store: AiStore | None,
         history: Callable[[], HistoryService | None],
         holdout: ApprovedHoldout | None = None,
     ) -> None:
@@ -90,7 +94,66 @@ class LedgerService:
         }
         if plan:
             row |= plan
-        self.store.add_ledger(row)
+        self.store.add_ledger(row, dossier(v, v.get("captureStream", "live"), plan))
+
+    def project_pending_verdicts(self) -> None:
+        if self.ai_store is None:
+            return
+        for vid in self.ai_store.pending_ledger_verdicts():
+            v = self.ai_store.get_verdict(vid)
+            if v is not None:
+                self.add_verdict(v)
+            self.ai_store.complete_ledger_projection(vid)
+
+    async def review_resolved(self) -> None:
+        history = self._history()
+        if history is None:
+            return
+        now = int(time.time() * 1000)
+        for row in self.store.pending_reviews(now):
+            vid = row["verdict_id"]
+            saved = self.store.learning_record(vid)
+            if saved is None or saved["outcome"] is None:
+                self.store.finish_review(vid, None, None)
+                continue
+            tf = Timeframe(row["timeframe"])
+            start = first_bar_open(row["created_at"], tf.ms)
+            review = None
+            try:
+                res = await history.get(
+                    row["venue"], row["symbol"], tf, limit=row["horizon_bars"], since=start,
+                    end=start + (row["horizon_bars"] - 1) * tf.ms,
+                )
+                if not res.stale and valid_ohlcv(res.bars):
+                    review = post_mortem(row, saved["dossier"], saved["outcome"], res.bars, 0, tf.ms)
+            except Exception as exc:
+                log.warning("learning review deferred", extra={"verdict": vid, "error_type": type(exc).__name__})
+            self.store.finish_review(vid, review, None if review else now + tf.ms)
+
+    async def refresh_thesis(
+        self, history: HistoryService, row: dict[str, Any], tf: Timeframe, bars: Bars, seen: int,
+        cache: dict[tuple[str, str, Timeframe, int, int], str | None],
+    ) -> None:
+        record = self.store.learning_record(row["verdict_id"])
+        if record is None or record["dossier"]["coverage"] != "captured":
+            return
+        close_at = int(bars.ts[seen - 1]) + tf.ms
+        if record["thesis"] and record["thesis"]["closed_at"] >= close_at:
+            return
+        receipt = record["dossier"]
+
+        async def regime_at(interval: Timeframe, limit: int) -> str | None:
+            end = (close_at // interval.ms - 1) * interval.ms
+            key = row["venue"], row["symbol"], interval, end, limit
+            if key not in cache:
+                res = await history.get(row["venue"], row["symbol"], interval, end=end, limit=limit)
+                cache[key] = trend_regime(res.bars) if not res.stale and valid_ohlcv(res.bars) else None
+            return cache[key]
+
+        higher = receipt["features"].get("higher_regime") or {}
+        regime = await regime_at(tf, 1000)
+        higher_regime = await regime_at(Timeframe(higher["timeframe"]), 300) if higher.get("timeframe") else None
+        self.store.save_thesis(row, track_thesis(row, receipt, bars, seen - 1, tf.ms, regime, higher_regime))
 
     def edge_status(self, row: dict[str, Any]) -> str:
         if self.holdout is None or not self.holdout.matches(row):
@@ -100,6 +163,17 @@ class LedgerService:
     def verdict_status(self, verdict: dict[str, Any]) -> str:
         row = self.store.ledger_row(verdict["id"])
         return self.edge_status(row) if row else UNVALIDATED
+
+    def review_context(self, verdict: dict[str, Any]) -> dict[str, Any] | None:
+        plan = plan_fields(verdict)
+        if not plan or verdict["source"] != "engine" or not verdict.get("engineFingerprint") or not verdict.get("setup"):
+            return None
+        try:
+            tf = Timeframe(verdict["timeframe"])
+        except ValueError:
+            return None
+        cohort = self.store.feedback_cohort(verdict | {"side": plan["side"]}, REVIEW_VERSION)
+        return cohort_review(cohort, verdict["createdAt"], tf.ms)
 
     async def enroll_paper(self, verdict_id: str) -> str | None:
         row = self.store.ledger_row(verdict_id)
@@ -171,11 +245,13 @@ class LedgerService:
         return paper_report(self.store.paper_positions(replay_id=replay_id), run) if run else None
 
     async def resolve_open(self) -> dict[str, int]:
+        self.project_pending_verdicts()
         """Checks every open row against the bars that closed after it. Returns counts."""
         history = self._history()
         out = {"checked": 0, "resolved": 0, "errors": 0}
         if history is None:
             return out
+        regime_cache: dict[tuple[str, str, Timeframe, int, int], str | None] = {}
         for row in self.store.pending_resolutions():
             if not active_market(row["venue"], row["symbol"]):
                 continue
@@ -184,27 +260,27 @@ class LedgerService:
                 tf = Timeframe(row["timeframe"])
                 start = first_bar_open(row["created_at"], tf.ms)
                 res = await history.get(
-                    row["venue"], row["symbol"], tf, limit=row["horizon_bars"] + 5, since=start
+                    row["venue"], row["symbol"], tf, limit=row["horizon_bars"], since=start,
+                    end=start + (row["horizon_bars"] - 1) * tf.ms,
                 )
                 b = res.bars
                 valid_count = len(b)
                 missing = False
                 paper = self.store.paper_position(row["verdict_id"])
-                if paper:
-                    if res.stale:
+                if res.stale or not valid_ohlcv(b):
+                    if paper:
                         self.store.update_ledger(
-                            row["verdict_id"],
-                            checked_at=now,
-                            paper_note="Paper resolution is waiting for fresh candles.",
+                            row["verdict_id"], checked_at=now,
+                            paper_note="Paper resolution is waiting for fresh valid candles.",
                         )
-                        out["errors"] += 1
-                        continue
-                    if row["venue"] != "yahoo":
-                        limit = min(valid_count, row["horizon_bars"])
-                        gaps = np.flatnonzero(b.ts[:limit] != start + np.arange(limit) * tf.ms)
-                        if len(gaps):
-                            valid_count = int(gaps[0])
-                            missing = True
+                    else:
+                        self.store.update_ledger(row["verdict_id"], checked_at=now)
+                    out["errors"] += 1
+                    continue
+                gaps = np.flatnonzero(b.ts != start + np.arange(valid_count) * tf.ms)
+                if len(gaps):
+                    valid_count = int(gaps[0])
+                    missing = True
                 r = resolve_plan(
                     side=row["side"],
                     entry=row["entry"],
@@ -220,6 +296,7 @@ class LedgerService:
                     c=b.c[:valid_count],
                     horizon_bars=row["horizon_bars"],
                 )
+                review = review_path(row, b, r)
             except Exception as e:  # one bad row or provider must not stop the others
                 out["errors"] += 1
                 self.store.update_ledger(row["verdict_id"], checked_at=now)
@@ -229,8 +306,13 @@ class LedgerService:
                 )
                 continue
             out["checked"] += 1
+            if r.bars_seen and r.outcome in (None, "invalidated"):
+                try:
+                    await self.refresh_thesis(history, row, tf, b, r.bars_seen, regime_cache)
+                except Exception as exc:
+                    log.warning("analysis thesis deferred", extra={"verdict": row["verdict_id"], "error_type": type(exc).__name__})
             if r.outcome is None:
-                progress: dict[str, Any] = {"bars_seen": r.bars_seen, "checked_at": now}
+                progress: dict[str, Any] = {"bars_seen": r.bars_seen, "checked_at": now, **review}
                 if paper:
                     progress["paper_note"] = (
                         "Paper resolution is waiting for complete candles." if missing else None
@@ -240,6 +322,8 @@ class LedgerService:
             else:
                 changed = self.store.update_ledger(
                     row["verdict_id"],
+                    learning_outcome=outcome(row, b, r, tf.ms),
+                    review_after=start + row["horizon_bars"] * tf.ms,
                     status="resolved",
                     paper_note=None,
                     outcome=r.outcome,
@@ -250,6 +334,7 @@ class LedgerService:
                     bars_seen=r.bars_seen,
                     checked_at=now,
                     resolved_at=now,
+                    **review,
                 )
                 out["resolved"] += int(changed)
         return out
@@ -259,10 +344,13 @@ class LedgerService:
             await asyncio.sleep(interval_s)
             with contextlib.suppress(Exception):
                 await self.resolve_open()
+            with contextlib.suppress(Exception):
+                await self.review_resolved()
 
     def calibration(self, fingerprint: str | None = None) -> dict[str, Any]:
         rows = self.store.ledger_rows(limit=20000, fingerprint=fingerprint)
         return dict(calibration(rows), fingerprint=fingerprint)
 
     def comparison(self) -> list[dict[str, Any]]:
-        return comparison(self.store.ledger_rows(limit=20000), self.ai_store.list_verdicts(None, None, 20000))
+        verdicts = self.ai_store.list_verdicts(None, None, 20000) if self.ai_store else []
+        return comparison(self.store.ledger_rows(limit=20000), verdicts)

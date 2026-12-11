@@ -2,6 +2,8 @@
 
 import { edgeStatus, type EdgeStatus } from "@/components/EdgeStatus";
 import { CostLabel, MarketCell, SignalCell, planCostR } from "@/components/phase12/TradeCells";
+import { activeMarket, tradingPath } from "@/lib/markets";
+import Link from "next/link";
 import { RecordAnnotation, type Annotation } from "./RecordAnnotation";
 import { PaperForward } from "./PaperForward";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -35,6 +37,12 @@ interface Row {
   ambiguous: boolean;
   bars_seen: number;
   horizon_bars: number;
+  observed_bar_at?: number | null;
+  observed_close?: number | null;
+  mfe_r?: number | null;
+  mae_r?: number | null;
+  review_reason?: string | null;
+  review_net_r?: number | null;
 }
 
 interface Bucket {
@@ -74,6 +82,8 @@ const OUTCOME: Record<string, string> = {
   sl: "Stop hit",
   invalidated: "Invalidated",
   expired: "Expired",
+  stop_gap: "Opened through the stop",
+  stop_target_same_candle: "Stop and target touched in the same candle",
 };
 
 const when = (t: number): string => new Date(t).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
@@ -319,6 +329,9 @@ export function LedgerView({ onCalibration }: { onCalibration: (calibration: Cal
                 {filteredRows.map((r) => {
                   const isPositive = (r.r ?? 0) > 0;
                   const isNegative = (r.r ?? 0) < 0;
+                  const market = activeMarket(r.venue, r.symbol);
+                  const markR = r.status === "open" && r.observed_close != null && r.entry != null && r.stop != null && r.entry !== r.stop
+                    ? (r.observed_close - r.entry) * (r.side === "short" ? -1 : 1) / Math.abs(r.entry - r.stop) : null;
 
                   return (
                     <tr key={r.verdict_id}>
@@ -355,6 +368,19 @@ export function LedgerView({ onCalibration }: { onCalibration: (calibration: Cal
                           </span>
                         )}
                         {r.paper_note ? <small className="ai-sub">{r.paper_note}</small> : null}
+                        {r.observed_close != null && r.observed_bar_at != null && (
+                          <details>
+                            <summary>Forward review</summary>
+                            <small className="phase12-cell-line">Reviewed candle close {price.format(r.observed_close)} · candle opened {when(r.observed_bar_at)}</small>
+                            {markR != null && <small className="phase12-cell-line">Close versus planned entry {markR.toFixed(2)}R</small>}
+                            {r.mfe_r != null && r.mae_r != null && <small className="phase12-cell-line">
+                              Favorable {r.mfe_r.toFixed(2)}R · adverse {r.mae_r.toFixed(2)}R
+                            </small>}
+                            {r.review_reason && <small className="phase12-cell-line">{OUTCOME[r.review_reason]}</small>}
+                            {r.review_net_r != null && <small className="phase12-cell-line">{r.review_net_r.toFixed(2)}R after estimated fees and slippage</small>}
+                            {market && <Link className="phase12-cell-line" href={tradingPath(market)} prefetch={false}>Open {market.name} chart</Link>}
+                          </details>
+                        )}
                       </td>
                       <td>
                         {r.status === "resolved" && typeof r.r === "number" ? (
@@ -373,6 +399,7 @@ export function LedgerView({ onCalibration }: { onCalibration: (calibration: Cal
                           <small className="ai-meta">Verdict {r.verdict_id}</small>
                           <small className="ai-meta">Packet {r.packet_hash || "Unrecorded"}</small>
                           <small className="ai-meta">Engine {r.engine_fingerprint ?? "Unrecorded"}</small>
+                          <a className="phase12-cell-line" href={`/api/v1/verdicts/${encodeURIComponent(r.verdict_id)}`} download>Download analysis record</a>
                         </details>
                       </td>
                     </tr>

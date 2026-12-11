@@ -4,16 +4,17 @@ import { negativeExpectancy, NEGATIVE_EXPECTANCY } from "@/lib/replay-warning";
 import { EdgeStatusLabel, type EdgeStatus } from "@/components/EdgeStatus";
 import { PositionRisk } from "./PositionRisk";
 import { AskPanel } from "./AskPanel";
+import { LearningOutcome } from "./LearningOutcome";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { OVERLAY_GROUPS, type Verdict } from "@insightaxis/agent";
+import { OVERLAY_GROUPS, type ForwardReview, type Verdict } from "@insightaxis/agent";
 import { useDashboard } from "@/lib/dashboard-store";
 import { overlayKey, useVerdictOverlay } from "@/lib/verdict-overlay-store";
 import { Icon } from "../icons";
 
 import { LiveOff } from "./LiveOff";
 
-type DisplayVerdict = Verdict & { edgeStatus?: EdgeStatus };
+type DisplayVerdict = Verdict & { edgeStatus?: EdgeStatus; recorded?: boolean; forwardReview?: ForwardReview | null };
 type Run = { state: "idle" } | { state: "running" } | { state: "error"; message: string } | { state: "done"; verdict: DisplayVerdict };
 
 const when = (t: number): string => new Date(t).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
@@ -174,7 +175,16 @@ function Result({ v }: { v: DisplayVerdict }) {
       </div>
       <EdgeStatusLabel status={v.edgeStatus} />
 
+      {v.recorded === false && <p className="vd-note" role="status">This analysis could not be saved for outcome tracking.</p>}
+      {v.forwardReview && <p className="vd-note">
+        {v.forwardReview.status === "collecting"
+          ? `Forward review has ${v.forwardReview.sampleCount} of ${v.forwardReview.needed} comparable resolved plans.`
+          : `Forward review: earlier ${v.forwardReview.earlierMeanR?.toFixed(2)}R and later ${v.forwardReview.laterMeanR?.toFixed(2)}R after estimated fees and slippage.`}
+        {v.forwardReview.status === "caution" && " Both windows were negative. This setup is flagged for research review."}
+      </p>}
+
       {p ? <PlanTable v={v} money={money} /> : null}
+      {p && v.recorded && <LearningOutcome key={v.id} id={v.id} timeframe={v.timeframe} money={money} />}
 
       <p className="vd-uncal">Confidence and scenario weights: relative weight of the evidence, uncalibrated. Not probabilities.</p>
 

@@ -159,6 +159,15 @@ export interface Attempt {
   ms?: number | undefined;
 }
 
+export interface ForwardReview {
+  version: string;
+  status: "collecting" | "observing" | "caution";
+  sampleCount: number;
+  needed: number;
+  earlierMeanR?: number;
+  laterMeanR?: number;
+}
+
 export interface Verdict {
   id: string;
   createdAt: number;

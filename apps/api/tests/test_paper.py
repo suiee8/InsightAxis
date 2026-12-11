@@ -93,12 +93,13 @@ def test_drift_records_first_crossing_and_projects_replay_at_paper_sizes():
 
 
 class History:
-    async def get(self, venue, symbol, timeframe, *, limit, since=None):
+    async def get(self, venue, symbol, timeframe, *, limit, since=None, end=None):
         if timeframe == Timeframe.D1:
             closes = 100 * np.cumprod(1 + np.resize([0.03, -0.02, 0.01], limit))
             ts = NOW - DAY_MS * np.arange(limit, 0, -1)
             bars = Bars(ts, closes, closes, closes, closes, np.ones(limit))
         else:
+            assert end == since + (limit - 1) * timeframe.ms
             bars = Bars.from_rows([[since, 100, 107, 99, 105, 5]])
         return SimpleNamespace(bars=bars, stale=False, fetched_at=NOW)
 
@@ -157,9 +158,10 @@ async def test_live_enrollment_is_idempotent_and_resolves_once_after_costs(monke
 @pytest.mark.parametrize("first_high", [103, 107])
 async def test_paper_resolution_only_depends_on_bars_before_the_exit(monkeypatch, first_high):
     class GappedHistory(History):
-        async def get(self, venue, symbol, timeframe, *, limit, since=None):
+        async def get(self, venue, symbol, timeframe, *, limit, since=None, end=None):
             if since is None:
                 return await super().get(venue, symbol, timeframe, limit=limit)
+            assert end == since + (limit - 1) * timeframe.ms
             bars = Bars.from_rows(
                 [[since, 100, first_high, 99, 102, 5], [since + 120_000, 102, 107, 99, 106, 5]]
             )

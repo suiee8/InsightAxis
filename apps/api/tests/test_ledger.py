@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from insightaxis_api.config import Settings
+from insightaxis_api.ledger.feedback import REVIEW_VERSION, cohort_review, review_path
 from insightaxis_api.ledger.resolve import HORIZON_BARS, resolve_plan
 from insightaxis_api.ledger.stats import (
     MIN_PROVEN,
@@ -21,7 +22,7 @@ from insightaxis_api.ledger.stats import (
     wilson,
 )
 from insightaxis_api.main import create_app
-from insightaxis_api.store import CandleStore
+from insightaxis_api.store import Bars, CandleStore
 
 from .conftest import AUTH, MIN, T_NOW, FakeProvider
 
@@ -120,6 +121,33 @@ class TestResolve:
 
 
 class TestStats:
+    def test_forward_review_uses_only_prior_non_overlapping_outcomes(self) -> None:
+        count = 2 * MIN_SAMPLES
+        examples = [
+            {"created_at": i * 4 * TF, "exit_ts": (i * 4 + 1) * TF,
+             "resolved_at": (i * 4 + 2) * TF, "review_net_r": -1.0}
+            for i in reversed(range(count))
+        ]
+        cutoff = count * 4 * TF
+        overlapping = examples[0] | {"created_at": cutoff - TF, "exit_ts": cutoff, "review_net_r": 100.0}
+        late = examples[0] | {"resolved_at": cutoff + TF, "review_net_r": 100.0}
+        assert cohort_review([overlapping, late, *examples], cutoff, TF) == {
+            "version": REVIEW_VERSION, "sampleCount": count, "needed": count,
+            "status": "caution", "earlierMeanR": -1.0, "laterMeanR": -1.0,
+        }
+        assert cohort_review(examples[:-1], cutoff, TF)["status"] == "collecting"
+        assert cohort_review([examples[0] | {"review_net_r": 60.0}, *examples[1:]], cutoff, TF)["status"] == "observing"
+
+    def test_stop_review_excludes_unknown_intrabar_excursions(self) -> None:
+        candles = [(100, 102, 98, 101), (101, 109, 70, 102)]
+        series = Bars.from_rows([[i * TF, *ohlc, 12] for i, ohlc in enumerate(candles)])
+        review = review_path({"entry": 100.0, "stop": 95.0, "side": "long"}, series, run(candles))
+        assert review["review_reason"] == "sl"
+        assert review["mfe_r"] == pytest.approx(0.4)
+        assert review["mae_r"] == pytest.approx(-1.0)
+        assert review["review_net_r"] < -1
+        assert review["observed_close"] == 102
+
     def test_wilson_known_values(self) -> None:
         lo, hi = wilson(5, 10)
         assert (lo, hi) == (pytest.approx(0.2366, abs=1e-3), pytest.approx(0.7634, abs=1e-3))
@@ -289,6 +317,18 @@ def fake_bar(t: int) -> tuple[float, float, float, float]:
 
 
 class TestHttp:
+    def test_engine_verdict_records_snapshot_and_forward_context_on_retry(self, lc: TestClient) -> None:
+        snapshot = {"version": 1, "lastClosedPrice": 100}
+        body = verdict("recorded", T_NOW - 3 * MIN, source="engine") | {
+            "analysisSnapshot": snapshot, "setup": "breakout", "engineFingerprint": "f" * 16,
+        }
+        saved = lc.post("/api/v1/verdicts", json=body)
+        assert saved.status_code == 201
+        assert saved.json()["forwardReview"]["status"] == "collecting"
+        assert lc.post("/api/v1/verdicts", json=body | {"analysisSnapshot": {"version": 2}}).status_code == 201
+        assert lc.get("/api/v1/verdicts/recorded").json()["analysisSnapshot"] == snapshot
+        assert "analysisSnapshot" not in lc.get("/api/v1/verdicts").json()["verdicts"][0]
+
     def test_saving_a_verdict_creates_a_ledger_row(self, lc: TestClient) -> None:
         assert lc.post("/api/v1/verdicts", json=verdict("v1", T_NOW - 3 * MIN)).status_code == 201
         assert lc.post("/api/v1/verdicts", json=verdict("v2", T_NOW - 3 * MIN, side=None)).status_code == 201
@@ -314,6 +354,8 @@ class TestHttp:
         row = lc.get("/api/v1/ledger").json()["rows"][0]
         assert row["status"] == "resolved" and row["outcome"] == "tp" and row["exit_ts"] == expect_t
         assert row["exit_price"] == pytest.approx(target) and row["r"] == pytest.approx(4.5 / 50)
+        assert row["review_reason"] == "tp" and row["review_version"] == REVIEW_VERSION
+        assert row["observed_close"] == pytest.approx(fake_bar(expect_t)[3])
         # Resolved rows are not checked again.
         assert lc.post("/api/v1/ledger/resolve").json()["checked"] == 0
 
