@@ -29,6 +29,8 @@ The preview launcher installs the locked dependencies on first use, builds the p
 
 Current quotes stream from public Binance feeds and animate in the direction of the last price change. A quote can fall back to a REST snapshot or a timestamped stored close during an interruption. Saved entries and replay prices represent their recorded observations. The metals quotes are perpetual-contract prices. [Market data and fallback behavior](docs/providers.md)
 
+Use **Analyze** to record the engine's inputs and verdict. Open **Learning** from the analyst panel to browse dossiers, inspect outcomes and post-mortems, and see the evidence available for offline calibration. [Analysis and feedback](docs/architecture.md#forward-review)
+
 ## Configuration
 
 - **Historical evidence.** Point `IA_EVIDENCE_DIR` at an existing verified Binance archive for receipt-backed replay. A fresh install starts with an empty local paper ledger. [Verified archive setup](docs/phases/phase-11-full-history.md#verified-input-and-replay)
