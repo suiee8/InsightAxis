@@ -265,11 +265,90 @@ class LedgerStore:
         return [dict(row) | {"causes": [cause for side in orjson.loads(row["causes"]).values() for cause in side]}
                 for row in rows]
 
+    def learning_overview(self, limit: int = 30) -> dict[str, Any]:
+        counts = [dict(row) for row in self._all(
+            """SELECT stream, count(*) AS dossiers, count(o.id) AS outcomes, count(r.id) AS reviews
+               FROM learning_dossiers_v1 d LEFT JOIN learning_outcomes_v1 o USING(id)
+               LEFT JOIN learning_reviews_v1 r USING(id) GROUP BY stream ORDER BY stream""",
+        )]
+        recent = [dict(row) for row in self._all(
+            """SELECT d.id, d.stream, d.created_at, d.sha256, o.id IS NOT NULL AS resolved,
+                      json_extract(CAST(d.body AS TEXT),'$.analysis.symbol') AS symbol,
+                      json_extract(CAST(d.body AS TEXT),'$.analysis.timeframe') AS timeframe,
+                      json_extract(CAST(d.body AS TEXT),'$.analysis.setup') AS setup,
+                      json_extract(CAST(d.body AS TEXT),'$.coverage') AS coverage
+               FROM learning_dossiers_v1 d LEFT JOIN learning_outcomes_v1 o USING(id)
+               ORDER BY d.created_at DESC,d.id LIMIT ?""", (limit,),
+        )]
+        return {"counts": counts, "recent": recent}
+
     def pending_reviews(self, now: int, limit: int = 128) -> list[dict[str, Any]]:
         return [dict(row) for row in self._all(
             """SELECT l.* FROM learning_dossiers_v1 d JOIN ledger l ON d.id=l.verdict_id
                WHERE d.review_after <= ? ORDER BY d.review_after, d.id LIMIT ?""", (now, limit),
         )]
+
+    def register_learning_trial(self, trial_id: str, manifest: dict[str, Any]) -> None:
+        self._exec("INSERT OR IGNORE INTO learning_trials_v1 VALUES (?,?,?,'registered',NULL)",
+                   (trial_id, int(time.time() * 1000), orjson.dumps(manifest)))
+
+    def learning_trial_status(self, trial_id: str) -> str | None:
+        row = self._one("SELECT status FROM learning_trials_v1 WHERE id=?", (trial_id,))
+        return row["status"] if row else None
+
+    def learning_trial(self, trial_id: str) -> tuple[dict[str, Any], dict[str, Any] | None] | None:
+        row = self._one("SELECT request, result FROM learning_trials_v1 WHERE id=?", (trial_id,))
+        return (orjson.loads(row[0]), orjson.loads(row[1]) if row[1] else None) if row else None
+
+    def finish_learning_trial(self, trial_id: str, result: dict[str, Any], status: str = "complete") -> None:
+        self._exec("UPDATE learning_trials_v1 SET status=?, result=? WHERE id=? AND status='registered'",
+                   (status, orjson.dumps(result), trial_id))
+
+    def learning_trials(self, limit: int = 30) -> dict[str, Any]:
+        rows = self._all("SELECT * FROM learning_trials_v1 ORDER BY created_at DESC, id LIMIT ?", (limit,))
+        n = self._one("SELECT count(*) FROM learning_trials_v1")[0]
+        return {"n": n, "trials": [{"id": row["id"], "status": row["status"], "created_at": row["created_at"],
+                "manifest": orjson.loads(row["request"]), "result": orjson.loads(row["result"]) if row["result"] else None}
+                for row in rows]}
+
+    def calibration_rows(self, spec: dict[str, Any], start: int, end: int, limit: int) -> Iterator[dict[str, Any]]:
+        previous = (start, "")
+        for offset in range(0, limit, 128):
+            rows = self._all(
+                """SELECT d.id, d.created_at, d.stream, d.sha256, o.sha256 AS outcome_sha256,
+                          json_extract(CAST(d.body AS TEXT),'$.analysis.plan') AS plan,
+                          json_extract(CAST(d.body AS TEXT),'$.analysis.confidenceScore') AS confidence,
+                          json_extract(CAST(d.body AS TEXT),'$.inputs') AS inputs,
+                          json_extract(CAST(d.body AS TEXT),'$.features') AS features,
+                          json_extract(CAST(d.body AS TEXT),'$.cost_at_target_r') AS cost_r,
+                          json_extract(CAST(d.body AS TEXT),'$.cost_model') AS cost_model,
+                          json_extract(CAST(d.body AS TEXT),'$.provenance') AS provenance,
+                          json_extract(CAST(d.body AS TEXT),'$.coverage') AS coverage, o.body AS outcome
+                   FROM learning_dossiers_v1 d JOIN learning_outcomes_v1 o USING (id)
+                   WHERE d.stream=? AND (d.created_at,d.id)>(?,?) AND d.created_at<?
+                     AND json_extract(CAST(d.body AS TEXT),'$.analysis.venue')=?
+                     AND json_extract(CAST(d.body AS TEXT),'$.analysis.symbol')=?
+                     AND json_extract(CAST(d.body AS TEXT),'$.analysis.timeframe')=?
+                     AND json_extract(CAST(d.body AS TEXT),'$.analysis.engineFingerprint')=?
+                   ORDER BY d.created_at,d.id LIMIT ?""",
+                (spec["stream"], *previous, end, spec["venue"], spec["symbol"], spec["timeframe"],
+                 spec["engine_fingerprint"], min(128, limit - offset)),
+            )
+            if not rows:
+                return
+            for row in rows:
+                outcome = orjson.loads(row["outcome"])
+                if outcome["label_available_at"] > end:
+                    continue
+                yield {"id": row["id"], "created_at": row["created_at"], "dossier_sha256": row["sha256"],
+                       "outcome_sha256": row["outcome_sha256"], "dossier": {
+                           "stream": row["stream"], "coverage": row["coverage"],
+                           "analysis": {"plan": orjson.loads(row["plan"]), "confidenceScore": row["confidence"]},
+                           "features": orjson.loads(row["features"]), "inputs": orjson.loads(row["inputs"]),
+                           "cost_model": orjson.loads(row["cost_model"]), "cost_at_target_r": row["cost_r"],
+                           "provenance": orjson.loads(row["provenance"]) if row["provenance"] else {},
+                       }, "outcome": outcome}
+            previous = (rows[-1]["created_at"], rows[-1]["id"])
 
     def finish_review(self, id_: str, review: dict[str, Any] | None, retry_after: int | None) -> None:
         with self._lock, self._db:

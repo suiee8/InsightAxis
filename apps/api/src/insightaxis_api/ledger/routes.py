@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 import time
 from datetime import date
 from typing import Annotated, Any, Literal
@@ -14,9 +15,18 @@ from ..ai.routes import Guard
 from ..evidence_archive import ARCHIVE_START, MARKETS, ArchiveUnavailable
 from ..market_scope import active_market, require_active_market
 from ..models import Symbol, Venue
+from ..provenance import json_sha256
 from ..security import require_token
 from ..timeframes import Timeframe
 from .dossiers import attribution_counts
+from .learning_calibration import (
+    MAX_ROWS,
+    PROTOCOL_HASH,
+    CalibrationTrial,
+    calibration_report,
+    eligible_rows,
+    score_candidate,
+)
 from .overview import EvidenceOverview, PaperTracking, PooledScope, evidence_overview, paper_tracking
 from .replay_routes import replay_breakdown
 from .risk import DAY_MS, FEE_BPS, SLIPPAGE_BPS, RiskPolicy, assess_position
@@ -24,9 +34,73 @@ from .risk import DAY_MS, FEE_BPS, SLIPPAGE_BPS, RiskPolicy, assess_position
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_token)])
 
 
+@router.get("/learning/overview")
+def learning_overview(request: Request) -> dict[str, Any]:
+    return {"edge_status": "Unvalidated"} | request.app.state.ledger.store.learning_overview()
+
+
 @router.get("/learning/attribution")
 def learning_attribution(request: Request) -> dict[str, Any]:
     return {"edge_status": "Unvalidated", "groups": attribution_counts(request.app.state.ledger.store.attribution_rows())}
+
+
+@router.get("/learning/trials")
+def list_learning_trials(request: Request) -> dict[str, Any]:
+    return {"edge_status": "Unvalidated", "protocol_sha256": PROTOCOL_HASH} | request.app.state.ledger.store.learning_trials()
+
+
+_calibration_lock = threading.Lock()
+
+
+@router.post("/learning/trials", dependencies=[Guard])
+def run_learning_trial(spec: CalibrationTrial, request: Request) -> dict[str, Any]:
+    require_active_market(spec.venue, spec.symbol)
+    if spec.validation_end > time.time() * 1000:
+        raise HTTPException(422, "Use a validation period that has ended.")
+    store = request.app.state.ledger.store
+    manifest = spec.model_dump() | {"protocol_sha256": PROTOCOL_HASH}
+    trial_id = json_sha256(manifest)
+
+    def evaluate() -> None:
+        started = time.perf_counter()
+        folds = []
+        for start, end in spec.windows():
+            folds.append(eligible_rows(store.calibration_rows(manifest, start, end, MAX_ROWS), start, end))
+        result = calibration_report(*folds, spec.ridge)
+        result["input_receipts_sha256"] = [json_sha256([row["receipts"] for row in fold]) for fold in folds]
+        result["duration_ms"] = round(1000 * (time.perf_counter() - started))
+        store.finish_learning_trial(trial_id, result)
+
+    if not _calibration_lock.acquire(blocking=False):
+        raise HTTPException(409, "A local calibration trial is already running.")
+    try:
+        store.register_learning_trial(trial_id, manifest)
+        if store.learning_trial_status(trial_id) == "registered":
+            try:
+                evaluate()
+            except (ValueError, KeyError) as exc:
+                store.finish_learning_trial(trial_id, {"error_type": type(exc).__name__}, "failed")
+                raise HTTPException(422, "Calibration encountered invalid dossier data.") from None
+    finally:
+        _calibration_lock.release()
+    return {"id": trial_id, "edge_status": "Unvalidated"}
+
+
+@router.get("/learning/trials/{trial_id}/score/{verdict_id}")
+def inspect_candidate(trial_id: str, verdict_id: str, request: Request) -> dict[str, Any]:
+    store = request.app.state.ledger.store
+    trial = store.learning_trial(trial_id)
+    verdict = store.learning_record(verdict_id)
+    if not trial or not verdict or not trial[1] or trial[1].get("status") != "offline_only":
+        raise HTTPException(404, "An eligible offline trial and a recorded decision are required.")
+    spec, result = trial
+    receipt = verdict["dossier"]
+    analysis = receipt["analysis"]
+    if (analysis["createdAt"] < spec["validation_end"] or spec["engine_fingerprint"] != analysis["engineFingerprint"]
+            or any(analysis[key] != spec[key] for key in ("venue", "symbol", "timeframe"))):
+        raise HTTPException(422, "The decision must be forward of the trial and match its market, timeframe and engine.")
+    return {"id": trial_id, "dossier_sha256": verdict["dossier_sha256"], "edge_status": "Unvalidated",
+            "score": score_candidate(result["model"], receipt)}
 
 
 @router.get("/learning/verdicts/{verdict_id}")

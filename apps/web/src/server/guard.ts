@@ -46,7 +46,7 @@ const ALLOWED_V1: { re: RegExp; methods: string[] }[] = [
   { re: /^evidence\/stats(?:\/(calibration|comparison|breakdown|paper|pool|replay-breakdown))?$/, methods: ["GET"] },
   { re: /^evidence\/paper\/watch$/, methods: ["POST"] },
   { re: /^ledger$/, methods: ["GET"] },
-  { re: /^learning\/(attribution|verdicts\/[A-Za-z0-9:-]{8,100})$/, methods: ["GET"] },
+  { re: /^learning\/(overview|attribution|trials|verdicts\/[A-Za-z0-9:-]{8,100})$/, methods: ["GET"] },
   { re: /^ledger\/(calibration|comparison|breakdown|paper)$/, methods: ["GET"] },
   { re: /^replay\/(runs|stats)$/, methods: ["GET"] },
   { re: /^replay\/runs\/[a-f0-9]{8,32}$/, methods: ["GET"] },

@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 
 TABLES = ("learning_dossiers_v1", "learning_outcomes_v1", "learning_reviews_v1", "learning_theses_v1",
-          "learning_replay_upload_v1")
+          "learning_replay_upload_v1", "learning_trials_v1")
 
 UP = """
 CREATE TABLE IF NOT EXISTS learning_dossiers_v1 (
@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS learning_dossiers_v1 (
 );
 CREATE INDEX IF NOT EXISTS learning_dossiers_v1_review ON learning_dossiers_v1 (review_after, id)
     WHERE review_after IS NOT NULL;
+CREATE INDEX IF NOT EXISTS learning_dossiers_v1_stream ON learning_dossiers_v1 (stream, created_at, id);
 CREATE TABLE IF NOT EXISTS learning_outcomes_v1 (
     id TEXT PRIMARY KEY,
     sha256 TEXT NOT NULL,
@@ -40,6 +41,13 @@ CREATE TABLE IF NOT EXISTS learning_replay_upload_v1 (
     sha256 TEXT NOT NULL,
     stored_at INTEGER NOT NULL,
     PRIMARY KEY (upload_id, bar_at)
+);
+CREATE TABLE IF NOT EXISTS learning_trials_v1 (
+    id TEXT PRIMARY KEY,
+    created_at INTEGER NOT NULL,
+    request BLOB NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('registered','complete','failed')),
+    result BLOB
 );
 """
 
