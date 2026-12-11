@@ -41,7 +41,7 @@ export function LearningView() {
   const [selected, setSelected] = useState<string | null>(null);
   const record = overview.data?.recent.find(row => row.id === selected);
   return <>
-    <p><EdgeStatusLabel status="Unvalidated" /></p>
+    <EdgeStatusLabel status="Unvalidated" />
     <section className="evidence-panel">
       <h2>Analysis dossiers</h2>
       {overview.error ? <p role="status">The dossier store is temporarily unavailable.</p> : !overview.data ? <p role="status">Loading counts…</p> : <>
@@ -52,7 +52,7 @@ export function LearningView() {
           })}
         </dl>
         {overview.data.recent.length ? <>
-          <label>Recent analysis <select value={selected ?? ""} onChange={event => setSelected(event.target.value || null)}>
+          <label className="learning-picker">Recent analysis <select value={selected ?? ""} onChange={event => setSelected(event.target.value || null)}>
             <option value="">Select an analysis</option>
             {overview.data.recent.map(row => <option key={row.id} value={row.id}>{row.symbol} · {row.timeframe} · {row.stream} · {new Date(row.created_at).toLocaleString()}</option>)}
           </select></label>

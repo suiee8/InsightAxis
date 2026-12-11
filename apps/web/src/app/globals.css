@@ -1037,6 +1037,8 @@ kbd { font: 0.68rem var(--mono); padding: 1px 5px; border: 1px solid var(--line)
 .evidence-measures dt { color: var(--muted); }
 .evidence-measures dd { margin: 0; text-align: right; }
 .evidence-panel select { width: auto; margin-inline-start: 4px; }
+.learning-picker { display: grid; gap: 6px; }
+.evidence-panel .learning-picker select { width: min(100%, 30rem); min-width: 0; margin-inline-start: 0; }
 .evidence-panel details { margin-block: 10px; }
 .evidence-panel details summary { cursor: pointer; }
 .evidence-panel code { overflow-wrap: anywhere; }
