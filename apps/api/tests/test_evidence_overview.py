@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import pytest
+
 from insightaxis_api.feed_integrity import PRE_HOLDOUT_END_MS
 from insightaxis_api.ledger.overview import summarize_evidence
+from insightaxis_api.store import Bars
 from insightaxis_api.timeframes import Timeframe
 
 from .conftest import AUTH
@@ -116,3 +119,16 @@ def test_pool_requires_every_scope_and_live_configuration_is_explicit(client):
     assert result.status_code == 404
     assert "all matching full-window scopes" in result.json()["detail"]
     assert client.get("/api/v1/evidence/live-venues", headers=AUTH).json() == {"venues": ["binance"]}
+
+
+@pytest.mark.parametrize("symbol,asset_class,market_type", [
+    ("BTC/USDT", "crypto", "spot"),
+    ("XAU/USDT:USDT", "commodity", "perp"),
+    ("XAG/USDT:USDT", "commodity", "perp"),
+])
+def test_archive_candles_report_market_type(client, monkeypatch, symbol, asset_class, market_type):
+    monkeypatch.setattr(client.app.state.archive, "read", lambda *_: (Bars.empty(), "a" * 64))
+    response = client.get("/api/v1/candles", params=PARAMS | {"symbol": symbol, "pre_holdout": True})
+    assert response.status_code == 200
+    instrument = response.json()["instrument"]
+    assert (instrument["asset_class"], instrument["market_type"]) == (asset_class, market_type)

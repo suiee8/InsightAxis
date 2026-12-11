@@ -4,7 +4,7 @@
 
 - The Dashboard, Markets, market details, and Trading watchlist share streaming Binance quotes for Bitcoin, Ethereum, gold, and silver. Market cards label their last available source and timestamp.
 - Trading uses one price chart with volume overlaid. Chart settings control indicators, patterns, drawings, and export. Bar Replay replaces the chart while selected.
-- The workspace has a shared starfield, particle entrances, dual-font page headlines, and automatic 3D on the Dashboard. Reduced-motion preferences apply across the interface.
+- The workspace uses one system type stack for interface text and headings. The dashboard opens directly on market quotes and research status.
 - Research routes expose saved analysis, replay, backtests, and forward paper observation. **Edge status is Unvalidated.** [Evidence report](docs/EVIDENCE.md)
 - Local, demo, and private-host modes have distinct data and access boundaries. [Deployment](docs/DEPLOYMENT.md)
 
@@ -22,17 +22,7 @@ The workspace checks below were run for [the streaming-quote and motion revision
 | Responsive and accessibility audit | `npm run e2e:design` | Routes at 1440, 768, and 390 CSS pixels | 66 cases passed |
 | Binance quote flow | Browser check with REST quote responses withheld | Dashboard, Markets, Trading watchlist, and gold detail | Exchange ticks continued updating the displayed prices |
 
-The API suite recorded 395 passes and 5 skips during the [workspace redesign](https://github.com/suiee8/InsightAxis/commit/92578018b2b643af5b566655e9a604b6bae6eee5). The run used `POLARS_SKIP_CPU_CHECK=1` for a Windows Polars startup issue.
-
-## Dashboard animation verification
-
-The starfield and the denser title burst are included in the first page render and animate via CSS transforms and opacity. During page transitions, particles converge on the rendered heading letters. The bull renders in a worker where canvas transfer is supported. It loads the prefiltered studio lighting and warms the shaders before fading in. Regenerate the lighting asset with `node scripts/bake-bull-lighting.mjs`.
-
-Run `node scripts/e2e/dashboard-motion.mjs` against the running app to check the first-render particles, letter formation on navigation and browser Back, reduced motion, ongoing star motion, worker rendering, and the 3D fallback. The browser checks cover desktop and mobile layouts at 1440 and 390 CSS pixels.
-
-The production build and motion test passed with the restored letter formation. The test observed it when switching between Markets, Evidence, and Backtests and when returning with the Back button at both widths.
-
-The production motion test saw the burst on the same frame as the heading at both widths. Its longest frame gaps during worker startup were 32 ms at 1440 px and 17 ms at 390 px in headless Edge. The production build, all 153 web tests, and the desktop and mobile market smoke tests passed. The Dashboard audit reported zero accessibility violations or horizontal overflow at 1440, 768, and 390 px. Web lint reported two existing warnings.
+The API suite recorded 395 passes and 5 skips during the [workspace redesign](https://github.com/suiee8/InsightAxis/commit/92578018b2b643af5b566655e9a604b6bae6eee5). That run used a CPU-check override. The locked Windows dependencies now include the Polars compatibility runtime.
 
 ## Hosted verification
 

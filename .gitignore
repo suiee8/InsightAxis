@@ -76,3 +76,12 @@ secrets/
 *.key
 *.p12
 *.pfx
+.npmrc
+.pypirc
+.netrc
+.dev.vars*
+.aws/
+credentials.json
+service-account*.json
+id_rsa
+id_ed25519

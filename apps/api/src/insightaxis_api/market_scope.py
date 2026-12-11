@@ -14,9 +14,11 @@ def active_market(venue: str, symbol: str) -> bool:
     return (venue, symbol) in ACTIVE_MARKETS
 
 
-def require_active_market(venue: str, symbol: str) -> None:
-    if not active_market(venue, symbol):
+def require_active_market(venue: str, symbol: str) -> dict:
+    market = ACTIVE_MARKETS.get((venue, symbol))
+    if market is None:
         raise HTTPException(404, "Market not supported. Choose BTC, ETH, gold, or silver.")
+    return market
 
 
 def matching_markets(query: str, asset_class: str | None = None) -> list[dict]:

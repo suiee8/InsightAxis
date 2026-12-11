@@ -552,6 +552,7 @@ This inventory covers the npm and Python lockfiles, including development, optio
 | `pluggy` | 1.7.0 | MIT License |
 | `polars` | 2.1.0 | MIT License |
 | `polars-runtime-32` | 2.1.0 | MIT License |
+| `polars-runtime-compat` | 2.1.0 | MIT License |
 | `propcache` | 0.5.2 | Apache Software License |
 | `protobuf` | 7.36.2 | 3-Clause BSD License |
 | `pycares` | 5.2.1 | MIT |

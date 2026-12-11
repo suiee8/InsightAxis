@@ -79,6 +79,16 @@ def test_since_backfill_returns_everything_after(client: TestClient) -> None:
     assert ts[0] == since and ts[-1] == T_NOW - T_NOW % MIN and len(ts) == 11
 
 
+@pytest.mark.parametrize("bars_back", [0, 1, 10])
+def test_since_between_candle_opens_excludes_earlier_bars(client: TestClient, bars_back: int) -> None:
+    current_open = T_NOW - T_NOW % MIN
+    since = current_open - bars_back * MIN + 1
+    response = client.get("/api/v1/candles", params={"symbol": "BTC/USDT", "timeframe": "1m", "since": since})
+    assert response.status_code == 200
+    expected = list(range(current_open - (bars_back - 1) * MIN, current_open + 1, MIN))
+    assert response.json()["columns"]["ts"] == expected
+
+
 def test_end_and_since_together_rejected(client: TestClient) -> None:
     r = client.get("/api/v1/candles", params={"symbol": "BTC/USDT", "timeframe": "1m", "end": 1, "since": 1})
     assert r.status_code == 422

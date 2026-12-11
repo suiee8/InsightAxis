@@ -14,6 +14,7 @@ RUN npm ci
 FROM deps AS build
 COPY apps/web apps/web
 COPY apps/api/src/insightaxis_api/market_registry.json apps/api/src/insightaxis_api/market_registry.json
+COPY packages/tsconfig.base.json packages/tsconfig.base.json
 COPY packages/indicators packages/indicators
 COPY packages/patterns packages/patterns
 COPY packages/ew-engine packages/ew-engine

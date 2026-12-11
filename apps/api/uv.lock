@@ -602,6 +602,7 @@ dependencies = [
     { name = "numpy" },
     { name = "orjson" },
     { name = "polars" },
+    { name = "polars", extra = ["rtcompat"], marker = "sys_platform == 'win32'" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "ta-lib" },
@@ -628,7 +629,8 @@ requires-dist = [
     { name = "numba", specifier = ">=0.62" },
     { name = "numpy", specifier = ">=2.2,<3" },
     { name = "orjson", specifier = ">=3.11,<4" },
-    { name = "polars", specifier = ">=1.30" },
+    { name = "polars", marker = "sys_platform != 'win32'", specifier = ">=1.30" },
+    { name = "polars", extras = ["rtcompat"], marker = "sys_platform == 'win32'", specifier = ">=1.30" },
     { name = "pydantic", specifier = ">=2.12,<3" },
     { name = "pydantic-settings", specifier = ">=2.11,<3" },
     { name = "ta-lib", specifier = ">=0.6,<1" },
@@ -929,6 +931,11 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/d5/d4/e696a46c74ec8cac6434764deaf72f7edcc2e91c2145a9b3f61900a7aa7a/polars-2.1.0-py3-none-any.whl", hash = "sha256:63c50ce3533f5a03d17c3a2a24f1d0e0c7eda98fbde4268a3cba900d34060e67", size = 911474, upload-time = "2026-10-25T17:58:26.863Z" },
 ]
 
+[package.optional-dependencies]
+rtcompat = [
+    { name = "polars-runtime-compat" },
+]
+
 [[package]]
 name = "polars-runtime-32"
 version = "2.1.0"
@@ -943,6 +950,16 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/33/4d/d76cd42042605e079d6df91cc4fea09ed5f4cb836c72c952a17f585860a9/polars_runtime_32-2.1.0-cp311-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:af58b5f6e5cc44b578f2a93d752f87c135c3a53205b4360301bc3a9b89dfbfd1", size = 53794253, upload-time = "2026-10-25T17:58:57.99Z" },
     { url = "https://files.pythonhosted.org/packages/4d/4e/2a419d0def2908255dd1b7318c48430319859dc92ca156e2f81ff7bcd78b/polars_runtime_32-2.1.0-cp311-abi3-win_amd64.whl", hash = "sha256:f2fe32f48af2395cd6ec52a433a03970a69aab1dbb66a613729fd549ce92c904", size = 53926265, upload-time = "2026-10-25T17:59:03.13Z" },
     { url = "https://files.pythonhosted.org/packages/c8/1b/15ffba3264baf21d2f04c51f54b01159cb6f4fad4e84de1404be552d601f/polars_runtime_32-2.1.0-cp311-abi3-win_arm64.whl", hash = "sha256:0af30dd53a7725f703d0d21dd421a39e0165378bfaa41431008f286608376d71", size = 48636436, upload-time = "2026-10-25T17:59:08.476Z" },
+]
+
+[[package]]
+name = "polars-runtime-compat"
+version = "2.1.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/77/a6/219b3a74bf4506bbe204fc1d7d4bf1037fd739f9cbc659dfee9406e2af14/polars_runtime_compat-2.1.0.tar.gz", hash = "sha256:44741fad16a6b09065330a5484cf45d9ef18de6dc4364e5b7f70ee189c3d8262", size = 3877925, upload-time = "2026-10-25T18:00:39.728Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f8/45/aad2065df4a9722866be5f20096974c391d15f554e2c327f4621938fbaf0/polars_runtime_compat-2.1.0-cp311-abi3-win_amd64.whl", hash = "sha256:ac9a1985fb7f83067127b7b1f1fa07e77d2c1f08c77827ced76f73164fa11310", size = 53347518, upload-time = "2026-10-25T18:00:25.454Z" },
+    { url = "https://files.pythonhosted.org/packages/2d/03/a584013e75278db5581c6a9d2c9c68a73ad11424a6d346068be7d78454d8/polars_runtime_compat-2.1.0-cp311-abi3-win_arm64.whl", hash = "sha256:514222de8656c14a99147542925e759563014b349e8e53480d708d8f09ea28c0", size = 48507592, upload-time = "2026-10-25T18:00:30.441Z" },
 ]
 
 [[package]]

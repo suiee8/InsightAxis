@@ -7,7 +7,7 @@ export const metadata = pageMetadata("Trading workspace","Use live exchange char
 
 export default function TradingPage() {
   return (
-    <Suspense fallback={<div className="wrap-wide"><PageTitle primary="Trading" accent="workspace" animate={false} /><p role="status">Preparing market data…</p></div>}>
+    <Suspense fallback={<div className="wrap-wide"><PageTitle primary="Trading" accent="workspace" /><p role="status">Preparing market data…</p></div>}>
       <Dashboard />
     </Suspense>
   );

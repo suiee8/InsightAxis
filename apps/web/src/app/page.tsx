@@ -1,8 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BullStage } from "@/components/BullStage";
-import { PageTitle } from "@/components/PageTitle";
-import { ProjectName } from "@/components/ProjectName";
 import { MarketDashboard } from "@/components/home/MarketDashboard";
 
 const description = "Exchange charts, rule-based market analysis, and paper-trading research for Bitcoin, Ethereum, gold, and silver.";
@@ -15,18 +12,16 @@ export const metadata: Metadata = {
 export default function DashboardPage() {
   return (
     <div className="facet-wrap project-home">
-      <section className="project-hero" aria-labelledby="page-title">
-        <div className="project-hero-copy">
-          <p className="project-eyebrow">Market research workspace</p>
-          <PageTitle id="page-title" className="project-hero-title" primary={<ProjectName />} accent="Dashboard" />
-          <p>Track four Binance markets, inspect engine signals, and follow paper trades from plan to outcome.</p>
-          <div className="project-actions">
-            <Link className="button primary" href="/trading">Open trading</Link>
-            <Link className="button" href="/methodology">Methodology</Link>
-          </div>
+      <header className="dashboard-intro">
+        <div>
+          <h1 className="page-title">Market dashboard</h1>
+          <p>Binance quotes, technical analysis, and paper trading.</p>
         </div>
-        <BullStage />
-      </section>
+        <div className="project-actions">
+          <Link className="button" href="/methodology">Methodology</Link>
+          <Link className="button primary" href="/trading">Open trading</Link>
+        </div>
+      </header>
       <MarketDashboard />
     </div>
   );

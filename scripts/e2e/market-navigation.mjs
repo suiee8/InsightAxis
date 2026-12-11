@@ -1,19 +1,45 @@
 // Run against the local web and API. IA_REQUIRE_HISTORY=1 also requires real chart candles.
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
+import markets from "../../apps/api/src/insightaxis_api/market_registry.json" with { type: "json" };
 
 const base = process.env.IA_WEB_URL ?? "http://127.0.0.1:3000";
+const navigation = { waitUntil: "domcontentloaded", timeout: 60_000 };
 const browser = await chromium.launch({
   channel: process.env.IA_BROWSER ?? "msedge",
-  args: ["--enable-unsafe-swiftshader"],
 });
 
+const trackErrors = (page, errors) => {
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => {
+    const text = message.text();
+    if (message.type() === "error" && text.includes('/atlas/[slug]') && text.includes("encountered URL data")) {
+      errors.push(text);
+    }
+  });
+};
+
 try {
+  const atlas = await browser.newPage({ reducedMotion: "reduce" });
+  const atlasErrors = [];
+  trackErrors(atlas, atlasErrors);
+  for (const { id, name } of markets) {
+    const response = await atlas.goto(new URL(`/atlas/${id}`, base).href, navigation);
+    assert.equal(response?.status(), 200);
+    await atlas.getByRole("heading", { name: `${name} market`, exact: true, level: 1 }).waitFor();
+  }
+  const missing = await atlas.goto(new URL("/atlas/unknown-market", base).href, navigation);
+  assert.equal(missing?.status(), 404);
+  await atlas.getByRole("heading", { name: "Page not found", exact: true, level: 1 }).waitFor();
+  assert.deepEqual(atlasErrors, []);
+  await atlas.close();
+  console.log("PASS Atlas market pages and unknown-market 404");
+
   for (const width of [1440, 390]) {
     const context = await browser.newContext({ viewport: { width, height: 864 }, reducedMotion: "reduce" });
     const page = await context.newPage();
     const errors = [];
-    page.on("pageerror", error => errors.push(error.message));
+    trackErrors(page, errors);
     await page.addInitScript(() => {
       if (sessionStorage.getItem("old-chart-layout-set")) return;
       sessionStorage.setItem("old-chart-layout-set", "true");
@@ -21,22 +47,10 @@ try {
     });
     const nav = name => page.getByRole("navigation", { name: "Workspace", exact: true }).getByRole("link", { name, exact: true });
 
-    await page.goto(base, { waitUntil: "domcontentloaded" });
-    await page.locator('.bull-stage[data-model-ready="true"] canvas').waitFor();
-    assert.equal(await page.locator(".bull-canvas").evaluate(node => getComputedStyle(node).scale), "0.765");
-    assert.equal(await page.locator(".bull-stage button").count(), 0);
+    await page.goto(base, navigation);
+    await page.getByRole("heading", { name: "Market dashboard", exact: true }).waitFor();
+    await page.getByRole("link", { name: "Open trading", exact: true }).waitFor();
     assert.equal(await page.locator(".market-card").count(), 4);
-    assert.equal(await page.getByRole("button", { name: "Tools", exact: true }).count(), 0);
-    const stars = page.locator(".starfield-surface");
-    const animatedLayers = () => stars.evaluateAll(surfaces =>
-      surfaces.filter(surface => surface.getAnimations().some(animation => animation.playState === "running")).length,
-    );
-    assert.equal(await animatedLayers(), 0, "Reduced motion keeps the starfield still");
-    assert.equal(await page.locator(".starfield-entrance").isVisible(), false);
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    assert.ok(await animatedLayers() > 0, "Starfield layers animate when motion is enabled");
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    assert.equal(await animatedLayers(), 0, "The animation stops when reduced motion is enabled again");
 
     await nav("Markets").click();
     await page.getByRole("link", { name: "Gold", exact: true }).click();
@@ -134,7 +148,7 @@ try {
     assert.equal(await timeframe.inputValue(), "1d");
 
     assert.deepEqual(errors, []);
-    console.log(`PASS ${width}px · automatic 3D · starfield motion preference · deep links · one chart · ${bars} candles · quote recovery and direction · planner journal`);
+    console.log(`PASS ${width}px · dashboard · deep links · one chart · ${bars} candles · quote recovery and direction · planner journal`);
     await context.close();
   }
 } finally {

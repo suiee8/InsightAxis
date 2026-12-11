@@ -120,8 +120,9 @@ class HistoryService:
                     "serving history from store only",
                     extra={"venue": venue, "symbol": symbol, "error": str(e)[:160]},
                 )
+            read_start = max(lo, since) if since is not None else lo
             bars = await self.store.aread(
-                venue, symbol, tf.value, lo, top, None if since is not None else limit
+                venue, symbol, tf.value, read_start, top, None if since is not None else limit
             )
             if since is not None or len(bars) >= limit or (earliest is not None and lo <= earliest) or stale:
                 break
@@ -134,7 +135,7 @@ class HistoryService:
                 latest_received = bool(latest)
                 now = now_ms()
                 last_t = int(bars.ts[-1]) if len(bars) else -1
-                newer = [r for r in latest if r[0] > last_t]
+                newer = [r for r in latest if r[0] > last_t and (since is None or r[0] >= since)]
                 extra_final = [r for r in newer if is_closed(int(r[0]), tf, now, p.settle_ms)]
                 if extra_final:
                     await self.store.aupsert(venue, symbol, tf.value, Bars.from_rows(extra_final))

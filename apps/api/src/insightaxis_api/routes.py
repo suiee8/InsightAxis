@@ -131,7 +131,7 @@ async def candles(
     full_window: bool = False,
     paper_live: bool = False,
 ) -> CandlesResponse:
-    require_active_market(venue, symbol)
+    market = require_active_market(venue, symbol)
     if end is not None and since is not None:
         raise HTTPException(422, "use either end (paging back) or since (backfill), not both")
     if full_window and not pre_holdout:
@@ -156,8 +156,8 @@ async def candles(
             venue=venue,
             symbol=symbol,
             name=base,
-            asset_class="crypto",
-            market_type="perp" if ":" in symbol else "spot",
+            asset_class=market["assetClass"],
+            market_type=market["marketType"],
             base=base,
             quote=quote,
             exchange=venue,
