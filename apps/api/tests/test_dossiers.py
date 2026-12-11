@@ -7,6 +7,7 @@ import pytest
 from insightaxis_api.ai.store import AiStore
 from insightaxis_api.ledger.dossier_schema import TABLES, UP, downgrade
 from insightaxis_api.ledger.dossiers import dossier, outcome, post_mortem
+from insightaxis_api.ledger.learning_weekly import last_week_end, weekly_learning_report
 from insightaxis_api.ledger.resolve import Resolution
 from insightaxis_api.ledger.service import LedgerService
 from insightaxis_api.ledger.store import LedgerStore
@@ -102,5 +103,21 @@ def test_replay_upload_resumes_idempotently_and_rejects_changed_batches():
         with pytest.raises(ValueError, match="conflicts"):
             store.stage_replay_dossiers("job", [(INTERVAL, {"packetHash": "changed"})])
         assert store.staged_replay_manifest("job", [INTERVAL, 2 * INTERVAL]) == first
+    finally:
+        store.close()
+
+
+def test_weekly_review_is_local_immutable_and_uses_the_completed_utc_week():
+    store = LedgerStore(":memory:")
+    try:
+        now = 1_797_000_000_000
+        end = last_week_end(now)
+        weekly_learning_report(store, now)
+        report = store.weekly_learning_report(end)
+        assert report["report"]["week_ended_at"] == end
+        assert report["report"]["source"] == "local_deterministic"
+        assert report["report"]["completed_loss_reviews"] == 0
+        weekly_learning_report(store, now + 1000)
+        assert store.weekly_learning_report(end) == report
     finally:
         store.close()

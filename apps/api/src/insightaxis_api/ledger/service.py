@@ -21,6 +21,7 @@ from ..timeframes import Timeframe
 from .dossiers import dossier, outcome, post_mortem, track_thesis, trend_regime
 from .edge import UNVALIDATED, ApprovedHoldout
 from .feedback import REVIEW_VERSION, cohort_review, review_path
+from .learning_weekly import weekly_learning_report
 from .paper import paper_report
 from .resolve import HORIZON_BARS, first_bar_open, resolve_plan
 from .risk import DAY_MS, FEE_BPS, SLIPPAGE_BPS, RiskPolicy, assess_position
@@ -346,6 +347,8 @@ class LedgerService:
                 await self.resolve_open()
             with contextlib.suppress(Exception):
                 await self.review_resolved()
+            with contextlib.suppress(Exception):
+                weekly_learning_report(self.store, int(time.time() * 1000))
 
     def calibration(self, fingerprint: str | None = None) -> dict[str, Any]:
         rows = self.store.ledger_rows(limit=20000, fingerprint=fingerprint)

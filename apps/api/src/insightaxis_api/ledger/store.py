@@ -248,7 +248,7 @@ class LedgerStore:
                 )
                 self._db.execute("DELETE FROM alert_events WHERE id <= (SELECT MAX(id) FROM alert_events) - 2000")
 
-    def attribution_rows(self, limit: int = 20_000) -> list[dict[str, Any]]:
+    def attribution_rows(self, limit: int = 20_000, *, start: int = 0, end: int = 2**63 - 1) -> list[dict[str, Any]]:
         rows = self._all(
             """SELECT d.id, d.stream, d.created_at, json_extract(CAST(d.body AS TEXT),'$.analysis.symbol') AS symbol,
                       json_extract(CAST(d.body AS TEXT),'$.analysis.timeframe') AS timeframe,
@@ -260,7 +260,9 @@ class LedgerStore:
                FROM learning_reviews_v1 r JOIN learning_dossiers_v1 d USING (id)
                WHERE json_type(CAST(r.body AS TEXT),'$.attribution')='object'
                  AND json_extract(CAST(d.body AS TEXT),'$.coverage')='captured'
-               ORDER BY d.created_at DESC, d.id LIMIT ?""", (limit,),
+                 AND json_extract(CAST(r.body AS TEXT),'$.available_at')>=?
+                 AND json_extract(CAST(r.body AS TEXT),'$.available_at')<?
+               ORDER BY d.created_at DESC, d.id LIMIT ?""", (start, end, limit),
         )
         return [dict(row) | {"causes": [cause for side in orjson.loads(row["causes"]).values() for cause in side]}
                 for row in rows]
@@ -273,6 +275,7 @@ class LedgerStore:
         )]
         recent = [dict(row) for row in self._all(
             """SELECT d.id, d.stream, d.created_at, d.sha256, o.id IS NOT NULL AS resolved,
+                      json_type(CAST(d.body AS TEXT),'$.analysis.plan')='object' AS has_plan,
                       json_extract(CAST(d.body AS TEXT),'$.analysis.symbol') AS symbol,
                       json_extract(CAST(d.body AS TEXT),'$.analysis.timeframe') AS timeframe,
                       json_extract(CAST(d.body AS TEXT),'$.analysis.setup') AS setup,
@@ -281,6 +284,13 @@ class LedgerStore:
                ORDER BY d.created_at DESC,d.id LIMIT ?""", (limit,),
         )]
         return {"counts": counts, "recent": recent}
+
+    def weekly_learning_report(self, end: int) -> dict[str, Any] | None:
+        row = self._one("SELECT body, sha256 FROM learning_weekly_v1 WHERE week_ended=?", (end,))
+        return {"report": orjson.loads(row["body"]), "sha256": row["sha256"]} if row else None
+
+    def save_weekly_learning_report(self, end: int, report: dict[str, Any]) -> None:
+        self._exec("INSERT OR IGNORE INTO learning_weekly_v1 VALUES (?,?,?)", (end, orjson.dumps(report), json_sha256(report)))
 
     def pending_reviews(self, now: int, limit: int = 128) -> list[dict[str, Any]]:
         return [dict(row) for row in self._all(

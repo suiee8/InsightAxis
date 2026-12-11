@@ -27,6 +27,7 @@ from .learning_calibration import (
     eligible_rows,
     score_candidate,
 )
+from .learning_weekly import last_week_end
 from .overview import EvidenceOverview, PaperTracking, PooledScope, evidence_overview, paper_tracking
 from .replay_routes import replay_breakdown
 from .risk import DAY_MS, FEE_BPS, SLIPPAGE_BPS, RiskPolicy, assess_position
@@ -37,6 +38,12 @@ router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_token)])
 @router.get("/learning/overview")
 def learning_overview(request: Request) -> dict[str, Any]:
     return {"edge_status": "Unvalidated"} | request.app.state.ledger.store.learning_overview()
+
+
+@router.get("/learning/weekly")
+def learning_weekly(request: Request) -> dict[str, Any]:
+    end = last_week_end(int(time.time() * 1000))
+    return request.app.state.ledger.store.weekly_learning_report(end) or {"week_ended_at": end, "report": None}
 
 
 @router.get("/learning/attribution")
