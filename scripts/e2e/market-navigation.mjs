@@ -65,8 +65,16 @@ try {
     await page.emulateMedia({ reducedMotion: "reduce" });
     assert.equal(await animatedLayers(), 0, "The animation stops when reduced motion is enabled again");
 
+    const search = page.getByRole("dialog", { name: "Search symbols" });
+    assert.equal(await page.locator('dialog[aria-label="Search symbols"]').count(), 0, "Search mounts on first use");
+    await page.keyboard.press("Control+k");
+    await search.getByRole("combobox", { name: "Ticker, pair, or asset name" }).waitFor();
+    await page.keyboard.press("Escape");
+    await search.waitFor({ state: "hidden" });
+
     await nav("Markets").click();
-    await page.getByRole("link", { name: "Gold", exact: true }).click();
+    const marketsSection = page.getByRole("region", { name: "Binance markets" });
+    await marketsSection.getByRole("link", { name: "Gold", exact: true }).click();
     await page.getByRole("heading", { name: "Gold market", exact: true, level: 1 }).waitFor();
 
     await page.getByRole("link", { name: "Open chart for Gold" }).click();

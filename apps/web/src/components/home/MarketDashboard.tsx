@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { EdgeStatusLabel } from "@/components/EdgeStatus";
+import { IntentLink } from "@/components/IntentLink";
 import { MarketQuotes } from "@/components/MarketQuotes";
 import { PUBLIC_MODE } from "@/lib/config";
 import { timeLabel, type Phase12Index } from "@/lib/phase12";
@@ -19,7 +19,7 @@ export function MarketDashboard() {
       <section className="dashboard-section" aria-labelledby="markets-title">
         <header className="section-heading">
           <h2 id="markets-title">Market monitor</h2>
-          <Link href="/atlas">All markets</Link>
+          <IntentLink href="/atlas">All markets</IntentLink>
         </header>
         <MarketQuotes headingLevel={3} />
       </section>
@@ -30,7 +30,7 @@ export function MarketDashboard() {
             <h3>Engine validation</h3>
             <EdgeStatusLabel />
             <p>Review archived replay results, execution costs, and the criteria used to judge performance.</p>
-            <Link href="/evidence">Review evidence</Link>
+            <IntentLink href="/evidence">Review evidence</IntentLink>
           </article>
           <article className="project-summary panel">
             <h3>Paper tracking</h3>
@@ -44,15 +44,15 @@ export function MarketDashboard() {
               research.data ? <p>Paper tracking results will appear after the first statistics publication.</p> :
               <p role="status">Checking paper tracking…</p>}
             {research.error && <button type="button" className="button mini-btn" onClick={research.retry}>Retry statistics</button>}
-            <Link href="/evidence#forward-paper">View paper watches</Link>
+            <IntentLink href="/evidence#forward-paper">View paper watches</IntentLink>
           </article>
           <article className="project-summary panel">
             <h3>Project and services</h3>
             <p>Review data freshness, archive coverage, and the services supporting this workspace.</p>
             <nav aria-label="Project services">
-              <Link href="/status">Service status</Link>
-              {demo ? null : <Link href="/alerts">Alerts</Link>}
-              <Link href="/about">About InsightAxis</Link>
+              <IntentLink href="/status">Service status</IntentLink>
+              {demo ? null : <IntentLink href="/alerts">Alerts</IntentLink>}
+              <IntentLink href="/about">About InsightAxis</IntentLink>
             </nav>
           </article>
         </div>

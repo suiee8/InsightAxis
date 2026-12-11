@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Starfield } from "@/components/Starfield";
 import { DemoBanner } from "@/components/SystemStatus";
-import { CommandPalette } from "@/components/search/CommandPalette";
+import { SearchLauncher } from "@/components/search/SearchLauncher";
 import { Footer, Mast } from "@/components/shell";
 import { DESIGN_TOKENS } from "@/lib/design-tokens";
 import "./globals.css";
@@ -43,7 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Footer />
           <div className="sr-only" id="announce" aria-live="polite" aria-atomic="true" />
         </div>
-        <CommandPalette />
+        <SearchLauncher />
       </body>
     </html>
   );

@@ -2,18 +2,12 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { create } from "zustand";
 import { API_URL } from "@/lib/config";
 import { activeMarket, tradingPath } from "@/lib/markets";
 import { fromInstrument, useDashboard, watchKey, type WatchItem } from "@/lib/dashboard-store";
 import type { Instrument } from "@/lib/market/types";
 import { venueLabel } from "../dashboard/FeedBadge";
 import { Icon } from "../icons";
-
-export const usePalette = create<{ open: boolean; setOpen(open: boolean): void }>((set) => ({
-  open: false,
-  setOpen: (open) => set({ open }),
-}));
 
 const FILTERS = [
   { id: "all", label: "All", value: null },
@@ -42,9 +36,7 @@ interface Row {
   inst: Instrument | null;
 }
 
-export function CommandPalette() {
-  const open = usePalette((s) => s.open);
-  const setOpen = usePalette((s) => s.setOpen);
+export function CommandPalette({ open, setOpen }: { open: boolean; setOpen(open: boolean): void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
@@ -66,22 +58,6 @@ export function CommandPalette() {
   const [announce, setAnnounce] = useState("");
   const [attempt, setAttempt] = useState(0);
   const listId = useId();
-
-  // Global shortcut: Ctrl+K / Cmd+K, and "/" when not typing.
-  useEffect(() => {
-    const onKey = (e: globalThis.KeyboardEvent): void => {
-      const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName));
-      if ((e.key === "k" || e.key === "K") && (e.ctrlKey || e.metaKey)) {
-        e.preventDefault();
-        setOpen(!usePalette.getState().open);
-      } else if (e.key === "/" && !typing && !usePalette.getState().open) {
-        e.preventDefault();
-        setOpen(true);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [setOpen]);
 
   useEffect(() => {
     const d = ref.current;
@@ -286,14 +262,5 @@ export function CommandPalette() {
         </div>
       </div>
     </dialog>
-  );
-}
-
-export function SearchButton() {
-  const setOpen = usePalette((s) => s.setOpen);
-  return (
-    <button type="button" className="mast-control search-switch" onClick={() => setOpen(true)} aria-label="Search" aria-keyshortcuts="Control+K Meta+K" title="Search symbols (Ctrl+K)">
-      <span>Search</span>
-    </button>
   );
 }

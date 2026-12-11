@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo } from "react";
 import { AnimatedPrice } from "@/components/AnimatedPrice";
+import { IntentLink } from "@/components/IntentLink";
 import { PUBLIC_MODE } from "@/lib/config";
 import { ACTIVE_MARKETS, marketTypeLabel, tradingPath } from "@/lib/markets";
 import { timeLabel } from "@/lib/phase12";
@@ -33,7 +33,7 @@ export function MarketQuotes({ marketId, headingLevel = 2 }: { marketId?: string
             <article className="panel market-card" key={key}>
               <div className="market-card-header">
                 <div>
-                  <Heading>{marketId ? "Latest quote" : <Link href={`/atlas/${market.id}`}>{market.name}</Link>}</Heading>
+                  <Heading>{marketId ? "Latest quote" : <IntentLink href={`/atlas/${market.id}`}>{market.name}</IntentLink>}</Heading>
                   <p>{marketTypeLabel(market)}</p>
                 </div>
                 <span>{market.symbol.split("/")[0]}</span>
@@ -48,7 +48,7 @@ export function MarketQuotes({ marketId, headingLevel = 2 }: { marketId?: string
                 </span>}
                 {quote && <span>{quote.source}{quote.timestamp ? ` · ${timeLabel(quote.timestamp)}` : ""}</span>}
               </div>
-              <Link className="market-chart-link" href={tradingPath(market)}>Open chart<span className="sr-only"> for {market.name}</span><span aria-hidden="true">↗</span></Link>
+              <IntentLink className="market-chart-link" href={tradingPath(market)}>Open chart<span className="sr-only"> for {market.name}</span><span aria-hidden="true">↗</span></IntentLink>
             </article>
           );
         })}

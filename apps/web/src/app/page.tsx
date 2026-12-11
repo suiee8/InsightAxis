@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { BullStage } from "@/components/BullStage";
+import { IntentLink } from "@/components/IntentLink";
 import { PageTitle } from "@/components/PageTitle";
 import { ProjectName } from "@/components/ProjectName";
 import { MarketDashboard } from "@/components/home/MarketDashboard";
@@ -21,8 +21,8 @@ export default function DashboardPage() {
           <PageTitle id="page-title" className="project-hero-title" primary={<ProjectName />} accent="Dashboard" />
           <p>Track four Binance markets, inspect engine signals, and follow paper trades from plan to outcome.</p>
           <div className="project-actions">
-            <Link className="button primary" href="/trading">Open trading</Link>
-            <Link className="button" href="/methodology">Methodology</Link>
+            <IntentLink className="button primary" href="/trading">Open trading</IntentLink>
+            <IntentLink className="button" href="/methodology">Methodology</IntentLink>
           </div>
         </div>
         <BullStage />
