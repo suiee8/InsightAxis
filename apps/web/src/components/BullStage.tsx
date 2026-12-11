@@ -15,17 +15,38 @@ export function BullStage() {
     const element = stage.current;
     if (!element) return;
     let frame = 0;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry?.isIntersecting) return;
-      observer.disconnect();
-      // Give the page and its poster a frame before loading the interactive scene.
+    let fallback = 0;
+    let paint: PerformanceObserver | undefined;
+
+    function startAfterFrame() {
+      if (frame) return;
+      paint?.disconnect();
+      window.clearTimeout(fallback);
       frame = requestAnimationFrame(() => {
         frame = requestAnimationFrame(() => setStartModel(true));
       });
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      observer.disconnect();
+      // Keep the WebGL startup off the first paint of a cold dashboard visit.
+      if (typeof PerformanceObserver === "undefined" || !PerformanceObserver.supportedEntryTypes?.includes("paint") ||
+          performance.getEntriesByName("first-contentful-paint", "paint").length) {
+        startAfterFrame();
+        return;
+      }
+      paint = new PerformanceObserver(list => {
+        if (list.getEntriesByName("first-contentful-paint").length) startAfterFrame();
+      });
+      paint.observe({ type: "paint", buffered: true });
+      fallback = window.setTimeout(startAfterFrame, 1200);
     });
     observer.observe(element);
     return () => {
       observer.disconnect();
+      paint?.disconnect();
+      window.clearTimeout(fallback);
       cancelAnimationFrame(frame);
     };
   }, []);
