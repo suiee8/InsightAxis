@@ -2,7 +2,11 @@
 
 **Unvalidated: paper trading only. No model enabled.** Review the [trial report](MODEL-REPORT.md), [coverage](MODEL-COVERAGE.md) and [decisions](DECISION-RECORD.md) together.
 
-## Verified locally
+## Follow-up on 13 December 2026
+
+The [recovery audit](MODEL-RECOVERY.md) supersedes the original trial counts and convergence findings below. All four eligible retries scored. The new report has 436 registered attempts, 18 scored attempts and no enabled model. All 20 market and interval combinations returned disabled status for all 16 entries.
+
+## Verified locally in the original run
 
 - Windows research runtime used the existing pinned [uv lock](../apps/api/uv.lock) and [npm lock](../package-lock.json). No new runtime dependency was required. Package and licence inventory is in the [design](MODEL-DESIGN.md).
 - The local registry contains 432 trials. The digest-checked report gave 16 disabled model entries for each of 20 contract and interval combinations. Fourteen trials produced primary loss comparisons. The rest lack eligible inputs or failed fitting or data checks. The 1,432-test correction retains unsupported comparisons. ETH weekly HAR improved QLIKE against naive by 0.21901 over 342 observations but lost 0.032356 against EWMA. No challenger reached paired replay.

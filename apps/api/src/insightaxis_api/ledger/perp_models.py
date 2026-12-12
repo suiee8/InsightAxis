@@ -16,7 +16,7 @@ from .dossiers import COST_MODEL
 from .replay import cost_r
 from .resolve import HORIZON_BARS, resolve_plan
 
-REPORT = "e165dfb6c3c4d0724764625967428dcfced39d1cd77cfa04cf1e9ad8cb2f4af6"
+REPORT = "63d765011e8a4b523752c9b8d8188edd8e830c2786b4192409e057bd1506132f"
 EARLIEST = 1793491200000
 INTERVALS = ("5m", "15m", "1h", "4h", "1d")
 CONTRACTS = frozenset(m["symbol"] for m in PERPETUALS)
@@ -63,9 +63,13 @@ def status(root: Path, symbol: str, tf: str) -> dict:
                 if name in ("MFE","MAE","logistic","boost","Kalman","OLS","ridge","ARIMA","VAR") and spec["timeframe"] != tf:
                     continue
                 matches.append((key,report["results"][key]))
+        # Preserve all trial IDs for audit, but distinguish a corrected fit
+        # from its previous numerical failure when displaying current blockers.
+        superseded = {report["specs"][k].get("corrects") for k, _ in matches} if report else set()
+        reasons = {r["reason"] for k, r in matches if k not in superseded}
         # This release has no eligible artifacts. Never promote an offline point estimate.
         models.append({"model":name,"status":"disabled" if matches else "unavailable",
-                       "reason":", ".join(sorted({r["reason"] for _,r in matches})) or "verified report unavailable",
+                       "reason":", ".join(sorted(reasons)) or "verified report unavailable",
                        "trials":[k for k,_ in matches], "value":None, "uncertainty":None, "valid":False})
     return {"report":REPORT if report else None,"cost":COST_MODEL,"models":models}
 

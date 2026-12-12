@@ -1,5 +1,13 @@
 # Phase 23 model report
 
+**Current result, 13 December 2026** · [Recovery audit](MODEL-RECOVERY.md) · [Updated scores and Holm adjustment](MODEL-COMPARISONS.md)
+
+The corrected family has **18 scored attempts out of 436 registrations**. The four additional 5m fits scored all three blocks. Both Kalman forecasts cleared the loss, tracking and lag checks. Neither has qualifying paired replay. Both ARIMA forecasts missed the baselines. No model is enabled.
+
+## Original 432 registrations
+
+The following tables preserve the earlier run and its original adjustment for audit. Use the updated scores above for current comparisons.
+
 **Unvalidated: paper trading only**. No challenger enabled.
 
 Family `c338683ad266d8ce06c95985b29cdd78ddbe0921e7187a3dc6d4219f66c202a5` · [verified inputs](MODEL-COVERAGE.md) · [protocol](MODEL-DESIGN.md).
