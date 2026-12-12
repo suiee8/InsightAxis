@@ -51,5 +51,23 @@
       "xag",
       "xagusdt"
     ]
+  },
+  {
+    "id": "btc-perp",
+    "venue": "binance",
+    "symbol": "BTC/USDT:USDT",
+    "name": "Bitcoin",
+    "assetClass": "crypto",
+    "marketType": "perp",
+    "aliases": ["btcperp", "bitcoinperp"]
+  },
+  {
+    "id": "eth-perp",
+    "venue": "binance",
+    "symbol": "ETH/USDT:USDT",
+    "name": "Ethereum",
+    "assetClass": "crypto",
+    "marketType": "perp",
+    "aliases": ["ethperp", "etherperp"]
   }
 ]

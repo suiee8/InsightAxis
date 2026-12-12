@@ -9,7 +9,7 @@ export type ActiveMarket = {
   marketType: "spot" | "perp";
 };
 
-export const ACTIVE_MARKETS: readonly ActiveMarket[] = registry.map(
+export const CHART_MARKETS: readonly ActiveMarket[] = registry.map(
   ({ id, venue, symbol, name, assetClass, marketType }) => ({
     id, venue, symbol, name,
     assetClass: assetClass as ActiveMarket["assetClass"],
@@ -17,8 +17,12 @@ export const ACTIVE_MARKETS: readonly ActiveMarket[] = registry.map(
   }),
 );
 
+// Keep the Phase 22 paper study and its existing fingerprints stable.
+export const ACTIVE_MARKETS = CHART_MARKETS.filter(m => ["btc", "eth", "gold", "silver"].includes(m.id));
+export const PERPETUALS = CHART_MARKETS.filter(m => m.marketType === "perp");
+
 export const activeMarket = (venue?: string, symbol?: string) =>
-  ACTIVE_MARKETS.find((market) => market.venue === venue && market.symbol === symbol);
+  CHART_MARKETS.find((market) => market.venue === venue && market.symbol === symbol);
 
 export const marketTypeLabel = (market: ActiveMarket) =>
   market.marketType === "perp" ? "USDT perpetual" : "USDT spot";

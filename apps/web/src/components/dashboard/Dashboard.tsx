@@ -7,9 +7,9 @@ import { useEffect, useState } from "react";
 import { AnimatedPrice } from "@/components/AnimatedPrice";
 import { EdgeStatusLabel } from "@/components/EdgeStatus";
 import { PageTitle } from "@/components/PageTitle";
-import { DEFAULT_WATCHLIST, useDashboard, watchKey, type WatchItem } from "@/lib/dashboard-store";
+import { useDashboard, watchKey, type WatchItem } from "@/lib/dashboard-store";
 import { useLiveQuote } from "@/lib/live-quote";
-import { ACTIVE_MARKETS, marketTypeLabel, tradingPath, type ActiveMarket } from "@/lib/markets";
+import { CHART_MARKETS as ACTIVE_MARKETS, marketTypeLabel, tradingPath, type ActiveMarket } from "@/lib/markets";
 import { useMarketStore } from "@/lib/market/client";
 import { streamKey } from "@/lib/market/types";
 import { useMarketQuotes } from "@/lib/market/use-market-quotes";
@@ -65,7 +65,7 @@ function MarketOverview({ current, live, venues, onSelect }: {
       <aside className="panel trading-markets" aria-labelledby="watch-title">
         <div className="panel-head"><h2 id="watch-title">Watchlist</h2></div>
         <ul className="wl-list">
-          {DEFAULT_WATCHLIST.map(item => {
+          {ACTIVE_MARKETS.map(item => {
             const key = watchKey(item);
             const selected = key === currentMarket;
             const itemQuote = selected && chartFallback ? null : quoteFor(item);
