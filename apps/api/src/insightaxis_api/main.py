@@ -118,6 +118,7 @@ def create_app(
                 "stored in the data directory next to the database. A copied data volume exposes them."
             )
         ledger_store = LedgerStore(settings.data_dir / "ledger.sqlite")
+        ledger_store.model_registry_root = settings.quant_research_dir or settings.data_dir / "quant-research"
         app.state.quant = QuantStudies(settings.data_dir / "quant-paper.sqlite")
         for rule in ledger_store.rules(enabled_only=True):
             if not active_market(rule["venue"], rule["symbol"]):

@@ -146,6 +146,7 @@ MAX_SUBS = 20
 class LedgerStore:
     def __init__(self, path: Path | str) -> None:
         self.path = str(path)
+        self.model_registry_root: Path | None = None
         if self.path != ":memory:":
             Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         self._db = sqlite3.connect(self.path, check_same_thread=False)
@@ -429,7 +430,10 @@ class LedgerStore:
                 ))
 
     def shadow_registry_count(self) -> int:
-        return self._one("SELECT (SELECT count(*) FROM learning_trials_v1) + 2 * (SELECT count(*) FROM learning_shadow_studies_v1)")[0]
+        from .perp_models import trial_count
+
+        local = self._one("SELECT (SELECT count(*) FROM learning_trials_v1) + 2 * (SELECT count(*) FROM learning_shadow_studies_v1)")[0]
+        return local + (trial_count(self.model_registry_root) if self.model_registry_root else 0)
 
     def shadow_events(self, study: str) -> list[dict[str, Any]]:
         rows = self._all("SELECT * FROM learning_shadow_events_v1 WHERE study=? ORDER BY at DESC,id LIMIT 60", (study,))
