@@ -9,7 +9,11 @@ import pytest
 from insightaxis_api.ai.store import AiStore
 from insightaxis_api.feed_integrity import HOLDOUT_END_MS
 from insightaxis_api.ledger import shadow_governance
+from insightaxis_api.ledger.calibration_watch import CHECK_INTERVAL_MS, check_calibration
+from insightaxis_api.ledger.dossiers import COST_MODEL
+from insightaxis_api.ledger.learning_calibration import DAY_MS, EMBARGO_MS
 from insightaxis_api.ledger.post_trade_review import review_facts, validate_review
+from insightaxis_api.ledger.shadow_cycles import check_followed_cycles, cycle_snapshot
 from insightaxis_api.ledger.shadow_policy import HORIZON, STUDY_HASH, TF, compare_plans, comparison, policies
 from insightaxis_api.ledger.shadow_worker import resolve_shadow
 from insightaxis_api.ledger.store import LedgerStore
@@ -155,3 +159,101 @@ def test_drift_detects_both_return_and_feature_shift_and_keeps_probability_sampl
     assert result["net_r"]["status"] == "alert"
     assert result["features"]["confidence"]["status"] == "alert"
     assert result["calibration"]["status"] == "collecting_probabilities"
+
+
+def test_four_assets_release_leases_immediately_and_retry_within_the_admission_window():
+    store = LedgerStore(":memory:")
+    close = START
+    now = close + 15_000
+    first = store.claim_shadow(STUDY, MARKETS, close - TF.ms, now)
+    assert store.claim_shadow(STUDY, MARKETS, close - TF.ms, now + 1) is None
+    row = store.shadow_claim(first["id"], first["lease"], now + 1)
+    store.fail_shadow(row, now + 1, timely=True)
+    picked = []
+    for _ in range(3):
+        job = store.claim_shadow(STUDY, MARKETS, close - TF.ms, now + 10)
+        row = store.shadow_claim(job["id"], job["lease"], now + 10)
+        assert store.finish_shadow(row, now + 10, close + TF.ms, True, {"quality": "on_time"})
+        picked.append(job["symbol"])
+    retry = store.claim_shadow(STUDY, MARKETS, close - TF.ms, now + 20_002)
+    assert retry["id"] == first["id"] and retry["lease"] != first["lease"]
+    assert len(set([*picked, retry["symbol"]])) == 4
+    store.close()
+
+
+def test_calibration_waits_for_all_folds_and_recovers_after_restart(tmp_path, monkeypatch):
+    path = tmp_path / "ledger.sqlite"
+    market = MARKETS[0]
+    start = HOLDOUT_END_MS
+    receipts = []
+    for fold in range(3):
+        for i in range(30):
+            t = start + DAY_MS + i * (HORIZON + DAY_MS)
+            label_at = t + HORIZON
+            receipts.append({
+                "id": f"{fold}-{i}", "created_at": t, "dossier_sha256": "d", "outcome_sha256": "o",
+                "dossier": {"stream": "paper", "coverage": "captured", "cost_model": COST_MODEL,
+                            "cost_at_target_r": 0.2,
+                            "features": {"volatility_percentile": 20, "regime": "long"},
+                            "analysis": {"confidenceScore": 45 + (i % 2) * 40,
+                                         "plan": {"rr": [2], "side": "long"}},
+                            "inputs": [{"count": 60, "first": t - DAY_MS, "last": t - TF.ms,
+                                        "sha256": "f" * 64, "timeframe": TF.value}]},
+                "outcome": {"label_available_at": label_at, "net_r": 1.8 if i % 2 else -1.2,
+                            "outcome": "tp" if i % 2 else "sl", "data_quality": "closed_ohlcv"},
+            })
+        start = label_at + EMBARGO_MS
+
+    def data(_, scope, lo, hi, limit):
+        assert scope["shadow_study"] == STUDY["id"] and scope["stream"] == "paper" and limit > 30
+        return iter(r for r in receipts if scope["symbol"] == market["symbol"]
+                    and lo <= r["created_at"] < r["outcome"]["label_available_at"] <= hi)
+
+    monkeypatch.setattr(LedgerStore, "calibration_rows", data)
+    store = LedgerStore(path)
+    store.register_shadow_study(STUDY, HOLDOUT_END_MS)
+    cutoff = receipts[59]["outcome"]["label_available_at"] + DAY_MS
+    check_calibration(store, cutoff)
+    before = store.calibration_watch(STUDY["id"])[0]["body"]
+    assert before["waiting_for"] == "validation" and store.learning_trials()["n"] == 0
+    store.close()
+    store = LedgerStore(path)
+    now = start + DAY_MS + CHECK_INTERVAL_MS
+    check_calibration(store, now)
+    after = store.calibration_watch(STUDY["id"])[0]["body"]
+    assert after["status"] == "offline_only" and "trial_id" in after
+    assert all(after["cutoffs"][key] == value for key, value in before["cutoffs"].items())
+    check_calibration(store, now + CHECK_INTERVAL_MS)
+    assert store.learning_trials()["n"] == 1
+    assert not store.shadow_study()["promotion"]
+    store.close()
+
+
+def test_watched_cycle_keeps_a_terminal_audit_after_restart(tmp_path):
+    path = tmp_path / "ledger-watch.sqlite"
+    store = LedgerStore(path)
+    close = START
+    now = close + 30_000
+    store.register_shadow_study(STUDY, close - 1)
+    store.follow_shadow_cycle(STUDY["id"], close, close - 1)
+    for _ in MARKETS:
+        job = store.claim_shadow(STUDY, MARKETS, close - TF.ms, now)
+        row = store.shadow_claim(job["id"], job["lease"], now)
+        assert store.finish_shadow(row, now, close + TF.ms, True, {"quality": "on_time"})
+    check_followed_cycles(store, now)
+    assert store.followed_shadow_cycles()[0]["status"] == "awaiting_settlement"
+    store.close()
+
+    store = LedgerStore(path)
+    end = close + TF.ms + HORIZON + 15_000
+    for row in store.shadow_cycle(STUDY["id"], close - TF.ms):
+        store.resolve_shadow(row["id"], 0, {"champion": {"acted": False}, "challenger": {"acted": False}},
+                             settled_at=end)
+    check_followed_cycles(store, end)
+    check_followed_cycles(store, end + 30_000)
+    watch = store.followed_shadow_cycles()[0]
+    assert watch["status"] == "settled_on_time" and watch["completed_at"] == end
+    assert len(store.shadow_events(STUDY["id"])) == 2
+    markets = cycle_snapshot(store, STUDY["id"], close, end)["markets"]
+    assert all(row["state"] == "settled" and row["settled_at"] == end for row in markets)
+    store.close()

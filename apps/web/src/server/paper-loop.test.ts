@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { runPaperOnce, runShadowOnce } from "./paper-loop";
+import { drainShadow, runPaperOnce, runShadowOnce } from "./paper-loop";
 
 const claim = { venue: "binance", symbol: "BTC/USDT", timeframe: "4h", lease_id: "a".repeat(32), bar: 1234 };
 
@@ -57,4 +57,19 @@ it("uses the isolated shadow lease and disables normal verdict saves for all fou
     expect(analyze).toHaveBeenCalledWith({ venue: "binance", symbol, timeframe: "4h" }, expect.anything());
     expect(requests).toEqual(["/api/v1/learning/shadow/claim", "/api/v1/learning/shadow/finish"]);
   }
+});
+
+it("drains a complete four-market burst serially and stops on an empty queue", async () => {
+  let running = 0;
+  const run = vi.fn(async () => {
+    expect(running++).toBe(0);
+    await Promise.resolve();
+    running--;
+    return true;
+  });
+  await drainShadow(run);
+  expect(run).toHaveBeenCalledTimes(4);
+  const empty = vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+  await drainShadow(empty);
+  expect(empty).toHaveBeenCalledTimes(2);
 });

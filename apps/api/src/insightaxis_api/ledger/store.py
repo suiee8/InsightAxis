@@ -153,6 +153,9 @@ class LedgerStore:
         self._lock = threading.Lock()
         with self._lock:
             self._db.executescript(SCHEMA + DOSSIER_SCHEMA)
+            shadow_columns = {r[1] for r in self._db.execute("PRAGMA table_info(learning_shadow_v1)")}
+            if "settled_at" not in shadow_columns:
+                self._db.execute("ALTER TABLE learning_shadow_v1 ADD COLUMN settled_at INTEGER")
             have = {r[1] for r in self._db.execute("PRAGMA table_info(ledger)").fetchall()}
             for name, kind in LEDGER_EXTRA:
                 if name not in have:
@@ -312,7 +315,10 @@ class LedgerStore:
                 )
             row = self._db.execute(
                 """SELECT id, venue, symbol, bar_at FROM learning_shadow_v1 WHERE study=? AND bar_at=?
-                   AND decision IS NULL AND retry_after<=? ORDER BY retry_after,id LIMIT 1""", (study["id"], bar, now),
+                   AND decision IS NULL AND retry_after<=?
+                   AND NOT EXISTS (SELECT 1 FROM learning_shadow_v1 WHERE study=? AND bar_at=?
+                                   AND lease IS NOT NULL AND retry_after>?)
+                   ORDER BY retry_after,id LIMIT 1""", (study["id"], bar, now, study["id"], bar, now),
             ).fetchone()
             if row is None:
                 return None
@@ -340,9 +346,9 @@ class LedgerStore:
                 self._insert_dossier(row["id"], dossier)
             return bool(changed)
 
-    def fail_shadow(self, row: dict[str, Any], now: int) -> None:
+    def fail_shadow(self, row: dict[str, Any], now: int, timely: bool = False) -> None:
         self._exec("UPDATE learning_shadow_v1 SET detail='feed_unavailable', lease=NULL, retry_after=? WHERE id=? AND lease=?",
-                   (now + 120_000, row["id"], row["lease"]))
+                   (now + (20_000 if timely else 120_000), row["id"], row["lease"]))
 
     def due_shadow(self, now: int) -> list[dict[str, Any]]:
         rows = self._all("""SELECT o.*,json_extract(CAST(s.manifest AS TEXT),'$.protocol_sha256') AS protocol_sha256
@@ -364,11 +370,11 @@ class LedgerStore:
         return dict(row) | {key: orjson.loads(row[key]) if row[key] else None for key in ("decision", "result")}
 
     def resolve_shadow(self, id_: str, retry: int, result: dict[str, Any] | None, detail: str | None = None,
-                       *, outcome: dict[str, Any] | None = None) -> None:
+                       *, outcome: dict[str, Any] | None = None, settled_at: int | None = None) -> None:
         with self._lock, self._db:
             changed = self._db.execute(
-                "UPDATE learning_shadow_v1 SET result=?, retry_after=?, detail=? WHERE id=? AND result IS NULL",
-                (orjson.dumps(result) if result else None, retry, detail, id_),
+                "UPDATE learning_shadow_v1 SET result=?, retry_after=?, detail=?, settled_at=? WHERE id=? AND result IS NULL",
+                (orjson.dumps(result) if result else None, retry, detail, settled_at, id_),
             ).rowcount
             if changed and outcome and self._db.execute("SELECT 1 FROM learning_dossiers_v1 WHERE id=?", (id_,)).fetchone():
                 self._db.execute("INSERT OR IGNORE INTO learning_outcomes_v1 VALUES (?,?,?)",
@@ -390,6 +396,37 @@ class LedgerStore:
     def shadow_rows(self, study: str) -> list[dict[str, Any]]:
         rows = self._all("SELECT * FROM learning_shadow_v1 WHERE study=? ORDER BY bar_at DESC,id LIMIT 12_000", (study,))
         return [self._read_shadow(row) for row in rows]
+
+    def shadow_cycle(self, study: str, bar_at: int) -> list[dict[str, Any]]:
+        return [self._read_shadow(row) for row in self._all(
+            "SELECT * FROM learning_shadow_v1 WHERE study=? AND bar_at=? ORDER BY symbol", (study, bar_at),
+        )]
+
+    def follow_shadow_cycle(self, study: str, close_at: int, now: int) -> None:
+        self._exec("INSERT OR IGNORE INTO learning_cycle_watch_v1 VALUES (?,?,?,NULL,'waiting_for_close')",
+                   (study, close_at, now))
+
+    def followed_shadow_cycles(self, active_only: bool = False) -> list[dict[str, Any]]:
+        query = (
+            "SELECT * FROM learning_cycle_watch_v1 WHERE completed_at IS NULL ORDER BY close_at LIMIT 16"
+            if active_only else "SELECT * FROM learning_cycle_watch_v1 ORDER BY close_at DESC LIMIT 16"
+        )
+        return [dict(row) for row in self._all(query)]
+
+    def update_followed_cycle(
+        self, watch: dict[str, Any], now: int, event: dict[str, Any], complete: bool,
+    ) -> None:
+        with self._lock, self._db:
+            changed = self._db.execute(
+                """UPDATE learning_cycle_watch_v1 SET status=?,completed_at=?
+                   WHERE study=? AND close_at=? AND status=? AND completed_at IS NULL""",
+                (event["status"], now if complete else None, watch["study"], watch["close_at"], watch["status"]),
+            ).rowcount
+            if changed:
+                study = watch["study"]
+                self._db.execute("INSERT OR IGNORE INTO learning_shadow_events_v1 VALUES (?,?,?,?,?)", (
+                    json_sha256([study, "capture_cycle", event]), study, now, "capture_cycle", orjson.dumps(event),
+                ))
 
     def shadow_registry_count(self) -> int:
         return self._one("SELECT (SELECT count(*) FROM learning_trials_v1) + 2 * (SELECT count(*) FROM learning_shadow_studies_v1)")[0]
@@ -504,6 +541,18 @@ class LedgerStore:
                 "manifest": orjson.loads(row["request"]), "result": orjson.loads(row["result"]) if row["result"] else None}
                 for row in rows]}
 
+    def calibration_watch(self, study: str) -> list[dict[str, Any]]:
+        return [dict(row) | {"body": orjson.loads(row["body"])} for row in self._all(
+            "SELECT * FROM learning_calibration_watch_v1 WHERE study=? ORDER BY symbol", (study,),
+        )]
+
+    def save_calibration_watch(self, id_: str, study: str, symbol: str, next_check: int, body: dict[str, Any]) -> None:
+        self._exec(
+            """INSERT INTO learning_calibration_watch_v1 VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE
+               SET next_check_at=excluded.next_check_at,body=excluded.body""",
+            (id_, study, symbol, next_check, orjson.dumps(body)),
+        )
+
     def calibration_rows(self, spec: dict[str, Any], start: int, end: int, limit: int) -> Iterator[dict[str, Any]]:
         previous = (start, "")
         for offset in range(0, limit, 128):
@@ -523,9 +572,10 @@ class LedgerStore:
                      AND json_extract(CAST(d.body AS TEXT),'$.analysis.symbol')=?
                      AND json_extract(CAST(d.body AS TEXT),'$.analysis.timeframe')=?
                      AND json_extract(CAST(d.body AS TEXT),'$.analysis.engineFingerprint')=?
+                     AND (? IS NULL OR json_extract(CAST(d.body AS TEXT),'$.provenance.shadow_study')=?)
                    ORDER BY d.created_at,d.id LIMIT ?""",
                 (spec["stream"], *previous, end, spec["venue"], spec["symbol"], spec["timeframe"],
-                 spec["engine_fingerprint"], min(128, limit - offset)),
+                 spec["engine_fingerprint"], spec.get("shadow_study"), spec.get("shadow_study"), min(128, limit - offset)),
             )
             if not rows:
                 return

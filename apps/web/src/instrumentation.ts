@@ -12,8 +12,9 @@ export async function register(): Promise<void> {
       if ((apiToken()?.length ?? 0) < 32) throw new Error("Private host needs a strong internal API token.");
     }
     const { startAlertLoop } = await import("./server/alert-loop");
-    const { startPaperLoop } = await import("./server/paper-loop");
+    const { startPaperLoop, startShadowLoop } = await import("./server/paper-loop");
     startAlertLoop();
     startPaperLoop();
+    startShadowLoop();
   }
 }

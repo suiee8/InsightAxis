@@ -134,7 +134,13 @@ def create_app(
             extra_push_hosts=tuple(settings.push_extra_hosts),
         )
         ledger_task = asyncio.create_task(
-            app.state.ledger.loop(settings.ledger_interval_s), name="ledger-resolver"
+            app.state.ledger.loop(settings.ledger_interval_s), name="ledger-resolver",
+        )
+        shadow_task = asyncio.create_task(
+            app.state.ledger.shadow_loop(
+                min(settings.ledger_interval_s, 60),
+                calibration_watch=settings.learning_shadow_enabled and settings.app_mode != "demo",
+            ), name="shadow-settlement",
         )
         reviewer_task = None
         if settings.learning_review_provider_enabled and settings.app_mode != "demo":
@@ -150,9 +156,11 @@ def create_app(
         finally:
             prewarm.cancel()
             ledger_task.cancel()
+            shadow_task.cancel()
             if reviewer_task is not None:
                 reviewer_task.cancel()
                 await asyncio.gather(reviewer_task, return_exceptions=True)
+            await asyncio.gather(shadow_task, return_exceptions=True)
             await app.state.clock.stop()
             await app.state.relay.close()
             if owned:

@@ -27,29 +27,50 @@ type ReviewSummary = { report: { week_ended_at: number; completed_loss_reviews: 
     hypotheses: { mechanism: string; support: string[]; contradict: string[]; measure: string }[] } } | null;
   registered_hypotheses?: { id: string; body: { hypothesis: { mechanism: string }; status: string } }[];
 };
+type PaperCycle = { study_id: string | null; close_at: number; deadline_at: number; next_close_at: number;
+  followed?: { study: string; close_at: number; status: string; completed_at: number | null }[];
+  markets: { symbol: string; state: string; captured_at: number | null; on_time: boolean | null;
+    earliest_settlement_at: number | null; settled_at: number | null }[] };
+type CalibrationWatch = { symbol: string; next_check_at: number; body: { status: string;
+  counts: Record<string, number>; waiting_for?: string; minimum_per_fold: number; trial_id?: string } };
 
 const labels = (value: string) => value.replaceAll("_", " ");
 const number = (value: number) => value.toLocaleString();
 const percentage = (value: number) => `${(100 * value).toFixed(1)}%`;
 
-function useLearning<T>(path: string) {
+function useLearning<T>(path: string, pollMs = 0) {
   const [data, setData] = useState<T>();
   const [error, setError] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
-    fetch(`/api/v1/learning/${path}`, { cache: "no-store", signal: controller.signal })
-      .then(response => { if (!response.ok) throw new Error(); return response.json() as Promise<T>; })
-      .then(value => { if (!controller.signal.aborted) setData(value); })
-      .catch(() => { if (!controller.signal.aborted) setError(true); });
-    return () => controller.abort();
-  }, [path]);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    async function read() {
+      try {
+        const response = await fetch(`/api/v1/learning/${path}`, {
+          cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
+        });
+        if (!response.ok) throw new Error();
+        const value = await response.json() as T;
+        if (!controller.signal.aborted) {
+          setData(value);
+          setError(false);
+        }
+      } catch {
+        if (!controller.signal.aborted) setError(true);
+      } finally {
+        if (pollMs && !controller.signal.aborted) timer = setTimeout(() => void read(), pollMs);
+      }
+    }
+    void read();
+    return () => { controller.abort(); clearTimeout(timer); };
+  }, [path, pollMs]);
   return { data, error };
 }
 
 export function LearningView() {
   const overview = useLearning<Overview>("overview");
   const groups = useLearning<{ groups: Attribution[] }>("attribution");
-  const trials = useLearning<{ n: number; trials: Trial[] }>("trials");
+  const trials = useLearning<{ n: number; trials: Trial[]; watch?: CalibrationWatch[] }>("trials", 60_000);
   const weekly = useLearning<ReviewSummary>("weekly");
   const shadow = useLearning<ShadowSummary>("shadow");
   const [selected, setSelected] = useState<string | null>(null);
@@ -81,6 +102,7 @@ export function LearningView() {
     </section>
     <section className="evidence-panel">
       <h2>Paper champion and challenger</h2>
+      <CycleTracker />
       {shadow.error ? <p role="status">Paper evidence is temporarily unavailable.</p> : !shadow.data ?
         <p role="status">Loading paper evidence…</p> : <ShadowEvidence summary={shadow.data} />}
     </section>
@@ -96,6 +118,11 @@ export function LearningView() {
     </section>
     <section className="evidence-panel">
       <h2>Offline calibration</h2>
+      {!!trials.data?.watch?.length && <dl className="phase12-measures">
+        {trials.data.watch.map(({symbol, body}) => <div key={symbol}><dt>{symbol}</dt>
+          <dd>{body.waiting_for ? `${body.counts[body.waiting_for] ?? 0} of ${body.minimum_per_fold} eligible ${body.waiting_for} outcomes` : labels(body.status)}</dd>
+        </div>)}
+      </dl>}
       {trials.error ? <p role="status">The trial registry is temporarily unavailable.</p> : !trials.data ? <p role="status">Loading trials…</p> : trials.data.n ?
         trials.data.trials.map(trial => <TrialSummary key={trial.id} trial={trial} />) :
         <p>0 registered trials. Each trial needs at least 30 eligible outcomes in each of its fit, calibration, and validation periods.</p>}
@@ -108,6 +135,32 @@ export function LearningView() {
       {weekly.data && <ReviewDetails summary={weekly.data} />}
     </section>
   </>;
+}
+
+function CycleTracker() {
+  const [tracked, setTracked] = useState<{ close: number; study: string | null } | null>(null);
+  const query = tracked ? `?close_at=${tracked.close}${tracked.study ? `&study_id=${tracked.study}` : ""}` : "";
+  const cycle = useLearning<PaperCycle>(`shadow/cycle${query}`, 30_000);
+  if (cycle.error) return <p role="status">Capture status is temporarily unavailable.</p>;
+  const current = cycle.data;
+  if (!current) return <p>Checking the paper capture schedule…</p>;
+  const date = (time: number) => new Date(time).toLocaleString();
+  const activeWatch = current.followed?.find(watch => !watch.completed_at);
+  return <div>
+    <h3>{tracked ? "Tracked capture" : "Latest candle close"}</h3>
+    <p>{date(current.close_at)} · Admission deadline {date(current.deadline_at)}</p>
+    <ul>{current.markets.map(market => <li key={market.symbol}>
+      <strong>{market.symbol}</strong> · {labels(market.state)}
+      {market.on_time !== null && ` · ${market.on_time ? "On time" : "Late capture"}`}
+      {market.earliest_settlement_at && !market.settled_at && ` · Settlement from ${date(market.earliest_settlement_at)}`}
+    </li>)}</ul>
+    {tracked
+      ? <button type="button" className="button mini-btn" onClick={() => setTracked(null)}>Show latest close</button>
+      : <button type="button" className="button mini-btn" onClick={() => setTracked({ close: current.next_close_at, study: current.study_id })}>Track next close {date(current.next_close_at)}</button>}
+    {activeWatch && <p>Worker monitoring {date(activeWatch.close_at)} · {labels(activeWatch.status)}{" "}
+      <button type="button" className="mini-btn" onClick={() => setTracked({ close: activeWatch.close_at, study: activeWatch.study })}>View monitored cycle</button>
+    </p>}
+  </div>;
 }
 
 function ShadowEvidence({ summary }: { summary: ShadowSummary }) {

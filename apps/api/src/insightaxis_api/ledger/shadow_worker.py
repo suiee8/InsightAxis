@@ -68,8 +68,9 @@ async def resolve_shadow(
             r = Resolution(winner["exit"], winner["exit_price"], winner["exit_at"] - TF.ms, winner["gross_r"],
                            winner["ambiguous"], winner["bars_held"])
             observed = outcome(plan, bars, r, TF.ms) | {
-                "funding_r": winner["funding_r"], "net_r": winner["net_r"], "label_available_at": last,
+                "funding_r": winner["funding_r"], "net_r": winner["net_r"], "label_available_at": max(last, now),
+                "observation_ended_at": last,
             }
             if winner["funding_r"] is None or not row["eligible"]:
                 observed["data_quality"] = "incomplete_funding" if winner["funding_r"] is None else "late_shadow"
-        store.resolve_shadow(row["id"], 0, result, outcome=observed)
+        store.resolve_shadow(row["id"], 0, result, outcome=observed, settled_at=now)

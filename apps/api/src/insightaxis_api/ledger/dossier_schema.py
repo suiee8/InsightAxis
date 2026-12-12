@@ -6,7 +6,8 @@ import sqlite3
 
 TABLES = ("learning_dossiers_v1", "learning_outcomes_v1", "learning_reviews_v1", "learning_theses_v1",
           "learning_replay_upload_v1", "learning_trials_v1", "learning_weekly_v1", "learning_shadow_studies_v1",
-          "learning_shadow_v1", "learning_shadow_events_v1", "learning_provider_review_v1", "learning_hypotheses_v1")
+          "learning_shadow_v1", "learning_shadow_events_v1", "learning_provider_review_v1", "learning_hypotheses_v1",
+          "learning_calibration_watch_v1", "learning_cycle_watch_v1")
 
 UP = """
 CREATE TABLE IF NOT EXISTS learning_dossiers_v1 (
@@ -70,6 +71,7 @@ CREATE TABLE IF NOT EXISTS learning_shadow_v1 (
     bar_at INTEGER NOT NULL,
     seen_at INTEGER,
     starts_at INTEGER,
+    settled_at INTEGER,
     eligible INTEGER NOT NULL DEFAULT 0,
     lease TEXT,
     retry_after INTEGER NOT NULL,
@@ -96,6 +98,21 @@ CREATE TABLE IF NOT EXISTS learning_hypotheses_v1 (
     week_ended INTEGER NOT NULL,
     registered_at INTEGER NOT NULL,
     body BLOB NOT NULL
+);
+CREATE TABLE IF NOT EXISTS learning_calibration_watch_v1 (
+    id TEXT PRIMARY KEY,
+    study TEXT NOT NULL,
+    symbol TEXT NOT NULL,
+    next_check_at INTEGER NOT NULL,
+    body BLOB NOT NULL
+);
+CREATE TABLE IF NOT EXISTS learning_cycle_watch_v1 (
+    study TEXT NOT NULL,
+    close_at INTEGER NOT NULL,
+    registered_at INTEGER NOT NULL,
+    completed_at INTEGER,
+    status TEXT NOT NULL,
+    PRIMARY KEY(study,close_at)
 );
 """
 

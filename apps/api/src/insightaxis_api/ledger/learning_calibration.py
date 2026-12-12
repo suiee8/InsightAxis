@@ -93,6 +93,7 @@ def eligible_rows(records: Iterable[dict[str, Any]], start: int, end: int) -> li
         if x is None:
             continue
         accepted.append({"id": row["id"], "at": decision_at, "x": x, "y": int(observed["outcome"] == "tp"),
+                         "label_available_at": label_at,
                          "receipts": [row["dossier_sha256"], row["outcome_sha256"]],
                          "net_r": observed["net_r"]})
         unavailable_until = label_at

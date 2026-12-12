@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import threading
 import time
 from datetime import date
 from typing import Annotated, Any, Literal
@@ -18,13 +17,11 @@ from ..models import Symbol, Venue
 from ..provenance import json_sha256
 from ..security import require_token
 from ..timeframes import Timeframe
+from .calibration_watch import CalibrationBusy, evaluate_trial
 from .dossiers import attribution_counts
 from .learning_calibration import (
-    MAX_ROWS,
     PROTOCOL_HASH,
     CalibrationTrial,
-    calibration_report,
-    eligible_rows,
     score_candidate,
 )
 from .learning_weekly import last_week_end
@@ -79,10 +76,10 @@ def learning_attribution(request: Request) -> dict[str, Any]:
 
 @router.get("/learning/trials")
 def list_learning_trials(request: Request) -> dict[str, Any]:
-    return {"edge_status": "Unvalidated", "protocol_sha256": PROTOCOL_HASH} | request.app.state.ledger.store.learning_trials()
-
-
-_calibration_lock = threading.Lock()
+    store = request.app.state.ledger.store
+    study = store.shadow_study()
+    return {"edge_status": "Unvalidated", "protocol_sha256": PROTOCOL_HASH,
+            "watch": store.calibration_watch(study["id"]) if study else []} | store.learning_trials()
 
 
 @router.post("/learning/trials", dependencies=[Guard])
@@ -90,32 +87,12 @@ def run_learning_trial(spec: CalibrationTrial, request: Request) -> dict[str, An
     require_active_market(spec.venue, spec.symbol)
     if spec.validation_end > time.time() * 1000:
         raise HTTPException(422, "Use a validation period that has ended.")
-    store = request.app.state.ledger.store
-    manifest = spec.model_dump() | {"protocol_sha256": PROTOCOL_HASH}
-    trial_id = json_sha256(manifest)
-
-    def evaluate() -> None:
-        started = time.perf_counter()
-        folds = []
-        for start, end in spec.windows():
-            folds.append(eligible_rows(store.calibration_rows(manifest, start, end, MAX_ROWS), start, end))
-        result = calibration_report(*folds, spec.ridge)
-        result["input_receipts_sha256"] = [json_sha256([row["receipts"] for row in fold]) for fold in folds]
-        result["duration_ms"] = round(1000 * (time.perf_counter() - started))
-        store.finish_learning_trial(trial_id, result)
-
-    if not _calibration_lock.acquire(blocking=False):
-        raise HTTPException(409, "A local calibration trial is already running.")
     try:
-        store.register_learning_trial(trial_id, manifest)
-        if store.learning_trial_status(trial_id) == "registered":
-            try:
-                evaluate()
-            except (ValueError, KeyError) as exc:
-                store.finish_learning_trial(trial_id, {"error_type": type(exc).__name__}, "failed")
-                raise HTTPException(422, "Calibration encountered invalid dossier data.") from None
-    finally:
-        _calibration_lock.release()
+        trial_id = evaluate_trial(request.app.state.ledger.store, spec)
+    except CalibrationBusy:
+        raise HTTPException(409, "A local calibration trial is already running.") from None
+    except (ValueError, KeyError):
+        raise HTTPException(422, "Calibration encountered invalid dossier data.") from None
     return {"id": trial_id, "edge_status": "Unvalidated"}
 
 

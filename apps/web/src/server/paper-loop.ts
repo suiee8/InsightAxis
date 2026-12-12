@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { internalApi, LIVE_ENGINE_FINGERPRINT, runAnalysis } from "./analysis";
-import type { AnalyzeRequest } from "./analysis-input";
+import { timeframeMs, type AnalyzeRequest } from "./analysis-input";
 import { authHeaders } from "./token";
 
 type PaperClaim = AnalyzeRequest & { lease_id: string; bar: number };
@@ -41,7 +41,7 @@ export async function runPaperOnce(f: typeof fetch = fetch, analyze = runAnalysi
 
 type ShadowClaim = { id: string; lease: string; venue: string; symbol: string; bar_at: number };
 
-export async function runShadowOnce(f: typeof fetch = fetch, analyze = runAnalysis): Promise<void> {
+export async function runShadowOnce(f: typeof fetch = fetch, analyze = runAnalysis): Promise<boolean> {
   const send = async (name: string, body: object) => {
     const response = await f(`${internalApi()}/api/v1/learning/shadow/${name}`, {
       method: "POST", headers: { "content-type": "application/json", ...authHeaders() },
@@ -51,7 +51,7 @@ export async function runShadowOnce(f: typeof fetch = fetch, analyze = runAnalys
     return response.json();
   };
   const job = await send("claim", { engine: LIVE_ENGINE_FINGERPRINT }) as ShadowClaim | null;
-  if (!job) return;
+  if (!job) return false;
   const { id, lease, venue, symbol } = job;
   try {
     await analyze({ venue, symbol, timeframe: "4h" }, { fetch: f, save: false, shadow: async (verdict, snapshot) => {
@@ -64,6 +64,33 @@ export async function runShadowOnce(f: typeof fetch = fetch, analyze = runAnalys
   } catch {
     await send("finish", { id, lease, verdict: null });
   }
+  return true;
+}
+
+/** Process one four-market cycle without running two analyses simultaneously. */
+export async function drainShadow(run = runShadowOnce): Promise<void> {
+  for (let market = 0; market < 4; market++) {
+    if (!await run()) return;
+  }
+}
+
+let shadowStarted = false;
+export function startShadowLoop(): void {
+  if (shadowStarted) return;
+  shadowStarted = true;
+  const tick = async (): Promise<void> => {
+    try {
+      await drainShadow();
+    } catch {
+      // The API may be starting. Expired leases can be reclaimed by the next cycle.
+    } finally {
+      const span = timeframeMs("4h");
+      const elapsed = Date.now() % span;
+      const delay = elapsed <= 10 * 60_000 ? 10_000 : Math.min(60_000, span - elapsed + 15_000);
+      setTimeout(() => void tick(), delay).unref?.();
+    }
+  };
+  void tick();
 }
 
 let started = false;
@@ -75,11 +102,6 @@ export function startPaperLoop(): void {
   setInterval(async () => {
     if (busy) return;
     busy = true;
-    try {
-      await runShadowOnce();
-    } catch {
-      // The research worker has a separate durable lease and can retry independently.
-    }
     try {
       await runPaperOnce();
     } catch {

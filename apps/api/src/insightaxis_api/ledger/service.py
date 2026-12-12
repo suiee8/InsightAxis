@@ -18,6 +18,7 @@ from ..history import HistoryService
 from ..market_scope import active_market
 from ..store import Bars
 from ..timeframes import Timeframe
+from .calibration_watch import check_calibration
 from .dossiers import dossier, outcome, post_mortem, track_thesis, trend_regime
 from .edge import UNVALIDATED, ApprovedHoldout
 from .feedback import REVIEW_VERSION, cohort_review, review_path
@@ -25,6 +26,7 @@ from .learning_weekly import weekly_learning_report
 from .paper import paper_report
 from .resolve import HORIZON_BARS, first_bar_open, resolve_plan
 from .risk import DAY_MS, FEE_BPS, SLIPPAGE_BPS, RiskPolicy, assess_position
+from .shadow_cycles import check_followed_cycles
 from .shadow_governance import monitor
 from .shadow_worker import resolve_shadow
 from .stats import calibration, comparison
@@ -351,12 +353,23 @@ class LedgerService:
                 await self.review_resolved()
             with contextlib.suppress(Exception):
                 weekly_learning_report(self.store, int(time.time() * 1000))
+
+    async def shadow_loop(self, interval_s: float, *, calibration_watch: bool = False) -> None:
+        while True:
             history = self._history()
             if history is not None:
                 with contextlib.suppress(Exception):
                     await resolve_shadow(self.store, history)
                 with contextlib.suppress(Exception):
+                    check_followed_cycles(self.store, int(time.time() * 1000))
+                with contextlib.suppress(Exception):
                     await asyncio.to_thread(monitor, self.store, int(time.time() * 1000))
+                if calibration_watch:
+                    try:
+                        await asyncio.to_thread(check_calibration, self.store, int(time.time() * 1000))
+                    except Exception as exc:
+                        log.warning("offline calibration check deferred", extra={"error_type": type(exc).__name__})
+            await asyncio.sleep(interval_s)
 
     def calibration(self, fingerprint: str | None = None) -> dict[str, Any]:
         rows = self.store.ledger_rows(limit=20000, fingerprint=fingerprint)
