@@ -12,8 +12,10 @@ import math
 import os
 import re
 import time
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Callable, Mapping
 from typing import Any
+
+import orjson
 
 from .client import (
     ProviderError,
@@ -54,7 +56,8 @@ JSON_PROMPT = [
     }
 ]
 #: What a model is used for. A task can have its own model per provider and its own fallback order.
-TASKS = ("verdict", "chat")
+TASKS = ("verdict", "chat", "post_trade_review")
+REVIEW_OUTPUT_LIMIT = 2000
 CONTEXT_NEEDLE = "7391-QX"
 CONTEXT_DEFAULT_TOKENS = 6000
 CONTEXT_MAX_TOKENS = 30_000
@@ -257,6 +260,8 @@ class AiService:
         """Usable providers for a task: its own order when one is saved, otherwise the provider order."""
         rows = {r["id"]: r for r in self.store.list_providers()}
         saved = self._saved_chains().get(task)
+        if task == "post_trade_review" and saved is None:
+            return []
         ordered = [rows[i] for i in saved if i in rows] if saved is not None else list(rows.values())
         return [r for r in ordered if self._usable(r, task)]
 
@@ -408,29 +413,47 @@ class AiService:
         model: str,
         messages: list[dict[str, Any]],
         tools: list[dict[str, Any]] | None,
+        *,
+        review: bool = False,
     ) -> dict[str, Any]:
         """One model call through the limits. Raises Blocked, without sending anything, when a limit or budget stops it.
 
         The request is counted before it is sent. Tokens are the provider's own counts when it sent them, otherwise
         an estimate (4 characters per token).
         """
-        est = estimate_tokens(messages, tools)
+        est = (len(orjson.dumps(messages)) + 128 + REVIEW_OUTPUT_LIMIT if review else estimate_tokens(messages, tools))
         why = self.limiter.global_block(est)
         if why:
             raise Blocked(why, "budget")
         why = self.limiter.provider_block(row, est)
         if why:
             raise Blocked(why, "provider")
-        self.limiter.reserve(row["id"])
+        day = self.limiter.day()
+        if review:
+            budgets = self.limiter.budgets()
+            if not self.store.reserve_review(
+                day, row["id"], est, global_limits=(budgets["daily_requests"], budgets["daily_tokens"]),
+                provider_limits=(row.get("rpd"), row.get("tpd")),
+            ):
+                raise Blocked("The post-trade review token budget is exhausted.", "budget")
+            self.limiter.note_request(row["id"])
+        else:
+            self.limiter.reserve(row["id"])
         try:
             msg = await chat(
-                self.transport, BY_ID[row["preset"]], row, key, model, messages, tools, self.timeout_s
+                self.transport, BY_ID[row["preset"]], row, key, model, messages, tools, self.timeout_s,
+                output_limit=REVIEW_OUTPUT_LIMIT if review else None,
             )
         except (ProviderError, UnsafeUrl):
-            self.limiter.record(row["id"], tokens_in=0, tokens_out=0, estimated=False, failed=True)
+            if review:
+                self.store.settle_review(day, row["id"], est, None, failed=True)
+            else:
+                self.limiter.record(row["id"], tokens_in=0, tokens_out=0, estimated=False, failed=True)
             raise
         usage = msg.pop("usage", None)
-        if usage:
+        if review:
+            self.store.settle_review(day, row["id"], est, usage)
+        elif usage:
             self.limiter.record(row["id"], tokens_in=usage["in"], tokens_out=usage["out"], estimated=False)
         else:
             out_chars = len(str(msg.get("content") or "")) + len(str(msg.get("tool_calls") or ""))
@@ -609,14 +632,15 @@ class AiService:
     # ---- completions ---------------------------------------------------------------------------
 
     async def complete(
-        self, messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None, task: str = "verdict"
+        self, messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None, task: str = "verdict", *,
+        review: Callable[[str], dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """Tries the task's providers in order. With ``tools``, only providers whose tool calling is on and passed.
 
         A provider at its rate limit is skipped (recorded in ``attempts``). When a global budget is used up nothing is
         sent at all (code ``budget_exhausted``).
         """
-        if task not in TASKS:
+        if task not in TASKS or (review is not None) != (task == "post_trade_review") or (review and tools):
             return {"ok": False, "code": "bad_task", "error": f"unknown task {task!r}", "attempts": []}
         rows = self._chain_rows(task)
         attempts: list[dict[str, Any]] = []
@@ -643,7 +667,14 @@ class AiService:
             key: str | None = None
             try:
                 key = self._key(row)
-                msg = await self._llm(row, key, model, messages, tools)
+                msg = await self._llm(row, key, model, messages, tools, review=review is not None)
+                validated = {}
+                if review:
+                    content = msg.get("content")
+                    try:
+                        validated["validated_review"] = review(content if isinstance(content, str) else "")
+                    except ValueError:
+                        raise ProviderError("The review failed evidence validation.") from None
                 att.update(ok=True, ms=_ms(t))
                 attempts.append(att)
                 return {
@@ -656,6 +687,7 @@ class AiService:
                         "preset": row["preset"],
                         "model": model,
                     },
+                    **validated,
                 }
             except Blocked as b:
                 att.update(skipped=True, error=str(b))
@@ -694,7 +726,7 @@ class AiService:
         def fail(code: str, error: str) -> dict[str, Any]:
             return {"event": "error", "code": code, "error": error, "attempts": attempts}
 
-        if task not in TASKS:
+        if task not in TASKS or task == "post_trade_review":
             yield fail("bad_task", f"unknown task {task!r}")
             return
         if self.stream_transport is None:

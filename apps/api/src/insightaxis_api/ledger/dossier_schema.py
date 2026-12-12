@@ -5,7 +5,8 @@ from __future__ import annotations
 import sqlite3
 
 TABLES = ("learning_dossiers_v1", "learning_outcomes_v1", "learning_reviews_v1", "learning_theses_v1",
-          "learning_replay_upload_v1", "learning_trials_v1", "learning_weekly_v1")
+          "learning_replay_upload_v1", "learning_trials_v1", "learning_weekly_v1", "learning_shadow_studies_v1",
+          "learning_shadow_v1", "learning_shadow_events_v1", "learning_provider_review_v1", "learning_hypotheses_v1")
 
 UP = """
 CREATE TABLE IF NOT EXISTS learning_dossiers_v1 (
@@ -53,6 +54,48 @@ CREATE TABLE IF NOT EXISTS learning_weekly_v1 (
     week_ended INTEGER PRIMARY KEY,
     body BLOB NOT NULL,
     sha256 TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS learning_shadow_studies_v1 (
+    id TEXT PRIMARY KEY,
+    engine TEXT NOT NULL,
+    registered_at INTEGER NOT NULL,
+    manifest BLOB NOT NULL,
+    promotion BLOB
+);
+CREATE TABLE IF NOT EXISTS learning_shadow_v1 (
+    id TEXT PRIMARY KEY,
+    study TEXT NOT NULL,
+    venue TEXT NOT NULL,
+    symbol TEXT NOT NULL,
+    bar_at INTEGER NOT NULL,
+    seen_at INTEGER,
+    starts_at INTEGER,
+    eligible INTEGER NOT NULL DEFAULT 0,
+    lease TEXT,
+    retry_after INTEGER NOT NULL,
+    detail TEXT,
+    decision BLOB,
+    result BLOB,
+    UNIQUE (study, venue, symbol, bar_at)
+);
+CREATE INDEX IF NOT EXISTS learning_shadow_v1_due ON learning_shadow_v1 (retry_after) WHERE result IS NULL;
+CREATE TABLE IF NOT EXISTS learning_shadow_events_v1 (
+    id TEXT PRIMARY KEY,
+    study TEXT NOT NULL,
+    at INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    body BLOB NOT NULL
+);
+CREATE TABLE IF NOT EXISTS learning_provider_review_v1 (
+    week_ended INTEGER PRIMARY KEY,
+    started_at INTEGER NOT NULL,
+    body BLOB
+);
+CREATE TABLE IF NOT EXISTS learning_hypotheses_v1 (
+    id TEXT PRIMARY KEY,
+    week_ended INTEGER NOT NULL,
+    registered_at INTEGER NOT NULL,
+    body BLOB NOT NULL
 );
 """
 

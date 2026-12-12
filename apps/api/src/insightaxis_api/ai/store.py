@@ -60,6 +60,10 @@ CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS review_budget (
+  day TEXT PRIMARY KEY,
+  tokens INTEGER NOT NULL
+);
 """
 #: Columns added after the first release. Old files get them on start.
 PROVIDER_EXTRA = (
@@ -242,6 +246,51 @@ class AiStore:
         with self._lock:
             rows = self._db.execute("SELECT * FROM usage WHERE day = ?", (day,)).fetchall()
         return [dict(r) for r in rows]
+
+    def reserve_review(self, day: str, pid: str, tokens: int, *,
+                       global_limits: tuple[int | None, int | None] = (None, None),
+                       provider_limits: tuple[int | None, int | None] = (None, None)) -> bool:
+        if tokens <= 0:
+            return False
+        with self._lock, self._db:
+            self._db.execute("BEGIN IMMEDIATE")
+            month, today = self._db.execute(
+                "SELECT coalesce(sum(tokens),0),coalesce(sum(CASE WHEN day=? THEN tokens END),0) "
+                "FROM review_budget WHERE substr(day,1,7)=?", (day, day[:7]),
+            ).fetchone()
+            if today + tokens > 16_000 or month + tokens > 64_000:
+                return False
+            global_rq, global_tk, provider_rq, provider_tk = self._db.execute(
+                """SELECT coalesce(sum(requests),0),coalesce(sum(tokens_in+tokens_out),0),
+                   coalesce(sum(CASE WHEN provider_id=? THEN requests END),0),
+                   coalesce(sum(CASE WHEN provider_id=? THEN tokens_in+tokens_out END),0) FROM usage WHERE day=?""",
+                (pid, pid, day),
+            ).fetchone()
+            if any(limit is not None and used + cost > limit for limit, used, cost in (
+                (global_limits[0], global_rq, 1), (global_limits[1], global_tk, tokens),
+                (provider_limits[0], provider_rq, 1), (provider_limits[1], provider_tk, tokens),
+            )):
+                return False
+            self._db.execute("INSERT INTO review_budget VALUES (?,?) ON CONFLICT(day) DO UPDATE SET tokens=tokens+excluded.tokens",
+                             (day, tokens))
+            self._db.execute(
+                "INSERT INTO usage (day,provider_id,requests,tokens_in,tokens_estimated) VALUES (?,?,1,?,?) "
+                "ON CONFLICT(day,provider_id) DO UPDATE SET requests=requests+1,tokens_in=tokens_in+excluded.tokens_in,"
+                "tokens_estimated=tokens_estimated+excluded.tokens_estimated", (day, pid, tokens, tokens),
+            )
+            return True
+
+    def settle_review(self, day: str, pid: str, reserved: int, actual: dict[str, int] | None, failed: bool = False) -> None:
+        with self._lock, self._db:
+            if actual is None:
+                if failed:
+                    self._db.execute("UPDATE usage SET failures=failures+1 WHERE day=? AND provider_id=?", (day, pid))
+                return
+            self._db.execute("UPDATE review_budget SET tokens=tokens+? WHERE day=?",
+                             (actual["in"] + actual["out"] - reserved, day))
+            self._db.execute("UPDATE usage SET tokens_in=tokens_in+?,tokens_out=tokens_out+?,"
+                             "tokens_estimated=tokens_estimated-? WHERE day=? AND provider_id=?",
+                             (actual["in"] - reserved, actual["out"], reserved, day, pid))
 
     # ---- verdicts ------------------------------------------------------------------------------
 

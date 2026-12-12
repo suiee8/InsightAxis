@@ -6,11 +6,13 @@ import asyncio
 import logging
 import math
 import time
+from itertools import pairwise
 from typing import Any
 
 import ccxt
 import ccxt.async_support as ccxt_async
 
+from ..feed_integrity import HOLDOUT_END_MS
 from ..timeframes import Timeframe
 from .base import (
     AssetClass,
@@ -403,6 +405,36 @@ class CcxtProvider:
 
     async def close(self) -> None:
         await self._ex.close()
+
+    async def paper_funding(self, symbol: str, start: int, end: int) -> list[tuple[int, float, float]] | None:
+        """Return a verified contiguous schedule around the paper window, when available."""
+        if self.venue != "binance" or not self._ex.has.get("fetchFundingRateHistory"):
+            return None
+        hour = 3_600_000
+        if start - 8 * hour < HOLDOUT_END_MS:
+            return None
+        raw = await self._ex.fetch_funding_rate_history(symbol, since=start - 8 * hour, limit=250,
+                                                        params={"endTime": end + 8 * hour})
+        events = []
+        for row in raw:
+            ts = row.get("timestamp")
+            rate, mark = _f(row.get("fundingRate")), _f(row.get("info", {}).get("markPrice"))
+            if not isinstance(ts, int) or rate is None or mark is None:
+                return None
+            if not (abs(rate) < 1 and 0 < mark < float("inf")):
+                return None
+            normalized = (ts + 500) // hour * hour
+            if abs(ts - normalized) > 500:
+                return None
+            events.append((normalized, rate, mark))
+        events.sort()
+        if len(events) < 2 or events[0][0] > start or events[-1][0] < end:
+            return None
+        # Require one constant, supported interval. A change or gap awaits a better receipt.
+        gaps = {b[0] - a[0] for a, b in pairwise(events)}
+        if len(gaps) != 1 or gaps.pop() not in (hour, 2 * hour, 4 * hour, 8 * hour):
+            return None
+        return events
 
 
 def _f(x: Any) -> float | None:

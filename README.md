@@ -31,6 +31,8 @@ Current quotes stream from public Binance feeds and animate in the direction of 
 
 Use **Analyze** to record the engine's inputs and verdict. Open **Learning** from the analyst panel to browse dossiers, inspect outcomes and post-mortems, and see the evidence available for offline calibration. [Analysis and feedback](docs/architecture.md#forward-review)
 
+The local paper worker records champion and challenger decisions for BTC, ETH, gold, and silver on closed four-hour candles. The Learning page reports independent outcomes and promotion gates. Provider reviews are opt-in and start with a separate fallback order under AI Models. [Paper learning and review operations](docs/LEARNING-DESIGN.md#operating-the-learning-loop)
+
 ## Configuration
 
 - **Historical evidence.** Point `IA_EVIDENCE_DIR` at an existing verified Binance archive for receipt-backed replay. A fresh install starts with an empty local paper ledger. [Verified archive setup](docs/phases/phase-11-full-history.md#verified-input-and-replay)

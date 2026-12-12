@@ -8,6 +8,7 @@ import { timeLabel } from "@/lib/phase12";
 type Snapshot = {
   mode: string; checked: number; stats: number | null; archive: number | null;
   api: null | { freshness: {venue: string; symbol: string; last_close: number | null}[];
+    learning?: { last_capture: number | null; pending: number; oldest_pending: number | null; data_issues: number; capture_paused: boolean; enabled: boolean };
     evidence_configured: boolean; ai_configured: boolean; ai_test_at: number | null; alerts: {rules: number; push: number; telegram: boolean; last_event: number | null; push_sent: number | null} };
   recorder: null | { updated: number; written: number | null; started: number | null; gaps: number | null };
 };
@@ -45,6 +46,7 @@ export function StatusDetails() {
   const d = state.data;
   const demo = d.mode === "demo";
   const rec = d.recorder;
+  const learning = d.api?.learning;
   const fresh = d.api?.freshness.some(m => m.last_close != null && d.checked - m.last_close <= 8*3_600_000);
   const cached = d.api?.freshness.some(m => m.last_close != null);
   const row = (name:string, detail:string, updated:number|null|undefined, fix:string) => (
@@ -61,6 +63,9 @@ export function StatusDetails() {
         "Configure a receipt-backed archive in the API service.")}
       {row("Forward recorder", rec ? `${d.checked-rec.updated<600_000 ? "Reporting" : "Health report is stale"} · gaps ${rec.gaps ?? "not recorded"} · uptime ${rec.started ? Math.max(0, Math.floor((rec.updated-rec.started)/60000))+" min" : "not recorded"}` : "No health report configured",
         rec?.written, "The recorder is optional. Point the server at its health report when enabled.")}
+      {row("Paper learning", learning ? !learning.enabled ? "Paused" : learning.capture_paused ? "Storage limit reached" :
+        `${learning.pending} pending · ${learning.data_issues} data issues` : "Unavailable", learning?.last_capture,
+        learning?.oldest_pending ? `Oldest observation starts ${timeLabel(learning.oldest_pending)}.` : "Waiting for observations.")}
       {row("AI provider", d.api?.ai_configured ? "Configured" : "Unavailable or unconfigured", d.api?.ai_test_at, "Test the provider in AI models.")}
       {row("Alerts and delivery", d.api ? `${d.api.alerts.rules} enabled rules · ${d.api.alerts.push} browser subscriptions · Telegram ${d.api.alerts.telegram ? "configured" : "off"}` : "Unavailable",
         d.api?.alerts.last_event, d.api?.alerts.push_sent == null ? "Use the alert test to verify delivery." : `Last recorded alert accepted by ${d.api.alerts.push_sent} push endpoints.`)}

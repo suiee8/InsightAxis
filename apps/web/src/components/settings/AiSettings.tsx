@@ -231,6 +231,7 @@ function ProviderCard(props: {
             {preset?.name ?? p.preset} · {p.model || "no model chosen"}
             {p.task_models.chat ? ` · chat: ${p.task_models.chat}` : ""}
             {p.task_models.verdict ? ` · verdicts: ${p.task_models.verdict}` : ""}
+            {p.task_models.post_trade_review ? ` · post-trade review: ${p.task_models.post_trade_review}` : ""}
           </p>
           {p.rpm || p.rpd || p.tpd ? (
             <p className="ai-meta" data-testid="limits-line">
@@ -371,6 +372,7 @@ function ProviderForm(props: {
   const [tpd, setTpd] = useState(ex?.tpd ? String(ex.tpd) : "");
   const [chatModel, setChatModel] = useState(ex?.task_models.chat ?? "");
   const [verdictModel, setVerdictModel] = useState(ex?.task_models.verdict ?? "");
+  const [reviewModel, setReviewModel] = useState(ex?.task_models.post_trade_review ?? "");
   const [err, setErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -389,7 +391,7 @@ function ProviderForm(props: {
         rpm: limit(rpm, "Requests per minute"),
         rpd: limit(rpd, "Requests per day"),
         tpd: limit(tpd, "Tokens per day"),
-        task_models: { ...(chatModel.trim() ? { chat: chatModel.trim() } : {}), ...(verdictModel.trim() ? { verdict: verdictModel.trim() } : {}) },
+        task_models: { ...(chatModel.trim() ? { chat: chatModel.trim() } : {}), ...(verdictModel.trim() ? { verdict: verdictModel.trim() } : {}), ...(reviewModel.trim() ? { post_trade_review: reviewModel.trim() } : {}) },
       };
       if (ex) {
         const body: Record<string, unknown> = { label: label || undefined, model, fields: preset?.fields.length ? fields : undefined, ...extra };
@@ -512,6 +514,11 @@ function ProviderForm(props: {
           </label>
           <fieldset className="ai-fieldset">
             <legend>Other models for one task (optional)</legend>
+            <label>
+              <span>Model for weekly post-trade reviews</span>
+              <input value={reviewModel} onChange={(e) => setReviewModel(e.target.value)} list={listId} placeholder={model || "same as above"} spellCheck={false} />
+              <small>Choose an Opus-class or equivalent model and configure the review fallback chain. Provider reviews require an explicit server opt-in.</small>
+            </label>
             <label>
               <span>Model for verdicts</span>
               <input value={verdictModel} onChange={(e) => setVerdictModel(e.target.value)} list={listId} placeholder={model || "same as above"} spellCheck={false} />

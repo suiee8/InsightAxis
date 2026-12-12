@@ -289,8 +289,191 @@ class LedgerStore:
         row = self._one("SELECT body, sha256 FROM learning_weekly_v1 WHERE week_ended=?", (end,))
         return {"report": orjson.loads(row["body"]), "sha256": row["sha256"]} if row else None
 
+    def claim_shadow(self, study: dict[str, Any], markets: list[dict[str, Any]], bar: int, now: int) -> dict[str, Any] | None:
+        with self._lock, self._db:
+            self._db.execute("BEGIN IMMEDIATE")
+            self._db.execute("INSERT OR IGNORE INTO learning_shadow_studies_v1 VALUES (?,?,?,?,NULL)",
+                             (study["id"], study["engine"], now, orjson.dumps(study)))
+            previous = self._db.execute("SELECT max(bar_at) FROM learning_shadow_v1 WHERE study=?", (study["id"],)).fetchone()[0]
+            cadence = Timeframe.H4.ms
+            if previous is not None and previous + cadence < bar:
+                for missed in range(max(previous + cadence, bar - cadence * 42), bar, cadence):
+                    for market in markets:
+                        key = (study["id"], market["venue"], market["symbol"], missed)
+                        self._db.execute(
+                            """INSERT OR IGNORE INTO learning_shadow_v1 (id,study,venue,symbol,bar_at,retry_after,detail)
+                               VALUES (?,?,?,?,?,?,'missed_window')""", (json_sha256(key), *key, now),
+                        )
+            for market in markets:
+                key = (study["id"], market["venue"], market["symbol"], bar)
+                self._db.execute(
+                    "INSERT OR IGNORE INTO learning_shadow_v1 (id,study,venue,symbol,bar_at,retry_after) VALUES (?,?,?,?,?,?)",
+                    (json_sha256(key), *key, now),
+                )
+            row = self._db.execute(
+                """SELECT id, venue, symbol, bar_at FROM learning_shadow_v1 WHERE study=? AND bar_at=?
+                   AND decision IS NULL AND retry_after<=? ORDER BY retry_after,id LIMIT 1""", (study["id"], bar, now),
+            ).fetchone()
+            if row is None:
+                return None
+            lease = uuid.uuid4().hex
+            self._db.execute("UPDATE learning_shadow_v1 SET lease=?, retry_after=? WHERE id=?",
+                             (lease, now + 180_000, row["id"]))
+            return dict(row) | {"lease": lease}
+
+    def shadow_claim(self, id_: str, lease: str, now: int) -> dict[str, Any] | None:
+        row = self._one(
+            """SELECT o.*,s.engine,s.manifest,s.promotion FROM learning_shadow_v1 o JOIN learning_shadow_studies_v1 s ON o.study=s.id
+               WHERE o.id=? AND o.lease=? AND o.retry_after>=? AND o.decision IS NULL""", (id_, lease, now),
+        )
+        return dict(row) if row else None
+
+    def finish_shadow(self, row: dict[str, Any], now: int, start: int, eligible: bool, decision: dict[str, Any],
+                      dossier: dict[str, Any] | None = None) -> bool:
+        with self._lock, self._db:
+            changed = self._db.execute(
+                """UPDATE learning_shadow_v1 SET decision=?, seen_at=?, starts_at=?, eligible=?, lease=NULL, retry_after=?, detail=NULL
+                   WHERE id=? AND lease=? AND decision IS NULL AND retry_after>=?""",
+                (orjson.dumps(decision), now, start, eligible, start, row["id"], row["lease"], now),
+            ).rowcount
+            if changed and dossier:
+                self._insert_dossier(row["id"], dossier)
+            return bool(changed)
+
+    def fail_shadow(self, row: dict[str, Any], now: int) -> None:
+        self._exec("UPDATE learning_shadow_v1 SET detail='feed_unavailable', lease=NULL, retry_after=? WHERE id=? AND lease=?",
+                   (now + 120_000, row["id"], row["lease"]))
+
+    def due_shadow(self, now: int) -> list[dict[str, Any]]:
+        rows = self._all("""SELECT o.*,json_extract(CAST(s.manifest AS TEXT),'$.protocol_sha256') AS protocol_sha256
+                            FROM learning_shadow_v1 o JOIN learning_shadow_studies_v1 s ON o.study=s.id
+                            WHERE o.result IS NULL AND o.decision IS NOT NULL
+                            AND o.retry_after<=? ORDER BY o.retry_after,o.id LIMIT 128""", (now,))
+        return [self._read_shadow(row) for row in rows]
+
+    def shadow_health(self) -> dict[str, Any]:
+        row = self._one("""SELECT max(seen_at) AS last_capture, count(CASE WHEN decision IS NOT NULL AND result IS NULL THEN 1 END) AS pending,
+                         min(CASE WHEN decision IS NOT NULL AND result IS NULL THEN starts_at END) AS oldest_pending,
+                         count(CASE WHEN detail IS NOT NULL THEN 1 END) AS data_issues FROM learning_shadow_v1
+                         WHERE study=(SELECT id FROM learning_shadow_studies_v1 ORDER BY registered_at DESC,id LIMIT 1)""")
+        ledger_bytes = 0 if self.path == ":memory:" else Path(self.path).stat().st_size
+        return dict(row) | {"ledger_bytes": ledger_bytes, "capture_paused": ledger_bytes >= 2 * 1024**3}
+
+    @staticmethod
+    def _read_shadow(row: sqlite3.Row) -> dict[str, Any]:
+        return dict(row) | {key: orjson.loads(row[key]) if row[key] else None for key in ("decision", "result")}
+
+    def resolve_shadow(self, id_: str, retry: int, result: dict[str, Any] | None, detail: str | None = None,
+                       *, outcome: dict[str, Any] | None = None) -> None:
+        with self._lock, self._db:
+            changed = self._db.execute(
+                "UPDATE learning_shadow_v1 SET result=?, retry_after=?, detail=? WHERE id=? AND result IS NULL",
+                (orjson.dumps(result) if result else None, retry, detail, id_),
+            ).rowcount
+            if changed and outcome and self._db.execute("SELECT 1 FROM learning_dossiers_v1 WHERE id=?", (id_,)).fetchone():
+                self._db.execute("INSERT OR IGNORE INTO learning_outcomes_v1 VALUES (?,?,?)",
+                                 (id_, json_sha256(outcome), orjson.dumps(outcome)))
+
+    def register_shadow_study(self, study: dict[str, Any], now: int) -> bool:
+        with self._lock, self._db:
+            self._db.execute("BEGIN IMMEDIATE")
+            if self._db.execute("SELECT 1 FROM learning_shadow_studies_v1 WHERE promotion IS NOT NULL LIMIT 1").fetchone():
+                raise ValueError("A paper promotion is under observation. Its rollback monitor must remain active.")
+            return bool(self._db.execute("INSERT OR IGNORE INTO learning_shadow_studies_v1 VALUES (?,?,?,?,NULL)",
+                                         (study["id"], study["engine"], now, orjson.dumps(study))).rowcount)
+
+    def shadow_study(self, engine: str | None = None) -> dict[str, Any] | None:
+        row = (self._one("SELECT * FROM learning_shadow_studies_v1 WHERE engine=? ORDER BY registered_at DESC,id LIMIT 1", (engine,))
+               if engine else self._one("SELECT * FROM learning_shadow_studies_v1 ORDER BY registered_at DESC,id LIMIT 1"))
+        return dict(row) | {key: orjson.loads(row[key]) if row[key] else None for key in ("manifest", "promotion")} if row else None
+
+    def shadow_rows(self, study: str) -> list[dict[str, Any]]:
+        rows = self._all("SELECT * FROM learning_shadow_v1 WHERE study=? ORDER BY bar_at DESC,id LIMIT 12_000", (study,))
+        return [self._read_shadow(row) for row in rows]
+
+    def shadow_registry_count(self) -> int:
+        return self._one("SELECT (SELECT count(*) FROM learning_trials_v1) + 2 * (SELECT count(*) FROM learning_shadow_studies_v1)")[0]
+
+    def shadow_events(self, study: str) -> list[dict[str, Any]]:
+        rows = self._all("SELECT * FROM learning_shadow_events_v1 WHERE study=? ORDER BY at DESC,id LIMIT 60", (study,))
+        return [dict(row) | {"body": orjson.loads(row["body"])} for row in rows]
+
+    def put_shadow_event(self, study: str, at: int, kind: str, body: dict[str, Any]) -> None:
+        self._exec("INSERT OR IGNORE INTO learning_shadow_events_v1 VALUES (?,?,?,?,?)",
+                   (json_sha256([study, kind, body]), study, at, kind, orjson.dumps(body)))
+
+    def promote_shadow(self, study: str, at: int, quarter_start: int, approval_sha: str, record: dict[str, Any]) -> bool:
+        with self._lock, self._db:
+            self._db.execute("BEGIN IMMEDIATE")
+            if self._db.execute(
+                "SELECT 1 FROM learning_shadow_events_v1 WHERE id=? OR (kind='promotion' AND at>=?) LIMIT 1",
+                (approval_sha, quarter_start),
+            ).fetchone():
+                return False
+            self._db.execute("UPDATE learning_shadow_studies_v1 SET promotion=? WHERE id=?",
+                             (orjson.dumps(record), study))
+            self._db.execute("INSERT INTO learning_shadow_events_v1 VALUES (?,?,?,?,?)",
+                             (approval_sha, study, at, "promotion", orjson.dumps(record)))
+            return True
+
+    def rollback_shadow(self, study: str, at: int, promotion: dict[str, Any], report: dict[str, Any]) -> bool:
+        with self._lock, self._db:
+            self._db.execute("BEGIN IMMEDIATE")
+            changed = self._db.execute("UPDATE learning_shadow_studies_v1 SET promotion=NULL WHERE id=? AND promotion=?",
+                                       (study, orjson.dumps(promotion))).rowcount
+            if changed:
+                body = report | {"from": promotion["candidate"], "to": promotion["previous"],
+                                 "approval_sha256": promotion["approval_sha256"]}
+                self._db.execute("INSERT INTO learning_shadow_events_v1 VALUES (?,?,?,?,?)",
+                                 (json_sha256([study, "rollback", body]), study, at, "rollback", orjson.dumps(body)))
+            return bool(changed)
+
     def save_weekly_learning_report(self, end: int, report: dict[str, Any]) -> None:
         self._exec("INSERT OR IGNORE INTO learning_weekly_v1 VALUES (?,?,?)", (end, orjson.dumps(report), json_sha256(report)))
+
+    def claim_provider_review(self, end: int, now: int) -> bool:
+        with self._lock, self._db:
+            claimed = self._db.execute("INSERT OR IGNORE INTO learning_provider_review_v1 VALUES (?,?,NULL)",
+                                       (end, now)).rowcount
+            if not claimed:
+                self._db.execute(
+                    """UPDATE learning_provider_review_v1 SET body=? WHERE week_ended=? AND body IS NULL AND started_at<?""",
+                    (orjson.dumps({"mode": "deterministic", "reason": "interrupted_review"}), end, now - 30 * 60_000),
+                )
+            return bool(claimed)
+
+    def finish_provider_review(self, end: int, review: dict[str, Any]) -> None:
+        self._exec("UPDATE learning_provider_review_v1 SET body=? WHERE week_ended=? AND body IS NULL",
+                   (orjson.dumps(review), end))
+
+    def provider_review(self, end: int) -> dict[str, Any] | None:
+        row = self._one("SELECT body FROM learning_provider_review_v1 WHERE week_ended=?", (end,))
+        return orjson.loads(row["body"]) if row and row["body"] else None
+
+    def review_extremes(self, start: int, end: int) -> list[dict[str, Any]]:
+        chosen = []
+        for direction in ("DESC", "ASC"):
+            picks = self._all(
+                f"""SELECT d.id, d.body, o.body AS observed FROM learning_dossiers_v1 d
+                    JOIN learning_outcomes_v1 o USING (id) WHERE d.stream IN ('live','paper')
+                    AND json_extract(CAST(d.body AS TEXT),'$.coverage')='captured'
+                    AND json_extract(CAST(o.body AS TEXT),'$.label_available_at')>=?
+                    AND json_extract(CAST(o.body AS TEXT),'$.label_available_at')<?
+                    AND json_extract(CAST(o.body AS TEXT),'$.data_quality')='closed_ohlcv'
+                    ORDER BY json_extract(CAST(o.body AS TEXT),'$.net_r') {direction}, d.id {direction} LIMIT 5""",  # noqa: S608
+                (start, end),
+            )
+            chosen.extend({"id": r["id"], "dossier": orjson.loads(r["body"]), "outcome": orjson.loads(r["observed"])}
+                          for r in picks)
+        return list({row["id"]: row for row in chosen}.values())
+
+    def register_hypothesis(self, id_: str, end: int, now: int, record: dict[str, Any]) -> bool:
+        return bool(self._exec("INSERT OR IGNORE INTO learning_hypotheses_v1 VALUES (?,?,?,?)",
+                               (id_, end, now, orjson.dumps(record))))
+
+    def hypotheses(self) -> list[dict[str, Any]]:
+        rows = self._all("SELECT * FROM learning_hypotheses_v1 ORDER BY registered_at DESC,id LIMIT 50")
+        return [dict(row) | {"body": orjson.loads(row["body"])} for row in rows]
 
     def pending_reviews(self, now: int, limit: int = 128) -> list[dict[str, Any]]:
         return [dict(row) for row in self._all(

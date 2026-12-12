@@ -43,7 +43,33 @@ def learning_overview(request: Request) -> dict[str, Any]:
 @router.get("/learning/weekly")
 def learning_weekly(request: Request) -> dict[str, Any]:
     end = last_week_end(int(time.time() * 1000))
-    return request.app.state.ledger.store.weekly_learning_report(end) or {"week_ended_at": end, "report": None}
+    store = request.app.state.ledger.store
+    report = store.weekly_learning_report(end) or {"week_ended_at": end, "report": None}
+    return report | {"provider_review": store.provider_review(end), "registered_hypotheses": store.hypotheses()}
+
+
+class HypothesisRegistration(BaseModel):
+    week_ended: int
+    proposal_index: int = Field(ge=0, le=4)
+    rationale: str = Field(min_length=24, max_length=1200)
+    experiment_protocol_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+@router.post("/learning/hypotheses", dependencies=[Guard])
+def register_hypothesis(body: HypothesisRegistration, request: Request) -> dict[str, Any]:
+    store = request.app.state.ledger.store
+    reviewed = store.provider_review(body.week_ended)
+    ideas = reviewed.get("review", {}).get("hypotheses", []) if reviewed else []
+    rationale = body.rationale.strip()
+    if body.proposal_index >= len(ideas) or len(rationale) < 24:
+        raise HTTPException(422, "Choose a validated proposal and provide a written rationale.")
+    proposal = ideas[body.proposal_index]
+    record = {"hypothesis": proposal, "review_sha256": json_sha256(reviewed), "rationale": rationale,
+              "experiment_protocol_sha256": body.experiment_protocol_sha256, "status": "preregistered"}
+    id_ = json_sha256([body.week_ended, body.proposal_index, body.experiment_protocol_sha256])
+    if not store.register_hypothesis(id_, body.week_ended, int(time.time() * 1000), record):
+        raise HTTPException(409, "This proposal and protocol are already registered.")
+    return {"id": id_, "status": "preregistered"}
 
 
 @router.get("/learning/attribution")

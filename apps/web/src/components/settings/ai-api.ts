@@ -41,4 +41,5 @@ export interface EnvKey {
 export const TASKS = [
   { id: "verdict", label: "Writing verdicts" },
   { id: "chat", label: "Chat about a verdict" },
+  { id: "post_trade_review", label: "Weekly post-trade review" },
 ] as const;

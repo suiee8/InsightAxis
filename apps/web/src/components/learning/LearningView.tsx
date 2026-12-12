@@ -14,6 +14,19 @@ type Trial = { id: string; status: string; manifest: { stream: string; symbol: s
   status: string; sizes?: Record<string, number>; minimum_per_fold?: number;
   validation?: { n: number; occupied_days: number; bins: { band: number; n: number; observed?: number; mean_prediction?: number; wilson_95?: number[] }[]; brier?: Metric; baseline_brier?: Metric; log_loss?: Metric; baseline_log_loss?: Metric };
 } };
+type ShadowSummary = { status: string; stats?: { n: number; delta_95?: number[]; mean_delta?: number;
+  assets: Record<string, { seen: number; resolved: number; n: number; champion_acted: number; challenger_acted: number }> };
+  operations?: { symbol: string; state: string; champion_plan: boolean; challenger_plan: boolean; reason: string | null }[]; gates?: Record<string, boolean>;
+  drift?: { status: string; n: number; needed: number; feed_failures: number; missing_funding: number;
+    net_r?: { status: string }; calibration?: { status: string }; features?: Record<string, { status: string }> };
+  promotion?: { candidate: string; activated_at: number } | null;
+  events?: { id: string; at: number; kind: string }[];
+};
+type ReviewSummary = { report: { week_ended_at: number; completed_loss_reviews: number; groups: Attribution[] } | null;
+  provider_review?: { mode: string; reason?: string; review?: { observations: string[]; cited_facts: Record<string, unknown>;
+    hypotheses: { mechanism: string; support: string[]; contradict: string[]; measure: string }[] } } | null;
+  registered_hypotheses?: { id: string; body: { hypothesis: { mechanism: string }; status: string } }[];
+};
 
 const labels = (value: string) => value.replaceAll("_", " ");
 const number = (value: number) => value.toLocaleString();
@@ -37,7 +50,8 @@ export function LearningView() {
   const overview = useLearning<Overview>("overview");
   const groups = useLearning<{ groups: Attribution[] }>("attribution");
   const trials = useLearning<{ n: number; trials: Trial[] }>("trials");
-  const weekly = useLearning<{ report: { week_ended_at: number; completed_loss_reviews: number; groups: Attribution[] } | null }>("weekly");
+  const weekly = useLearning<ReviewSummary>("weekly");
+  const shadow = useLearning<ShadowSummary>("shadow");
   const [selected, setSelected] = useState<string | null>(null);
   const record = overview.data?.recent.find(row => row.id === selected);
   return <>
@@ -66,6 +80,11 @@ export function LearningView() {
       </>}
     </section>
     <section className="evidence-panel">
+      <h2>Paper champion and challenger</h2>
+      {shadow.error ? <p role="status">Paper evidence is temporarily unavailable.</p> : !shadow.data ?
+        <p role="status">Loading paper evidence…</p> : <ShadowEvidence summary={shadow.data} />}
+    </section>
+    <section className="evidence-panel">
       <h2>Loss attribution</h2>
       {groups.error ? <p role="status">Attribution is temporarily unavailable.</p> : !groups.data ? <p role="status">Loading attribution…</p> : groups.data.groups.length ?
         groups.data.groups.map(group => <details key={[group.symbol, group.stream, group.timeframe, group.setup, group.regime, group.fingerprint].join("/")}>
@@ -86,7 +105,84 @@ export function LearningView() {
       {weekly.error ? <p role="status">The weekly review is temporarily unavailable.</p> : !weekly.data ? <p role="status">Loading weekly review…</p> : weekly.data.report ?
         <p>{weekly.data.report.completed_loss_reviews} completed loss reviews in the UTC week ending {new Date(weekly.data.report.week_ended_at).toLocaleDateString(undefined, { timeZone: "UTC" })}. {weekly.data.report.groups.filter(group => group.causes).length} groups reached the minimum sample for reporting rates.</p> :
         <p>The worker has yet to publish a review for the last completed UTC week.</p>}
+      {weekly.data && <ReviewDetails summary={weekly.data} />}
     </section>
+  </>;
+}
+
+function ShadowEvidence({ summary }: { summary: ShadowSummary }) {
+  const { stats, drift } = summary;
+  if (!stats) return <p>Waiting for the first paper observation cycle.</p>;
+  return <>
+    <p>Four-hour candles · paper execution · {stats.n} independent paired outcomes</p>
+    <dl className="phase12-measures">{Object.entries(stats.assets).map(([asset, row]) => {
+      const latest = summary.operations?.find(item => item.symbol === asset);
+      return <div key={asset}>
+      <dt>{asset}</dt><dd>{row.seen} observations · {row.resolved} resolved · {row.n} eligible pairs · {row.champion_acted} champion trades · {row.challenger_acted} challenger trades</dd>
+      <dd>{labels(latest?.state ?? "waiting")}
+        {latest && ["on_time", "late"].includes(latest.state) && ` · Champion ${latest.champion_plan ? "planned" : "abstained"} · Challenger ${latest.challenger_plan ? "planned" : "abstained"}${latest.reason ? ` (${labels(latest.reason)})` : ""}`}</dd>
+    </div>;
+    })}</dl>
+    {stats.delta_95 && <p>Challenger minus champion {stats.mean_delta?.toFixed(3)}R per opportunity · 95% block interval {stats.delta_95.map(value => value.toFixed(3)).join(" to ")}R</p>}
+    <h3>Drift and data quality</h3>
+    {drift && <><p>{labels(drift.status)} · {drift.n} of {drift.needed} challenger outcomes for drift monitoring · {drift.feed_failures} feed gaps or failures · {drift.missing_funding} unresolved funding observations</p>
+      {drift.net_r && <p>Net R {labels(drift.net_r.status)} · Calibration {labels(drift.calibration?.status ?? "collecting")}</p>}
+      {drift.features && <ul>{Object.entries(drift.features).map(([name, value]) => <li key={name}>{labels(name)} · {labels(value.status)}</li>)}</ul>}
+    </>}
+    <h3>Paper promotion</h3>
+    <p>{summary.promotion ? `Promoted locally on ${new Date(summary.promotion.activated_at).toLocaleString()}` : "Current paper champion active"}</p>
+    {summary.gates && <ul>{Object.entries(summary.gates).map(([gate, pass]) => <li key={gate}>{labels(gate)} · {pass ? "met" : "pending"}</li>)}</ul>}
+    {!!summary.events?.length && <details><summary>Research events</summary><ul>{summary.events.map(event =>
+      <li key={event.id}>{labels(event.kind)} · {new Date(event.at).toLocaleString()}</li>)}</ul></details>}
+  </>;
+}
+
+function ReviewDetails({ summary }: { summary: ReviewSummary }) {
+  const result = summary.provider_review;
+  const [registered, setRegistered] = useState<number[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  async function register(index: number, form: HTMLFormElement) {
+    if (!summary.report || saving) return;
+    const fields = new FormData(form);
+    setSaving(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/v1/learning/hypotheses", {
+        method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(10000),
+        body: JSON.stringify({ week_ended: summary.report.week_ended_at, proposal_index: index,
+          rationale: fields.get("rationale"), experiment_protocol_sha256: fields.get("protocol") }),
+      });
+      if (!response.ok) throw new Error(response.status === 409 ? "This proposal and protocol are already registered." : "The hypothesis could not be registered.");
+      setRegistered(previous => [...previous, index]);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The hypothesis could not be registered.");
+    } finally {
+      setSaving(false);
+    }
+  }
+  return <>
+    <p>{result?.mode === "provider" ? "Evidence-checked provider review" : `Deterministic local review${result?.reason ? ` · ${labels(result.reason)}` : ""}`}</p>
+    {result?.review && <>
+      <h3>Hypothesis inbox</h3>
+      {error && <p role="alert">{error}</p>}
+      {result.review.hypotheses.length ? <ol>{result.review.hypotheses.map((item, index) => <li key={`${item.mechanism}-${index}`}>
+        {labels(item.mechanism)} · measure {labels(item.measure)}. Supporting evidence {item.support.join(", ")}. Contradicting evidence {item.contradict.join(", ")}.
+        {registered.includes(index) ? <p role="status">Preregistered locally.</p> : <details>
+          <summary>Preregister experiment</summary>
+          <form className="ai-form" onSubmit={event => { event.preventDefault(); void register(index, event.currentTarget); }}>
+            <label>Written rationale <textarea name="rationale" minLength={24} maxLength={1200} required /></label>
+            <label>Experiment protocol SHA-256 <input name="protocol" pattern="[0-9a-f]{64}" spellCheck={false} required /></label>
+            <button type="submit" className="button" disabled={saving}>Register experiment</button>
+          </form>
+        </details>}
+      </li>)}</ol> : <p>The review proposed no hypotheses.</p>}
+      <details><summary>Cited evidence</summary><ul>{Object.entries(result.review.cited_facts).map(([key, value]) =>
+        <li key={key}><details><summary>{labels(key)}</summary><p className="phase12-cell-line">{JSON.stringify(value)}</p></details></li>)}</ul></details>
+    </>}
+    {!!summary.registered_hypotheses?.length && <ul>{summary.registered_hypotheses.map(item => <li key={item.id}>
+      {labels(item.body.hypothesis.mechanism)} · {item.body.status}
+    </li>)}</ul>}
   </>;
 }
 

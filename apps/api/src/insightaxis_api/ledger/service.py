@@ -25,6 +25,8 @@ from .learning_weekly import weekly_learning_report
 from .paper import paper_report
 from .resolve import HORIZON_BARS, first_bar_open, resolve_plan
 from .risk import DAY_MS, FEE_BPS, SLIPPAGE_BPS, RiskPolicy, assess_position
+from .shadow_governance import monitor
+from .shadow_worker import resolve_shadow
 from .stats import calibration, comparison
 from .store import LedgerStore
 
@@ -349,6 +351,12 @@ class LedgerService:
                 await self.review_resolved()
             with contextlib.suppress(Exception):
                 weekly_learning_report(self.store, int(time.time() * 1000))
+            history = self._history()
+            if history is not None:
+                with contextlib.suppress(Exception):
+                    await resolve_shadow(self.store, history)
+                with contextlib.suppress(Exception):
+                    await asyncio.to_thread(monitor, self.store, int(time.time() * 1000))
 
     def calibration(self, fingerprint: str | None = None) -> dict[str, Any]:
         rows = self.store.ledger_rows(limit=20000, fingerprint=fingerprint)

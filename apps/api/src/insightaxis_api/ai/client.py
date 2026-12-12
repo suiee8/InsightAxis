@@ -378,16 +378,22 @@ async def chat(
     messages: list[dict[str, Any]],
     tools: list[dict[str, Any]] | None,
     timeout: float,
+    *,
+    output_limit: int | None = None,
 ) -> dict[str, Any]:
     """One non-streaming completion. Returns an OpenAI-shaped assistant message."""
     headers = build_headers(preset, row, key)
     if preset.protocol == "anthropic":
         body = {"model": model, **_to_anthropic(messages, tools)}
+        if output_limit is not None:
+            body["max_tokens"] = output_limit
         j = await _call(transport, "POST", chat_url(preset, row), headers, body, timeout, key)
         msg = _from_anthropic(j)
         usage = _usage(j.get("usage") if isinstance(j, dict) else None, "input_tokens", "output_tokens")
     else:
         body = {"model": model, "messages": messages}
+        if output_limit is not None:
+            body["max_completion_tokens" if preset.id == "openai" else "max_tokens"] = output_limit
         if tools:
             body["tools"] = tools
             body["tool_choice"] = "auto"

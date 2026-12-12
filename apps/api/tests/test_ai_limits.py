@@ -300,7 +300,9 @@ class TestTasks:
         b = make(ai_client, "groq", label="B")
         assert complete(ai_client, task="chat")["provider"]["label"] == "A"
         r = ai_client.put("/api/v1/ai/chains/chat", json={"order": [b["id"]]})
-        assert r.status_code == 200 and r.json()["task_chains"] == {"verdict": None, "chat": [b["id"]]}
+        assert r.status_code == 200 and r.json()["task_chains"] == {
+            "verdict": None, "chat": [b["id"]], "post_trade_review": None,
+        }
         assert complete(ai_client, task="chat")["provider"]["label"] == "B"
         assert complete(ai_client, task="verdict")["provider"]["label"] == "A"  # the other task is untouched
         ai_client.put("/api/v1/ai/chains/chat", json={"order": None})

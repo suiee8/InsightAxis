@@ -27,9 +27,11 @@ from .config import Settings, get_settings
 from .evidence_archive import EvidenceArchive
 from .history import HistoryService
 from .ledger.edge import load_holdout
+from .ledger.post_trade_review import provider_review_loop
 from .ledger.replay_routes import router as replay_router
 from .ledger.routes import router as ledger_router
 from .ledger.service import LedgerService
+from .ledger.shadow_routes import router as shadow_router
 from .ledger.store import LedgerStore
 from .logging_setup import configure_logging
 from .market_scope import ACTIVE_MARKETS, active_market
@@ -134,6 +136,11 @@ def create_app(
         ledger_task = asyncio.create_task(
             app.state.ledger.loop(settings.ledger_interval_s), name="ledger-resolver"
         )
+        reviewer_task = None
+        if settings.learning_review_provider_enabled and settings.app_mode != "demo":
+            reviewer_task = asyncio.create_task(
+                provider_review_loop(ledger_store, app.state.ai), name="post-trade-review",
+            )
         app.state.clock.start()
         # Load exchange market lists in the background so the first search is fast.
         prewarm = asyncio.create_task(_prewarm(provs), name="prewarm-markets")
@@ -143,6 +150,9 @@ def create_app(
         finally:
             prewarm.cancel()
             ledger_task.cancel()
+            if reviewer_task is not None:
+                reviewer_task.cancel()
+                await asyncio.gather(reviewer_task, return_exceptions=True)
             await app.state.clock.stop()
             await app.state.relay.close()
             if owned:
@@ -160,6 +170,7 @@ def create_app(
     app.include_router(ops_router)
     app.include_router(ai_router)
     app.include_router(ledger_router)
+    app.include_router(shadow_router)
     app.include_router(replay_router)
     app.include_router(backtest_router)
     app.include_router(alerts_router)

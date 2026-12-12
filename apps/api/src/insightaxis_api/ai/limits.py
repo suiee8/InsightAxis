@@ -148,8 +148,11 @@ class Limiter:
 
     def reserve(self, pid: str) -> None:
         """Counts a request as sent. Called just before the call so concurrent callers see it."""
-        self._recent.setdefault(pid, deque()).append(self.clock())
+        self.note_request(pid)
         self.store.usage_add(self.day(), pid, requests=1)
+
+    def note_request(self, pid: str) -> None:
+        self._recent.setdefault(pid, deque()).append(self.clock())
 
     def record(
         self, pid: str, *, tokens_in: int, tokens_out: int, estimated: bool, failed: bool = False

@@ -29,6 +29,7 @@ def ops_status(request: Request) -> dict[str, Any]:
         "evidence_configured": state.settings.evidence_dir is not None,
         "ai_configured": state.ai.status()["configured"] > 0,
         "ai_test_at": max((r.get("at") or 0 for r in tests), default=0) or None,
+        "learning": state.ledger.store.shadow_health() | {"enabled": state.settings.learning_shadow_enabled},
         "alerts": {
             "rules": len(state.ledger.store.rules(enabled_only=True)),
             "push": len(state.ledger.store.subs()),

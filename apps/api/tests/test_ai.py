@@ -28,7 +28,10 @@ from insightaxis_api.ai.client import (
 )
 from insightaxis_api.ai.crypto import KeyBox, KeyDecryptError, load_master_secret
 from insightaxis_api.ai.presets import BY_ID, CHECKS, PRESETS
+from insightaxis_api.ai.service import AiService
+from insightaxis_api.ai.store import AiStore
 from insightaxis_api.config import Settings
+from insightaxis_api.ledger.post_trade_review import validate_review
 from insightaxis_api.main import create_app
 from insightaxis_api.store import CandleStore
 
@@ -91,6 +94,34 @@ def chat_smart(text: str = "ok") -> Callable[[dict[str, Any]], tuple[int, Any]]:
         return 200, {"choices": [{"message": {"role": "assistant", "content": text}}]}
 
     return h
+
+
+async def test_review_chain_uses_task_model_output_cap_and_retries_ungrounded_reply():
+    store = AiStore(":memory:")
+    mock = Mock()
+
+    def respond(req):
+        payload = req["json"]
+        assert payload["max_completion_tokens"] == 2000
+        answer = {"observations": ["invented" if payload["model"] == "review-first" else "evidence"], "hypotheses": []}
+        return 200, {"choices": [{"message": {"content": json.dumps(answer)}}],
+                     "usage": {"prompt_tokens": 50, "completion_tokens": 12}}
+
+    mock.routes["/chat/completions"] = respond
+    svc = AiService(store, KeyBox(b"A" * 32), mock, timeout_s=1, allow_private=False)
+    providers = [svc.create({"preset": "openai", "model": "normal", "key": SENTINEL,
+                             "task_models": {"post_trade_review": f"review-{name}"}})
+                 for name in ("first", "second")]
+    svc.set_task_chain("post_trade_review", [p["id"] for p in providers])
+    messages = [{"role": "user", "content": "evidence"}]
+    blocked = await svc.complete(messages, None, "post_trade_review")
+    assert not blocked["ok"] and not mock.calls
+    result = await svc.complete(messages, None, "post_trade_review",
+                                review=lambda content: validate_review(content, {"evidence": 1}))
+    assert result["validated_review"]["observations"] == ["evidence"]
+    assert [req["json"]["model"] for req in mock.calls] == ["review-first", "review-second"]
+    assert sum(row["tokens_in"] + row["tokens_out"] for row in store.usage_day(svc.limiter.day())) == 124
+    store.close()
 
 
 @pytest.fixture

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { internalApi, runAnalysis } from "./analysis";
+import { internalApi, LIVE_ENGINE_FINGERPRINT, runAnalysis } from "./analysis";
 import type { AnalyzeRequest } from "./analysis-input";
 import { authHeaders } from "./token";
 
@@ -39,6 +39,33 @@ export async function runPaperOnce(f: typeof fetch = fetch, analyze = runAnalysi
   await post(f, "finish", { lease_id, bar, ...finish });
 }
 
+type ShadowClaim = { id: string; lease: string; venue: string; symbol: string; bar_at: number };
+
+export async function runShadowOnce(f: typeof fetch = fetch, analyze = runAnalysis): Promise<void> {
+  const send = async (name: string, body: object) => {
+    const response = await f(`${internalApi()}/api/v1/learning/shadow/${name}`, {
+      method: "POST", headers: { "content-type": "application/json", ...authHeaders() },
+      body: JSON.stringify(body), cache: "no-store", signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) throw new Error(`Shadow observer ${name}: HTTP ${response.status}`);
+    return response.json();
+  };
+  const job = await send("claim", { engine: LIVE_ENGINE_FINGERPRINT }) as ShadowClaim | null;
+  if (!job) return;
+  const { id, lease, venue, symbol } = job;
+  try {
+    await analyze({ venue, symbol, timeframe: "4h" }, { fetch: f, save: false, shadow: async (verdict, snapshot) => {
+      await send("finish", { id, lease, verdict: {
+        asOf: verdict.asOf, plan: verdict.plan, confidenceScore: verdict.confidenceScore,
+        setup: verdict.setup, packetHash: verdict.packetHash, analysisSnapshot: snapshot,
+        planWinProbability: verdict.planWinProbability ?? null,
+      } });
+    } });
+  } catch {
+    await send("finish", { id, lease, verdict: null });
+  }
+}
+
 let started = false;
 
 export function startPaperLoop(): void {
@@ -48,6 +75,11 @@ export function startPaperLoop(): void {
   setInterval(async () => {
     if (busy) return;
     busy = true;
+    try {
+      await runShadowOnce();
+    } catch {
+      // The research worker has a separate durable lease and can retry independently.
+    }
     try {
       await runPaperOnce();
     } catch {

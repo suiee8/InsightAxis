@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { runPaperOnce } from "./paper-loop";
+import { runPaperOnce, runShadowOnce } from "./paper-loop";
 
 const claim = { venue: "binance", symbol: "BTC/USDT", timeframe: "4h", lease_id: "a".repeat(32), bar: 1234 };
 
@@ -37,4 +37,24 @@ it("keeps data-quality failures visible without submitting a verdict receipt", a
     return Response.json({ saved: true });
   }) as unknown as typeof fetch;
   await runPaperOnce(f, analyze);
+});
+
+it("uses the isolated shadow lease and disables normal verdict saves for all four markets", async () => {
+  for (const symbol of ["BTC/USDT", "ETH/USDT", "XAU/USDT:USDT", "XAG/USDT:USDT"]) {
+    const requests: string[] = [];
+    const f = vi.fn(async (input: string | URL | Request) => {
+      const path = new URL(String(input)).pathname;
+      requests.push(path);
+      if (path.endsWith("/claim")) return Response.json({ id: "study", lease: "claim", venue: "binance", symbol });
+      return Response.json({ recorded: true });
+    }) as unknown as typeof fetch;
+    const analyze = vi.fn(async (_req, opts) => {
+      expect(opts.save).toBe(false);
+      expect(opts.paperVerdictId).toBeUndefined();
+      await opts.shadow({ asOf: 123, plan: null, packetHash: "packet", confidenceScore: 0, setup: "none" }, {});
+    });
+    await runShadowOnce(f, analyze as unknown as Parameters<typeof runShadowOnce>[1]);
+    expect(analyze).toHaveBeenCalledWith({ venue: "binance", symbol, timeframe: "4h" }, expect.anything());
+    expect(requests).toEqual(["/api/v1/learning/shadow/claim", "/api/v1/learning/shadow/finish"]);
+  }
 });

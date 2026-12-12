@@ -148,8 +148,7 @@ export function TaskChains({ status, providers, onChanged }: { status: StatusVie
     <section aria-labelledby="chains-title" className="ai-block">
       <h2 id="chains-title">Fallback order per task</h2>
       <p className="ai-sub">
-        By default every task uses the provider order above. Give a task its own order to keep, for example, a fast cheap model for chat and a stronger one for verdicts. A provider left out of a task&rsquo;s
-        order is not used for it. Test connection checks the model used for verdicts; a separate chat model is not tested on its own.
+        Verdicts and chat use the provider order by default. Weekly reviews require their own chain and server opt-in. Test connection checks the verdict model.
       </p>
       {err ? (
         <p className="vd-error" role="alert">
@@ -158,14 +157,14 @@ export function TaskChains({ status, providers, onChanged }: { status: StatusVie
       ) : null}
       {TASKS.map((t) => {
         const own = status.task_chains[t.id] ?? null;
-        const order = own ?? providers.map((p) => p.id);
+        const order = own ?? (t.id === "post_trade_review" ? [] : providers.map((p) => p.id));
         const label = (id: string): string => providers.find((p) => p.id === id)?.label ?? id;
         const model = (id: string): string => status.chains[t.id]?.find((c) => c.id === id)?.model ?? "";
         const left = providers.filter((p) => !order.includes(p.id));
         return (
           <div key={t.id} className="ai-task" data-task={t.id}>
             <h3>
-              {t.label} <span className="ai-meta">{own ? "own order" : "provider order"}</span>
+              {t.label} <span className="ai-meta">{own ? "own order" : t.id === "post_trade_review" ? "choose providers" : "provider order"}</span>
             </h3>
             <ol className="ai-list">
               {order.map((id, i) => (
@@ -199,7 +198,7 @@ export function TaskChains({ status, providers, onChanged }: { status: StatusVie
             ) : null}
             {own ? (
               <button type="button" className="ai-btn" onClick={() => void put(t.id, null)}>
-                Use the provider order
+                {t.id === "post_trade_review" ? "Disable review chain" : "Use the provider order"}
               </button>
             ) : null}
           </div>

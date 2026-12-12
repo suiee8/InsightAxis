@@ -76,10 +76,11 @@ export interface RunOptions {
   sample?: typeof sampleBook;
   save?: boolean;
   paperVerdictId?: string;
+  shadow?: (verdict: Verdict, snapshot: AnalysisSnapshot) => Promise<void>;
 }
 
 // The live analyst uses inputs that the ordinary closed-bar replay does not have.
-const LIVE_ENGINE_FINGERPRINT = createHash("sha256")
+export const LIVE_ENGINE_FINGERPRINT = createHash("sha256")
   .update(`insightaxis/live-analyst/v3:${engineFingerprint()}`)
   .digest("hex")
   .slice(0, 16);
@@ -102,7 +103,7 @@ function checkedBars(response: CandlesResponse, req: AnalyzeRequest): Bar[] {
 export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): Promise<LiveVerdict> {
   if (!activeMarket(req.venue, req.symbol)) throw new AnalysisError("Market not supported.", 404);
   const f = opts.fetch ?? fetch;
-  const paper = Boolean(opts.paperVerdictId);
+  const paper = Boolean(opts.paperVerdictId || opts.shadow);
   const scope = paper ? "&paper_live=true" : "";
   const main = await getJson<CandlesResponse>(f, candlesPath(req, req.timeframe, 1000) + scope).catch(error => {
     if (error instanceof AnalysisError) throw error;
@@ -153,9 +154,10 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
 
   let analysisSnapshot: AnalysisSnapshot | undefined;
   const verdict = await analyze({ instrument, timeframe: req.timeframe, tfMs: timeframeMs(req.timeframe), bars, lastPrice, mtf, strongGate, requireHigherTimeframeForHighConfidence: true, fetchers, ...(opts.now ? { now: opts.now } : {}), llm, toolCalling }, (packet, prepared) => {
-    if (opts.save !== false) analysisSnapshot = captureAnalysis(packet, prepared.atr,
-      { timeframe: req.timeframe, bars }, prepared.ctx.mtf ?? [], false);
+    if (opts.save !== false || opts.shadow) analysisSnapshot = captureAnalysis(packet, prepared.atr,
+      { timeframe: req.timeframe, bars }, prepared.ctx.mtf ?? [], Boolean(opts.shadow));
   });
+  if (opts.shadow && analysisSnapshot) await opts.shadow(verdict, analysisSnapshot);
   // Replayed history of this market and setup, for the card. Never part of the packet a model sees.
   if (!paper) try {
     const q = new URLSearchParams({ venue: req.venue, symbol: req.symbol, timeframe: req.timeframe, setup: verdict.setup, score: String(verdict.confidenceScore) });
