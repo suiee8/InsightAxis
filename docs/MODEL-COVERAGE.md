@@ -1,63 +1,48 @@
-# Phase 23 public archive coverage
+# Phase 24 M-A1 coverage
 
-Exclusive cutoff 2026-12-12 UTC. Input manifest SHA-256 `f6876aa12f636f47df41d3ff668ddcc7726d17b33fbf2ad0783699412cac07c9`. Binance USD-M perpetuals, 10 bp fee and 2 bp slippage per side for later simulation. No strategy returns are estimated here.
+Development only. All dates UTC through 11 December 2026. Full days by interval and 5m reference series. OI counts complete 5m days. Funding counts accepted settlement events. No spot or futures substitution.
 
-Excluded [2025-03-01, 2026-11-01) before retrieval for every source. 2019 onward for crypto and November 2026 onward for metals. No A1 spot exclusions were opened. No cross-product substitution.
+| USD-M | Year | Requested days | 5m | 15m | 1h | 4h | 1d | Mark | Index | OI | Funding |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| BTCUSDT | 2019 | 122 | 114 | 92 | 92 | 92 | 92 | 8 | 8 | 0 | 276 |
+| BTCUSDT | 2020 | 366 | 366 | 366 | 366 | 366 | 366 | 304 | 304 | 0 | 1098 |
+| BTCUSDT | 2021 | 365 | 365 | 365 | 365 | 365 | 365 | 334 | 365 | 180 | 1095 |
+| BTCUSDT | 2022 | 365 | 365 | 304 | 304 | 304 | 304 | 303 | 273 | 44 | 1095 |
+| BTCUSDT | 2023 | 365 | 365 | 335 | 335 | 335 | 304 | 307 | 277 | 357 | 1095 |
+| BTCUSDT | 2024 | 366 | 366 | 335 | 335 | 335 | 366 | 366 | 366 | 62 | 1098 |
+| BTCUSDT | 2025 | 365 | 365 | 303 | 334 | 334 | 334 | 365 | 365 | 0 | 1095 |
+| BTCUSDT | 2026 | 345 | 345 | 345 | 345 | 345 | 345 | 315 | 315 | 68 | 1035 |
+| ETHUSDT | 2019 | 122 | 34 | 0 | 0 | 0 | 0 | 8 | 8 | 0 | 93 |
+| ETHUSDT | 2020 | 366 | 366 | 366 | 366 | 366 | 366 | 304 | 304 | 0 | 1098 |
+| ETHUSDT | 2021 | 365 | 365 | 337 | 306 | 306 | 306 | 365 | 365 | 25 | 1095 |
+| ETHUSDT | 2022 | 365 | 365 | 273 | 304 | 304 | 304 | 303 | 303 | 44 | 1095 |
+| ETHUSDT | 2023 | 365 | 365 | 335 | 335 | 335 | 304 | 307 | 307 | 357 | 1095 |
+| ETHUSDT | 2024 | 366 | 366 | 335 | 335 | 335 | 366 | 366 | 366 | 62 | 1098 |
+| ETHUSDT | 2025 | 365 | 365 | 303 | 334 | 334 | 334 | 365 | 365 | 0 | 1095 |
+| ETHUSDT | 2026 | 345 | 345 | 345 | 345 | 345 | 345 | 315 | 315 | 67 | 1035 |
+| XAUUSDT | 2026 | 345 | 345 | 314 | 314 | 345 | 345 | 315 | 315 | 68 | 1890 |
+| XAGUSDT | 2026 | 345 | 338 | 338 | 338 | 338 | 338 | 308 | 308 | 68 | 1704 |
 
-Days count requested eligible calendar days. The interval columns count usable candles. Checks count matching native coarse archives. F and M count verified funding events and 5m metrics rows. F− and M− count excluded monthly and daily archives. Funding for the incomplete final month is unavailable in this monthly feed. Off counts 5m opens during underlying off-hours on metals only.
+Manifest SHA-256 `94dc3870801111ba126240e0c832aa2dd297f48b9819d66ab4f7ac746485b5f6`. [Earlier coverage](MODEL-COVERAGE-PHASE23.md).
 
-| Perp | Year | Days | 5m | 15m | 1h | 4h | 1d | Checks | F | F− | M | M− | Off |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| BTCUSDT | 2019 | 365 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | 0 | 365 | — |
-| BTCUSDT | 2020 | 366 | 105408 | 35136 | 8784 | 2196 | 366 | 48 | 1098 | 0 | 0 | 366 | — |
-| BTCUSDT | 2021 | 365 | 105120 | 35040 | 8760 | 2190 | 365 | 48 | 1095 | 0 | 51840 | 185 | — |
-| BTCUSDT | 2022 | 365 | 105120 | 29184 | 7296 | 1824 | 304 | 40 | 1095 | 0 | 12672 | 321 | — |
-| BTCUSDT | 2023 | 365 | 105120 | 32160 | 8040 | 2010 | 304 | 43 | 1095 | 0 | 102816 | 8 | — |
-| BTCUSDT | 2024 | 366 | 105408 | 32160 | 8040 | 2010 | 366 | 45 | 1098 | 0 | 17856 | 304 | — |
-| BTCUSDT | 2025 | 59 | 16992 | 2688 | 672 | 168 | 28 | 4 | 177 | 0 | 0 | 59 | — |
-| BTCUSDT | 2026 | 41 | 11808 | 3936 | 984 | 246 | 41 | 48 | 90 | 0 | 0 | 41 | — |
-| ETHUSDT | 2019 | 365 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | 0 | 365 | — |
-| ETHUSDT | 2020 | 366 | 105408 | 35136 | 8784 | 2196 | 366 | 48 | 1098 | 0 | 0 | 366 | — |
-| ETHUSDT | 2021 | 365 | 105120 | 32352 | 7344 | 1836 | 306 | 41 | 1095 | 0 | 7200 | 340 | — |
-| ETHUSDT | 2022 | 365 | 105120 | 26208 | 7296 | 1824 | 304 | 39 | 1095 | 0 | 12672 | 321 | — |
-| ETHUSDT | 2023 | 365 | 105120 | 32160 | 8040 | 2010 | 304 | 43 | 1095 | 0 | 102816 | 8 | — |
-| ETHUSDT | 2024 | 366 | 105408 | 32160 | 8040 | 2010 | 366 | 45 | 1098 | 0 | 17856 | 304 | — |
-| ETHUSDT | 2025 | 59 | 16992 | 2688 | 672 | 168 | 28 | 4 | 177 | 0 | 0 | 59 | — |
-| ETHUSDT | 2026 | 41 | 11808 | 3936 | 984 | 246 | 41 | 48 | 90 | 0 | 0 | 41 | — |
-| XAGUSDT | 2026 | 41 | 11808 | 3936 | 984 | 246 | 41 | 48 | 180 | 0 | 0 | 41 | 3624 |
-| XAUUSDT | 2026 | 41 | 11808 | 3936 | 984 | 246 | 41 | 48 | 180 | 0 | 0 | 41 | 3624 |
+## Excluded native conflicts
 
-## Funding cross-check
+- BTCUSDT · 15m 2019-09-01, 1h 2019-09-01, 4h 2019-09-01, 1d 2019-09-01, 15m 2022-06-01, 1h 2022-06-01, 4h 2022-06-01, 1d 2022-06-01, 15m 2022-07-01, 1h 2022-07-01, 4h 2022-07-01, 1d 2022-07-01, 1d 2023-08-01, 15m 2023-11-01, 1h 2023-11-01, 4h 2023-11-01, 1d 2023-11-01, 15m 2024-10-01, 1h 2024-10-01, 4h 2024-10-01, 15m 2025-01-01, 1h 2025-01-01, 4h 2025-01-01, 1d 2025-01-01, 15m 2025-08-01
+- ETHUSDT · 15m 2019-11-01, 1h 2019-11-01, 4h 2019-11-01, 1d 2019-11-01, 15m 2019-12-01, 1h 2019-12-01, 4h 2019-12-01, 1d 2019-12-01, 15m 2021-02-01, 1h 2021-02-01, 4h 2021-02-01, 1d 2021-02-01, 1h 2021-05-01, 4h 2021-05-01, 1d 2021-05-01, 15m 2022-05-01, 15m 2022-06-01, 1h 2022-06-01, 4h 2022-06-01, 1d 2022-06-01, 15m 2022-07-01, 1h 2022-07-01, 4h 2022-07-01, 1d 2022-07-01, 1d 2023-08-01, 15m 2023-11-01, 1h 2023-11-01, 4h 2023-11-01, 1d 2023-11-01, 15m 2024-10-01, 1h 2024-10-01, 4h 2024-10-01, 15m 2025-01-01, 1h 2025-01-01, 4h 2025-01-01, 1d 2025-01-01, 15m 2025-08-01
+- XAUUSDT · 15m 2026-01-01, 1h 2026-01-01
+- XAGUSDT · none
 
-- comparable · 36 monthly archives
-- missing_marks · 92 monthly archives
+## Continuous history ending at the cutoff
 
-## Archive exceptions
+| Contract | 5m | 15m | 1h | 4h | 1d |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| BTCUSDT | 2651 | 467 | 679 | 679 | 679 |
+| ETHUSDT | 2571 | 467 | 679 | 679 | 679 |
+| XAUUSDT | 345 | 314 | 314 | 345 | 345 |
+| XAGUSDT | 338 | 338 | 338 | 338 | 338 |
 
-- 15m http_404 · 24 partitions
-- 15m native mismatch · 12 partitions
-- 1d http_404 · 24 partitions
-- 1d native mismatch · 12 partitions
-- 1h http_404 · 24 partitions
-- 1h native mismatch · 12 partitions
-- 4h http_404 · 24 partitions
-- 4h native mismatch · 12 partitions
-- 5m http_404 · 24 partitions
-- fundingRate http_404 · 24 partitions
-- metrics flagged duplicate_timestamps · 233 partitions
-- metrics flagged duplicate_timestamps,metrics_alignment,missing_partition_edges · 1 partitions
-- metrics flagged duplicate_timestamps,missing_intervals · 21 partitions
-- metrics flagged duplicate_timestamps,missing_intervals,missing_metric_values · 3 partitions
-- metrics flagged duplicate_timestamps,missing_intervals,missing_partition_edges · 1 partitions
-- metrics flagged duplicate_timestamps,missing_metric_values · 4 partitions
-- metrics flagged missing_intervals · 46 partitions
-- metrics flagged missing_intervals,missing_metric_values · 2 partitions
-- metrics flagged missing_intervals,timestamp_reversals · 2 partitions
-- metrics flagged missing_metric_values · 660 partitions
-- metrics flagged missing_metric_values,timestamp_reversals · 10 partitions
-- metrics flagged missing_partition_edges · 2 partitions
-- metrics flagged timestamp_reversals · 876 partitions
-- metrics http_404 · 1674 partitions
+The [importer](../scripts/research/ma1_data.py) reuses eligible verified Phase 23 parents read-only. It checks new Binance Vision USD-M ZIP files against the exchange checksum and records converted Parquet hashes. Only complete UTC days contribute. Coarse contract candles require complete 5m parents and matching native OHLC and volume checks. Mismatches quarantine the interval for that partition.
 
-Calendar `dukascopy-us-holiday-2026-12-12-v1`. [Source policy, reproducibility and limitations](MODEL-SOURCES.md).
-Each accepted coarse candle uses complete 5m parents. A native mismatch excludes that interval for the whole partition. Raw flags and dates remain in local receipts. Unpublished observations, missing mark prices and unresolved funding cannot qualify for replay.
+The [fallback](../scripts/research/ma1_rest.py) stores the exact public HTTP response compressed locally with request URL, status, retrieval time and local SHA-256. REST lacks an exchange-signed archive checksum. No interpolation or rewriting of archives was allowed. Separate bounded requests covered missing contract, mark and index archives, silver's partial first month, mismatched candle dates, funding events and recent OI. Raw comparisons against mismatched candles returned 125 matching and 29 differing day/interval responses including repeat checks. No disagreement was overridden. REST recovered 114 BTC and 34 ETH full 5m days in 2019. The OI endpoint rejected historical probes with HTTP 400. Older missing OI days remain absent. The gate rejects reversals even when all 288 rows exist. Settlement rates with missing marks can inform timestamped context but cannot establish net returns for affected windows.
+
+The [metals calendar](../apps/api/src/insightaxis_api/metals_session.py) labels underlying off-hours only in its reviewed date range. Other dates are unknown. XAU/USD and XAG/USD spot remain separate and unavailable under the [source review](MODEL-SOURCES.md). The final historical day is 11 December 2026. These histories are development data only.
