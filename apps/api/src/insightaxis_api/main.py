@@ -31,6 +31,7 @@ from .ledger.post_trade_review import provider_review_loop
 from .ledger.quant_routes import router as quant_router
 from .ledger.quant_studies import QuantStudies
 from .ledger.quant_worker import run_quant
+from .ledger.manual_perp import run_manual
 from .ledger.replay_routes import router as replay_router
 from .ledger.routes import router as ledger_router
 from .ledger.service import LedgerService
@@ -148,6 +149,11 @@ def create_app(
             ), name="shadow-settlement",
         )
         reviewer_task = None
+        manual_task = None
+        if settings.app_mode != "demo":
+            manual_task = asyncio.create_task(
+                run_manual(app.state.quant, app.state.history), name="discretionary-paper",
+            )
         quant_task = None
         if settings.learning_shadow_enabled and settings.app_mode != "demo":
             quant_task = asyncio.create_task(
@@ -167,6 +173,9 @@ def create_app(
             prewarm.cancel()
             ledger_task.cancel()
             shadow_task.cancel()
+            if manual_task is not None:
+                manual_task.cancel()
+                await asyncio.gather(manual_task, return_exceptions=True)
             if quant_task is not None:
                 quant_task.cancel()
                 await asyncio.gather(quant_task, return_exceptions=True)

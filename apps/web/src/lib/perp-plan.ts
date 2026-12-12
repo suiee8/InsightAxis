@@ -2,7 +2,13 @@ import type { OverlayItem } from "@insightaxis/agent";
 
 export type ModelStatus = { model:string; status:"enabled"|"disabled"|"unavailable"; reason:string; valid:boolean; trials:string[] };
 export type PlanScore = { probability:number; interval:[number, number]; expected:number; bound:[number,number]; n:number };
+export type Barrier = {
+  trial:string; side:"long"|"short"; multiple:number; n:number; matched:number; probability:number;
+  interval?:[number,number]; expected?:number; bound?:[number,number]; stress?:number;
+  start:number; last:number; mae:number[]; mfe:number[]; reason:string; carry?:number;
+};
 export type Candidate = {
+  base?:Barrier; breakeven?:number; multiple?:number;
   id:string; side:"long"|"short"; kind:"market"|"limit"; entry:number; stop:number;
   targets:number[]; rr:number[]; costShare:number; score:PlanScore|null; reasons:string[];
 };
@@ -12,6 +18,7 @@ export type PaperPlan = {
   levels:number[]; atr:number; sigma:number|null; candidates:Candidate[]; chosen:Candidate|null;
   models:ModelStatus[]; report:string|null; hash:string; fingerprint:string; n:number; start:number;
   source:string; summary:string|null; overlay:OverlayItem[]; reasons:string[];
+  preview?:Candidate|null; ewmaDays?:number;
 };
 
 export function rank(rows:Candidate[]) {

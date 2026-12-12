@@ -15,6 +15,7 @@ from ..market_scope import MARKETS
 from ..provenance import json_sha256
 from ..timeframes import Timeframe, last_closed_open
 from .resolve import HORIZON_BARS
+from .manual_perp import SCHEMA as MANUAL_SCHEMA
 from .shadow_policy import ADMISSION_MS, STUDY_HASH
 
 INTERVALS = (Timeframe.M15, Timeframe.H1, Timeframe.H4, Timeframe.D1)
@@ -64,7 +65,7 @@ class QuantStudies:
         self.path = path
         with self.connect() as db:
             db.execute("PRAGMA journal_mode=WAL")
-            db.executescript(SCHEMA)
+            db.executescript(SCHEMA + MANUAL_SCHEMA)
 
     @contextmanager
     def connect(self):

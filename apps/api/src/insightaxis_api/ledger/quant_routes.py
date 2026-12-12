@@ -16,6 +16,7 @@ from ..market_scope import require_active_market
 from ..security import require_token
 from ..timeframes import Timeframe, last_closed_open
 from . import perp_models as perp
+from . import manual_perp, development_models
 from .quant_research import research_summary
 from .quant_studies import INTERVALS, MAX_LOCAL_BYTES
 
@@ -129,7 +130,7 @@ def _scope(symbol: str, timeframe: Timeframe):
 
 
 def _intervals(tf: Timeframe):
-    return dict.fromkeys((tf, Timeframe.D1, Timeframe.H4, Timeframe.H1, Timeframe.M15))
+    return dict.fromkeys((tf, Timeframe.D1, Timeframe.H4, Timeframe.H1, Timeframe.M15, Timeframe.M5))
 
 
 @router.post("/warm", dependencies=[Guard])
@@ -149,7 +150,7 @@ async def warm(request: Request, symbol: str, timeframe: Timeframe):
     provider = state.providers["binance"]
 
     async def refresh(tf):
-        limit = 1000 if tf == timeframe else 300
+        limit = 1000 if tf in (timeframe, Timeframe.M5) else 300
         end = last_closed_open(tf, now, provider.settle_ms)
         since = max(perp.EARLIEST, end - (limit - 1) * tf.ms)
         if since <= end:
@@ -177,7 +178,7 @@ async def frame(request: Request, symbol: str, timeframe: Timeframe):
     series = {}
     for tf in _intervals(timeframe):
         end = last_closed_open(tf, now, state.providers["binance"].settle_ms)
-        limit = 1000 if tf == timeframe else 300
+        limit = 1000 if tf in (timeframe, Timeframe.M5) else 300
         start = max(perp.EARLIEST, end - (limit - 1) * tf.ms)
         if start > end:
             continue
@@ -208,7 +209,7 @@ async def frame(request: Request, symbol: str, timeframe: Timeframe):
         "context": info,
         "offHours": underlying_off_hours(symbol, now),
         "calendar": CALENDAR,
-        **await asyncio.to_thread(perp.status, root, symbol, timeframe.value),
+        **await asyncio.to_thread(development_models.status, root, symbol, timeframe.value),
     }
 
 
@@ -225,7 +226,7 @@ class JournalSnapshot(BaseModel):
 def save_snapshot(request: Request, row: JournalSnapshot):
     _scope(row.symbol, row.timeframe)
     now = int(time.time() * 1000)
-    if not 0 <= now - row.captured < 60_000 or row.body.get("report") not in (None, perp.REPORT):
+    if not 0 <= now - row.captured < 60_000 or row.body.get("report") not in (None, perp.REPORT, development_models.REPORT):
         raise HTTPException(422, "Snapshot expired or unknown.")
     if (
         row.body.get("chosen") is not None
@@ -270,6 +271,18 @@ def track(request: Request, receipt: Digest):
                 (now, outcome, receipt),
             )
     return {"id": receipt, "tracked": True}
+
+
+@router.post("/manual/{receipt}/{candidate}", dependencies=[Guard])
+def manual(request: Request, receipt: Digest, candidate: Digest):
+    if request.app.state.settings.app_mode == "demo":
+        raise HTTPException(403, "Paper tracking unavailable in demo.")
+    return manual_perp.record(request.app.state.quant, receipt, candidate, int(time.time()*1000))
+
+
+@router.get("/manual")
+def manual_results(request: Request):
+    return manual_perp.results(request.app.state.quant)
 
 
 @router.get("/journal")

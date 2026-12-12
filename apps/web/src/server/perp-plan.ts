@@ -9,6 +9,7 @@ import { defaultPrecision, timeframeMs, toBars, type AnalyzeRequest, type Candle
 
 type Frame = {
   symbol:string; timeframe:string; observed:number; context:PaperPlan["context"]; models:ModelStatus[];
+  barriers?:import("@/lib/perp-plan").Barrier[];
   series:Partial<Record<Timeframe,CandlesPayload>>; report:string|null; offHours:boolean|null; calendar:string;
 };
 type Forecast = { sigma:number; mae75?:number; mfe50?:number; scores:Record<string,PlanScore> };
@@ -130,14 +131,50 @@ export function layers(bars:Bar[], span:number, context:PaperPlan["context"], fo
   return {atr,levels:[...new Set(levels)],trend,candidates,chosen,overlay:items};
 }
 
-export async function analyzePerp(req:AnalyzeRequest): Promise<PaperPlan> {
+export function ewma(bars:Bar[], span:number, close:number) {
+  const day=86400000;
+  let variance=0, days=0;
+  for(let i=1;i+287<bars.length;i++) {
+    if(bars[i]!.t%day || bars[i]!.t+day>close) continue;
+    let rv=0;
+    for(let j=i;j<i+288;j++) rv+=Math.log(bars[j]!.c/bars[j-1]!.c)**2;
+    variance=days ? .94*variance+.06*rv:rv;
+    days++;
+  }
+  const latest=bars.at(-1);
+  const current=latest && latest.t+300000>=Math.floor(close/day)*day;
+  return {days,sigma:days && current && variance>0 ? Math.sqrt(variance*48*span/day):null};
+}
+
+export function barrierLadder(price:number,atr:number,sigma:number|null,samples:Frame["barriers"],tf:string) {
+  const rows:Candidate[]=[];
+  for(const side of ["long","short"] as const) for(const multiple of (["5m","15m"].includes(tf)?[1,2]:[2])) {
+    const sign=side==="long"?1:-1;
+    const targets=[multiple,multiple+1,multiple+2].map(r=>price+sign*r*atr);
+    if(Math.min(...targets,price-atr)<=0)continue;
+    const riskCost=.0012*(price+targets[0]!)/atr;
+    const base=samples?.find(s=>s.side===side && s.multiple===multiple);
+    const id=hash(["M-A1",tf,side,price,atr,multiple,base?.trial]);
+    const row=evaluateCandidate({side,entry:price,stop:price-sign*atr,targets,kind:"market",id},atr,sigma,null);
+    row.reasons=row.reasons.filter(reason=>reason!=="Calibrated evidence unavailable");
+    if(!base?.bound)row.reasons.push("Insufficient comparable outcomes");
+    else if(base.bound[0]<=0)row.reasons.push("Lower bound at or below zero");
+    if(base && base.probability<.55)row.reasons.push("Base rate below 55%");
+    row.reasons.push("No qualified paired replay");
+    rows.push({...row,base,multiple,breakeven:(1+riskCost)/(1+multiple)});
+  }
+  return rows.sort((a,b)=>(b.base?.bound?.[0]??-Infinity)-(a.base?.bound?.[0]??-Infinity)
+    || a.costShare-b.costShare || a.id.localeCompare(b.id));
+}
+
+export async function analyzePerp(req:AnalyzeRequest, clock:()=>number=Date.now): Promise<PaperPlan> {
   const market=activeMarket(req.venue,req.symbol);
   if(!market || market.marketType!=="perp") throw new AnalysisError("Perpetual required.",422);
   const query=new URLSearchParams({symbol:req.symbol,timeframe:req.timeframe});
   const res=await fetch(internalApi()+quant+"frame?"+query,{headers:authHeaders(),cache:"no-store",signal:AbortSignal.timeout(1100)}).catch(()=>null);
   if(!res?.ok) throw new AnalysisError("The verified candle cache is unavailable. Retry after the background refresh.",503);
   const frame=await res.json() as Frame;
-  const now=Date.now();
+  const now=clock();
   if(frame.symbol!==req.symbol || frame.timeframe!==req.timeframe || frame.observed>now+1000 || now-frame.observed>3000)
     throw new AnalysisError("The cached frame does not match this request.",503);
   function check(tf:Timeframe) {
@@ -163,19 +200,30 @@ export async function analyzePerp(req:AnalyzeRequest): Promise<PaperPlan> {
   }, (packet,prepared)=>{
     regime=captureAnalysis(packet,prepared.atr,{timeframe:req.timeframe,bars},prepared.ctx.mtf??[],true).regime??"unavailable";
   }):null;
-  // This immutable trial family has no passing forecast or classifier.
   const layer=layers(bars,span,ctx,null,regime);
+  const closed=last.t+span;
+  const {sigma,days}=ewma(req.timeframe==="5m"?bars:check("5m"),span,closed);
+  const rows=barrierLadder(last.c,layer.atr,sigma,frame.barriers,req.timeframe);
+  const preview=rows[0]??null;
+  layer.candidates=rows;
+  layer.chosen=null;
+  if(sigma) for(const sign of [-1,1]){
+    const price=last.c*(1+sign*sigma);
+    if(price>0)layer.overlay.push({id:"ewma."+sign,group:"forecast",kind:"line",tone:"wave",price,
+      label:"EWMA · 48 bars",from:last.t,facts:[hash(frame.series["5m"])]});
+  }
+  if(preview) layer.overlay.push(...positionItems(preview,last.t,true));
   const recent=bars.slice(-20);
   const vol=recent.reduce((s,b)=>s+b.v,0);
   const taker=vol>0&&recent.every(b=>b.bv!=null)?2*recent.reduce((s,b)=>s+b.bv!,0)/vol-1:null;
-  const inputHash=hash(["perp-paper-v1",frame.series,frame.context,frame.calendar,frame.offHours,frame.report,engineFingerprint(),layer.candidates]);
+  const inputHash=hash(["M-A1",frame.series,frame.context,frame.calendar,frame.offHours,frame.report,engineFingerprint(),layer.candidates]);
   const id=hash([req.symbol,req.timeframe,last.t,inputHash]);
   const plan:PaperPlan={...layer,id,saved:false,symbol:req.symbol,timeframe:req.timeframe,asOf:last.t,observed:frame.observed,
-    verdict:layer.chosen?layer.chosen.side:"No trade",regime,context:{...ctx,taker},offHours:frame.offHours,calendar:frame.calendar,
+    verdict:"No trade",regime,context:{...ctx,taker},offHours:frame.offHours,calendar:frame.calendar,preview,ewmaDays:days,
     source:"Binance USD-M · closed candles",hash:inputHash,fingerprint:engineFingerprint(),n:bars.length,start:bars[0]!.t,
-    models:frame.models,report:frame.report,sigma:null,summary:verdict?.summary??null,
-    reasons:layer.chosen?[]:["No eligible volatility and probability estimates.",
-      ...(!layer.candidates.length?["Insufficient confirmed levels for three targets."]:[]),
+    models:frame.models,report:frame.report,sigma,summary:verdict?.summary??null,
+    reasons:[preview?.base?.bound && preview.base.bound[0]<=0 ? "No trade (expected value after costs is not positive)" :
+      "Insufficient evidence for a positive net return. Historical previews are discretionary only.",
       ...(!verdict?["The engine needs more closed bars for Elliott Wave and indicator context."]:[])],
     overlay:[...layer.overlay,...(verdict?.overlay??[]).filter(x=>["ew","patterns"].includes(x.group))]};
   const receipt=await fetch(internalApi()+quant+"snapshot",{method:"POST",headers:{...authHeaders(),"content-type":"application/json"},
