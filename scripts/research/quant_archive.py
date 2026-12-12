@@ -17,7 +17,9 @@ from calibration_data import BASE, MARKETS, digest, get
 ROOT = Path("data/quant-research")
 BUDGET = 1536 * 1024**2
 DAY = 86_400_000
-INTERVALS = {"1m": 60_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": DAY}
+INTERVALS = {"1m": 60_000, "3m": 180_000, "5m": 300_000, "15m": 900_000, "30m": 1_800_000,
+             "1h": 3_600_000, "2h": 7_200_000, "4h": 14_400_000, "6h": 21_600_000, "12h": 43_200_000,
+             "1d": DAY}
 
 
 def epoch(day: date) -> int:
@@ -133,7 +135,7 @@ def update(symbols: list[str], until: date, recent: int | None, interval: str) -
                 gaps.append("storage_limit")
                 break
             counts = {tf: len(list(aggregate(rows, INTERVALS[interval], ms))) for tf, ms in INTERVALS.items()
-                      if ms >= INTERVALS[interval]}
+                      if ms >= INTERVALS[interval] and ms % INTERVALS[interval] == 0}
             receipts.append({"period": period[1], "sha256": sha, "first": rows[0][0], "last": rows[-1][0],
                              "counts": counts, "rejected_rows": rejected,
                              "missing_source_bars": ((epoch(period[3]) - epoch(period[2])) // INTERVALS[interval]) - len(rows)})
