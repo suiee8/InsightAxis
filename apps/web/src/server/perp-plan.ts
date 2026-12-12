@@ -28,7 +28,7 @@ export function evaluateCandidate(input:Pick<Candidate,"id"|"side"|"kind"|"entry
   if (!(costShare<=.25)) reasons.push("Costs above 25%");
   if (!sigma || !Number.isFinite(sigma) || sigma<0) reasons.push("Forecast unavailable");
   else if (risk<entry*sigma) reasons.push("Stop inside forecast distance");
-  if (!score || score.n<30 || !Number.isFinite(score.expected) || !(score.interval[0]>=0 && score.interval[0]<=score.interval[1] && score.interval[1]<=1)
+  if (!score || !Number.isSafeInteger(score.n) || score.n<30 || !Number.isFinite(score.expected) || !(score.interval[0]>=0 && score.interval[0]<=score.interval[1] && score.interval[1]<=1)
       || !(score.bound[0]<=score.expected && score.expected<=score.bound[1]) || !score.bound.every(Number.isFinite)) {
     reasons.push("Calibrated evidence unavailable");
     score = null;
@@ -134,8 +134,8 @@ export async function analyzePerp(req:AnalyzeRequest): Promise<PaperPlan> {
   const market=activeMarket(req.venue,req.symbol);
   if(!market || market.marketType!=="perp") throw new AnalysisError("Perpetual required.",422);
   const query=new URLSearchParams({symbol:req.symbol,timeframe:req.timeframe});
-  const res=await fetch(internalApi()+quant+"frame?"+query,{headers:authHeaders(),cache:"no-store",signal:AbortSignal.timeout(1100)});
-  if(!res.ok) throw new AnalysisError("The verified candle cache is unavailable. Refreshing the selected interval.",503);
+  const res=await fetch(internalApi()+quant+"frame?"+query,{headers:authHeaders(),cache:"no-store",signal:AbortSignal.timeout(1100)}).catch(()=>null);
+  if(!res?.ok) throw new AnalysisError("The verified candle cache is unavailable. Retry after the background refresh.",503);
   const frame=await res.json() as Frame;
   const now=Date.now();
   if(frame.symbol!==req.symbol || frame.timeframe!==req.timeframe || frame.observed>now+1000 || now-frame.observed>3000)

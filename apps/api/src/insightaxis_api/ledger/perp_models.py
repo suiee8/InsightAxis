@@ -70,6 +70,34 @@ def status(root: Path, symbol: str, tf: str) -> dict:
     return {"report":REPORT if report else None,"cost":COST_MODEL,"models":models}
 
 
+def calibration_cell(rows: list[dict], probability: float, rr: float, cutoff: int):
+    """Independent filled opportunities in the return-calibration fold only."""
+    from .learning_calibration import _band_returns
+    from .quant_scoring import bucket
+
+    if not (0 <= probability <= 1 and np.isfinite(rr) and rr >= 1):
+        return None
+    cell = bucket(probability, rr)
+    previous_end = -1
+    selected = []
+    for row in rows:
+        if not previous_end <= row["start"] < row["end"] < cutoff:
+            return None
+        previous_end = row["end"]
+        if not row["acted"]:
+            continue
+        if (row["ambiguous"] or row["net_r"] is None or not np.isfinite(row["net_r"])
+                or not 0 <= row["p"] <= 1 or not np.isfinite(row["rr1"])):
+            return None
+        if bucket(row["p"], row["rr1"]) == cell:
+            selected.append({"net_r": row["net_r"], "y": row["exit"] == "tp"})
+    band = _band_returns(selected, np.full(len(selected), probability))[min(int(probability*5), 4)]
+    if "credible_95" not in band:
+        return None
+    return {"n":band["n"], "probability":probability, "interval":band["target_probability_band_95"],
+            "expected":band["expected_net_r"], "bound":band["credible_95"]}
+
+
 def settle(plan: dict | None, bars: Bars, start: int, timeframe: Timeframe, funding):
     """Shared paper/replay resolution. A late limit has only the original remaining horizon."""
     if len(bars)!=HORIZON_BARS or not np.array_equal(bars.ts,start+np.arange(HORIZON_BARS)*timeframe.ms):

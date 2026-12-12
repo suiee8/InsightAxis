@@ -14,6 +14,7 @@ from .clock import SKEW_WARN_MS
 from .evidence_archive import ARCHIVE_BARS, ArchiveUnavailable
 from .feed_integrity import HOLDOUT_END_MS, verdict_block
 from .history import HistoryService
+from .ledger.perp_models import EARLIEST as PERP_START
 from .market_scope import matching_markets, require_active_market
 from .models import (
     Candle,
@@ -203,7 +204,7 @@ async def candles(
         if since < HOLDOUT_END_MS:
             raise HTTPException(422, "The live paper warmup would cross the sealed holdout.")
     history: HistoryService = request.app.state.history
-    bounds = {"floor_ms": HOLDOUT_END_MS} if market["marketType"] == "perp" else {}
+    bounds = {"floor_ms": PERP_START} if market["marketType"] == "perp" else {}
     res = await _guard(history.get(venue, symbol, timeframe, limit=limit, end=end, since=since, **bounds), "history")
     if since is not None and len(res.bars) > 5 * limit:
         raise HTTPException(413, "backfill range too large; reload history instead")
@@ -286,6 +287,8 @@ async def search(
             failed.add(venue)
         else:
             results.append(result.to_dict())
+    # A missing contract does not make a responding venue unavailable.
+    failed.difference_update(item["venue"] for item in results)
     return {"query": q, "results": results, "unavailable_venues": sorted(failed), "intent": "ticker"}
 
 

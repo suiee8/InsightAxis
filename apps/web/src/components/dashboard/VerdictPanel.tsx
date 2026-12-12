@@ -85,6 +85,7 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
     ctl.current?.abort();
     const c = new AbortController();
     ctl.current = c;
+    if (paperPlan) clearOverlay();
     setRun({ state: "running" });
     setPaper(null);
     try {
@@ -155,6 +156,10 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
         </button>
       </div>
       <div aria-live="polite" className="vd-body">
+        {live && sel.symbol.endsWith(":USDT") && !paperPlan && <p className="vd-note">
+          This interval uses the original analyst. Paper plans start at 5m.{" "}
+          <button type="button" className="mini-btn" onClick={()=>useDashboard.getState().set({tf:"5m"})}>Switch to 5m</button>
+        </p>}
         {!live ? (disabledKnown ? <LiveOff label="Analyst verdict" /> : <p className="ai-sub">Checking market feed settings.</p>)
           : run.state === "idle" ? paperPlan ? <p className="vd-note">Analyze closed candles and compare paper setups. Unvalidated: paper trading only.</p> : <Idle providers={providers} /> : null}
         {run.state === "plan" && <><PerpPlanPanel plan={run.plan} chart={key}/><OverlayControls/></>}

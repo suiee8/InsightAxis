@@ -1,5 +1,13 @@
 # Architecture
 
+## Perpetual paper analysis
+
+The [registry](../apps/api/src/insightaxis_api/market_registry.json) separates Trading instruments from Phase 22 study membership. Only the explicit perpetual paper request enters [analyzePerp](../apps/web/src/server/perp-plan.ts). The original engine and shadow admission path retain their own decisions.
+
+1. The [offline runner](../scripts/research/model_trials.py) registers the fixed family in a local LedgerStore and publishes a content-addressed report. The ledger counts the external trials for multiple testing. The API resolves it below the configured quant research directory, by default `data/quant-research/phase23`. The immutable report and raw data stay local. Check [coverage](MODEL-COVERAGE.md) and [source terms](MODEL-SOURCES.md) before reproduction.
+2. The dashboard warms a selected contract independently of Analyze. The [quant routes](../apps/api/src/insightaxis_api/ledger/quant_routes.py) read bounded closed candles, verify the expected last bar and chronology, and attach fresh public context and report status. The server computes confirmed levels and the agent packet with the language model disabled. A missing report removes model evidence. A stale main timeframe blocks the analysis.
+3. The browser receives a chart-specific overlay and an immutable journal reference. Only the server can submit a snapshot through the web application. Tracking uses the reference alone. The separate journal table has no path to prospective counts, live trades or promotion. The current report permits only abstentions. See [decisions](DECISION-RECORD.md).
+
 ## Workspace boundaries
 
 | Path | Responsibility |

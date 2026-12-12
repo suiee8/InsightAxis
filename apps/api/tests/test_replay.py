@@ -162,6 +162,8 @@ class TestSummary:
             for g in s[seg]["by_setup"].values():
                 assert (g["status"] == "ok") == (g["n"] >= MIN_SAMPLES)
         assert s["out"]["overall"]["n"] == s["out"]["trades"]
+        assert rc.get("/api/v1/ledger/breakdown?by=setup").json()["groups"] == {}
+        assert all(b["status"] == "insufficient data" for b in rc.get("/api/v1/ledger/calibration").json()["curve"])
 
 
 # ---- HTTP -----------------------------------------------------------------------------------------------
