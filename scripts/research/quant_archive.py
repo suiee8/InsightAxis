@@ -8,6 +8,7 @@ import io
 import json
 import math
 from datetime import UTC, date, datetime, timedelta
+from itertools import pairwise
 from pathlib import Path
 from urllib.error import HTTPError
 from zipfile import ZipFile
@@ -115,6 +116,18 @@ def aggregate(rows: list, source: int, target: int):
                chunk[-1][4], sum(row[5] for row in chunk), sum(row[6] for row in chunk))
 
 
+def coverage_counts(rows: list, source: int) -> dict[str, int]:
+    runs = []
+    start = rows[0][0]
+    for left, right in pairwise(rows):
+        if right[0] != left[0] + source:
+            runs.append((start, left[0] + source))
+            start = right[0]
+    runs.append((start, rows[-1][0] + source))
+    return {tf: sum(max(0, end // ms - (start + ms - 1) // ms) for start, end in runs)
+            for tf, ms in INTERVALS.items() if ms >= source and ms % source == 0}
+
+
 def update(symbols: list[str], until: date, recent: int | None, interval: str) -> dict:
     report: dict = {}
     for symbol in symbols:
@@ -134,8 +147,7 @@ def update(symbols: list[str], until: date, recent: int | None, interval: str) -
             except OverflowError:
                 gaps.append("storage_limit")
                 break
-            counts = {tf: len(list(aggregate(rows, INTERVALS[interval], ms))) for tf, ms in INTERVALS.items()
-                      if ms >= INTERVALS[interval] and ms % INTERVALS[interval] == 0}
+            counts = coverage_counts(rows, INTERVALS[interval])
             receipts.append({"period": period[1], "sha256": sha, "first": rows[0][0], "last": rows[-1][0],
                              "counts": counts, "rejected_rows": rejected,
                              "missing_source_bars": ((epoch(period[3]) - epoch(period[2])) // INTERVALS[interval]) - len(rows)})
