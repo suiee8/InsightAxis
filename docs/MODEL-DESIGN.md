@@ -1,3 +1,19 @@
+# Phase 24 · Amendment M-A1
+
+**Owner approved 13 December 2026 IST. Unvalidated: paper trading only.**
+
+The Phase 14 holdout is spent. Preserve HOLDOUT_USED. The interval [2025-03-01, 2026-11-01) UTC is now **development data for new hypotheses only**. Never reopen a Phase 13–16 score or use these observations to rescue a frozen candidate. Keep historical reports, exclusions, registrations and frozen readers intact. Only forward observations recorded after each new registration can confirm that model. Historical walk-forward results remain development evidence. No promotion without the owner's separate approval file.
+
+Realised funding becomes usable at settlement and open interest at its observation timestamp. Never backdate either. These two fields no longer require a separate publication receipt. Preserve the approved checksums, exclusions, instrument identities, quality and replay gates, costs and budgets. Use a separate development namespace, freeze a new family digest before scoring, append at most 200 registrations and apply Holm across the entire enlarged family, retaining unavailable comparisons at p = 1.
+
+## Frozen M-A1 study choices
+
+Use the four USD-M contracts and the five approved intervals through 12 December 2026 exclusive. Use the same purged, embargoed folds, support, reference models, gates and replay rules below. Test HAR, GARCH and GJR at one and seven days, both HMM state counts, both ratios, the wide PCA universe, Kalman and both calibrated classifiers. For the two excursion fits sort the predicted quantiles before scoring, report raw crossings and reject negative predictions. OLS, ridge, ARIMA and VAR remain retired. Include the empirical barrier probability as a classifier reference. Use only past eligible regime inputs.
+
+Register directional unconditional market barriers at one ATR risk and two ATR reward across all intervals, plus one ATR reward on 5m and 15m. Freeze ATR(14) from closed bars, the next strictly subsequent open, 48-bar horizons, 49-bar spacing, stop-first and gap handling. TP2 and TP3 are illustrative extensions. Compute target hits, MAE/MFE in ATR, net and stressed R with signed funding, 2,000 seven-day block draws and central 95% intervals. Require complete fee and funding accounting for net observations. Separate historical descriptive estimates from qualified models. Use EWMA as the default volatility reference. A positive preview alone cannot establish an engine edge. Isolate discretionary paper positions from every automatic counter and model fit. Keep all 191 new registrations even on data or fit failure.
+
+The historical text below governs the original family. M-A1 overrides its date and availability restrictions only for the new study.
+
 # Phase 23 model design
 
 **Step 0 · 12 December 2026 · Pending owner approval**
