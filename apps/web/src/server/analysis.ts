@@ -102,6 +102,20 @@ function checkedBars(response: CandlesResponse, req: AnalyzeRequest): Bar[] {
   }
 }
 
+export async function researchPeerReturn(req: AnalyzeRequest, close: number, f: Fetch): Promise<number | null> {
+  try {
+    const response = await getJson<CandlesResponse>(f, candlesPath(req, req.timeframe, 300) +
+      "&paper_live=true&paper_research=true", 5000);
+    if (response.stale || response.verdict_block || /demo|fixture/i.test(response.source ?? "")) return null;
+    const bars = checkedBars(response, req);
+    const last = bars.at(-1);
+    const first = bars.at(-20);
+    return first && last && last.t + timeframeMs(req.timeframe) === close ? Math.log(last.c / first.c) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Loads market data, runs the analysis on the server, saves the verdict, returns it. */
 export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): Promise<LiveVerdict> {
   if (!activeMarket(req.venue, req.symbol)) throw new AnalysisError("Market not supported.", 404);

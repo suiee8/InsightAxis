@@ -2,12 +2,15 @@
 
 import sqlite3
 from itertools import pairwise
+from types import SimpleNamespace
 
 import orjson
 
-from insightaxis_api.ledger.quant_scoring import FOLD_MINIMUMS, choose_folds, fit_ready
+from insightaxis_api.ledger.quant_scoring import FOLD_MINIMUMS, choose_folds, fit_ready, paired_validation
 from insightaxis_api.ledger.quant_studies import QuantStudies
+from insightaxis_api.ledger.quant_worker import resolve
 from insightaxis_api.ledger.shadow_policy import ADMISSION_MS
+from insightaxis_api.store import Bars
 from insightaxis_api.timeframes import Timeframe
 
 CLOSE = 1_796_947_200_000  # UTC midnight, all four studies coincide.
@@ -97,9 +100,13 @@ def test_trial_waits_for_mature_data_and_registers_once(tmp_path):
         rows.append((opened["study"], SYMBOL, close, close + 20_000, close + day, orjson.dumps(data),
                      orjson.dumps(settled)))
     with sqlite3.connect(store.path) as db:
-        db.executemany("""INSERT INTO quant_observations
+        insert = """INSERT INTO quant_observations
             (study,symbol,close_at,captured_at,settled_at,data,outcome,detail)
-            VALUES (?,?,?,?,?,?,?,'on_time')""", rows)
+            VALUES (?,?,?,?,?,?,?,'on_time')"""
+        # A dense prefix of abstentions must not hide later trainable observations.
+        db.executemany(insert, ((opened["study"], SYMBOL, CLOSE - 25_000 + i, CLOSE, CLOSE,
+                                orjson.dumps(capture(CLOSE)), b"{}") for i in range(20_001)))
+        db.executemany(insert, rows)
     fit_ready(store, CLOSE + 5 * day)
     assert all(item["trial"] is None for item in store.summary())
     fit_ready(store, CLOSE + 400 * day)
@@ -109,3 +116,63 @@ def test_trial_waits_for_mature_data_and_registers_once(tmp_path):
     assert trials[0]["counts"] == list(FOLD_MINIMUMS)
     assert trials[0]["validation"]["point_brier"] < trials[0]["validation"]["base_brier"]
     assert trials[0]["status"] == "inconclusive"  # The return gate compares against the same trades.
+
+
+def test_validation_includes_cash_and_excludes_missing_analysis():
+    cash = {"acted": False, "net_r": 0.0, "stress_r": 0.0, "funding_r": 0.0}
+    trade = cash | {"acted": True, "net_r": -1.0}
+
+    def row(close, champion, context=None):
+        return {"close_at": close, "settled_at": close + 5,
+                "data": capture(close) | {"context": context or {}},
+                "outcome": {"champion": champion, "cash": cash}}
+
+    result = list(paired_validation([row(CLOSE, cash), row(CLOSE + 1, trade), row(CLOSE + 5, trade),
+                                     row(CLOSE + 10, cash, {"status": "analysis_unavailable"})], {}, CLOSE))
+    returns = [(champion["net_r"], challenger["net_r"]) for _, champion, challenger in result]
+    assert returns == [(0, 0), (-1, 0)]
+
+
+async def test_quantitative_worker_settles_all_four_markets(tmp_path):
+    store = QuantStudies(tmp_path / "paper.sqlite")
+    now = CLOSE + 20_000
+    span = Timeframe.M15.ms
+    start = CLOSE + span
+    finish = start + 48 * span + 15_000
+    plan = {"side": "long", "entry": 100, "stop": 95, "target1": 110, "rr1": 2, "invalidation": None}
+    captured = set()
+    while job := store.claim(ENGINE, now):
+        tf = Timeframe(job["timeframe"])
+        body = capture(CLOSE - tf.ms)
+        if tf == Timeframe.M15:
+            captured.add(job["symbol"])
+            body.update(champion=plan, candidates=[plan])
+        assert store.finish(job["lease"], body, now)
+
+    funded = set()
+
+    async def funding(symbol, since, end):
+        funded.add(symbol)
+        assert since == start and end == start + 48 * span
+        return [(start + span, 0.001, 100)]
+
+    async def candles(venue, symbol, timeframe, *, since, end, limit):
+        assert (venue, timeframe, limit) == ("binance", Timeframe.M15, 48)
+        assert (since, end) == (start, start + 47 * span)
+        return SimpleNamespace(stale=False, bars=Bars.from_rows([
+            (start + i * span, 100, 111, 99, 105, 10) for i in range(limit)
+        ]))
+
+    assert not store.due(finish - 1)
+    feed = SimpleNamespace(get=candles, providers={"binance": SimpleNamespace(paper_funding=funding)})
+    settled = set()
+    for row in store.due(finish):
+        outcome = await resolve(feed, row, finish)
+        assert outcome["champion"]["exit"] == "tp"
+        assert outcome["champion"]["mfe_r"] == 2.0
+        assert not outcome["challenger"]["acted"]
+        store.settle(row, finish, outcome)
+        settled.add(row["symbol"])
+    assert len(captured) == 4 and settled == captured
+    assert funded == {symbol for symbol in captured if ":" in symbol}
+    assert not store.due(finish)

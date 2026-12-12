@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Generator, Iterable
+from contextlib import closing
+from sqlite3 import Connection
 from typing import Any
 
 import numpy as np
@@ -15,6 +18,8 @@ from .stats import MIN_SAMPLES, wilson
 from .temporal_risk import BLOCK_DAYS, BOOTSTRAP_SEED
 
 FOLD_MINIMUMS = (30, 60, 30)
+EVALUATION_PROTOCOL = {"version": 2, "minimums": FOLD_MINIMUMS, "embargo_ms": EMBARGO_MS,
+                       "comparison": "independent paired opportunities in the locked validation window"}
 
 
 def features(body: dict, plan: dict) -> list[float]:
@@ -57,7 +62,7 @@ def score(body: dict, trial: dict | None) -> dict:
     return {"status": "paper", "trial": trial["id"], "context": context, **selected[0]}
 
 
-def choose_folds(rows: list[dict]) -> list[list[dict]]:
+def choose_folds(rows: Iterable[dict]) -> list[list[dict]]:
     # Reserve a full non-overlapping observation and warmup window for each fold.
     folds: list[list[dict]] = [[]]
     before, independent_after = 0, 0
@@ -123,7 +128,24 @@ def build_model(folds: list[list[dict]]) -> dict | None:
     return model
 
 
-def evaluate(folds: list[list[dict]], model: dict) -> dict:
+def paired_validation(rows: Iterable[dict], model: dict, after: int) -> Iterable[tuple[dict, dict, dict]]:
+    independent_after = after
+    for row in rows:
+        data, outcomes = row["data"], row["outcome"]
+        if (data["first_at"] < after or row["close_at"] < independent_after
+                or data["context"].get("status") == "analysis_unavailable"):
+            continue
+        picked = assess(data, {"model": model})
+        champion = outcomes["champion"]
+        challenger = (outcomes["candidates"][data["candidates"].index(picked[0]["plan"])]
+                      if picked else outcomes["cash"])
+        if any(arm.get("ambiguous") or arm.get("funding_r") is None for arm in (champion, challenger)):
+            continue
+        independent_after = row["settled_at"]
+        yield row, champion, challenger
+
+
+def evaluate(folds: list[list[dict]], model: dict, opportunities: Iterable[tuple[dict, dict, dict]]) -> dict:
     rows = folds[-1]
     p = np.array([predict(model, row["data"], row["plan"])[0] for row in rows])
     y = np.array([row["label"]["exit"] == "tp" for row in rows])
@@ -132,13 +154,7 @@ def evaluate(folds: list[list[dict]], model: dict) -> dict:
     stats["base_brier"] = float(np.mean((model["base"] - y) ** 2))
     comparison = []
     dates = []
-    for row in rows:
-        picked = assess(row["data"], {"model": model})
-        outcomes = row["outcome"]
-        challenger = outcomes["candidates"][row["data"]["candidates"].index(picked[0]["plan"])] if picked else outcomes["cash"]
-        champion = outcomes["champion"]
-        if any(arm.get("ambiguous") or arm.get("funding_r") is None for arm in (champion, challenger)):
-            continue
+    for row, champion, challenger in opportunities:
         comparison.append((champion["net_r"], challenger["net_r"], champion["stress_r"], challenger["stress_r"], challenger["acted"]))
         dates.append(row["close_at"] // DAY_MS)
     if comparison:
@@ -164,25 +180,42 @@ def evaluate(folds: list[list[dict]], model: dict) -> dict:
     return stats
 
 
+def settled_records(db: Connection, study: str, symbol: str, after: int, before: int) -> Generator[dict]:
+    with closing(db.execute("""SELECT close_at,settled_at,data,outcome FROM quant_observations
+        WHERE study=? AND symbol=? AND detail='on_time' AND close_at>=? AND settled_at<=?
+        ORDER BY close_at""", (study, symbol, after, before))) as cursor:
+        for row in cursor:
+            yield dict(row) | {"data": decode(row["data"]), "outcome": decode(row["outcome"])}
+
+
 def fit_ready(studies: QuantStudies, now: int) -> None:
     with studies.connect() as db:
         scopes = db.execute("""SELECT o.study,o.symbol FROM quant_observations o LEFT JOIN quant_trials t
             ON o.study=t.study AND o.symbol=t.symbol WHERE t.id IS NULL AND o.settled_at IS NOT NULL
-            AND o.detail='on_time' GROUP BY o.study,o.symbol HAVING COUNT(*)>=?""", (sum(FOLD_MINIMUMS),)).fetchall()
+            AND o.detail='on_time' GROUP BY o.study,o.symbol ORDER BY o.study,o.symbol""").fetchall()
         for study, symbol in scopes:
-            records = db.execute("""SELECT close_at,settled_at,data,outcome FROM quant_observations
-                WHERE study=? AND symbol=? AND detail='on_time' AND settled_at<=? ORDER BY close_at LIMIT 20000""",
-                (study, symbol, now))
-            folds = choose_folds([dict(r) | {"data": decode(r["data"]), "outcome": decode(r["outcome"])} for r in records])
+            with closing(settled_records(db, study, symbol, 0, now)) as records:
+                folds = choose_folds(records)
             counts = [len(fold) for fold in folds]
-            if len(counts) != 3 or any(actual < minimum for actual, minimum in zip(counts, FOLD_MINIMUMS, strict=True)):
+            counts.extend([0] * (len(FOLD_MINIMUMS) - len(counts)))
+            if any(actual < minimum for actual, minimum in zip(counts, FOLD_MINIMUMS, strict=True)):
+                db.execute("""INSERT INTO quant_progress VALUES (?,?,?) ON CONFLICT(study,symbol) DO UPDATE
+                    SET counts=excluded.counts WHERE quant_progress.counts<>excluded.counts""",
+                    (study, symbol, orjson.dumps(counts)))
+                db.commit()
                 continue
-            manifest: dict[str, Any] = {"protocol": PROTOCOL, "study": study, "symbol": symbol,
+            model = build_model(folds)
+            start_validation = folds[1][-1]["settled_at"] + EMBARGO_MS
+            end_validation = folds[2][-1]["settled_at"]
+            with closing(settled_records(db, study, symbol, start_validation, end_validation)) as records:
+                opportunities = list(paired_validation(records, model, start_validation)) if model else []
+            manifest: dict[str, Any] = {"protocol": PROTOCOL, "evaluation": EVALUATION_PROTOCOL,
+                "study": study, "symbol": symbol, "validation_window": [start_validation, end_validation],
+                "paired_inputs": [json_sha256([row["data"], row["outcome"]]) for row, _, _ in opportunities],
                 "inputs": [[(r["close_at"], r["settled_at"], json_sha256([r["data"], r["outcome"]])) for r in fold]
                            for fold in folds]}
             id_ = json_sha256(manifest)
-            model = build_model(folds)
-            validation = evaluate(folds, model) if model else None
+            validation = evaluate(folds, model, opportunities) if model else None
             eligible = (model and validation and model["bands"] and validation["point_brier"] < validation["base_brier"]
                         and validation.get("pairs", 0) >= MIN_SAMPLES and validation["stress_r"][1] > max(0, validation["stress_r"][0])
                       and (validation.get("paired_delta_95") or [0])[0] > 0

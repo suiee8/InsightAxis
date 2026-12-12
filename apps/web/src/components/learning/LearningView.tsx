@@ -33,6 +33,16 @@ type PaperCycle = { study_id: string | null; close_at: number; deadline_at: numb
     earliest_settlement_at: number | null; settled_at: number | null }[] };
 type CalibrationWatch = { symbol: string; next_check_at: number; body: { status: string;
   counts: Record<string, number>; waiting_for?: string; minimum_per_fold: number; trial_id?: string } };
+type QuantResearch = {
+  coverage: { symbol: string; archives: number; first: number; last: number; candles: Record<string, number>;
+    missing_minutes: number; unavailable_periods: string[] }[];
+  forecasts: { symbol: string; timeframe: string; status: string; bars: number; lower_error: string[];
+    har_rv?: { mae?: number; previous_day_mae?: number } }[];
+  report: string | null;
+};
+
+const FORECAST_NAMES: Record<string, string> = { ridge: "Ridge", arima: "ARIMA", kalman: "Kalman", gbdt: "Gradient boosting",
+  hmm: "HMM", pca_factor: "PCA", var: "VAR" };
 
 const labels = (value: string) => value.replaceAll("_", " ");
 const number = (value: number) => value.toLocaleString();
@@ -74,7 +84,8 @@ export function LearningView() {
   const weekly = useLearning<ReviewSummary>("weekly");
   const shadow = useLearning<ShadowSummary>("shadow");
   const quant = useLearning<{ studies: { study: string; timeframe: string; symbol: string; captured: number;
-    settled: number; missed: number; last_close: number; paper_trades: number; trial: {
+    settled: number; missed: number; last_close: number; paper_trades: number; fold_counts?: number[];
+    earliest_pending_settlement?: number; trial: {
       status: string; id: string; counts: number[]; validation: { net_r?: number[]; stress_r?: number[];
         pairs?: number; point_brier: number; base_brier: number } | null } | null }[] }>("quant", 30_000);
   const [selected, setSelected] = useState<string | null>(null);
@@ -89,13 +100,16 @@ export function LearningView() {
         {quant.data.studies.map(row => <div key={`${row.study}/${row.symbol}`}>
           <dt>{row.symbol} · {row.timeframe}</dt>
           <dd>{number(row.captured)} captured · {number(row.settled)} settled · {number(row.paper_trades ?? 0)} challenger trades · {number(row.missed)} late or missed</dd>
-          <dd>{row.trial ? `${labels(row.trial.status)} · ${row.trial.id.slice(0, 12)} · ${row.trial.counts.join(" / ")} per fold` : "Collecting evidence"}</dd>
+          <dd>{row.trial ? `${labels(row.trial.status)} · ${row.trial.id.slice(0, 12)} · ${row.trial.counts.join(" / ")} per fold` :
+            `Collecting evidence · Fit ${row.fold_counts?.[0] ?? 0}/30 · Calibration ${row.fold_counts?.[1] ?? 0}/60 · Validation ${row.fold_counts?.[2] ?? 0}/30`}</dd>
+          {row.earliest_pending_settlement ? <dd>Earliest pending settlement {new Date(row.earliest_pending_settlement).toLocaleString()}</dd> : null}
           {row.trial?.validation ? <dd>Validation · Brier {row.trial.validation.point_brier.toFixed(3)} · Base rate {row.trial.validation.base_brier.toFixed(3)}
             {row.trial.validation.net_r ? ` · ${row.trial.validation.pairs} comparable pairs · ${row.trial.validation.net_r[1]?.toFixed(2)} mean net R for challenger` : ""}
           </dd> : null}
         </div>)}
       </dl> : <p>Waiting for the next exchange closes.</p>}
     </section>
+    <ResearchCoverage />
     <section className="evidence-panel">
       <h2>Analysis dossiers</h2>
       {overview.error ? <p role="status">The dossier store is temporarily unavailable.</p> : !overview.data ? <p role="status">Loading counts…</p> : <>
@@ -154,6 +168,34 @@ export function LearningView() {
       {weekly.data && <ReviewDetails summary={weekly.data} />}
     </section>
   </>;
+}
+
+function ResearchCoverage() {
+  const research = useLearning<QuantResearch>("quant/research", 60_000);
+  const utcDay = (value: number) => new Date(value).toISOString().slice(0, 10);
+  return <section className="evidence-panel">
+    <h2>Archive coverage and offline forecasts</h2>
+    {research.error ? <p role="status">Research reports are temporarily unavailable.</p> : !research.data ?
+      <p role="status">Loading research reports…</p> : <>
+      {research.data.coverage.length ? research.data.coverage.map(market => <details key={market.symbol}>
+        <summary>{market.symbol} · {number(market.candles["1m"] ?? 0)} verified one-minute candles</summary>
+        <p>{utcDay(market.first)} to {utcDay(market.last)} UTC · {market.archives} checksum-verified archives · {number(market.missing_minutes)} missing minutes within those archives</p>
+        {market.unavailable_periods.length ? <p>Unavailable archive periods {market.unavailable_periods.join(", ")}</p> : null}
+        <dl className="phase12-measures">{Object.entries(market.candles).map(([timeframe, count]) =>
+          <div key={timeframe}><dt>{timeframe}</dt><dd>{number(count)} complete candles</dd></div>)}</dl>
+      </details>) : <p>Archive receipts become available after the local import.</p>}
+      {research.data.report ? <details>
+        <summary>Forecast report {research.data.report.slice(0, 12)}</summary>
+        <dl className="phase12-measures">{research.data.forecasts.map(row => <div key={`${row.symbol}/${row.timeframe}`}>
+          <dt>{row.symbol} · {row.timeframe}</dt>
+          <dd>{number(row.bars)} contiguous candles · {row.status === "offline_only" ?
+            row.lower_error.length ? `Lower return forecast error than zero-return baseline for ${row.lower_error.map(model => FORECAST_NAMES[model]).join(", ")}` :
+              "Zero-return baseline had the lowest return forecast error" : "Insufficient contiguous history"}</dd>
+          {row.har_rv?.mae !== undefined && row.har_rv.previous_day_mae !== undefined ? <dd>HAR-RV error {row.har_rv.mae.toFixed(2)} · Prior-day baseline {row.har_rv.previous_day_mae.toFixed(2)}</dd> : null}
+        </div>)}</dl>
+      </details> : null}
+    </>}
+  </section>;
 }
 
 function CycleTracker() {

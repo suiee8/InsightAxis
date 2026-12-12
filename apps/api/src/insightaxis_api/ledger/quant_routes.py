@@ -11,6 +11,7 @@ from ..feed_integrity import HOLDOUT_END_MS
 from ..market_scope import require_active_market
 from ..security import require_token
 from ..timeframes import Timeframe
+from .quant_research import research_summary
 from .quant_studies import INTERVALS
 
 router = APIRouter(prefix="/api/v1/learning/quant", dependencies=[Depends(require_token)])
@@ -85,6 +86,13 @@ def finish(body: Finish, request: Request) -> dict:
 @router.get("")
 def summary(request: Request) -> dict:
     return {"studies": request.app.state.quant.summary()}
+
+
+@router.get("/research")
+def research(request: Request) -> dict:
+    settings = request.app.state.settings
+    root = settings.quant_research_dir or settings.data_dir / "quant-research"
+    return research_summary(root)
 
 
 @router.get("/assessment")

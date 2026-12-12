@@ -63,6 +63,7 @@ def load(symbol: str, interval: str, period: tuple, *, download: bool = True) ->
     if expected.decode("ascii").split() not in ([sha, name], [sha, f"*{name}"]):
         raise ValueError(f"Checksum mismatch for {name}")
     times = INTERVALS[interval]
+    lower, upper = epoch(start), epoch(end)
     rows = {}
     duplicates = set()
     rejected = 0
@@ -78,7 +79,7 @@ def load(symbol: str, interval: str, period: tuple, *, download: bool = True) ->
                 stamp = stamp // 1000 if stamp >= 10**14 else stamp
                 o, h, low, c, volume = map(float, row[1:6])
                 taker = float(row[9])
-                if (not epoch(start) <= stamp < epoch(end) or stamp % times
+                if (not lower <= stamp < upper or stamp % times
                         or not all(math.isfinite(x) for x in (o, h, low, c, volume, taker))
                         or not (0 < low <= min(o, c) <= max(o, c) <= h and 0 <= taker <= volume + 1e-8)):
                     rejected += 1

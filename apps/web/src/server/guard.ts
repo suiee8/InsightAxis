@@ -48,7 +48,7 @@ const ALLOWED_V1: { re: RegExp; methods: string[] }[] = [
   { re: /^ledger$/, methods: ["GET"] },
   { re: /^learning\/(overview|attribution|trials|weekly|shadow|verdicts\/[A-Za-z0-9:-]{8,100})$/, methods: ["GET"] },
   { re: /^learning\/shadow\/cycle$/, methods: ["GET"] },
-  { re: /^learning\/quant(?:\/assessment)?$/, methods: ["GET"] },
+  { re: /^learning\/quant(?:\/(assessment|research))?$/, methods: ["GET"] },
   { re: /^learning\/hypotheses$/, methods: ["POST"] },
   { re: /^ledger\/(calibration|comparison|breakdown|paper)$/, methods: ["GET"] },
   { re: /^replay\/(runs|stats)$/, methods: ["GET"] },

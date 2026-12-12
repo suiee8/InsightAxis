@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hashPacket } from "@insightaxis/agent";
-import { AnalysisError, runAnalysis } from "./analysis";
+import { AnalysisError, researchPeerReturn, runAnalysis } from "./analysis";
 import { higherTimeframe, parseRequest, toBars, toMacro, type CandlesPayload, type Timeframe } from "./analysis-input";
 import { sampleBook } from "./book-sampler";
 import { allowedProxy, sameOrigin } from "./guard";
@@ -87,6 +87,16 @@ const answer = (extra: Record<string, unknown> = {}): string =>
   JSON.stringify({ bias: "neutral", plan_id: null, summary: "Price is [[price.last]]. The wave count may be a diagonal that the engine does not model.", reasons: ["RSI 14 reads [[rsi14]]."], risks: [], acknowledges_unmodelled_structure: true, ...extra });
 
 describe("input helpers", () => {
+  it("uses closed peer candles only when they end at the requested research close", async () => {
+    const { f, calls } = world();
+    const bars = toBars(payload(600, 5, true)).bars;
+    const close = bars.at(-1)!.t + 60_000;
+    await expect(researchPeerReturn(req, close, f)).resolves.toBeCloseTo(Math.log(bars.at(-1)!.c / bars.at(-20)!.c));
+    await expect(researchPeerReturn(req, close + 60_000, f)).resolves.toBeNull();
+    await expect(researchPeerReturn(req, close, world({ stale: true }).f)).resolves.toBeNull();
+    expect(new URL(calls[0]!.url).searchParams.get("paper_research")).toBe("true");
+  });
+
   it("splits closed bars from the forming bar and keeps the taker split only where present", () => {
     const { bars, forming } = toBars(payload(50, 1, true));
     expect(bars).toHaveLength(49);

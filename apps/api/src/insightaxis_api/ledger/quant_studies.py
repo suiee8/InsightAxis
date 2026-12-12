@@ -40,11 +40,19 @@ CREATE TABLE IF NOT EXISTS quant_trials (
     evaluated_at INTEGER NOT NULL, manifest BLOB NOT NULL, result BLOB NOT NULL,
     UNIQUE(study,symbol)
 );
+CREATE TABLE IF NOT EXISTS quant_progress (
+    study TEXT NOT NULL REFERENCES quant_studies(id), symbol TEXT NOT NULL, counts BLOB NOT NULL,
+    PRIMARY KEY (study, symbol)
+);
 """
 
 
 def decode(value: bytes | None) -> Any:
     return orjson.loads(value) if value else None
+
+
+def settlement_time(captured_at: int, timeframe: Timeframe) -> int:
+    return (captured_at // timeframe.ms + 1 + HORIZON_BARS) * timeframe.ms + 15_000
 
 
 class QuantStudies:
@@ -117,18 +125,12 @@ class QuantStudies:
                 return False
             from .quant_scoring import score
 
-            peer = db.execute("""SELECT data,close_at FROM quant_observations WHERE study=? AND symbol=?
-                AND close_at<=? AND captured_at<=? AND data IS NOT NULL ORDER BY close_at DESC LIMIT 1""",
-                (row["study"], {"BTC/USDT": "ETH/USDT", "ETH/USDT": "BTC/USDT",
-                 "XAU/USDT:USDT": "XAG/USDT:USDT", "XAG/USDT:USDT": "XAU/USDT:USDT"}[row["symbol"]], close, now)).fetchone()
-            source = decode(peer["data"]) if peer and peer["close_at"] == close else None
-            body["context"]["relative_return"] = (body["market_return"] - source["market_return"]
-                                                    if source and not source["context"].get("status") else None)
+            body["context"].setdefault("relative_return", None)
             body["context"]["available_at"] = now
             on_time = close <= now <= close + ADMISSION_MS
             trial = self.trial(db, row["study"], row["symbol"], close) if on_time else None
             assessment = score(body, trial) if on_time else {"status": "late_capture", "context": body["context"]}
-            earliest = (now // timeframe.ms + 1 + HORIZON_BARS) * timeframe.ms + 15_000
+            earliest = settlement_time(now, timeframe)
             db.execute("""UPDATE quant_observations SET lease=NULL,captured_at=?,retry_at=?,data=?,detail=?
                 WHERE lease=?""", (now, earliest, orjson.dumps(body | {"assessment": assessment}),
                                     "on_time" if on_time else "late", lease))
@@ -153,14 +155,25 @@ class QuantStudies:
     def summary(self) -> list[dict]:
         now = int(time.time() * 1000)
         with self.connect() as db:
-            return [dict(row) | {"trial": project_trial(decode(row["trial"]))} for row in db.execute("""
+            rows = db.execute("""
                 SELECT s.id AS study,s.timeframe,o.symbol,MAX(o.close_at) AS last_close,
                 COUNT(o.captured_at) AS captured,COUNT(o.settled_at) AS settled,
                 SUM(CASE WHEN json_extract(CAST(o.outcome AS TEXT),'$.challenger.acted')=1 THEN 1 ELSE 0 END) AS paper_trades,
                 SUM(CASE WHEN o.close_at+?<? AND (o.captured_at IS NULL OR o.captured_at>o.close_at+?) THEN 1 ELSE 0 END) AS missed,
-                t.result AS trial FROM quant_studies s JOIN quant_observations o ON s.id=o.study
-                LEFT JOIN quant_trials t ON t.study=s.id AND t.symbol=o.symbol GROUP BY s.id,o.symbol
-                ORDER BY s.started DESC,s.timeframe,o.symbol""", (ADMISSION_MS, now, ADMISSION_MS))]
+                MIN(CASE WHEN o.settled_at IS NULL THEN o.captured_at END) AS oldest_pending_capture,
+                t.result AS trial,p.counts AS fold_counts FROM quant_studies s JOIN quant_observations o ON s.id=o.study
+                LEFT JOIN quant_trials t ON t.study=s.id AND t.symbol=o.symbol
+                LEFT JOIN quant_progress p ON p.study=s.id AND p.symbol=o.symbol GROUP BY s.id,o.symbol
+                ORDER BY s.started DESC,s.timeframe,o.symbol""", (ADMISSION_MS, now, ADMISSION_MS))
+            results = []
+            for row in rows:
+                values = dict(row)
+                oldest = values.pop("oldest_pending_capture")
+                values["earliest_pending_settlement"] = settlement_time(oldest, Timeframe(row["timeframe"])) if oldest else None
+                values["trial"] = project_trial(decode(row["trial"]))
+                values["fold_counts"] = decode(row["fold_counts"]) or [0, 0, 0]
+                results.append(values)
+            return results
 
     def due(self, now: int) -> list[dict]:
         with self.connect() as db:

@@ -42,8 +42,10 @@ def load_window(market: str, timeframe: str, source: str) -> tuple[np.ndarray, l
             raise ValueError("Archive changed since coverage was registered.")
         receipts.append(sha)
         rows.extend(aggregate(bars, INTERVALS[source], INTERVALS[timeframe]))
-        fine.extend((row[0], row[4]) for row in bars)
-    return np.asarray(rows).reshape(-1, 7), receipts, np.asarray(fine).reshape(-1, 2)
+        if timeframe == "1d":
+            fine.append(np.fromiter((value for row in bars for value in (row[0], row[4])), dtype=float))
+    intraday = np.concatenate(fine).reshape(-1, 2) if fine else np.empty((0, 2))
+    return np.asarray(rows).reshape(-1, 7), receipts, intraday
 
 
 def forecast(bars: np.ndarray, timeframe: str, reference: np.ndarray) -> dict:

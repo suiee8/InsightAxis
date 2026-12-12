@@ -1,13 +1,14 @@
 import type { AnalysisSnapshot, Verdict } from "@insightaxis/agent";
 import { createHash } from "node:crypto";
 import type { Bar } from "@insightaxis/indicators";
-import { internalApi, LIVE_ENGINE_FINGERPRINT, runAnalysis } from "./analysis";
+import { activeMarket, ACTIVE_MARKETS } from "@/lib/markets";
+import { internalApi, LIVE_ENGINE_FINGERPRINT, researchPeerReturn, runAnalysis } from "./analysis";
 import { timeframeMs, type AnalyzeRequest } from "./analysis-input";
 import { authHeaders } from "./token";
 
 type Claim = AnalyzeRequest & { lease: string; close_at: number };
 
-function capture(job: Claim, verdict: Verdict, snapshot: AnalysisSnapshot, bars: readonly Bar[]) {
+function capture(job: Claim, verdict: Verdict, snapshot: AnalysisSnapshot, bars: readonly Bar[], peerReturn: number | null) {
   const facts = new Map(verdict.facts.map(fact => [fact.id, fact.value]));
   const number = (id: string): number | null => {
     const value = facts.get(id);
@@ -59,7 +60,29 @@ function capture(job: Claim, verdict: Verdict, snapshot: AnalysisSnapshot, bars:
     volatility: snapshot.volatilityPercentile === null ? null : snapshot.volatilityPercentile / 100,
     trend: direction, market_return: marketReturn, volume_ratio: volumeRatio, champion, candidates,
     context: { taker_imbalance: taker, funding_pct: number("deriv.funding"), open_interest: number("deriv.oi"),
-      market_return: marketReturn, volume_ratio: volumeRatio } };
+      market_return: marketReturn, volume_ratio: volumeRatio,
+      relative_return: peerReturn === null ? null : marketReturn - peerReturn } };
+}
+
+function candleSnapshot(): typeof fetch {
+  const reads = new Map<string, Promise<{ body: ArrayBuffer; init: ResponseInit }>>();
+  return async (url, init) => {
+    const key = String(url);
+    if (!key.includes("/api/v1/candles?") || !key.includes("paper_research=true")) return fetch(url, init);
+    let read = reads.get(key);
+    if (!read) {
+      read = fetch(url, init).then(async response => {
+        if (!response.ok) reads.delete(key);
+        return { body: await response.arrayBuffer(), init: { status: response.status, headers: response.headers } };
+      }).catch(error => {
+        reads.delete(key);
+        throw error;
+      });
+      reads.set(key, read);
+    }
+    const snapshot = await read;
+    return new Response(snapshot.body, snapshot.init);
+  };
 }
 
 let started = false;
@@ -73,15 +96,24 @@ export function startQuantLoop(): void {
     });
     return response.ok ? response.json() : null;
   }
+  let snapshotClose = 0;
+  let snapshotFetch = candleSnapshot();
   const tick = async () => {
     try {
       for (let attempt = 0; attempt < 16; attempt++) {
         const job = await send("claim", { engine: LIVE_ENGINE_FINGERPRINT }) as Claim | null;
         if (!job) break;
+        if (job.close_at !== snapshotClose) {
+          snapshotClose = job.close_at;
+          snapshotFetch = candleSnapshot();
+        }
+        const market = activeMarket(job.venue, job.symbol);
+        const peer = market && ACTIVE_MARKETS.find(other => other.assetClass === market.assetClass && other.symbol !== job.symbol);
         let coverage: readonly Bar[] = [];
         try {
-          await runAnalysis(job, { save: false, researchCoverage: bars => { coverage = bars; }, research: async (verdict, snapshot, bars) => {
-            await send("finish", { lease: job.lease, capture: capture(job, verdict, snapshot, bars) });
+          await runAnalysis(job, { fetch: snapshotFetch, save: false, researchCoverage: bars => { coverage = bars; }, research: async (verdict, snapshot, bars) => {
+            const relative = peer ? await researchPeerReturn({ ...job, venue: peer.venue, symbol: peer.symbol }, job.close_at, snapshotFetch) : null;
+            await send("finish", { lease: job.lease, capture: capture(job, verdict, snapshot, bars, relative) });
           } });
         } catch {
           const last = coverage.at(-1);
