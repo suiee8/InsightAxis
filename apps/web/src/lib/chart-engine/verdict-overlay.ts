@@ -56,7 +56,7 @@ export class VerdictOverlayPrimitive implements ISeriesPrimitive<Time> {
     const overlay = this.src.overlay();
     const index = overlay ? this.src.index(overlay.from) : null;
     if (!overlay || index === null || index < start || index > end) return null;
-    const prices = overlay.items.flatMap(item => (item.group === "plan" || item.group === "paper") &&
+    const prices = overlay.items.flatMap(item => (item.group === "plan" || item.group === "paper" || item.group === "position") &&
       item.kind === "line" && item.price !== undefined && item.price > 0 ? [item.price] : []);
     return prices.length ? { priceRange: { minValue: Math.min(...prices), maxValue: Math.max(...prices) } } : null;
   }

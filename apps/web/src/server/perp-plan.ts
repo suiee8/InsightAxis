@@ -1,0 +1,185 @@
+import { createHash } from "node:crypto";
+import { analyze, captureAnalysis, engineFingerprint, entryGrid, MIN_BARS, type OverlayItem } from "@insightaxis/agent";
+import type { Bar } from "@insightaxis/indicators";
+import { activeMarket } from "@/lib/markets";
+import { positionItems, rank, type Candidate, type ModelStatus, type PaperPlan, type PlanScore } from "@/lib/perp-plan";
+import { AnalysisError, internalApi } from "./analysis";
+import { authHeaders } from "./token";
+import { defaultPrecision, timeframeMs, toBars, type AnalyzeRequest, type CandlesPayload, type Timeframe } from "./analysis-input";
+
+type Frame = {
+  symbol:string; timeframe:string; observed:number; context:PaperPlan["context"]; models:ModelStatus[];
+  series:Partial<Record<Timeframe,CandlesPayload>>; report:string|null; offHours:boolean|null; calendar:string;
+};
+type Forecast = { sigma:number; mae75?:number; mfe50?:number; scores:Record<string,PlanScore> };
+const hash = (x:unknown) => createHash("sha256").update(JSON.stringify(x)).digest("hex");
+const quant = "/api/v1/learning/quant/";
+
+export function evaluateCandidate(input:Pick<Candidate,"id"|"side"|"kind"|"entry"|"stop"|"targets">, atr:number, sigma:number|null, score:PlanScore|null): Candidate {
+  const {entry,stop,side,targets} = input;
+  const sign = side==="long"?1:-1;
+  const risk = (entry-stop)*sign;
+  const rr = targets.map(t => sign*(t-entry)/risk);
+  const costShare = .0012*(entry+targets[0]!)/Math.abs(targets[0]!-entry);
+  const reasons:string[]=[];
+  if (!(risk>0 && stop>0 && targets.length===3 && rr.every((v,i)=>Number.isFinite(v) && v>(rr[i-1]??0)))) reasons.push("Invalid level order");
+  if (risk<.5*atr || risk>5*atr) reasons.push("Outside ATR limits");
+  if (rr[0]!<1) reasons.push("TP1 below 1R");
+  if (!(costShare<=.25)) reasons.push("Costs above 25%");
+  if (!sigma || !Number.isFinite(sigma) || sigma<0) reasons.push("Forecast unavailable");
+  else if (risk<entry*sigma) reasons.push("Stop inside forecast distance");
+  if (!score || score.n<30 || !Number.isFinite(score.expected) || !(score.interval[0]>=0 && score.interval[0]<=score.interval[1] && score.interval[1]<=1)
+      || !(score.bound[0]<=score.expected && score.expected<=score.bound[1]) || !score.bound.every(Number.isFinite)) {
+    reasons.push("Calibrated evidence unavailable");
+    score = null;
+  } else {
+    if (!(score.probability>=.55 && score.probability<=1)) reasons.push("Probability below 55%");
+    if (!(score.bound[0]>0)) reasons.push("Lower bound at or below zero");
+  }
+  return {...input,rr,costShare,score,reasons};
+}
+
+export function layers(bars:Bar[], span:number, context:PaperPlan["context"], forecast:Forecast|null, regime:string) {
+  const {swings,dominant,entries,at,atr} = entryGrid(bars);
+  const last = bars.at(-1)!;
+  const asOf = last.t;
+  if (!(atr>0)) throw new AnalysisError("No measurable range in this window.",422);
+  const tick = context.tick ?? 10**-defaultPrecision(last.c);
+  const round = (n:number) => Number((Math.round(n/tick)*tick).toPrecision(12));
+  const items:OverlayItem[]=[];
+  const facts = [hash(bars)];
+  const levels:number[]=[];
+  function line(group:OverlayItem["group"],tone:OverlayItem["tone"],label:string,price:number,from=asOf) {
+    if (!(price>0)) return;
+    items.push({id:group+"."+items.length,group,kind:"line",tone,label,price:round(price),from,facts});
+  }
+  const clusters:{price:number; touches:number}[]=[];
+  for (const swing of swings) {
+    const found=clusters.find(x=>Math.abs(x.price-swing.price)<=.25*atr);
+    if (found) {found.price=(found.price*found.touches+swing.price)/(found.touches+1); found.touches++;}
+    else clusters.push({price:swing.price,touches:1});
+  }
+  clusters.sort((a,b)=>b.touches-a.touches || Math.abs(a.price-last.c)-Math.abs(b.price-last.c));
+  for (const c of clusters.slice(0,6)) {
+    levels.push(round(c.price));
+    const resistance=c.price>last.c;
+    line("clusters",resistance?"resistance":"support",`${resistance?"Resistance":"Support"} · ${c.touches} touches`,c.price);
+  }
+  for (const high of [true,false]) {
+    const c=clusters.find(x=>(x.price>last.c)===high);
+    if(c) items.push({id:"supply."+high,kind:"zone",group:"supply",low:round(c.price-.2*atr),high:round(c.price+.2*atr),
+      label:high?"Supply":"Demand",tone:high?"resistance":"support",from:asOf,facts});
+  }
+  const recent=bars.slice(-100);
+  const hi=Math.max(...recent.map(b=>b.h)), lo=Math.min(...recent.map(b=>b.l));
+  const width=(hi-lo)/24;
+  if(width>0) {
+    const bins=Array.from({length:24},(_,i)=>({price:lo+(i+.5)*width,volume:0}));
+    for (const b of recent) bins[Math.max(0,Math.min(23,Math.floor(((b.h+b.l+b.c)/3-lo)/width)))]!.volume+=b.v;
+    for(const b of bins.sort((a,b)=>b.volume-a.volume).slice(0,3)) if(b.volume>0) {
+      levels.push(round(b.price));
+      line("profile","zone","Volume node · bar proxy",b.price);
+    }
+  }
+  if(dominant) {
+    const from=dominant.end.confirmedT+span;
+    for(const q of [.236,.382,.5,.618,.786,-.272,-.618]) {
+      const price=at(q);
+      if(price>0) levels.push(round(price));
+      line("fibonacci","pattern","Fib "+(q<0?1-q:q).toFixed(3),price,from);
+    }
+  }
+  const n=recent.length;
+  const mean=recent.reduce((s,b)=>s+b.c,0)/n;
+  const slope=recent.reduce((s,b,i)=>s+(i-(n-1)/2)*(b.c-mean),0)*12/(n*(n*n-1));
+  const center=(i:number)=>mean+(i-(n-1)/2)*slope;
+  const trend=Math.abs(slope*n)<atr?"flat":slope>0?"rising":"falling";
+  for(const direction of [-1,1]) {
+    const edge=direction*Math.max(...recent.map((b,i)=>direction*((direction===1?b.h:b.l)-center(i))));
+    items.push({id:"channel."+direction,kind:"path",group:"channel",tone:"wave",label:"Trend channel",facts,
+      points:[0,n-1].map(i=>({t:recent[i]!.t,price:center(i)+edge,label:""}))});
+  }
+  line("state","wave",regime+" · "+trend,last.c);
+  if(forecast) for(const dir of [-1,1]) line("forecast","wave","Forecast band",last.c*(1+dir*forecast.sigma));
+  const rows=new Map<string,Candidate>();
+  for(const spec of entries) {
+    const {side,kind}=spec;
+    const sign=side==="long"?1:-1;
+    const entry=round(spec.entry);
+    if(kind==="limit" && sign*(last.c-entry)<=0) continue;
+    const ordered=[...new Set(levels)].sort((a,b)=>sign*(a-b));
+    const protective=ordered.filter(x=>sign*(x-entry)<0).at(-1);
+    const stops=protective?[protective-sign*.25*atr]:[];
+    if(forecast) {
+      stops.push(entry-sign*entry*forecast.sigma);
+      if(forecast.mae75) stops.push(entry-sign*forecast.mae75*atr);
+    }
+    const options=ordered.filter(x=>sign*(x-entry)>0);
+    const starts=[0];
+    if(forecast?.mfe50) starts.push(options.findIndex(x=>Math.abs(x-entry)>=forecast.mfe50!*atr));
+    for(const start of starts) for(const stop of stops.map(round)) {
+      const targets=options.slice(start,start+3);
+      if(start<0 || targets.length<3 || stop<=0 || sign*(entry-stop)<=0) continue;
+      const id=hash([side,kind,entry,stop,targets]);
+      rows.set(id,evaluateCandidate({id,side,kind,entry,stop,targets},atr,forecast?.sigma??null,forecast?.scores[id]??null));
+    }
+  }
+  const candidates=rank([...rows.values()]);
+  const chosen=candidates.find(row=>!row.reasons.length)??null;
+  if(chosen) items.push(...positionItems(chosen,asOf));
+  return {atr,levels:[...new Set(levels)],trend,candidates,chosen,overlay:items};
+}
+
+export async function analyzePerp(req:AnalyzeRequest): Promise<PaperPlan> {
+  const market=activeMarket(req.venue,req.symbol);
+  if(!market || market.marketType!=="perp") throw new AnalysisError("Perpetual required.",422);
+  const query=new URLSearchParams({symbol:req.symbol,timeframe:req.timeframe});
+  const res=await fetch(internalApi()+quant+"frame?"+query,{headers:authHeaders(),cache:"no-store",signal:AbortSignal.timeout(1100)});
+  if(!res.ok) throw new AnalysisError("The verified candle cache is unavailable. Refreshing the selected interval.",503);
+  const frame=await res.json() as Frame;
+  const now=Date.now();
+  if(frame.symbol!==req.symbol || frame.timeframe!==req.timeframe || frame.observed>now+1000 || now-frame.observed>3000)
+    throw new AnalysisError("The cached frame does not match this request.",503);
+  function check(tf:Timeframe) {
+    const p=frame.series[tf];
+    if(!p) return [];
+    const bars=toBars(p,true).bars;
+    const step=timeframeMs(tf);
+    if(bars.some((b,i)=>b.t<Date.UTC(2026,10,1)||b.t%step||b.t+step>now||(i>0&&b.t!==bars[i-1]!.t+step)))
+      throw new AnalysisError("Candle sequence unavailable.",503);
+    return bars;
+  }
+  const bars=check(req.timeframe);
+  const last=bars.at(-1), span=timeframeMs(req.timeframe);
+  if(!last || bars.length<21 || now-last.t>2*span+15000) throw new AnalysisError("Not enough current candles.",503);
+  const mtf=(Object.keys(frame.series) as Timeframe[]).filter(tf=>tf!==req.timeframe)
+    .map(timeframe=>({timeframe,bars:check(timeframe).filter(b=>b.t+timeframeMs(timeframe)<=last.t+span)}));
+  const ctx=frame.context;
+  let regime="unavailable";
+  const verdict=bars.length>=MIN_BARS?await analyze({instrument:{venue:req.venue,symbol:req.symbol,assetClass:market.assetClass,
+    marketType:"perp",precision:ctx.tick?Math.max(0,Math.ceil(-Math.log10(ctx.tick))):defaultPrecision(last.c),transport:"relay",delayed:false},
+    timeframe:req.timeframe,tfMs:span,mtf,bars,now:frame.observed,lastPrice:last.c,llm:null,
+    fetchers:{derivatives:async()=>({funding_rate:ctx.funding_rate??null,open_interest:ctx.open_interest??null,next_funding_time:ctx.next_funding_time??null})}
+  }, (packet,prepared)=>{
+    regime=captureAnalysis(packet,prepared.atr,{timeframe:req.timeframe,bars},prepared.ctx.mtf??[],true).regime??"unavailable";
+  }):null;
+  // This immutable trial family has no passing forecast or classifier.
+  const layer=layers(bars,span,ctx,null,regime);
+  const recent=bars.slice(-20);
+  const vol=recent.reduce((s,b)=>s+b.v,0);
+  const taker=vol>0&&recent.every(b=>b.bv!=null)?2*recent.reduce((s,b)=>s+b.bv!,0)/vol-1:null;
+  const inputHash=hash(["perp-paper-v1",frame.series,frame.context,frame.calendar,frame.offHours,frame.report,engineFingerprint(),layer.candidates]);
+  const id=hash([req.symbol,req.timeframe,last.t,inputHash]);
+  const plan:PaperPlan={...layer,id,saved:false,symbol:req.symbol,timeframe:req.timeframe,asOf:last.t,observed:frame.observed,
+    verdict:layer.chosen?layer.chosen.side:"No trade",regime,context:{...ctx,taker},offHours:frame.offHours,calendar:frame.calendar,
+    source:"Binance USD-M · closed candles",hash:inputHash,fingerprint:engineFingerprint(),n:bars.length,start:bars[0]!.t,
+    models:frame.models,report:frame.report,sigma:null,summary:verdict?.summary??null,
+    reasons:layer.chosen?[]:["No eligible volatility and probability estimates.",
+      ...(!layer.candidates.length?["Insufficient confirmed levels for three targets."]:[]),
+      ...(!verdict?["The engine needs more closed bars for Elliott Wave and indicator context."]:[])],
+    overlay:[...layer.overlay,...(verdict?.overlay??[]).filter(x=>["ew","patterns"].includes(x.group))]};
+  const receipt=await fetch(internalApi()+quant+"snapshot",{method:"POST",headers:{...authHeaders(),"content-type":"application/json"},
+    body:JSON.stringify({id,symbol:plan.symbol,timeframe:plan.timeframe,captured:frame.observed,body:plan}),signal:AbortSignal.timeout(450)}).catch(()=>null);
+  plan.saved=!!receipt?.ok;
+  return plan;
+}

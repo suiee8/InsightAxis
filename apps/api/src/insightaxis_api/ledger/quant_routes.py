@@ -1,18 +1,23 @@
 """Authenticated research capture and read-only chart evidence."""
 
+import asyncio
 import time
 from typing import Annotated, Literal
 
+import numpy as np
+import orjson
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..ai.routes import Guard
-from ..feed_integrity import HOLDOUT_END_MS
+from ..feed_integrity import HOLDOUT_END_MS, valid_ohlcv
+from ..metals_session import CALENDAR, underlying_off_hours
 from ..market_scope import require_active_market
 from ..security import require_token
-from ..timeframes import Timeframe
+from ..timeframes import Timeframe, last_closed_open
+from . import perp_models as perp
 from .quant_research import research_summary
-from .quant_studies import INTERVALS
+from .quant_studies import INTERVALS, MAX_LOCAL_BYTES
 
 router = APIRouter(prefix="/api/v1/learning/quant", dependencies=[Depends(require_token)])
 Digest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
@@ -29,7 +34,11 @@ class Candidate(BaseModel):
 
     @model_validator(mode="after")
     def check_geometry(self):
-        if not (self.stop < self.entry < self.target1 if self.side == "long" else self.target1 < self.entry < self.stop):
+        if not (
+            self.stop < self.entry < self.target1
+            if self.side == "long"
+            else self.target1 < self.entry < self.stop
+        ):
             raise ValueError("Entry must lie between stop and target.")
         return self
 
@@ -53,8 +62,10 @@ class Capture(BaseModel):
     def check_capture(self):
         if self.first_at > self.as_of or (self.candidates and (not self.champion or self.volatility is None)):
             raise ValueError("Invalid capture window or missing reference plan.")
-        if self.champion and any((candidate.entry, candidate.side) != (self.champion.entry, self.champion.side)
-                                 for candidate in self.candidates):
+        if self.champion and any(
+            (candidate.entry, candidate.side) != (self.champion.entry, self.champion.side)
+            for candidate in self.candidates
+        ):
             raise ValueError("Paper setup must keep the reference entry and side.")
         return self
 
@@ -78,8 +89,9 @@ def claim(body: Claim, request: Request) -> dict | None:
 
 @router.post("/finish", dependencies=[Guard])
 def finish(body: Finish, request: Request) -> dict:
-    ok = request.app.state.quant.finish(body.lease, body.capture.model_dump() if body.capture else None,
-                                        int(time.time() * 1000))
+    ok = request.app.state.quant.finish(
+        body.lease, body.capture.model_dump() if body.capture else None, int(time.time() * 1000)
+    )
     return {"recorded": ok}
 
 
@@ -96,11 +108,183 @@ def research(request: Request) -> dict:
 
 
 @router.get("/assessment")
-def assessment(request: Request, symbol: str, timeframe: Timeframe,
-               as_of: Annotated[int, Query(ge=HOLDOUT_END_MS)], venue: str = "binance") -> dict:
+def assessment(
+    request: Request,
+    symbol: str,
+    timeframe: Timeframe,
+    as_of: Annotated[int, Query(ge=HOLDOUT_END_MS)],
+    venue: str = "binance",
+) -> dict:
     require_active_market(venue, symbol)
     if timeframe not in INTERVALS:
         return {"status": "timeframe_unavailable"}
     if as_of % timeframe.ms:
         raise HTTPException(422, "Assessment requires an exchange candle boundary.")
     return request.app.state.quant.assessment(symbol, timeframe, as_of)
+
+
+def _scope(symbol: str, timeframe: Timeframe):
+    if symbol not in perp.CONTRACTS or timeframe not in perp.INTERVALS:
+        raise HTTPException(422, "Select a Phase 23 perpetual and interval.")
+
+
+def _intervals(tf: Timeframe):
+    return dict.fromkeys((tf, Timeframe.D1, Timeframe.H4, Timeframe.H1, Timeframe.M15))
+
+
+@router.post("/warm", dependencies=[Guard])
+async def warm(request: Request, symbol: str, timeframe: Timeframe):
+    _scope(symbol, timeframe)
+    state = request.app.state
+    if state.settings.app_mode == "demo" or "binance" not in state.providers:
+        raise HTTPException(503, "Live data unavailable.")
+    now = int(time.time() * 1000)
+    if not hasattr(state, "plan_context"):
+        state.plan_context = {}
+        state.plan_warm = {}
+    key = (symbol, timeframe)
+    if now - state.plan_warm.get(key, 0) < 30_000:
+        return {"status": "recent"}
+    state.plan_warm[key] = now
+    provider = state.providers["binance"]
+
+    async def refresh(tf):
+        limit = 1000 if tf == timeframe else 300
+        end = last_closed_open(tf, now, provider.settle_ms)
+        since = max(perp.EARLIEST, end - (limit - 1) * tf.ms)
+        if since <= end:
+            await state.history.get("binance", symbol, tf, since=since, end=end, limit=limit)
+
+    async def context():
+        info = await provider.plan_context(symbol)
+        if info:
+            state.plan_context[symbol] = info
+
+    results = await asyncio.gather(
+        context(), *(refresh(tf) for tf in _intervals(timeframe)), return_exceptions=True
+    )
+    return {"status": "partial" if any(isinstance(r, BaseException) for r in results) else "ready"}
+
+
+@router.get("/frame")
+async def frame(request: Request, symbol: str, timeframe: Timeframe):
+    _scope(symbol, timeframe)
+    state = request.app.state
+    settings = state.settings
+    if settings.app_mode == "demo" or "binance" not in state.providers:
+        raise HTTPException(503, "Live data unavailable.")
+    now = int(time.time() * 1000)
+    series = {}
+    for tf in _intervals(timeframe):
+        end = last_closed_open(tf, now, state.providers["binance"].settle_ms)
+        limit = 1000 if tf == timeframe else 300
+        start = max(perp.EARLIEST, end - (limit - 1) * tf.ms)
+        if start > end:
+            continue
+        bars = await state.store.aread("binance", symbol, tf.value, start, end, limit)
+        if (
+            not len(bars)
+            or bars.ts[-1] != end
+            or not valid_ohlcv(bars)
+            or any(bars.ts % tf.ms)
+            or np.any(np.diff(bars.ts) != tf.ms)
+        ):
+            continue
+        series[tf.value] = {k: getattr(bars, k).tolist() for k in ("ts", "o", "h", "l", "c", "v")} | {
+            "bv": [float(x) if np.isfinite(x) else None for x in bars.buy_volume()],
+            "is_closed": [True] * len(bars),
+        }
+    if timeframe.value not in series:
+        raise HTTPException(503, "Closed candles are missing or stale. Refreshing the cache.")
+    info = getattr(state, "plan_context", {}).get(symbol, {})
+    if not 0 <= now - info.get("observed", 0) <= 300_000:
+        info = {}
+    root = settings.quant_research_dir or settings.data_dir / "quant-research"
+    return {
+        "symbol": symbol,
+        "timeframe": timeframe,
+        "series": series,
+        "observed": now,
+        "context": info,
+        "offHours": underlying_off_hours(symbol, now),
+        "calendar": CALENDAR,
+        **await asyncio.to_thread(perp.status, root, symbol, timeframe.value),
+    }
+
+
+class JournalSnapshot(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    id: Digest
+    symbol: str
+    timeframe: Timeframe
+    captured: int
+    body: dict
+
+
+@router.post("/snapshot", dependencies=[Guard])
+def save_snapshot(request: Request, row: JournalSnapshot):
+    _scope(row.symbol, row.timeframe)
+    now = int(time.time() * 1000)
+    if not 0 <= now - row.captured < 60_000 or row.body.get("report") not in (None, perp.REPORT):
+        raise HTTPException(422, "Snapshot expired or unknown.")
+    if (
+        row.body.get("chosen") is not None
+        or row.body.get("verdict") != "No trade"
+        or row.body.get("symbol") != row.symbol
+        or row.body.get("timeframe") != row.timeframe
+        or row.body.get("id") != row.id
+        or "chosen" not in row.body
+    ):
+        # No eligible trial in this frozen report. Reject even a forged positive score.
+        raise HTTPException(422, "This model family has no eligible plans.")
+    body = orjson.dumps(row.body)
+    if len(body) > 131072:
+        raise HTTPException(422, "Plan too large.")
+    with request.app.state.quant.connect() as db:
+        db.execute("DELETE FROM perp_journal WHERE tracked IS NULL AND captured<?", (now - 86400000,))
+        if (
+            db.execute("PRAGMA page_count").fetchone()[0] * db.execute("PRAGMA page_size").fetchone()[0]
+            >= MAX_LOCAL_BYTES
+        ):
+            raise HTTPException(507, "Journal storage budget reached.")
+        db.execute(
+            "INSERT OR IGNORE INTO perp_journal VALUES(?,?,?,?,?,NULL,NULL)",
+            (row.id, row.symbol, row.timeframe, row.captured, body),
+        )
+    return {"id": row.id}
+
+
+@router.post("/track/{receipt}", dependencies=[Guard])
+def track(request: Request, receipt: Digest):
+    now = int(time.time() * 1000)
+    with request.app.state.quant.connect() as db:
+        row = db.execute("SELECT * FROM perp_journal WHERE id=?", (receipt,)).fetchone()
+        if not row:
+            raise HTTPException(404, "Snapshot unavailable.")
+        if row["tracked"] is None:
+            if now - row["captured"] >= Timeframe(row["timeframe"]).ms:
+                raise HTTPException(409, "Analyze a current candle before tracking.")
+            outcome = None if orjson.loads(row["body"])["chosen"] else orjson.dumps({"status": "abstained"})
+            db.execute(
+                "UPDATE perp_journal SET tracked=?,outcome=? WHERE id=? AND tracked IS NULL",
+                (now, outcome, receipt),
+            )
+    return {"id": receipt, "tracked": True}
+
+
+@router.get("/journal")
+def journal(request: Request):
+    with request.app.state.quant.connect() as db:
+        return [
+            {
+                "id": row["id"],
+                "symbol": row["symbol"],
+                "timeframe": row["timeframe"],
+                "tracked": row["tracked"],
+                "decision": orjson.loads(row["body"])["verdict"],
+                "outcome": orjson.loads(row["outcome"]) if row["outcome"] else None,
+            }
+            for row in db.execute(
+                "SELECT * FROM perp_journal WHERE tracked IS NOT NULL ORDER BY tracked DESC LIMIT 50"
+            )
+        ]

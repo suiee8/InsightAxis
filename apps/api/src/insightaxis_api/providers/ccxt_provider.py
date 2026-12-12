@@ -372,6 +372,27 @@ class CcxtProvider:
             return None
         return int(await self._ex.fetch_time())
 
+    async def plan_context(self, symbol: str) -> dict[str, Any]:
+        data = await self.derivatives(symbol)
+        if not data or data["symbol"] != symbol:
+            return {}
+        market = self._ex.market(symbol)
+        facts = {k: data.get(k) for k in ("funding_rate", "open_interest", "open_interest_ts",
+                                           "mark_price", "index_price", "next_funding_time")}
+        facts.update(tick=_f(market["precision"].get("price")), lot=_f(market["precision"].get("amount")),
+                     multiplier=_f(market.get("contractSize")))
+        try:
+            ratios = await self._ex.fapiDataGetGlobalLongShortAccountRatio(
+                {"symbol": market["id"], "period": "5m", "limit": 2})
+            eligible = [row for row in ratios if row["symbol"] == market["id"]
+                        and 0 <= now_ms() - int(row["timestamp"]) <= 600_000]
+            if eligible:
+                last = max(eligible, key=lambda r: int(r["timestamp"]))
+                facts.update(long_short=_f(last["longShortRatio"]), ratio_at=int(last["timestamp"]))
+        except Exception:
+            pass  # Optional public context. Never substitute a position ratio.
+        return facts | {"observed": now_ms()}
+
     async def derivatives(self, symbol: str) -> dict[str, Any] | None:
         """Funding and open interest for a linear perpetual; ``None`` if the venue has none."""
         markets = await self._markets()

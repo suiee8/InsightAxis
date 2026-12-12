@@ -203,7 +203,8 @@ async def candles(
         if since < HOLDOUT_END_MS:
             raise HTTPException(422, "The live paper warmup would cross the sealed holdout.")
     history: HistoryService = request.app.state.history
-    res = await _guard(history.get(venue, symbol, timeframe, limit=limit, end=end, since=since), "history")
+    bounds = {"floor_ms": HOLDOUT_END_MS} if market["marketType"] == "perp" else {}
+    res = await _guard(history.get(venue, symbol, timeframe, limit=limit, end=end, since=since, **bounds), "history")
     if since is not None and len(res.bars) > 5 * limit:
         raise HTTPException(413, "backfill range too large; reload history instead")
     if paper_live:

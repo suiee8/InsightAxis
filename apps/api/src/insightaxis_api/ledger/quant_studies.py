@@ -24,6 +24,10 @@ PROTOCOL = {"version": 1, "reference": STUDY_HASH, "horizon": HORIZON_BARS,
             "selection": "positive lower 95% calibration bound at doubled costs; maximum mean stress R"}
 MAX_LOCAL_BYTES = 512 * 1024**2
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS perp_journal (
+    id TEXT PRIMARY KEY, symbol TEXT NOT NULL, timeframe TEXT NOT NULL,
+    captured INTEGER NOT NULL, body BLOB NOT NULL, tracked INTEGER, outcome BLOB
+);
 CREATE TABLE IF NOT EXISTS quant_studies (
     id TEXT PRIMARY KEY, engine TEXT NOT NULL, timeframe TEXT NOT NULL, started INTEGER NOT NULL
 );

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { analyzePerp } from "@/server/perp-plan";
 import { AnalysisError, runAnalysis } from "@/server/analysis";
 import { parseRequest } from "@/server/analysis-input";
 import { sameOrigin } from "@/server/guard";
@@ -18,7 +19,8 @@ export async function POST(req: Request): Promise<Response> {
   if (running >= MAX_RUNNING) return NextResponse.json({ detail: "Two analyses are already running. Wait for one to finish." }, { status: 429 });
   running++;
   try {
-    const verdict = await runAnalysis(parsed);
+    const verdict = (body as {paperPlan?:boolean}).paperPlan === true
+      ? await analyzePerp(parsed) : await runAnalysis(parsed);
     return NextResponse.json(verdict, { headers: { "cache-control": "no-store" } });
   } catch (e) {
     if (e instanceof AnalysisError) return NextResponse.json({ detail: e.message }, { status: e.status });

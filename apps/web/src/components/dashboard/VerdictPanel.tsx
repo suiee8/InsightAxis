@@ -15,7 +15,9 @@ import { Icon } from "../icons";
 import { LiveOff } from "./LiveOff";
 
 type DisplayVerdict = Verdict & { edgeStatus?: EdgeStatus; recorded?: boolean; forwardReview?: ForwardReview | null };
-type Run = { state: "idle" } | { state: "running" } | { state: "error"; message: string } | { state: "done"; verdict: DisplayVerdict };
+import { PerpPlanPanel } from "./PerpPlanPanel";
+import type { PaperPlan } from "@/lib/perp-plan";
+type Run = { state: "idle" } | { state: "running" } | { state: "error"; message: string } | { state: "done"; verdict: DisplayVerdict } | {state:"plan";plan:PaperPlan};
 type PaperAssessment = {
   status: "collecting" | "paper" | "abstain" | "awaiting_capture" | "timeframe_unavailable" | "unavailable" | "inconclusive" | "late_capture";
   trial?: string; close_at?: number; probability?: number; expected_net_r?: number;
@@ -36,6 +38,19 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
   const ctl = useRef<AbortController | null>(null);
   const key = overlayKey(sel.venue, sel.symbol, tf);
   const lastKey = useRef(key);
+  const paperPlan = sel.symbol.endsWith(":USDT") && ["5m","15m","1h","4h","1d"].includes(tf);
+  useEffect(() => {
+    if (!live || !paperPlan) return;
+    const refresh = () => {
+      if (!document.hidden) void fetch("/api/v1/learning/quant/warm?" + new URLSearchParams({symbol:sel.symbol,timeframe:tf}), {
+        method:"POST", headers:{"content-type":"application/json"}, body:"{}", signal:AbortSignal.timeout(25000)
+      }).catch(()=>undefined);
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 60000);
+    document.addEventListener("visibilitychange",refresh);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange",refresh); };
+  },[live,paperPlan,sel.symbol,tf]);
   const showOverlay = useVerdictOverlay((s) => s.show);
   const clearOverlay = useVerdictOverlay((s) => s.clear);
 
@@ -76,12 +91,18 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
       const res = await fetch("/api/analyze", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ venue: sel.venue, symbol: sel.symbol, timeframe: tf }),
-        signal: c.signal,
+        body: JSON.stringify({ venue: sel.venue, symbol: sel.symbol, timeframe: tf, paperPlan }),
+        signal: paperPlan ? AbortSignal.any([c.signal, AbortSignal.timeout(2750)]) : c.signal,
       });
       const body = (await res.json()) as Verdict | { detail?: string };
       if (!res.ok) throw new Error((body as { detail?: string }).detail ?? `HTTP ${res.status}`);
       if (!c.signal.aborted && ctl.current === c && lastKey.current === key) {
+        if (paperPlan) {
+          const plan = body as PaperPlan;
+          setRun({state:"plan",plan});
+          showOverlay(key,plan.overlay,plan.asOf);
+          return;
+        }
         const v = body as DisplayVerdict;
         setRun({ state: "done", verdict: v });
         showOverlay(key, v.overlay ?? [], v.asOf);
@@ -135,8 +156,9 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
       </div>
       <div aria-live="polite" className="vd-body">
         {!live ? (disabledKnown ? <LiveOff label="Analyst verdict" /> : <p className="ai-sub">Checking market feed settings.</p>)
-          : run.state === "idle" ? <Idle providers={providers} /> : null}
-        {running ? <p className="vd-note">Running the tools on the server, then asking the model to write it up. This can take up to a minute.</p> : null}
+          : run.state === "idle" ? paperPlan ? <p className="vd-note">Analyze closed candles and compare paper setups. Unvalidated: paper trading only.</p> : <Idle providers={providers} /> : null}
+        {run.state === "plan" && <><PerpPlanPanel plan={run.plan} chart={key}/><OverlayControls/></>}
+        {running ? <p className="vd-note">{paperPlan ? "Checking cached candles and research…" : "Running the tools on the server, then asking the model to write it up. This can take up to a minute."}</p> : null}
         {run.state === "error" ? (
           <p className="vd-error" role="alert">
             {run.message === "Failed to fetch" ? "The analysis service is unreachable. It is safe to try again." : run.message}{" "}

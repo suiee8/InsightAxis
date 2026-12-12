@@ -159,7 +159,8 @@ export function ewSummaryOf(byId: ReadonlyMap<string, Fact>): EwSummary[] {
 
 // ---- chart overlay spec ----------------------------------------------------------------------------
 
-export type OverlayGroup = "plan" | "levels" | "ew" | "patterns" | "fibonacci" | "paper";
+export type OverlayGroup = "plan" | "levels" | "ew" | "patterns" | "fibonacci" | "paper" |
+  "clusters" | "profile" | "supply" | "channel" | "forecast" | "state" | "position";
 export type OverlayTone = "entry" | "stop" | "target" | "invalidation" | "resistance" | "support" | "zone" | "wave" | "pattern" | "risk" | "reward";
 
 export interface OverlayItem {
@@ -185,7 +186,14 @@ export const OVERLAY_GROUPS: { id: OverlayGroup; label: string }[] = [
   { id: "levels", label: "Key levels" },
   { id: "ew", label: "Elliott Wave counts" },
   { id: "patterns", label: "Chart pattern levels" },
-  { id: "fibonacci", label: "Fibonacci retracements" },
+  { id: "fibonacci", label: "Fibonacci levels" },
+  { id: "clusters", label: "Swing clusters" },
+  { id: "profile", label: "Volume profile" },
+  { id: "supply", label: "Supply and demand" },
+  { id: "channel", label: "Trend channel" },
+  { id: "forecast", label: "Volatility forecast" },
+  { id: "state", label: "Regime and trend" },
+  { id: "position", label: "Paper position" },
   { id: "paper", label: "Paper model levels" },
 ];
 

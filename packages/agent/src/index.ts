@@ -18,6 +18,7 @@ export type { BiasLabel, Confidence, EwCount, EwSummary, OverlayGroup, OverlayIt
 export { MTF_ORDER, MTF_MIN_BARS, mtfTool, timeframeLean } from "./mtf";
 export type { MtfRow, MtfTimeframe } from "./mtf";
 export { positionSize } from "./risk";
+export { entryGrid } from "./planEntries";
 export type { PositionSize } from "./risk";
 export { ENGINE_PARAMS, engineFingerprint, higherTimeframes, replayDecisions, resample, REPLAY_MTF_BARS, REPLAY_WINDOW } from "./replay";
 export type { MtfSource, ReplayDecision, ReplayInput } from "./replay";

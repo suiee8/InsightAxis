@@ -86,6 +86,7 @@ class HistoryService:
         limit: int,
         end: int | None = None,
         since: int | None = None,
+        floor_ms: int | None = None,
     ) -> HistoryResult:
         """
         - default: the latest ``limit`` final bars plus the forming bar;
@@ -97,6 +98,8 @@ class HistoryService:
         now = now_ms()
         newest_final = last_closed_open(tf, now, p.settle_ms)
         earliest = p.earliest(symbol, tf, now)
+        if floor_ms is not None:
+            earliest = max(earliest or 0, floor_ms)
         factor = max(0.05, p.session_factor(symbol))
         stale = False
 
@@ -112,6 +115,8 @@ class HistoryService:
         for lo in windows:
             lo = max(lo, earliest) if earliest is not None else lo
             lo -= lo % tf.ms  # align to the bar grid so coverage intervals stay tidy
+            if floor_ms is not None and top < floor_ms:
+                break
             try:
                 await self._fill(p, inst, tf, lo, top)
             except (UpstreamUnavailable, UpstreamRateLimited) as e:
