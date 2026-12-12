@@ -19,6 +19,6 @@ uv run --locked --project apps/api python scripts/research/quant_archive.py --in
 uv run --locked --project apps/api --group research python scripts/research/quant_forecasts.py --source 1m
 ```
 
-The forecast output identifies the protocol and source receipts. Report the actual coverage and out-of-sample comparison before interpreting a result. [Binance archive format](https://github.com/binance/binance-public-data)
+The forecast output identifies the protocol, source interval and source receipts. On a GARCH optimizer failure, the runner retries once using the training returns’ standard deviation to normalize its inputs. Forecast error uses the original variance units. Report the actual coverage and out-of-sample comparison before interpreting a result. [Binance archive format](https://github.com/binance/binance-public-data)
 
 Open **Learning** to see archive coverage, missing minutes and out-of-sample forecast results. The API reads the reports from `quant-research` under `IA_DATA_DIR`. Set `IA_QUANT_RESEARCH_DIR` when the preview uses a different data directory from the research runner. Calibration progress shows the number of independent outcomes in each fold. The return comparison includes eligible periods when either strategy abstains.

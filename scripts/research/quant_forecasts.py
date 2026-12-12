@@ -21,8 +21,9 @@ from statsmodels.tsa.arima.model import ARIMA
 from statsmodels.tsa.statespace.structural import UnobservedComponents
 
 SEED = 104729
-PROTOCOL = {"v": 1, "fit_share": 0.6, "validation_share": 0.2, "embargo_days": 7,
+PROTOCOL = {"v": 2, "fit_share": 0.6, "validation_share": 0.2, "embargo_days": 7,
             "target": "one step log return or variance", "arima": [1, 0, 1], "garch": [1, 1],
+            "garch_retry": "normalize by fit-period standard deviation on optimizer failure",
             "har": [1, 5, 22], "var_lags": 2, "hmm_states": 2, "pca_components": 1,
             "ridge": 1, "quantiles": [0.1, 0.9], "seed": SEED}
 
@@ -108,11 +109,18 @@ def forecast(bars: np.ndarray, timeframe: str, reference: np.ndarray) -> dict:
         return mae(fit.apply(returns, refit=False).get_prediction(start=test_start, end=n - 1).predicted_mean)
 
     def garch():
-        fit = arch_model(returns[:fit_end], p=1, q=1, rescale=False).fit(disp="off")
+        scale = 1.0
+        fit = arch_model(returns[:fit_end], p=1, q=1, rescale=False).fit(disp="off", show_warning=False)
+        retried = bool(fit.convergence_flag)
+        if retried:
+            scale = float(np.std(returns[:fit_end]))
+            if scale <= 0:
+                return {"status": "nonconvergent"}
+            fit = arch_model(returns[:fit_end] / scale, p=1, q=1, rescale=False).fit(disp="off", show_warning=False)
         if fit.convergence_flag:
             return {"status": "nonconvergent"}
-        fixed = arch_model(returns, p=1, q=1, rescale=False).fix(fit.params)
-        return mae(fixed.conditional_volatility[test_start:] ** 2, y**2)
+        fixed = arch_model(returns / scale, p=1, q=1, rescale=False).fix(fit.params)
+        return mae((fixed.conditional_volatility[test_start:] * scale) ** 2, y**2) | {"rescaled_fit": retried}
 
     def hmm():
         history = returns[max(0, fit_end - 12000):fit_end, None]
@@ -181,7 +189,7 @@ if __name__ == "__main__":
     cli.add_argument("--source", choices=("1m", "15m"), default="15m")
     args = cli.parse_args()
     protocol = digest(json.dumps(PROTOCOL, sort_keys=True).encode())
-    report: dict = {"protocol": PROTOCOL, "protocol_sha256": protocol, "markets": {}}
+    report: dict = {"protocol": PROTOCOL, "protocol_sha256": protocol, "source_interval": args.source, "markets": {}}
     peer = {"BTCUSDT": "ETHUSDT", "ETHUSDT": "BTCUSDT", "XAUUSDT": "XAGUSDT", "XAGUSDT": "XAUUSDT"}
     for timeframe in ("15m", "1h", "4h", "1d"):
         data = {name: load_window(name, timeframe, args.source) for name in MARKETS}
