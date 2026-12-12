@@ -537,7 +537,13 @@ const lastMeta: Record<string, { source: string; delayed: boolean; stale: boolea
 
 async function loadHistory(ctx: StreamCtx): Promise<void> {
   try {
-    const prepareFeed = ctx.inst ? Promise.resolve() : instrument(ctx.ref.venue, ctx.ref.symbol).then((inst) => {
+    const initial = candles(ctx.ref, { limit: String(Math.min(PAGE, ctx.historyBars)) }, ctx.abort.signal);
+    // Start buffering early when possible. A slow or failed metadata request
+    // must never block the same metadata delivered with the candles.
+    const prepareFeed = ctx.inst ? Promise.resolve() : Promise.race([
+      instrument(ctx.ref.venue, ctx.ref.symbol).catch(() => initial.then(body => body.instrument)),
+      initial.then(body => body.instrument),
+    ]).then((inst) => {
       if (streams.get(ctx.key) !== ctx) return;
       if (!inst.timeframes.includes(ctx.ref.tf)) {
         throw new HttpError(422, `${inst.name} has no ${ctx.ref.tf} bars on ${ctx.ref.venue}`);
@@ -548,21 +554,27 @@ async function loadHistory(ctx: StreamCtx): Promise<void> {
       setStatus(ctx, { transport: inst.transport, delayed: inst.delayed });
       syncSockets(); // Start buffering trades while the initial history is in flight.
     });
-    const [body] = await Promise.all([
-      candles(ctx.ref, { limit: String(Math.min(PAGE, ctx.historyBars)) }, ctx.abort.signal),
-      prepareFeed,
-    ]);
+    const [body] = await Promise.all([initial, prepareFeed]);
     if (process.env.NEXT_PUBLIC_APP_MODE !== "demo" && /demo|fixture/i.test(body.source)) {
       throw new HttpError(503, "Demo or fixture candles are blocked in this mode.");
     }
     const inst = ctx.inst;
     if (!inst || ctx.abort.signal.aborted || streams.get(ctx.key) !== ctx) return;
     let bars = toBars(body.columns);
+    if (!bars.length) throw new HttpError(503, "No candles returned.");
     ctx.hasMore = body.has_more;
     // Deep history: page backwards until the requested bar count is reached.
     while (bars.length < ctx.historyBars && ctx.hasMore && bars.length) {
       const need = Math.min(PAGE, ctx.historyBars - bars.length);
-      const older = await candles(ctx.ref, { limit: String(need), end: String((bars[0] as Bar).t - 1) }, ctx.abort.signal);
+      let older: CandlesResponse;
+      try {
+        older = await candles(ctx.ref, { limit: String(need), end: String((bars[0] as Bar).t - 1) }, ctx.abort.signal);
+      } catch (error) {
+        if (ctx.abort.signal.aborted || streams.get(ctx.key) !== ctx) return;
+        // Retain the recent page and allow scroll-back to retry.
+        if (error instanceof HttpError && [404, 422].includes(error.status)) ctx.hasMore = false;
+        break;
+      }
       if (ctx.abort.signal.aborted || streams.get(ctx.key) !== ctx) return;
       const ob = toBars(older.columns).filter((b) => b.t < (bars[0] as Bar).t);
       ctx.hasMore = older.has_more && ob.length > 0;
@@ -664,6 +676,11 @@ async function loadOlder(ctx: StreamCtx, n: number): Promise<void> {
   try {
     const first = (ctx.bars[0] as Bar).t;
     const limit = Math.min(PAGE, n, MAX_BARS - ctx.bars.length);
+    if (limit <= 0 || first <= 0) {
+      ctx.hasMore = false;
+      post({ type: "older-done", key: ctx.key, added: 0, hasMore: false });
+      return;
+    }
     const body = await candles(ctx.ref, { limit: String(limit), end: String(first - 1) }, ctx.abort.signal);
     if (streams.get(ctx.key) !== ctx) return;
     const older = toBars(body.columns).filter((b) => b.t < (ctx.bars[0] as Bar).t);
@@ -675,6 +692,7 @@ async function loadOlder(ctx: StreamCtx, n: number): Promise<void> {
     }
     post({ type: "older-done", key: ctx.key, added: older.length, hasMore: ctx.hasMore });
   } catch (e) {
+    if (streams.get(ctx.key) !== ctx) return;
     post({ type: "older-done", key: ctx.key, added: 0, hasMore: ctx.hasMore, error: e instanceof Error ? e.message : String(e) });
   } finally {
     ctx.loadingOlder = false;

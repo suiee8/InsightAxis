@@ -159,10 +159,10 @@ class HistoryService:
         if len(bars) == 0 and forming is None and stale:
             raise UpstreamUnavailable(f"{venue} history is unavailable and nothing is stored for {symbol}")
         first = int(bars.ts[0]) if len(bars) else top
-        has_more = earliest is None or first - tf.ms > earliest
+        has_more = earliest is None or first - tf.ms >= earliest
         if since is None and len(bars) < limit and earliest is None:
             # A 24/7 crypto window came back short even after widening: likely the listing start.
-            has_more = len(bars) >= limit // 2
+            has_more = len(bars) > 0 and len(bars) >= limit // 2
         return HistoryResult(inst, tf, bars, forming, has_more, stale, now_ms(), latest_received)
 
 

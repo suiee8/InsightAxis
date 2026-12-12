@@ -111,3 +111,15 @@ async def test_history_other_timeframes_align(store: CandleStore, tf: Timeframe)
     res = await h.get("binance", "BTC/USDT", tf, limit=20)
     assert len(res.bars) == 20
     assert all(int(t) % tf.ms == 0 for t in res.bars.ts)
+
+
+async def test_history_pages_include_last_allowed_candle(store: CandleStore) -> None:
+    h = HistoryService(store, {"binance": FakeProvider()})
+    floor = T_NOW - T_NOW % MIN - 3 * MIN
+    recent = await h.get("binance", "BTC/USDT", Timeframe.M1, limit=2, floor_ms=floor)
+    assert recent.has_more
+    last = await h.get(
+        "binance", "BTC/USDT", Timeframe.M1, limit=2, floor_ms=floor, end=int(recent.bars.ts[0]) - 1
+    )
+    assert list(last.bars.ts) == [floor]
+    assert not last.has_more
