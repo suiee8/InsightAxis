@@ -12,7 +12,7 @@ type RecordRow = Pick<PaperPlan,"symbol"|"timeframe"|"id"> & {decision:string; t
 
 export function PerpPlanPanel({plan:p,chart}:{plan:PaperPlan;chart:string}) {
   const [preview,setPreview]=useState(p.preview?.id??"");
-  const [manual,setManual]=useState<{n:number;total:number;mean:number|null;hitRate:number|null;interval:number[]|null;
+  const [manual,setManual]=useState<{n:number;total:number;mean:number|null;meanInterval:number[]|null;hitRate:number|null;interval:number[]|null;
     recent:{id:string;symbol:string;timeframe:string;side:string;captured:number;result:null|{exit:string;net_r:number|null;ambiguous:boolean}}[];
     calibration:{n:number;expected:number;observed:number;interval:number[]}[]; attribution:Record<string,number>}|null>(null);
   const [message,setMessage]=useState("");
@@ -87,7 +87,8 @@ export function PerpPlanPanel({plan:p,chart}:{plan:PaperPlan;chart:string}) {
     </section>}
     <details><summary>My discretionary results · {manual?.total??"—"}</summary>
       {manual && <>
-        <p>{manual.n} comparable · Mean net {fmt(manual.mean)} R · TP1 {percent(manual.hitRate)} {manual.interval && " (95% Wilson "+manual.interval.map(percent).join("–")+")"}</p>
+        <p>{manual.n} comparable · Mean net {fmt(manual.mean)} R {manual.meanInterval ? "(95% block interval "+manual.meanInterval.map(fmt).join(" to ")+")" : "· Interval needs 30 occupied days"}</p>
+        <p>TP1 {percent(manual.hitRate)} {manual.interval && " (95% Wilson "+manual.interval.map(percent).join("–")+")"}</p>
         <p>Ambiguous and funding-incomplete results stay out of this summary. Overlapping decisions may be correlated.</p>
         {manual.calibration.map((b,i)=><p key={i}>Calibration · n {b.n} · Estimated {percent(b.expected)} · Observed {percent(b.observed)} ({b.interval.map(percent).join("–")})</p>)}
         {Object.entries(manual.attribution).map(([label,count])=><p key={label}>{label.replaceAll("_"," ")} · {count}</p>)}
@@ -108,6 +109,7 @@ export function PerpPlanPanel({plan:p,chart}:{plan:PaperPlan;chart:string}) {
         <p>Cost share {percent(row.costShare)} · Breakeven p* {percent(row.breakeven)}</p>
         {row.base ? <>
           <p>Historical TP1 {percent(row.base.probability)} {row.base.interval && "("+row.base.interval.map(percent).join("–")+")"} · n {row.base.n}</p>
+          <p>{row.base.reason}</p>
           <p>Mean net R {fmt(row.base.expected)} {row.base.bound && "("+row.base.bound.map(fmt).join(" to ")+")"} · n {row.base.matched}</p>
           <details><summary>Historical evidence</summary>
             <p>Decision window {stamp(row.base.start)} to {stamp(row.base.last)}. Intervals are 95% calendar-block estimates. Net includes comparable funding and excludes ambiguous exits.</p>

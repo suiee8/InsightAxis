@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { rank, sizeFor, positionItems } from "../lib/perp-plan";
-import { evaluateCandidate } from "./perp-plan";
+import { barrierLadder, evaluateCandidate, ewma } from "./perp-plan";
 import { allowedV1 } from "./guard";
 
 it("maximizes supported lower net R, even when the other setup pays more at TP1",()=>{
@@ -16,8 +16,32 @@ it("maximizes supported lower net R, even when the other setup pays more at TP1"
   expect(positionItems(a,1).map(i=>i.tone)).toEqual(["entry","stop","target","target","target","risk","reward"]);
 });
 
+it("shows the least negative lower bound and friction hurdle on either side",()=>{
+  const sample={trial:"a",n:50,matched:48,start:1,last:2,reason:"preview",mae:[],mfe:[],probability:.41};
+  const rows=barrierLadder(100,2,.01,[
+    {...sample,side:"long",multiple:2,expected:-.05,bound:[-.45,.15]},
+    {...sample,side:"short",multiple:1,expected:-.1,bound:[-.3,.1]}
+  ],"5m");
+  expect(rows[0]!.side).toBe("short");
+  expect(rows[0]!.breakeven).toBeCloseTo((1+.0012*198/2)/2);
+  expect(rows[1]!.breakeven).toBeCloseTo((1+.0012*204/2)/3);
+  expect(rows.every(row=>row.reasons.length>0)).toBe(true);
+});
+
+it("only consumes fully matured UTC days of five-minute returns",()=>{
+  const day=86400000;
+  const bars=Array.from({length:577},(_,i)=>({t:day+(i-1)*300000,o:1,h:2,l:1,c:1+i*.0001,v:1,closed:true}));
+  const first=ewma(bars,300000,2*day);
+  expect(first.days).toBe(1);
+  expect(first.sigma).toBeGreaterThan(0);
+  bars[330]!.c=9999;
+  expect(ewma(bars,300000,2*day)).toEqual(first);
+});
+
 it("keeps cached context and receipt writes server-side",()=>{
   expect(allowedV1("learning/quant/frame","GET")).toBe(false);
   expect(allowedV1("learning/quant/snapshot","POST")).toBe(false);
   expect(allowedV1("learning/quant/track/"+"a".repeat(64),"POST")).toBe(true);
+  expect(allowedV1("learning/quant/manual/"+"a".repeat(64)+"/"+"1".repeat(64),"POST")).toBe(true);
+  expect(allowedV1("learning/quant/manual/bad/bad","POST")).toBe(false);
 });

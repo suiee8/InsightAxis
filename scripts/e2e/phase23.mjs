@@ -1,5 +1,6 @@
 // Hermetic cached Analyze test. The browser cannot reach a live service.
 import { chromium } from "playwright-core";
+import { readFileSync } from "node:fs";
 import { rolldown } from "rolldown";
 import { resolve } from "node:path";
 import assert from "node:assert/strict";
@@ -26,9 +27,12 @@ const bars=Array.from({length:1000},(_,i)=>{
   return {t:end-(1000-i)*300000,c,o:c,h:c+.4,l:c-.4,v:100,bv:56,closed:true};
 });
 const cols=Object.fromEntries(Object.keys(bars[0]).map(k=>[({t:"ts",closed:"is_closed"})[k]??k,bars.map(b=>b[k])]));
-const frame={...req,series:{"5m":cols},context:{tick:.01},models:[],report:null,calendar:"fixture"};
+const seeded=process.argv.includes("--seeded");
+const frame=seeded?JSON.parse(readFileSync("data/quant-research/phase24/seed.json","utf8")):
+  {...req,series:{"5m":cols},context:{tick:.01},models:[],report:null,calendar:"fixture"};
+const clock=()=>frame.observed??Date.now();
 let age=0;
-global.fetch=async url=>Response.json(url.includes("snapshot")?{}:{...frame,observed:Date.now()-age});
+global.fetch=async url=>Response.json(url.includes("snapshot")?{}:{...frame,observed:clock()-age});
 const score={n:80,expected:.5,bound:[.1,.9],probability:.65,interval:[.55,.75]};
 for(const sign of [-1,1]){
   const input={side:sign===1?"long":"short",entry:100,stop:100-sign*2,targets:[2,4,6].map(v=>100+v*sign)};
@@ -40,7 +44,7 @@ for(const sign of [-1,1]){
 const test=layers(bars,300000,frame.context,{sigma:.01,scores:{}},"neutral");
 assert.ok(test.overlay.some(i=>i.group==="forecast"));
 age=5000;
-await assert.rejects(analyzePerp(req),/cached frame/);
+await assert.rejects(analyzePerp(req,clock),/cached frame/);
 age=0;
 const browser=await chromium.launch({channel:process.env.IA_BROWSER_CHANNEL??"msedge",headless:true});
 const times=[];
@@ -57,7 +61,12 @@ try{
       if(path==="/client.js")return route.fulfill({contentType:"application/javascript",body:client});
       if(path==="/api/analyze"){
         assert.equal(route.request().postDataJSON().paperPlan,true);
-        const plan=await analyzePerp(req);
+        const plan=await analyzePerp(req,clock);
+        assert.ok(plan.preview && plan.overlay.some(i=>i.group==="position"));
+        if(seeded){
+          assert.ok(plan.preview.base.bound[0]<0);
+          assert.ok(plan.candidates.every(r=>r.base.bound[0]<=plan.preview.base.bound[0]));
+        }
         assert.equal(plan.verdict,"No trade");
         peak=Math.max(peak,process.memoryUsage().rss);
         return route.fulfill({json:plan});
@@ -80,9 +89,12 @@ try{
       });
       times.push(elapsed);
     }
+    if(seeded)await page.getByText("No trade (expected value after costs is not positive)",{exact:false}).first().waitFor();
+    await page.getByText("Paper-trade this preview").click();
+    await page.getByText("Manual paper trade logged").waitFor();
     await page.getByText("Preview levels").first().click();
     const pixels=()=>page.evaluate(()=>document.querySelector("canvas").toDataURL());
-    for(const group of ["position","clusters","channel","profile","state","fibonacci","supply"]){
+    for(const group of ["position","clusters","channel","profile","state","fibonacci","supply","forecast"]){
       const toggle=page.locator('[data-ov-group="'+group+'"]');
       const before=await pixels();
       await toggle.uncheck();

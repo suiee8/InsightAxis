@@ -18,6 +18,7 @@ from .perp_models import settle
 
 from .resolve import HORIZON_BARS, Resolution
 from .stats import wilson
+from .temporal_risk import MIN_DAYS, interval, samples
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS manual_perp (
@@ -167,9 +168,21 @@ async def run_manual(studies, history):
         await asyncio.sleep(30)
 
 
+def mean_interval(days, net):
+    if len(set(days)) < MIN_DAYS:
+        return None
+    day = np.array(days) - min(days)
+    totals = np.bincount(day, weights=net)
+    counts = np.bincount(day)
+    indices = samples(len(counts))
+    n = counts[indices].sum(1)
+    return interval(totals[indices].sum(1)[n > 0] / n[n > 0])
+
+
 def results(studies):
     recent = []
     net = []
+    days = []
     hits = 0
     bins = {}
     losses = Counter()
@@ -195,6 +208,7 @@ def results(studies):
             if not out or out.get("net_r") is None or out.get("ambiguous"):
                 continue
             net.append(out["net_r"])
+            days.append(row["captured"] // 86400000)
             hit = int(out["exit"] == "tp")
             hits += hit
             attr = out.get("attribution") or {}
@@ -212,6 +226,7 @@ def results(studies):
         recent=recent,
         n=n,
         mean=float(np.mean(net)) if n else None,
+        meanInterval=mean_interval(days, net),
         hitRate=hits / n if n else None,
         interval=wilson(hits, n) if n else None,
         attribution=dict(losses),

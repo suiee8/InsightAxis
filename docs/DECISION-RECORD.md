@@ -1,4 +1,14 @@
-# Phase 23 decision record
+# Decision record
+
+## Phase 24 · M-A1 · 13 December 2026
+
+The owner authorized development-only access to the spent Phase 14 window for new hypotheses. Keep the root HOLDOUT_USED marker intact. Reuse no observation as confirmation. Confirmation begins with eligible forward observations recorded after registration. The new report appends 191 attempts and retains all 436 prior attempts. Historic rates enter only at settlement and OI only at the observation time. Missing coverage remains missing.
+
+Use an unconditional one-ATR barrier preview when learned models fail. Show the highest available lower bound even when negative. EWMA is a volatility reference. The [report](MODEL-REPORT.md) supports no automatic trade or promotion. Unavailable funding and ambiguous fills stay outside primary net estimates. The historical hit rate includes stop-first ties.
+
+Store manual decisions in their own ledger table. Track the actual next open after the user clicks, preserve the original preview and record fill-adjusted levels. Keep the existing whole-horizon dossier, costs and attribution conventions. Personal calibration uses historical base rates. Separate these user-selected, possibly overlapping observations from qualifying evidence.
+
+## Phase 23 decisions at the time of registration
 
 ## Preserve the original study
 
