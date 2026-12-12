@@ -73,10 +73,29 @@ export function LearningView() {
   const trials = useLearning<{ n: number; trials: Trial[]; watch?: CalibrationWatch[] }>("trials", 60_000);
   const weekly = useLearning<ReviewSummary>("weekly");
   const shadow = useLearning<ShadowSummary>("shadow");
+  const quant = useLearning<{ studies: { study: string; timeframe: string; symbol: string; captured: number;
+    settled: number; missed: number; last_close: number; paper_trades: number; trial: {
+      status: string; id: string; counts: number[]; validation: { net_r?: number[]; stress_r?: number[];
+        pairs?: number; point_brier: number; base_brier: number } | null } | null }[] }>("quant", 30_000);
   const [selected, setSelected] = useState<string | null>(null);
   const record = overview.data?.recent.find(row => row.id === selected);
   return <>
     <EdgeStatusLabel status="Unvalidated" />
+    <section className="evidence-panel">
+      <h2>Quantitative paper studies</h2>
+      <p>Each market and timeframe has its own comparison. Trades expire after 48 candles.</p>
+      {quant.error ? <p role="status">Paper studies are temporarily unavailable.</p> : null}
+      {quant.data?.studies.length ? <dl className="phase12-measures">
+        {quant.data.studies.map(row => <div key={`${row.study}/${row.symbol}`}>
+          <dt>{row.symbol} · {row.timeframe}</dt>
+          <dd>{number(row.captured)} captured · {number(row.settled)} settled · {number(row.paper_trades ?? 0)} challenger trades · {number(row.missed)} late or missed</dd>
+          <dd>{row.trial ? `${labels(row.trial.status)} · ${row.trial.id.slice(0, 12)} · ${row.trial.counts.join(" / ")} per fold` : "Collecting evidence"}</dd>
+          {row.trial?.validation ? <dd>Validation · Brier {row.trial.validation.point_brier.toFixed(3)} · Base rate {row.trial.validation.base_brier.toFixed(3)}
+            {row.trial.validation.net_r ? ` · ${row.trial.validation.pairs} comparable pairs · ${row.trial.validation.net_r[1]?.toFixed(2)} mean net R for challenger` : ""}
+          </dd> : null}
+        </div>)}
+      </dl> : <p>Waiting for the next exchange closes.</p>}
+    </section>
     <section className="evidence-panel">
       <h2>Analysis dossiers</h2>
       {overview.error ? <p role="status">The dossier store is temporarily unavailable.</p> : !overview.data ? <p role="status">Loading counts…</p> : <>

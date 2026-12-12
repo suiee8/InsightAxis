@@ -28,6 +28,9 @@ from .evidence_archive import EvidenceArchive
 from .history import HistoryService
 from .ledger.edge import load_holdout
 from .ledger.post_trade_review import provider_review_loop
+from .ledger.quant_routes import router as quant_router
+from .ledger.quant_studies import QuantStudies
+from .ledger.quant_worker import run_quant
 from .ledger.replay_routes import router as replay_router
 from .ledger.routes import router as ledger_router
 from .ledger.service import LedgerService
@@ -115,6 +118,7 @@ def create_app(
                 "stored in the data directory next to the database. A copied data volume exposes them."
             )
         ledger_store = LedgerStore(settings.data_dir / "ledger.sqlite")
+        app.state.quant = QuantStudies(settings.data_dir / "quant-paper.sqlite")
         for rule in ledger_store.rules(enabled_only=True):
             if not active_market(rule["venue"], rule["symbol"]):
                 ledger_store.update_rule(rule["id"], enabled=False)
@@ -143,6 +147,11 @@ def create_app(
             ), name="shadow-settlement",
         )
         reviewer_task = None
+        quant_task = None
+        if settings.learning_shadow_enabled and settings.app_mode != "demo":
+            quant_task = asyncio.create_task(
+                run_quant(app.state.quant, app.state.history), name="quant-paper",
+            )
         if settings.learning_review_provider_enabled and settings.app_mode != "demo":
             reviewer_task = asyncio.create_task(
                 provider_review_loop(ledger_store, app.state.ai), name="post-trade-review",
@@ -157,6 +166,9 @@ def create_app(
             prewarm.cancel()
             ledger_task.cancel()
             shadow_task.cancel()
+            if quant_task is not None:
+                quant_task.cancel()
+                await asyncio.gather(quant_task, return_exceptions=True)
             if reviewer_task is not None:
                 reviewer_task.cancel()
                 await asyncio.gather(reviewer_task, return_exceptions=True)
@@ -179,6 +191,7 @@ def create_app(
     app.include_router(ai_router)
     app.include_router(ledger_router)
     app.include_router(shadow_router)
+    app.include_router(quant_router)
     app.include_router(replay_router)
     app.include_router(backtest_router)
     app.include_router(alerts_router)

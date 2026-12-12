@@ -7,7 +7,7 @@ import { AskPanel } from "./AskPanel";
 import { LearningOutcome } from "./LearningOutcome";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { OVERLAY_GROUPS, type ForwardReview, type Verdict } from "@insightaxis/agent";
+import { OVERLAY_GROUPS, type ForwardReview, type OverlayItem, type Verdict } from "@insightaxis/agent";
 import { useDashboard } from "@/lib/dashboard-store";
 import { overlayKey, useVerdictOverlay } from "@/lib/verdict-overlay-store";
 import { Icon } from "../icons";
@@ -16,6 +16,13 @@ import { LiveOff } from "./LiveOff";
 
 type DisplayVerdict = Verdict & { edgeStatus?: EdgeStatus; recorded?: boolean; forwardReview?: ForwardReview | null };
 type Run = { state: "idle" } | { state: "running" } | { state: "error"; message: string } | { state: "done"; verdict: DisplayVerdict };
+type PaperAssessment = {
+  status: "collecting" | "paper" | "abstain" | "awaiting_capture" | "timeframe_unavailable" | "unavailable" | "inconclusive" | "late_capture";
+  trial?: string; close_at?: number; probability?: number; expected_net_r?: number;
+  probability_interval?: [number, number]; stress_interval?: [number, number]; sample_count?: number;
+  plan?: { entry: number; stop: number; target1: number; rr1: number; side: "long" | "short" };
+  context?: Record<string, number | string | null>;
+};
 
 const when = (t: number): string => new Date(t).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 
@@ -24,6 +31,7 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
   const sel = useDashboard((s) => s.selected);
   const tf = useDashboard((s) => s.tf);
   const [run, setRun] = useState<Run>({ state: "idle" });
+  const [paper, setPaper] = useState<PaperAssessment | null>(null);
   const [providers, setProviders] = useState<number | null>(null);
   const ctl = useRef<AbortController | null>(null);
   const key = overlayKey(sel.venue, sel.symbol, tf);
@@ -53,6 +61,7 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
       lastKey.current = key;
       ctl.current?.abort();
       setRun({ state: "idle" });
+      setPaper(null);
       clearOverlay();
     }
   }, [key, clearOverlay]);
@@ -62,6 +71,7 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
     const c = new AbortController();
     ctl.current = c;
     setRun({ state: "running" });
+    setPaper(null);
     try {
       const res = await fetch("/api/analyze", {
         method: "POST",
@@ -75,6 +85,37 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
         const v = body as DisplayVerdict;
         setRun({ state: "done", verdict: v });
         showOverlay(key, v.overlay ?? [], v.asOf);
+        if (!["15m", "1h", "4h", "1d"].includes(tf)) {
+          setPaper({ status: "timeframe_unavailable" });
+          return;
+        }
+        const params = new URLSearchParams({ venue: sel.venue, symbol: sel.symbol, timeframe: tf, as_of: String(v.asOf) });
+        const readPaper = async (): Promise<void> => {
+          try {
+            const response = await fetch(`/api/v1/learning/quant/assessment?${params}`, {
+              cache: "no-store", signal: AbortSignal.any([c.signal, AbortSignal.timeout(4_000)]),
+            });
+            const assessment: PaperAssessment = response.ok ? await response.json() as PaperAssessment : { status: "unavailable" };
+            if (c.signal.aborted || ctl.current !== c || lastKey.current !== key) return;
+            setPaper(assessment);
+            if (assessment.status === "awaiting_capture" && assessment.close_at && Date.now() < assessment.close_at + 10 * 60_000) {
+              window.setTimeout(() => { if (!c.signal.aborted) void readPaper(); }, 10_000);
+            }
+            const plan = assessment.plan;
+            if (plan) {
+              const levels = [["entry", "Entry", "entry"], ["stop", "Stop", "stop"], ["target1", "TP", "target"]] as const;
+              const items: OverlayItem[] = levels.map(([field, label, tone]) => ({
+                id: `paper.${field}`, group: "paper", kind: "line", from: v.asOf, price: plan[field], tone,
+                label: `Paper ${label} ${plan[field].toLocaleString(undefined, { maximumFractionDigits: 8 })}`,
+                facts: assessment.trial ? [assessment.trial] : [],
+              }));
+              useVerdictOverlay.getState().append(key, items);
+            }
+          } catch {
+            if (!c.signal.aborted && ctl.current === c && lastKey.current === key) setPaper({ status: "unavailable" });
+          }
+        };
+        void readPaper();
       }
     } catch (e) {
       if (c.signal.aborted || ctl.current !== c || lastKey.current !== key) return;
@@ -102,11 +143,41 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
             <button type="button" className="button mini-btn" onClick={() => void analyze()}>Retry analysis</button>
           </p>
         ) : null}
-        {run.state === "done" ? <Result v={run.verdict} /> : null}
+        {run.state === "done" ? <><PaperResult paper={paper} verdict={run.verdict} /><Result v={run.verdict} /></> : null}
       </div>
       {children}
     </aside>
   );
+}
+
+function PaperResult({ paper, verdict }: { paper: PaperAssessment | null; verdict: DisplayVerdict }) {
+  const message = {
+    collecting: "Collecting evidence. A calibrated probability will appear once the study has enough comparable outcomes.",
+    paper: paper?.plan && verdict.plan && (paper.plan.stop !== verdict.plan.stop || paper.plan.target1 !== verdict.plan.targets[0])
+      ? "The paper model selected different levels." : "The paper model supports this setup.",
+    abstain: verdict.plan ? "The paper model abstained because no setup met its cost and evidence requirements." : "No paper setup met the entry requirements.",
+    awaiting_capture: "Waiting for the paper observation at this candle close.",
+    late_capture: "The observation came in after the admission deadline, so this chart has no paper setup.",
+    inconclusive: "The validation trial did not establish an improvement over the current engine.",
+    timeframe_unavailable: "Paper studies run on 15m, 1h, 4h and 1d. Technical levels are available on this chart.",
+    unavailable: "Paper assessment is temporarily unavailable.",
+  };
+  const context = paper?.context;
+  const metric = (key: string, scale = 1) => typeof context?.[key] === "number" ? `${(context[key] * scale).toFixed(2)}` : "Unavailable";
+  return <section className="vd-ov" aria-label="Paper model">
+    <h3>Paper model</h3>
+    <p>{paper ? message[paper.status] : "Checking paper evidence…"}</p>
+    {paper?.close_at ? <p>Candle closed {when(paper.close_at)}</p> : null}
+    {paper?.plan && paper.probability !== undefined && paper.expected_net_r !== undefined ? <p>
+      {paper.plan.rr1.toFixed(2)} gross reward to risk · {paper.expected_net_r.toFixed(2)} expected net R · {(paper.probability * 100).toFixed(1)}% target probability
+      {paper.probability_interval ? ` (${paper.probability_interval.map(value => `${(value * 100).toFixed(0)}%`).join("–")} observed interval, ${paper.sample_count} outcomes)` : ""}
+    </p> : null}
+    {context?.status === "analysis_unavailable" ? <p>Captured {context.closed_bars} closed candles. The engine needs more history for this interval.</p> : null}
+    {context && !context.status ? <details><summary>Market context</summary><p>
+      20-bar return {metric("market_return", 100)}% · Relative return {metric("relative_return", 100)}% · Volume ratio {metric("volume_ratio")} · Taker imbalance {metric("taker_imbalance", 100)}% · Funding {metric("funding_pct")}% · Open interest {metric("open_interest")}
+    </p></details> : null}
+    {paper?.trial ? <p>Trial {paper.trial.slice(0, 12)}</p> : null}
+  </section>;
 }
 
 function Idle({ providers }: { providers: number | null }) {

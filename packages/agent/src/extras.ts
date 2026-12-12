@@ -159,8 +159,8 @@ export function ewSummaryOf(byId: ReadonlyMap<string, Fact>): EwSummary[] {
 
 // ---- chart overlay spec ----------------------------------------------------------------------------
 
-export type OverlayGroup = "plan" | "levels" | "ew" | "patterns";
-export type OverlayTone = "entry" | "stop" | "target" | "invalidation" | "resistance" | "support" | "zone" | "wave" | "pattern";
+export type OverlayGroup = "plan" | "levels" | "ew" | "patterns" | "fibonacci" | "paper";
+export type OverlayTone = "entry" | "stop" | "target" | "invalidation" | "resistance" | "support" | "zone" | "wave" | "pattern" | "risk" | "reward";
 
 export interface OverlayItem {
   id: string;
@@ -168,6 +168,7 @@ export interface OverlayItem {
   kind: "line" | "zone" | "path";
   tone: OverlayTone;
   label: string;
+  from?: number;
   /** line */
   price?: number;
   /** zone */
@@ -184,6 +185,8 @@ export const OVERLAY_GROUPS: { id: OverlayGroup; label: string }[] = [
   { id: "levels", label: "Key levels" },
   { id: "ew", label: "Elliott Wave counts" },
   { id: "patterns", label: "Chart pattern levels" },
+  { id: "fibonacci", label: "Fibonacci retracements" },
+  { id: "paper", label: "Paper model levels" },
 ];
 
 export function overlayOf(packet: Packet, results: readonly ToolResult[], plan: Plan | undefined): OverlayItem[] {

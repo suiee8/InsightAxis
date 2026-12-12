@@ -130,12 +130,15 @@ async def candles(
     pre_holdout: bool = False,
     full_window: bool = False,
     paper_live: bool = False,
+    paper_research: bool = False,
 ) -> CandlesResponse:
     market = require_active_market(venue, symbol)
     if end is not None and since is not None:
         raise HTTPException(422, "use either end (paging back) or since (backfill), not both")
     if full_window and not pre_holdout:
         raise HTTPException(422, "The full window is available only from the verified archive.")
+    if paper_research and (pre_holdout or not paper_live):
+        raise HTTPException(422, "Research candles require the live paper source.")
     if pre_holdout:
         if full_window:
             require_token(request)
@@ -195,17 +198,19 @@ async def candles(
         if end is not None or since is not None or provider.session_factor(symbol) != 1:
             raise HTTPException(422, "Live paper logging requires the latest bars of a continuous market.")
         since = last_closed_open(timeframe, now_ms(), provider.settle_ms) - (limit - 1) * timeframe.ms
+        if paper_research:
+            since = max(since, HOLDOUT_END_MS)
         if since < HOLDOUT_END_MS:
             raise HTTPException(422, "The live paper warmup would cross the sealed holdout.")
     history: HistoryService = request.app.state.history
     res = await _guard(history.get(venue, symbol, timeframe, limit=limit, end=end, since=since), "history")
     if since is not None and len(res.bars) > 5 * limit:
         raise HTTPException(413, "backfill range too large; reload history instead")
-    if paper_live and (len(res.bars) != limit or (block := verdict_block(res, provider))):
-        raise HTTPException(
-            422,
-            block if len(res.bars) == limit else f"Live paper {timeframe.value} needs {limit} closed bars.",
-        )
+    if paper_live:
+        if not paper_research and len(res.bars) != limit:
+            raise HTTPException(422, f"Live paper {timeframe.value} needs {limit} closed bars.")
+        if block := verdict_block(res, provider):
+            raise HTTPException(422, block)
 
     ts = [int(x) for x in res.bars.ts]
     cols = {

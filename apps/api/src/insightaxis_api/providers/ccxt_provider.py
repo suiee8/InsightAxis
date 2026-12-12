@@ -413,8 +413,18 @@ class CcxtProvider:
         hour = 3_600_000
         if start - 8 * hour < HOLDOUT_END_MS:
             return None
-        raw = await self._ex.fetch_funding_rate_history(symbol, since=start - 8 * hour, limit=250,
-                                                        params={"endTime": end + 8 * hour})
+        raw = []
+        cursor, upper = start - 8 * hour, end + 8 * hour
+        for _ in range(6):  # 48 daily bars at hourly funding fit within six pages.
+            page = await self._ex.fetch_funding_rate_history(symbol, since=cursor, limit=250,
+                                                             params={"endTime": upper})
+            raw.extend(page)
+            if len(page) < 250:
+                break
+            last = page[-1].get("timestamp")
+            if not isinstance(last, int) or last < cursor:
+                return None
+            cursor = last + 1
         events = []
         for row in raw:
             ts = row.get("timestamp")

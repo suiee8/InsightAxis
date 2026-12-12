@@ -13,8 +13,10 @@ export async function register(): Promise<void> {
     }
     const { startAlertLoop } = await import("./server/alert-loop");
     const { startPaperLoop, startShadowLoop } = await import("./server/paper-loop");
+    const { startQuantLoop } = await import("./server/quant-loop");
     startAlertLoop();
     startPaperLoop();
     startShadowLoop();
+    startQuantLoop();
   }
 }

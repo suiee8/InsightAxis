@@ -1,8 +1,9 @@
 import type { OverlayItem, OverlayTone } from "@insightaxis/agent";
 import type { CanvasRenderingTarget2D } from "fancy-canvas";
-import type { IPrimitivePaneRenderer, IPrimitivePaneView, ISeriesPrimitive, SeriesAttachedParameter, Time } from "lightweight-charts";
+import type { AutoscaleInfo, IPrimitivePaneRenderer, IPrimitivePaneView, ISeriesPrimitive, Logical, SeriesAttachedParameter, Time } from "lightweight-charts";
 import type { Mapper } from "../drawings/model";
 import type { DrawingPalette } from "./theme";
+import { colorWithAlpha, DESIGN_TOKENS } from "../design-tokens";
 
 export interface VerdictOverlay {
   items: readonly OverlayItem[];
@@ -14,6 +15,7 @@ interface Source {
   overlay(): VerdictOverlay | null;
   mapper(): Mapper | null;
   colors(): DrawingPalette;
+  index(t: number): number | null;
 }
 
 const FONT = "10.5px 'SFMono-Regular', Consolas, 'Liberation Mono', monospace";
@@ -50,14 +52,25 @@ export class VerdictOverlayPrimitive implements ISeriesPrimitive<Time> {
     return [this.view];
   }
 
+  autoscaleInfo(start: Logical, end: Logical): AutoscaleInfo | null {
+    const overlay = this.src.overlay();
+    const index = overlay ? this.src.index(overlay.from) : null;
+    if (!overlay || index === null || index < start || index > end) return null;
+    const prices = overlay.items.flatMap(item => (item.group === "plan" || item.group === "paper") &&
+      item.kind === "line" && item.price !== undefined && item.price > 0 ? [item.price] : []);
+    return prices.length ? { priceRange: { minValue: Math.min(...prices), maxValue: Math.max(...prices) } } : null;
+  }
+
   private style(tone: OverlayTone, c: DrawingPalette): { color: string; dash: number[]; width: number } {
     switch (tone) {
       case "entry":
         return { color: c.accent, dash: [], width: 1.5 };
       case "stop":
-        return { color: c.down, dash: [], width: 1.5 };
+      case "risk":
+        return { color: DESIGN_TOKENS.colors.semantic.down, dash: [], width: 1.5 };
       case "target":
-        return { color: c.up, dash: [6, 3], width: 1.2 };
+      case "reward":
+        return { color: DESIGN_TOKENS.colors.semantic.up, dash: [6, 3], width: 1.2 };
       case "invalidation":
         return { color: c.down, dash: [2, 3], width: 1 };
       case "resistance":
@@ -89,25 +102,28 @@ export class VerdictOverlayPrimitive implements ISeriesPrimitive<Time> {
       const labels: { y: number; text: string; color: string }[] = [];
       for (const it of ov.items) {
         const st = this.style(it.tone, c);
+        const left = it.from === undefined ? start : Math.max(0, m.x(it.from) ?? start);
+        if (left >= m.width) continue;
         if (it.kind === "zone" && it.low !== undefined && it.high !== undefined) {
           const y1 = m.y(it.high);
           const y2 = m.y(it.low);
           if (y1 === null || y2 === null) continue;
-          ctx.fillStyle = it.tone === "entry" ? "rgba(169, 200, 245, 0.14)" : "rgba(255, 255, 255, 0.06)";
-          ctx.fillRect(start, Math.min(y1, y2), m.width - start, Math.max(1, Math.abs(y2 - y1)));
+          ctx.fillStyle = colorWithAlpha(st.color, it.tone === "zone" ? 0.06 : 0.14);
+          ctx.fillRect(left, Math.min(y1, y2), m.width - left, Math.max(1, Math.abs(y2 - y1)));
+          if (it.tone === "risk" || it.tone === "reward") continue;
           ctx.strokeStyle = st.color;
           ctx.lineWidth = 1;
           ctx.setLineDash([]);
-          ctx.strokeRect(start + 0.5, Math.min(y1, y2) + 0.5, m.width - start - 1, Math.max(1, Math.abs(y2 - y1)));
+          ctx.strokeRect(left + 0.5, Math.min(y1, y2) + 0.5, m.width - left - 1, Math.max(1, Math.abs(y2 - y1)));
           labels.push({ y: Math.min(y1, y2) - 8, text: it.label, color: st.color });
         } else if (it.kind === "line" && it.price !== undefined) {
           const y = m.y(it.price);
           if (y === null) continue;
           ctx.strokeStyle = st.color;
           ctx.lineWidth = st.width;
-          ctx.setLineDash(st.dash);
+          ctx.setLineDash(it.group === "paper" ? [2, 4] : st.dash);
           ctx.beginPath();
-          ctx.moveTo(start, Math.round(y) + 0.5);
+          ctx.moveTo(left, Math.round(y) + 0.5);
           ctx.lineTo(m.width, Math.round(y) + 0.5);
           ctx.stroke();
           labels.push({ y, text: it.label, color: st.color });
@@ -133,7 +149,8 @@ export class VerdictOverlayPrimitive implements ISeriesPrimitive<Time> {
       labels.sort((a, b) => a.y - b.y);
       let last = -Infinity;
       for (const l of labels) {
-        const y = Math.max(l.y, last + 12);
+        const y = Math.max(8, l.y, last + 13);
+        if (y > m.height - 8) break;
         last = y;
         const w = ctx.measureText(l.text).width + 8;
         const x = Math.max(start, m.width - w - 70);

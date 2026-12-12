@@ -348,7 +348,9 @@ class LwcEngine implements LightweightEngine {
       formatPrice: (p) => this.formatPrice(p),
     });
 
-    this.overlayPrim = new VerdictOverlayPrimitive({ overlay: () => this.overlay, mapper: () => this.mapper(), colors: () => DRAWING_PALETTES[this.mode] });
+    this.overlayPrim = new VerdictOverlayPrimitive({ overlay: () => this.overlay, mapper: () => this.mapper(),
+      colors: () => DRAWING_PALETTES[this.mode],
+      index: time => this.t.length ? this.plotIndex(timeToLogical(this.t, this.tfMs, time)) : null });
     this.scaleMode = init.scaleMode ?? "normal";
     this.vol = this.chart.addSeries(
       HistogramSeries,

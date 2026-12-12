@@ -14,6 +14,7 @@ import {
 } from "./analysis-input";
 import { sampleBook } from "./book-sampler";
 import { authHeaders } from "./token";
+import { analysisLevels } from "./analysis-levels";
 
 /** Where the Next server reaches the API. Inside Docker this is the service name, not the browser's URL. */
 export const internalApi = (): string => process.env.IA_INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -77,6 +78,8 @@ export interface RunOptions {
   save?: boolean;
   paperVerdictId?: string;
   shadow?: (verdict: Verdict, snapshot: AnalysisSnapshot) => Promise<void>;
+  research?: (verdict: Verdict, snapshot: AnalysisSnapshot, bars: readonly Bar[]) => Promise<void>;
+  researchCoverage?: (bars: readonly Bar[]) => void;
 }
 
 // The live analyst uses inputs that the ordinary closed-bar replay does not have.
@@ -103,8 +106,8 @@ function checkedBars(response: CandlesResponse, req: AnalyzeRequest): Bar[] {
 export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): Promise<LiveVerdict> {
   if (!activeMarket(req.venue, req.symbol)) throw new AnalysisError("Market not supported.", 404);
   const f = opts.fetch ?? fetch;
-  const paper = Boolean(opts.paperVerdictId || opts.shadow);
-  const scope = paper ? "&paper_live=true" : "";
+  const paper = Boolean(opts.paperVerdictId || opts.shadow || opts.research);
+  const scope = opts.research ? "&paper_live=true&paper_research=true" : paper ? "&paper_live=true" : "";
   const main = await getJson<CandlesResponse>(f, candlesPath(req, req.timeframe, 1000) + scope).catch(error => {
     if (error instanceof AnalysisError) throw error;
     throw new AnalysisError("The candle service did not respond. Try the analysis again.", 503);
@@ -113,6 +116,7 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
   if (main.verdict_block) throw new AnalysisError(main.verdict_block, 503);
   if (main.stale) throw new AnalysisError("The market data provider is not answering, so only old stored bars exist. Try again when the feed is back.", 503);
   const bars = checkedBars(main, req);
+  opts.researchCoverage?.(bars);
   const lastPrice = bars[bars.length - 1]?.c;
   if (lastPrice === undefined) throw new AnalysisError("No bars for this symbol.", 404);
   if (bars.length < MIN_BARS) {
@@ -128,6 +132,7 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
       if (/demo|fixture/i.test(response.source ?? "")) return null;
       return response.columns ? { timeframe: tf, bars: checkedBars(response, req) } : null;
     } catch (error) {
+      if (opts.research) return null;
       if (paper || (error instanceof AnalysisError && error.status === 503)) throw error;
       return null;
     }
@@ -154,10 +159,11 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
 
   let analysisSnapshot: AnalysisSnapshot | undefined;
   const verdict = await analyze({ instrument, timeframe: req.timeframe, tfMs: timeframeMs(req.timeframe), bars, lastPrice, mtf, strongGate, requireHigherTimeframeForHighConfidence: true, fetchers, ...(opts.now ? { now: opts.now } : {}), llm, toolCalling }, (packet, prepared) => {
-    if (opts.save !== false || opts.shadow) analysisSnapshot = captureAnalysis(packet, prepared.atr,
-      { timeframe: req.timeframe, bars }, prepared.ctx.mtf ?? [], Boolean(opts.shadow));
+    if (opts.save !== false || opts.shadow || opts.research) analysisSnapshot = captureAnalysis(packet, prepared.atr,
+      { timeframe: req.timeframe, bars }, prepared.ctx.mtf ?? [], Boolean(opts.shadow || opts.research));
   });
   if (opts.shadow && analysisSnapshot) await opts.shadow(verdict, analysisSnapshot);
+  if (opts.research && analysisSnapshot) await opts.research(verdict, analysisSnapshot, bars);
   // Replayed history of this market and setup, for the card. Never part of the packet a model sees.
   if (!paper) try {
     const q = new URLSearchParams({ venue: req.venue, symbol: req.symbol, timeframe: req.timeframe, setup: verdict.setup, score: String(verdict.confidenceScore) });
@@ -186,5 +192,6 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
       /* the verdict is still returned; saving is best effort */
     }
   }
-  return { ...verdict, edgeStatus, recorded, forwardReview };
+  const overlay = paper ? verdict.overlay : [...analysisLevels(bars, verdict, timeframeMs(req.timeframe)), ...verdict.overlay];
+  return { ...verdict, overlay, edgeStatus, recorded, forwardReview };
 }

@@ -33,6 +33,8 @@ Use **Analyze** to record the engine's inputs and verdict. Open **Learning** fro
 
 The local paper worker records champion and challenger decisions for BTC, ETH, gold, and silver on closed four-hour candles. The Learning page reports independent outcomes and promotion gates. Provider reviews are opt-in and start with a separate fallback order under AI Models. [Paper learning and review operations](docs/LEARNING-DESIGN.md#operating-the-learning-loop)
 
+Analyze marks trade levels and confirmed Fibonacci swings. The Learning page also tracks quantitative paper studies on 15m, 1h, 4h and 1d. [Quantitative paper studies and public archives](docs/QUANT-PAPER.md)
+
 ## Configuration
 
 - **Historical evidence.** Point `IA_EVIDENCE_DIR` at an existing verified Binance archive for receipt-backed replay. A fresh install starts with an empty local paper ledger. [Verified archive setup](docs/phases/phase-11-full-history.md#verified-input-and-replay)

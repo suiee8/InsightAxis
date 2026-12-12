@@ -14,6 +14,7 @@ interface OverlayState {
   on: boolean;
   hidden: string[];
   show(key: string, items: OverlayItem[], from: number): void;
+  append(key: string, items: OverlayItem[]): void;
   clear(): void;
   setOn(on: boolean): void;
   toggleItem(id: string): void;
@@ -27,6 +28,9 @@ export const useVerdictOverlay = create<OverlayState>()((set) => ({
   on: true,
   hidden: [],
   show: (key, items, from) => set({ key, items, from, hidden: [] }),
+  append: (key, items) => set(s => s.key === key ? {
+    items: [...s.items, ...items], hidden: [...s.hidden, ...items.filter(item => item.group === "paper").map(item => item.id)],
+  } : s),
   clear: () => set({ key: null, items: [], from: 0, hidden: [] }),
   setOn: (on) => set({ on }),
   toggleItem: (id) => set((s) => ({ hidden: s.hidden.includes(id) ? s.hidden.filter((h) => h !== id) : [...s.hidden, id] })),

@@ -31,6 +31,12 @@ dev = [
   "ruff>=0.14",
   "http-ece>=1.2.1",
 ]
+research = [
+    "arch>=7,<9",
+    "hmmlearn>=0.3,<1",
+    "scikit-learn>=1.7,<2",
+    "statsmodels>=0.14,<1",
+]
 
 [build-system]
 requires = ["hatchling>=1.27"]

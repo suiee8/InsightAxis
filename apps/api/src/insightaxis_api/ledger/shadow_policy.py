@@ -66,6 +66,7 @@ def compare_plans(plan: dict[str, Any] | None, features: dict[str, Any]) -> dict
 
 def observe(
     plan: dict[str, Any] | None, bars: Bars, start: int, *, funding: list[tuple[int, float, float]] | None,
+    timeframe: Timeframe = TF,
 ) -> dict[str, Any] | None:
     if not plan:
         return {"acted": False, "net_r": 0.0, "stress_r": 0.0, "funding_r": 0.0}
@@ -77,19 +78,19 @@ def observe(
         return {"acted": False, "net_r": 0.0, "stress_r": 0.0, "funding_r": 0.0, "reason": "open_outside_plan"}
     risk = abs(entry - plan["stop"])
     r = resolve_plan(side=plan["side"], entry=entry, stop=plan["stop"], target1=plan["target1"],
-                     invalidation=plan["invalidation"], created_at=start, tf_ms=TF.ms,
+                     invalidation=plan["invalidation"], created_at=start, tf_ms=timeframe.ms,
                      ts=bars.ts, o=bars.o, h=bars.h, low=bars.l, c=bars.c)
     if r.outcome is None or r.exit_price is None or r.exit_ts is None or r.r is None:
         return None
     fees = cost_r(entry, r.exit_price, plan["stop"], COST_MODEL["fee_bps_per_side"], COST_MODEL["slippage_bps_per_side"])
     # Within an exit bar OHLC provides no ordering of funding and an intrabar exit. Withhold its comparability.
     uncertain_funding = funding is not None and r.outcome in ("sl", "tp") and any(
-        r.exit_ts < ts < r.exit_ts + TF.ms for ts, _, _ in funding
+        r.exit_ts < ts < r.exit_ts + timeframe.ms for ts, _, _ in funding
     )
     funding_r = (None if funding is None or uncertain_funding else
-                 sum(-direction * mark * rate / risk for ts, rate, mark in funding if start < ts < r.exit_ts + TF.ms))
+                 sum(-direction * mark * rate / risk for ts, rate, mark in funding if start < ts < r.exit_ts + timeframe.ms))
     return {"acted": True, "net_r": r.r - fees + (funding_r or 0), "stress_r": r.r - 2 * fees + (funding_r or 0),
-            "funding_r": funding_r, "exit_at": r.exit_ts + TF.ms, "exit": r.outcome,
+            "funding_r": funding_r, "exit_at": r.exit_ts + timeframe.ms, "exit": r.outcome,
             "ambiguous": r.ambiguous, "gross_r": r.r, "cost_r": fees, "entry": entry,
             "exit_price": r.exit_price, "bars_held": r.bars_seen}
 
