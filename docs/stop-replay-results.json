@@ -1,0 +1,1193 @@
+{
+  "family": {
+    "code": {
+      "apps/api/src/insightaxis_api/ledger/perp_models.py": "17a9d002ac5ff8eb9d4f8ab177d8b76e8ed659cbb81f2e5f2545eba26783cdcb",
+      "apps/api/src/insightaxis_api/ledger/replay.py": "efb110d65f3fe9e42ce0e7bb2b257c7d4a8fa2cf9af8fb7c8ee90af2ecd7845c",
+      "apps/api/src/insightaxis_api/ledger/resolve.py": "078b10809b99a354fa34b0d90ece45e2fa01a9978051162b5e41b5f8432a6907",
+      "apps/api/src/insightaxis_api/ledger/temporal_risk.py": "df80f450cd88489be70332e868c50de86568f7b230cf05b20d74a004a154b019",
+      "apps/api/uv.lock": "0e9a3136921c86015f7dc493472b062630e7fbb6842fb9b2292ea713b335443f",
+      "data\\quant-research\\safe-volatility\\engine.mjs": "c72872d400f436c26344d15ecb6898203f1a127add11c25a6cc727c2c1ca143a",
+      "docs/MODEL-DESIGN.md": "3a3df63bcf2e5d1ffcdddb3f93f8a64305b604cebb276610d1a52f958ca981ca",
+      "package-lock.json": "f1f28ca2361bcaa767148389b8c3d0d16e3e3d30d2831c83f0b424011841eb22",
+      "scripts/research/ma1_barriers.py": "fd94fdc7d56b7ec573a1ee47e5038c6867e1aebc919530f75deba86d2088c413",
+      "scripts/research/ma1_rest.py": "42a08eb6d9d63057d0b53c036ed420226bc6b49c8ccbc4051c5e5d52bd6e5ece",
+      "scripts/research/model_metrics.py": "bd472022d7c66c804624f25331cc6d17e6f6efeb328d4c03c166ee06cbe2c30c",
+      "scripts/research/perp_archive.py": "35aed2e3618ff9f307ae03e0209c7c2e0a092069464cfd96b8cbec8b7694610f",
+      "scripts/research/perp_coverage.py": "a5941f0a204a1efdb8d08aee5394d73aca51f8b8da6811a4a352f4a5c9317e71",
+      "scripts/research/quant_archive.py": "b76f8aa440705dc639ba884764a9a9ed6c82c08912107396d721221e0a19ece8",
+      "scripts/research/safe_context.py": "4dcc1af74619e2a0056dcf412249731c2a5b33f559dc7b4f8e68a801dbda0a3e",
+      "scripts/research/stop_engine.ts": "52e2add4aebdfc1a657f90a76a75f5ee344f1656b4d15667de19b2b2ffdb3089",
+      "scripts/research/stop_replay.py": "3fcd6a73b533b329ebc7f6affde936024aad0bafc6981beaa3d19d70896641f5"
+    },
+    "cost": [
+      10,
+      2
+    ],
+    "eligible": false,
+    "engine": "48c35dbc347f1e8d",
+    "holm_slots": 6020,
+    "inputs": {
+      "BTCUSDT-2024-02-01": {
+        "end": "2025-03-01",
+        "events": 1182,
+        "hashes": {
+          "bars": "beb00a26570f15d36864a554274718afeae268558504bf94989f34bc8925ca2e",
+          "events": "441e16cfcbc4bf2a2ff27ff9a0a9a6b923ecaa593f1018240308b793693258dd",
+          "oi": "5b61b66922a5eb8117a3e6acc94df272087af9d4ac1deafec21a19d4c16315c2",
+          "ranges": "8e6f36a1ccb81a06cb3402db02b327abf9f0b016dccd1ebd6e68a9338cde5e91"
+        },
+        "marks": 1182,
+        "oi_days": 31,
+        "price_end": "2025-03-01",
+        "receipts": "8654338934284751fbdbe6435394f9c198d8ad229cb6ca6c35781ad20b0ddec8",
+        "start": "2024-02-01",
+        "stats": {
+          "excluded_days": 62,
+          "oi_missing_days": 363
+        },
+        "symbol": "BTCUSDT"
+      },
+      "BTCUSDT-2026-11-01": {
+        "end": "2026-12-13",
+        "events": 126,
+        "hashes": {
+          "bars": "eb44e6fde7f88e482c7d7f46238379482939758e7d745436747d706e10884e2a",
+          "events": "8ce4e4d5b58e2e10c10c9a82a5b475fad3b9bdd294f7fc942d6c729066a45b7f",
+          "oi": "e9ab9b2671317ceb309ca537996ea693597b1a98b03d5610d6fc1e2ef4d99b71",
+          "ranges": "95bb6f92b3bb5b57dd99ac9ba36cd8bf1610980d1ed8df1b3ba10192b017115b"
+        },
+        "marks": 126,
+        "oi_days": 30,
+        "price_end": "2026-12-12",
+        "receipts": "6c26335742971fc367fd1c4323f0c611b52f6a80f7333b70b8f24472dc0e718b",
+        "start": "2026-11-01",
+        "stats": {
+          "oi_missing_days": 12,
+          "oi_rest_200": 30,
+          "oi_rest_400": 12
+        },
+        "symbol": "BTCUSDT"
+      },
+      "ETHUSDT-2024-02-01": {
+        "end": "2025-03-01",
+        "events": 1182,
+        "hashes": {
+          "bars": "4037cd2f2e1f2096713d12f7f2c1d7b9225eef3f95d0b6a381c7695362da7d0d",
+          "events": "b1091169d28fd41a8041b1a12ee808d157dd3b4847a447f60946901b9c3a14bc",
+          "oi": "33836ef333d03300a950b59abf699e79582d8ccb729876353efedab5e74b989a",
+          "ranges": "8e6f36a1ccb81a06cb3402db02b327abf9f0b016dccd1ebd6e68a9338cde5e91"
+        },
+        "marks": 1182,
+        "oi_days": 31,
+        "price_end": "2025-03-01",
+        "receipts": "65454a50dadc94177bc41c61b3e0e92ccdbf3626d3a2dbac84dda98c9593b71d",
+        "start": "2024-02-01",
+        "stats": {
+          "excluded_days": 62,
+          "oi_missing_days": 363
+        },
+        "symbol": "ETHUSDT"
+      },
+      "ETHUSDT-2026-11-01": {
+        "end": "2026-12-13",
+        "events": 126,
+        "hashes": {
+          "bars": "1fa3b0ba8c3a71c3ad9ddcfad7f9da60777b02669803cccc078004868949c255",
+          "events": "5d6573399eaf5302341ae1c1c2123dc978be01d7de64db224c4d38ee8d4acfba",
+          "oi": "ab22d05f9f658944f1339117115c2285d23c5724dd26b079b3d3c531daca6d85",
+          "ranges": "95bb6f92b3bb5b57dd99ac9ba36cd8bf1610980d1ed8df1b3ba10192b017115b"
+        },
+        "marks": 126,
+        "oi_days": 30,
+        "price_end": "2026-12-12",
+        "receipts": "441958ea823671fa767a16c6b72acfe17692abd7ee51494a808a02fc27d648cb",
+        "start": "2026-11-01",
+        "stats": {
+          "oi_missing_days": 12,
+          "oi_rest_200": 30,
+          "oi_rest_400": 12
+        },
+        "symbol": "ETHUSDT"
+      },
+      "XAGUSDT-2026-11-01": {
+        "end": "2026-12-13",
+        "events": 252,
+        "hashes": {
+          "bars": "98c0467a7dfe950581ae600d0916481839599f6135629e5cb9854f32c6605d07",
+          "events": "e7c34d602a51172526312af29f0a7087233f869d044b9476be4757734ad91eaa",
+          "oi": "4c433b0113df42cac484a8ff0166c2df1e0abc58dd702bf4d56594372da1ba18",
+          "ranges": "95bb6f92b3bb5b57dd99ac9ba36cd8bf1610980d1ed8df1b3ba10192b017115b"
+        },
+        "marks": 252,
+        "oi_days": 29,
+        "price_end": "2026-12-12",
+        "receipts": "8ff6e189ea6c0d61d2865f247021d0c0b6e6cc1af468ee127272fd5a4ed08a22",
+        "start": "2026-11-01",
+        "stats": {
+          "oi_missing_days": 13,
+          "oi_rest_200": 30,
+          "oi_rest_400": 12
+        },
+        "symbol": "XAGUSDT"
+      },
+      "XAUUSDT-2026-11-01": {
+        "end": "2026-12-13",
+        "events": 252,
+        "hashes": {
+          "bars": "1ca63d8259cda222214e87593f77a93af1c1fba0ac0c464be5200ab27774e79f",
+          "events": "b6a2a69fe98538c3e6c4631eb616597bc293fe579b627c4f2c825adeca391ce4",
+          "oi": "3163c53818fbaf506028d68488c0b92341ceae073ecf25befdd2a509a7bd55cb",
+          "ranges": "95bb6f92b3bb5b57dd99ac9ba36cd8bf1610980d1ed8df1b3ba10192b017115b"
+        },
+        "marks": 252,
+        "oi_days": 30,
+        "price_end": "2026-12-12",
+        "receipts": "4e32ee4f5228d8247ee0a05be20cdf7c6b7bb8382c76e02f8710a70cf70012a8",
+        "start": "2026-11-01",
+        "stats": {
+          "oi_missing_days": 12,
+          "oi_rest_200": 30,
+          "oi_rest_400": 12
+        },
+        "symbol": "XAUUSDT"
+      }
+    },
+    "methods": "paired daily blocks, nominal and stress; no calibration so guarded policy abstains",
+    "parent": "8552e1dab68b6d0cdd4cbf3b4f202d3c4a2b91186b01afea30d1471a321b6bff",
+    "prior_registrations": 627,
+    "protocol": "2026-12-13 stop-only diagnostic",
+    "reference": "resampled frozen engine, 1000 bars, skip retained",
+    "revision": "ee2a58fd1e8ca0ea0c1f648ca11056d25ccc1b6a",
+    "risk": 0.005,
+    "scope": [
+      [
+        "BTCUSDT",
+        "2026-11-01",
+        "5m"
+      ],
+      [
+        "ETHUSDT",
+        "2026-11-01",
+        "5m"
+      ],
+      [
+        "XAUUSDT",
+        "2026-11-01",
+        "5m"
+      ],
+      [
+        "XAGUSDT",
+        "2026-11-01",
+        "5m"
+      ],
+      [
+        "BTCUSDT",
+        "2024-02-01",
+        "5m"
+      ],
+      [
+        "BTCUSDT",
+        "2024-02-01",
+        "15m"
+      ],
+      [
+        "ETHUSDT",
+        "2024-02-01",
+        "5m"
+      ],
+      [
+        "ETHUSDT",
+        "2024-02-01",
+        "15m"
+      ]
+    ],
+    "seed": 104729,
+    "stop": "3 complete UTC days EWMA .94 scaled 48 bars; round outward; same TP1, side, invalidation"
+  },
+  "trials": [
+    [
+      {
+        "boundaries": [
+          1765929600000,
+          1776297600000,
+          1786665600000,
+          1797033600000
+        ],
+        "family": "885150f8d892e18203be6b8ac9bdd1529e268f13afe2f9ea04370fb77b1a2bc5",
+        "horizon": 48,
+        "model": "EWMA-stop",
+        "spacing": 49,
+        "start": "2026-11-01",
+        "stream": "replay",
+        "symbol": "BTCUSDT",
+        "timeframe": "5m"
+      },
+      {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            48,
+            1
+          ],
+          "active": 48,
+          "covered": 48,
+          "days": 38,
+          "drawdown": [
+            0.22754839900320956,
+            0.006485665582303235
+          ],
+          "folds": [
+            0,
+            0,
+            220
+          ],
+          "n": 220,
+          "net_r": {
+            "delta": 0.22496548782627432,
+            "descriptive_interval": [
+              -0.019607127164604738,
+              0.48738250939741584
+            ],
+            "means": [
+              -0.23086154744654988,
+              -0.0058960596202756186
+            ],
+            "p": 1.0
+          },
+          "stress_r": {
+            "delta": 0.522393083871337,
+            "descriptive_interval": [
+              0.17160169981536758,
+              0.9285236033480248
+            ],
+            "means": [
+              -0.5296397485664337,
+              -0.007246664695096692
+            ],
+            "p": 1.0
+          }
+        },
+        "gated": {
+          "acted": [
+            48,
+            0
+          ],
+          "active": 48,
+          "covered": 48,
+          "days": 38,
+          "drawdown": [
+            0.22754839900320956,
+            0.0
+          ],
+          "folds": [
+            0,
+            0,
+            220
+          ],
+          "n": 220,
+          "net_r": {
+            "delta": 0.23086154744654988,
+            "descriptive_interval": [
+              -0.019607127164604738,
+              0.5031591568319697
+            ],
+            "means": [
+              -0.23086154744654988,
+              0.0
+            ],
+            "p": 1.0
+          },
+          "stress_r": {
+            "delta": 0.5296397485664337,
+            "descriptive_interval": [
+              0.17160169981536758,
+              0.9433319329991252
+            ],
+            "means": [
+              -0.5296397485664337,
+              0.0
+            ],
+            "p": 1.0
+          }
+        },
+        "n": 220,
+        "oi": 169,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "No qualified classifier or paired approval; incomplete blocks",
+        "rows": "f382857d3af271b52315dd7160db9c1c8d5eed5c3444ce5ce97e46f2a60722cc",
+        "sigma_available": 216,
+        "signals": 56,
+        "status": "disabled",
+        "trial": "136c6506f887de290eb6d6b420baacf0a561cd9b6a96d6767f870a50fd168c79",
+        "valid": 3
+      }
+    ],
+    [
+      {
+        "boundaries": [
+          1765929600000,
+          1776297600000,
+          1786665600000,
+          1797033600000
+        ],
+        "family": "885150f8d892e18203be6b8ac9bdd1529e268f13afe2f9ea04370fb77b1a2bc5",
+        "horizon": 48,
+        "model": "EWMA-stop",
+        "spacing": 49,
+        "start": "2026-11-01",
+        "stream": "replay",
+        "symbol": "ETHUSDT",
+        "timeframe": "5m"
+      },
+      {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            50,
+            1
+          ],
+          "active": 51,
+          "covered": 51,
+          "days": 38,
+          "drawdown": [
+            0.7358728053248971,
+            0.005903349999999974
+          ],
+          "folds": [
+            0,
+            0,
+            219
+          ],
+          "n": 219,
+          "net_r": {
+            "delta": 0.9190132689438454,
+            "descriptive_interval": [
+              0.13840872536817964,
+              2.212896500277222
+            ],
+            "means": [
+              -0.9244044561584572,
+              -0.0053911872146118756
+            ],
+            "p": 1.0
+          },
+          "stress_r": {
+            "delta": 1.8253933973838297,
+            "descriptive_interval": [
+              0.3200546595229235,
+              4.336618413466678
+            ],
+            "means": [
+              -1.8316095617673913,
+              -0.006216164383561651
+            ],
+            "p": 1.0
+          }
+        },
+        "gated": {
+          "acted": [
+            50,
+            0
+          ],
+          "active": 51,
+          "covered": 51,
+          "days": 38,
+          "drawdown": [
+            0.7358728053248971,
+            0.0
+          ],
+          "folds": [
+            0,
+            0,
+            219
+          ],
+          "n": 219,
+          "net_r": {
+            "delta": 0.9244044561584572,
+            "descriptive_interval": [
+              0.143759044567386,
+              2.218256792392088
+            ],
+            "means": [
+              -0.9244044561584572,
+              0.0
+            ],
+            "p": 1.0
+          },
+          "stress_r": {
+            "delta": 1.8316095617673913,
+            "descriptive_interval": [
+              0.32478311282351247,
+              4.336772411204234
+            ],
+            "means": [
+              -1.8316095617673913,
+              0.0
+            ],
+            "p": 1.0
+          }
+        },
+        "n": 220,
+        "oi": 169,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "No qualified classifier or paired approval; incomplete blocks",
+        "rows": "06cef5b9e792b4a18a670d5f96e8ba744daaadd1e43c661135d0e6a40eeff21b",
+        "sigma_available": 216,
+        "signals": 53,
+        "status": "disabled",
+        "trial": "e7f18797581c3917219863cd131f658f4e5cc190adbe55d7d0e5429c991f1f09",
+        "valid": 2
+      }
+    ],
+    [
+      {
+        "boundaries": [
+          1765929600000,
+          1776297600000,
+          1786665600000,
+          1797033600000
+        ],
+        "family": "885150f8d892e18203be6b8ac9bdd1529e268f13afe2f9ea04370fb77b1a2bc5",
+        "horizon": 48,
+        "model": "EWMA-stop",
+        "spacing": 49,
+        "start": "2026-11-01",
+        "stream": "replay",
+        "symbol": "XAUUSDT",
+        "timeframe": "5m"
+      },
+      {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            63,
+            0
+          ],
+          "active": 64,
+          "covered": 63,
+          "days": 38,
+          "drawdown": [
+            7.5262417085629565,
+            0.0
+          ],
+          "folds": [
+            0,
+            0,
+            219
+          ],
+          "n": 219,
+          "net_r": {
+            "delta": 20.422605587958433,
+            "descriptive_interval": [
+              0.8067610213621681,
+              58.08798042898998
+            ],
+            "means": [
+              -20.422605587958433,
+              0.0
+            ],
+            "p": 1.0
+          },
+          "stress_r": {
+            "delta": 40.867181692734164,
+            "descriptive_interval": [
+              1.6445520655687431,
+              116.1403718543043
+            ],
+            "means": [
+              -40.867181692734164,
+              0.0
+            ],
+            "p": 1.0
+          }
+        },
+        "gated": {
+          "acted": [
+            63,
+            0
+          ],
+          "active": 64,
+          "covered": 63,
+          "days": 38,
+          "drawdown": [
+            7.5262417085629565,
+            0.0
+          ],
+          "folds": [
+            0,
+            0,
+            219
+          ],
+          "n": 219,
+          "net_r": {
+            "delta": 20.422605587958433,
+            "descriptive_interval": [
+              0.8067610213621681,
+              58.08798042898998
+            ],
+            "means": [
+              -20.422605587958433,
+              0.0
+            ],
+            "p": 1.0
+          },
+          "stress_r": {
+            "delta": 40.867181692734164,
+            "descriptive_interval": [
+              1.6445520655687431,
+              116.1403718543043
+            ],
+            "means": [
+              -40.867181692734164,
+              0.0
+            ],
+            "p": 1.0
+          }
+        },
+        "n": 220,
+        "oi": 169,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "No qualified classifier or paired approval; incomplete blocks",
+        "rows": "90c311b1cfd26a304aede0930754a9a941cae3c6170a72fec5651c360d2199f0",
+        "sigma_available": 216,
+        "signals": 67,
+        "status": "disabled",
+        "trial": "2978e5a6babfa0996be36b1c490ec0ec1b04431e80cea2eb75f5100a25454e4b",
+        "valid": 0
+      }
+    ],
+    [
+      {
+        "boundaries": [
+          1765929600000,
+          1776297600000,
+          1786665600000,
+          1797033600000
+        ],
+        "family": "885150f8d892e18203be6b8ac9bdd1529e268f13afe2f9ea04370fb77b1a2bc5",
+        "horizon": 48,
+        "model": "EWMA-stop",
+        "spacing": 49,
+        "start": "2026-11-01",
+        "stream": "replay",
+        "symbol": "XAGUSDT",
+        "timeframe": "5m"
+      },
+      {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            47,
+            1
+          ],
+          "active": 48,
+          "covered": 47,
+          "days": 38,
+          "drawdown": [
+            0.35701936775263565,
+            0.0
+          ],
+          "folds": [
+            0,
+            0,
+            219
+          ],
+          "n": 219,
+          "net_r": {
+            "delta": 0.2008197330599421,
+            "descriptive_interval": [
+              -0.45964457215678656,
+              0.7964221224948599
+            ],
+            "means": [
+              -0.1939006310812513,
+              0.006919101978690807
+            ],
+            "p": 1.0
+          },
+          "stress_r": {
+            "delta": 0.9502988082766008,
+            "descriptive_interval": [
+              0.3487848557913842,
+              1.6728652221280464
+            ],
+            "means": [
+              -0.9454027656586407,
+              0.0048960426179602305
+            ],
+            "p": 1.0
+          }
+        },
+        "gated": {
+          "acted": [
+            47,
+            0
+          ],
+          "active": 48,
+          "covered": 47,
+          "days": 38,
+          "drawdown": [
+            0.35701936775263565,
+            0.0
+          ],
+          "folds": [
+            0,
+            0,
+            219
+          ],
+          "n": 219,
+          "net_r": {
+            "delta": 0.1939006310812513,
+            "descriptive_interval": [
+              -0.47327285816594794,
+              0.7957028267226854
+            ],
+            "means": [
+              -0.1939006310812513,
+              0.0
+            ],
+            "p": 1.0
+          },
+          "stress_r": {
+            "delta": 0.9454027656586407,
+            "descriptive_interval": [
+              0.3430290582716018,
+              1.6720261507192322
+            ],
+            "means": [
+              -0.9454027656586407,
+              0.0
+            ],
+            "p": 1.0
+          }
+        },
+        "n": 220,
+        "oi": 169,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "No qualified classifier or paired approval; incomplete blocks",
+        "rows": "0f038e3fb3b5199f1b255069f0e0207e0c8f415145520d27090c573f6f91bf8d",
+        "sigma_available": 216,
+        "signals": 56,
+        "status": "disabled",
+        "trial": "8d66b74a6424ad51b0adc0fb8201ab7e228ba8144842ad0f445b490395b0181b",
+        "valid": 1
+      }
+    ],
+    [
+      {
+        "boundaries": [
+          1709683200000,
+          1720051200000,
+          1730419200000,
+          1740787200000
+        ],
+        "family": "885150f8d892e18203be6b8ac9bdd1529e268f13afe2f9ea04370fb77b1a2bc5",
+        "horizon": 48,
+        "model": "EWMA-stop",
+        "spacing": 49,
+        "start": "2024-02-01",
+        "stream": "replay",
+        "symbol": "BTCUSDT",
+        "timeframe": "5m"
+      },
+      {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            394,
+            4
+          ],
+          "active": 397,
+          "covered": 395,
+          "days": 292,
+          "drawdown": [
+            0.9988094724404271,
+            0.018486591007739084
+          ],
+          "folds": [
+            702,
+            522,
+            481
+          ],
+          "n": 1705,
+          "net_r": {
+            "delta": 0.6433265934957583,
+            "interval": [
+              0.4166182852742023,
+              0.9459444360031205
+            ],
+            "means": [
+              -0.6455095976157837,
+              -0.0021830041200253895
+            ],
+            "p": 1.774421739431098e-06
+          },
+          "stress_r": {
+            "delta": 1.2960703650798742,
+            "interval": [
+              0.8459907807849183,
+              1.8933606971229717
+            ],
+            "means": [
+              -1.2988482393964105,
+              -0.0027778743165361736
+            ],
+            "p": 1.13412486030251e-06
+          }
+        },
+        "gated": {
+          "acted": [
+            394,
+            0
+          ],
+          "active": 397,
+          "covered": 395,
+          "days": 292,
+          "drawdown": [
+            0.9988094724404271,
+            0.0
+          ],
+          "folds": [
+            702,
+            522,
+            481
+          ],
+          "n": 1705,
+          "net_r": {
+            "delta": 0.6455095976157837,
+            "interval": [
+              0.41871100131756855,
+              0.9484071268828135
+            ],
+            "means": [
+              -0.6455095976157837,
+              0.0
+            ],
+            "p": 1.6131074688785496e-06
+          },
+          "stress_r": {
+            "delta": 1.2988482393964105,
+            "interval": [
+              0.8480973067807257,
+              1.8949300682037615
+            ],
+            "means": [
+              -1.2988482393964105,
+              0.0
+            ],
+            "p": 1.065386458720674e-06
+          }
+        },
+        "n": 1708,
+        "oi": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "No qualified classifier or paired approval; incomplete blocks",
+        "rows": "912049f9158c58459cca371862f8c34864b52236721d61b006487b1dbae89ae7",
+        "sigma_available": 1700,
+        "signals": 434,
+        "status": "disabled",
+        "trial": "048bf7d242a6f0a71632bf2dfe58a02874113d898bc5545afe4788857f34bafa",
+        "valid": 14
+      }
+    ],
+    [
+      {
+        "boundaries": [
+          1709683200000,
+          1720051200000,
+          1730419200000,
+          1740787200000
+        ],
+        "family": "885150f8d892e18203be6b8ac9bdd1529e268f13afe2f9ea04370fb77b1a2bc5",
+        "horizon": 48,
+        "model": "EWMA-stop",
+        "spacing": 49,
+        "start": "2024-02-01",
+        "stream": "replay",
+        "symbol": "BTCUSDT",
+        "timeframe": "15m"
+      },
+      {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            149,
+            4
+          ],
+          "active": 150,
+          "covered": 149,
+          "days": 278,
+          "drawdown": [
+            0.6629770479365975,
+            0.010061957850533099
+          ],
+          "folds": [
+            233,
+            173,
+            133
+          ],
+          "n": 539,
+          "net_r": {
+            "delta": 0.36963786751337435,
+            "interval": [
+              0.20235893775312924,
+              0.620280148984555
+            ],
+            "means": [
+              -0.3694431410341666,
+              0.0001947264792077643
+            ],
+            "p": 0.0005052229845659006
+          },
+          "stress_r": {
+            "delta": 0.771886408869173,
+            "interval": [
+              0.4452609364569463,
+              1.2957229824154373
+            ],
+            "means": [
+              -0.7731387439971769,
+              -0.00125233512800364
+            ],
+            "p": 0.000738172586738417
+          }
+        },
+        "gated": {
+          "acted": [
+            149,
+            0
+          ],
+          "active": 150,
+          "covered": 149,
+          "days": 278,
+          "drawdown": [
+            0.6629770479365975,
+            0.0
+          ],
+          "folds": [
+            233,
+            173,
+            133
+          ],
+          "n": 539,
+          "net_r": {
+            "delta": 0.3694431410341666,
+            "interval": [
+              0.2032888135509705,
+              0.6176891109984608
+            ],
+            "means": [
+              -0.3694431410341666,
+              0.0
+            ],
+            "p": 0.0005550949415989437
+          },
+          "stress_r": {
+            "delta": 0.7731387439971769,
+            "interval": [
+              0.44718073776702033,
+              1.2938245427571795
+            ],
+            "means": [
+              -0.7731387439971769,
+              0.0
+            ],
+            "p": 0.0007546230076537763
+          }
+        },
+        "n": 540,
+        "oi": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "No qualified classifier or paired approval; incomplete blocks",
+        "rows": "02d82e18f72a46e85734cbbe312c8745f8b25a27f1c2d5c10f9e6ffd96324a9e",
+        "sigma_available": 540,
+        "signals": 162,
+        "status": "disabled",
+        "trial": "9983c95910f906915a83b5f197243d40dda5b137feb1e198d2b4a5fc6f0f1929",
+        "valid": 10
+      }
+    ],
+    [
+      {
+        "boundaries": [
+          1709683200000,
+          1720051200000,
+          1730419200000,
+          1740787200000
+        ],
+        "family": "885150f8d892e18203be6b8ac9bdd1529e268f13afe2f9ea04370fb77b1a2bc5",
+        "horizon": 48,
+        "model": "EWMA-stop",
+        "spacing": 49,
+        "start": "2024-02-01",
+        "stream": "replay",
+        "symbol": "ETHUSDT",
+        "timeframe": "5m"
+      },
+      {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            418,
+            9
+          ],
+          "active": 420,
+          "covered": 418,
+          "days": 292,
+          "drawdown": [
+            0.9945661006756538,
+            0.012678736987109085
+          ],
+          "folds": [
+            702,
+            522,
+            482
+          ],
+          "n": 1706,
+          "net_r": {
+            "delta": 0.5029987266555023,
+            "interval": [
+              0.3410341201070667,
+              0.7305276190904032
+            ],
+            "means": [
+              -0.5033483841910583,
+              -0.0003496575355560393
+            ],
+            "p": 1.2855443232151487e-06
+          },
+          "stress_r": {
+            "delta": 0.9896498189889452,
+            "interval": [
+              0.6659362402792333,
+              1.4424501607706521
+            ],
+            "means": [
+              -0.9910745217130742,
+              -0.0014247027241290114
+            ],
+            "p": 1.7340603775117813e-06
+          }
+        },
+        "gated": {
+          "acted": [
+            418,
+            0
+          ],
+          "active": 420,
+          "covered": 418,
+          "days": 292,
+          "drawdown": [
+            0.9945661006756538,
+            0.0
+          ],
+          "folds": [
+            702,
+            522,
+            482
+          ],
+          "n": 1706,
+          "net_r": {
+            "delta": 0.5033483841910583,
+            "interval": [
+              0.34186284507926457,
+              0.7277597928760231
+            ],
+            "means": [
+              -0.5033483841910583,
+              0.0
+            ],
+            "p": 1.1623810784455735e-06
+          },
+          "stress_r": {
+            "delta": 0.9910745217130742,
+            "interval": [
+              0.6676293182880453,
+              1.443082818535915
+            ],
+            "means": [
+              -0.9910745217130742,
+              0.0
+            ],
+            "p": 1.6189198541738392e-06
+          }
+        },
+        "n": 1708,
+        "oi": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "No qualified classifier or paired approval; incomplete blocks",
+        "rows": "0534696da79b4d2706f7801bc8a0fc5b6f846e9817a51ce7e8ea5d42ac9a4b0b",
+        "sigma_available": 1700,
+        "signals": 452,
+        "status": "disabled",
+        "trial": "fc5ccd352ba5c431b91ec2e386e5707dc2219d389fe3989164deadac48e8d6d7",
+        "valid": 25
+      }
+    ],
+    [
+      {
+        "boundaries": [
+          1709683200000,
+          1720051200000,
+          1730419200000,
+          1740787200000
+        ],
+        "family": "885150f8d892e18203be6b8ac9bdd1529e268f13afe2f9ea04370fb77b1a2bc5",
+        "horizon": 48,
+        "model": "EWMA-stop",
+        "spacing": 49,
+        "start": "2024-02-01",
+        "stream": "replay",
+        "symbol": "ETHUSDT",
+        "timeframe": "15m"
+      },
+      {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            157,
+            2
+          ],
+          "active": 157,
+          "covered": 157,
+          "days": 278,
+          "drawdown": [
+            0.9684506142417045,
+            0.000929210647020895
+          ],
+          "folds": [
+            234,
+            173,
+            133
+          ],
+          "n": 540,
+          "net_r": {
+            "delta": 0.5767450293982279,
+            "interval": [
+              0.1371678542755175,
+              1.3540757366882339
+            ],
+            "means": [
+              -0.5751280416514979,
+              0.0016169877467300346
+            ],
+            "p": 0.0485836284959526
+          },
+          "stress_r": {
+            "delta": 1.1639104108010156,
+            "interval": [
+              0.3184105269032166,
+              2.70618524651102
+            ],
+            "means": [
+              -1.1627262441961876,
+              0.0011841666048280671
+            ],
+            "p": 0.0452735199900991
+          }
+        },
+        "gated": {
+          "acted": [
+            157,
+            0
+          ],
+          "active": 157,
+          "covered": 157,
+          "days": 278,
+          "drawdown": [
+            0.9684506142417045,
+            0.0
+          ],
+          "folds": [
+            234,
+            173,
+            133
+          ],
+          "n": 540,
+          "net_r": {
+            "delta": 0.5751280416514979,
+            "interval": [
+              0.13341649471145176,
+              1.351442003143548
+            ],
+            "means": [
+              -0.5751280416514979,
+              0.0
+            ],
+            "p": 0.04907759190403793
+          },
+          "stress_r": {
+            "delta": 1.1627262441961876,
+            "interval": [
+              0.31664595357761516,
+              2.707228002238028
+            ],
+            "means": [
+              -1.1627262441961876,
+              0.0
+            ],
+            "p": 0.04544756115717036
+          }
+        },
+        "n": 540,
+        "oi": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "No qualified classifier or paired approval; incomplete blocks",
+        "rows": "36d7dc46d583bac0162a80c4db3fe70863f0b93b40aaad42065431e1856d4894",
+        "sigma_available": 540,
+        "signals": 170,
+        "status": "disabled",
+        "trial": "74136102db1ab4483a5691f8506fe2fcad8d30ac608574a4b35d1cea2916012f",
+        "valid": 10
+      }
+    ]
+  ]
+}
