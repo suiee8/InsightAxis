@@ -1,0 +1,64 @@
+{
+  "counts": {
+    "missing_mark": 7,
+    "uncertain_exit_order": 3
+  },
+  "probes": [
+    {
+      "absent_marks": 24,
+      "count": 24,
+      "end": 1677268800000,
+      "receipt": "72bd6759e62f959d43df50fc2aaa00699f908bf05334e8421ea63561a7fc12e8",
+      "start": 1676577600000,
+      "symbol": "BTCUSDT"
+    },
+    {
+      "absent_marks": 24,
+      "count": 24,
+      "end": 1677974400000,
+      "receipt": "72939b653539a63dc198ab40fed1f12f9074d3dd999ff2158a3710600c60a50a",
+      "start": 1677283200000,
+      "symbol": "BTCUSDT"
+    },
+    {
+      "absent_marks": 24,
+      "count": 24,
+      "end": 1683619200000,
+      "receipt": "02c04a257548f95aa7622a5fae838e5e5dbadb50e38f9b0e9f1764b07cc4b689",
+      "start": 1682928000000,
+      "symbol": "BTCUSDT"
+    },
+    {
+      "absent_marks": 24,
+      "count": 24,
+      "end": 1675152000000,
+      "receipt": "2d7bc0fe58b38f68e07b436afd989bec9e56a1489ccb7aff80ae769cf7dcebea",
+      "start": 1674460800000,
+      "symbol": "ETHUSDT"
+    },
+    {
+      "absent_marks": 24,
+      "count": 24,
+      "end": 1677268800000,
+      "receipt": "a470c34121a8244dae2e189411107b49ac18a133e873857ea84493d1009f15aa",
+      "start": 1676577600000,
+      "symbol": "ETHUSDT"
+    },
+    {
+      "absent_marks": 24,
+      "count": 24,
+      "end": 1677974400000,
+      "receipt": "89e139d195eac6d602a2cb9caf8bc55bc4cf42c8f6c777dd1e227222b8cb596a",
+      "start": 1677283200000,
+      "symbol": "ETHUSDT"
+    },
+    {
+      "absent_marks": 24,
+      "count": 24,
+      "end": 1685030400000,
+      "receipt": "51969d9c5af11fa9200cb597b8582c3f5a0317515e1b0614fb32dea5c8bbd9ca",
+      "start": 1684339200000,
+      "symbol": "ETHUSDT"
+    }
+  ]
+}

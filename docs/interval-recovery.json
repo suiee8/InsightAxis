@@ -1,0 +1,860 @@
+{
+  "family": {
+    "arms": [
+      "frozen reference with execution checks",
+      "EWMA stop diagnostic",
+      "guarded abstention"
+    ],
+    "bundle": "d906c9a1a3ddf17a19b3313b6c8c3f07d24692de122680879dd10e7bd95a856b",
+    "cap": 229,
+    "code": {
+      "MODEL-DESIGN.md": "3a3df63bcf2e5d1ffcdddb3f93f8a64305b604cebb276610d1a52f958ca981ca",
+      "interval_engine.ts": "9dbb955114e22e416c0c6049592382546ca9529de2210aeb72855a78a42955de",
+      "interval_inventory.py": "7c3d50d6a1f9c7139372ad97a5b59013c72b78df6f91d8fb1cf54eaf3e48a3a8",
+      "interval_replay.py": "c8870b89203775252a5a92c78dc6eea8862fed75fa785b96727d5427eb8c344e",
+      "ma1_barriers.py": "fd94fdc7d56b7ec573a1ee47e5038c6867e1aebc919530f75deba86d2088c413",
+      "ma1_data.py": "cbb76c7a8886dd133356be1086df96e915433678df22e19746173c4d15ce971c",
+      "ma1_inventory.py": "fe8b098c5b0fa71ec4f69fa5b216fd5dbbc2fd18ae370716f0c906ec7873b13e",
+      "ma1_rest.py": "42a08eb6d9d63057d0b53c036ed420226bc6b49c8ccbc4051c5e5d52bd6e5ece",
+      "model_metrics.py": "bd472022d7c66c804624f25331cc6d17e6f6efeb328d4c03c166ee06cbe2c30c",
+      "package-lock.json": "f1f28ca2361bcaa767148389b8c3d0d16e3e3d30d2831c83f0b424011841eb22",
+      "perp_archive.py": "35aed2e3618ff9f307ae03e0209c7c2e0a092069464cfd96b8cbec8b7694610f",
+      "perp_coverage.py": "a5941f0a204a1efdb8d08aee5394d73aca51f8b8da6811a4a352f4a5c9317e71",
+      "perp_models.py": "17a9d002ac5ff8eb9d4f8ab177d8b76e8ed659cbb81f2e5f2545eba26783cdcb",
+      "price_replay.py": "bf506505633e914e65155d812dd863e6263093d1de909aebaf95727f484b5b44",
+      "quant_archive.py": "b76f8aa440705dc639ba884764a9a9ed6c82c08912107396d721221e0a19ece8",
+      "replay.py": "efb110d65f3fe9e42ce0e7bb2b257c7d4a8fa2cf9af8fb7c8ee90af2ecd7845c",
+      "resolve.py": "078b10809b99a354fa34b0d90ece45e2fa01a9978051162b5e41b5f8432a6907",
+      "safe_context.py": "4dcc1af74619e2a0056dcf412249731c2a5b33f559dc7b4f8e68a801dbda0a3e",
+      "stop_replay.py": "3fcd6a73b533b329ebc7f6affde936024aad0bafc6981beaa3d19d70896641f5",
+      "temporal_risk.py": "df80f450cd88489be70332e868c50de86568f7b230cf05b20d74a004a154b019",
+      "uv.lock": "0e9a3136921c86015f7dc493472b062630e7fbb6842fb9b2292ea713b335443f"
+    },
+    "cost_bps": [
+      10,
+      2
+    ],
+    "eligible": false,
+    "engine": "48c35dbc347f1e8d",
+    "ewma": "three completed UTC days, decay .94, 48 chart bars",
+    "holm_slots": 6080,
+    "horizon": 48,
+    "inputs": {
+      "BTCUSDT": "d019f9bfcefe3d79088704933727713ac193cfb6c33837dbe83955bb3bfd17c1",
+      "ETHUSDT": "e7d3213d3e9b13c2769fa7a0f9fda85289cec300b26282edaaba7482230b1429"
+    },
+    "pairs": [
+      [
+        "BTCUSDT",
+        "1h"
+      ],
+      [
+        "BTCUSDT",
+        "4h"
+      ],
+      [
+        "BTCUSDT",
+        "1d"
+      ],
+      [
+        "ETHUSDT",
+        "1h"
+      ],
+      [
+        "ETHUSDT",
+        "4h"
+      ],
+      [
+        "ETHUSDT",
+        "1d"
+      ]
+    ],
+    "parent": "e98e61c53fecb410c0c7605ee3c590bbb376e9e8dbe9267248dd0b9a68ac3acf",
+    "policy": "half-up nearest tick, raw and rounded risk gates on both decision and fill; fixed TP1, no recentering",
+    "prior": 223,
+    "protocol": "2026-12-13 six early recovery trials only",
+    "revision": "7a513090356722a3d49a4f37389e4813cb664c4c",
+    "risk": 0.005,
+    "seed": 104729,
+    "spacing": 49,
+    "ticks": {
+      "BTCUSDT": "0.1",
+      "ETHUSDT": "0.01",
+      "XAGUSDT": "0.01",
+      "XAUUSDT": "0.01"
+    },
+    "warmup": 1000,
+    "window": [
+      "2019-09-01",
+      "2025-03-01"
+    ]
+  },
+  "recent_staging": {
+    "BTCUSDT": {
+      "bars": {
+        "1d": 1,
+        "1h": 24,
+        "4h": 6
+      },
+      "receipts": [
+        [
+          "klines/um/BTCUSDT/5m/2026-12-12",
+          "http_404",
+          "a736846f7a124424f99ba522a2f20a2c7f9d64bcff1722215439e520dea49f50"
+        ],
+        [
+          "klines/um/BTCUSDT/5m/2026-12-12",
+          "REST",
+          "5f216abc7fcd677b84e7bf2458aac29c911763802f8905f96b790e2f059c91d7"
+        ],
+        [
+          "klines/um/BTCUSDT/1h/2026-12-12",
+          "http_404",
+          "9d10fa28c4a9624067edc838461f099f03757cbfb2bcafa7f107a4200bc72aa0"
+        ],
+        [
+          "klines/um/BTCUSDT/1h/2026-12-12",
+          "REST",
+          "20ecc1ba8829e1847b30b97b70d215013e6935160daa4a8602f6e60eb236690f"
+        ],
+        [
+          "klines/um/BTCUSDT/4h/2026-12-12",
+          "http_404",
+          "f0b011c3c33357cebc912bbc03b80fbfed695df2206beebfef7138c8f080fc20"
+        ],
+        [
+          "klines/um/BTCUSDT/4h/2026-12-12",
+          "REST",
+          "7d30a492aeed564769fae44074f5f7ce753797f3d3132fa9b0adcafad963f26b"
+        ],
+        [
+          "klines/um/BTCUSDT/1d/2026-12-12",
+          "http_404",
+          "f0f0ec723027e9188fe39a4c840ce9de9d69bdc2a3c7249935636231957f2327"
+        ],
+        [
+          "klines/um/BTCUSDT/1d/2026-12-12",
+          "REST",
+          "08077a9e48aaad7a42c6b4a31118ffe9b3cdedea5b0a65e86e77fbce9422d1c0"
+        ]
+      ]
+    },
+    "ETHUSDT": {
+      "bars": {
+        "1d": 1,
+        "1h": 24,
+        "4h": 6
+      },
+      "receipts": [
+        [
+          "klines/um/ETHUSDT/5m/2026-12-12",
+          "http_404",
+          "87cf957793341287e845661cf14fe649bc1ec258d41564e224691ed2fa55df5e"
+        ],
+        [
+          "klines/um/ETHUSDT/5m/2026-12-12",
+          "REST",
+          "b3612594561f168446c78b9189e009cd704fca9a20e17fc28df2283a5fa08625"
+        ],
+        [
+          "klines/um/ETHUSDT/1h/2026-12-12",
+          "http_404",
+          "a5353e2667542318fc0c00c2b09267a764da0742afcd63eb9213f94d294a34ab"
+        ],
+        [
+          "klines/um/ETHUSDT/1h/2026-12-12",
+          "REST",
+          "c64024ab6f900b2d9ef225e868119a3e311657d902d888f3be5421bd8cf690ce"
+        ],
+        [
+          "klines/um/ETHUSDT/4h/2026-12-12",
+          "http_404",
+          "074d6dd9171b58995de9111c24a0a3ddebd414f72d0502749ca1901ee3ea32d4"
+        ],
+        [
+          "klines/um/ETHUSDT/4h/2026-12-12",
+          "REST",
+          "8d3b0ba1acea4842212ea0db98349b51cdb2a9b276a2a2a3f7bd9b32ddf740a7"
+        ],
+        [
+          "klines/um/ETHUSDT/1d/2026-12-12",
+          "http_404",
+          "4df2abd6bfcf101cebecddcf2e836d5ff314198dddf11f1890875e5fbc8ff608"
+        ],
+        [
+          "klines/um/ETHUSDT/1d/2026-12-12",
+          "REST",
+          "3fa2cb35737fa203139e8a4f6a791a70a13ff88b3ac8e72c55d5f7652a3f1b27"
+        ]
+      ]
+    },
+    "XAGUSDT": {
+      "bars": {
+        "1d": 1,
+        "1h": 24,
+        "4h": 6
+      },
+      "receipts": [
+        [
+          "klines/um/XAGUSDT/5m/2026-12-12",
+          "http_404",
+          "63f2ccb10aa0755e7800daecf79e0844b9c7fc27bbdf068213fc001ab2190e12"
+        ],
+        [
+          "klines/um/XAGUSDT/5m/2026-12-12",
+          "REST",
+          "18bfe4e6569f94c65421fb0f0f4fc778f79138f3d94e8e733fe77a8bd940a3af"
+        ],
+        [
+          "klines/um/XAGUSDT/1h/2026-12-12",
+          "http_404",
+          "03c636a5ef5ed6684bd614ba82f003b1690abfdd26f55119607c967fba99e702"
+        ],
+        [
+          "klines/um/XAGUSDT/1h/2026-12-12",
+          "REST",
+          "fc7fee323099859ddfe082f51795e3835bd780ac1a74e4d2a069a46cff722642"
+        ],
+        [
+          "klines/um/XAGUSDT/4h/2026-12-12",
+          "http_404",
+          "9dc6da1b4c763a028adba534ab49198fadb681b34cbdbbf545d7f58dfce2b04d"
+        ],
+        [
+          "klines/um/XAGUSDT/4h/2026-12-12",
+          "REST",
+          "7c414afab778b210902970adeec408d9bfc0e6c4ecba65548322ed6fd6e9b65f"
+        ],
+        [
+          "klines/um/XAGUSDT/1d/2026-12-12",
+          "http_404",
+          "0e0235f746bd43075557feaffd791eca3e26e1a6f21a438c7b7660016a185e82"
+        ],
+        [
+          "klines/um/XAGUSDT/1d/2026-12-12",
+          "REST",
+          "202b8d2741fa9ab0b782a3074b5de5e0a3de066ee333c5b32ec3c2692b450a35"
+        ]
+      ]
+    },
+    "XAUUSDT": {
+      "bars": {
+        "1d": 1,
+        "1h": 24,
+        "4h": 6
+      },
+      "receipts": [
+        [
+          "klines/um/XAUUSDT/5m/2026-12-12",
+          "http_404",
+          "f0810e128dd7ae8724eea4e35dbec602be74cfaac82b81aedc177387ddf06abb"
+        ],
+        [
+          "klines/um/XAUUSDT/5m/2026-12-12",
+          "REST",
+          "9f8b35aa0d52fbdcc72d6d0bc1803560e248bce83b1b93470135aa2715d220eb"
+        ],
+        [
+          "klines/um/XAUUSDT/1h/2026-12-12",
+          "http_404",
+          "e1c40eb45a70f0391d1ee9a96fae610376bbbbcfb678256a6207ff15bea5be83"
+        ],
+        [
+          "klines/um/XAUUSDT/1h/2026-12-12",
+          "REST",
+          "4ecebb61f14a150fe73129858500f7408456a80f047a481c1de1c56e7804edc3"
+        ],
+        [
+          "klines/um/XAUUSDT/4h/2026-12-12",
+          "http_404",
+          "dd78aec305d9e46c50a952d2a83fe01e46d37ba86085a73f09ecdbe09b303bc9"
+        ],
+        [
+          "klines/um/XAUUSDT/4h/2026-12-12",
+          "REST",
+          "30cae105969202f217cc52705d875f00a508466a4accafffabd29bc986c17404"
+        ],
+        [
+          "klines/um/XAUUSDT/1d/2026-12-12",
+          "http_404",
+          "379711fb88daf41fd928285a1559eedd70043e3404ab965b34d30a1567095661"
+        ],
+        [
+          "klines/um/XAUUSDT/1d/2026-12-12",
+          "REST",
+          "b36526292d5e6a69c7fa480566056f9688eb21511598ca77cf6a5f4d6ea2f432"
+        ]
+      ]
+    }
+  },
+  "trials": [
+    {
+      "id": "21ac87fba414c85102395d9cc73525362b647308db26169942d012dcce0ae379",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            18,
+            0
+          ],
+          "active": 18,
+          "ambiguous_after_funding": 0,
+          "covered": 18,
+          "days": 109,
+          "folds": [
+            58,
+            42,
+            9
+          ],
+          "n": 109,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            18,
+            0
+          ],
+          "active": 18,
+          "ambiguous_after_funding": 0,
+          "covered": 18,
+          "days": 109,
+          "folds": [
+            58,
+            42,
+            9
+          ],
+          "n": 109,
+          "unpriced": 0
+        },
+        "longest": 23376,
+        "n": 109,
+        "proposals": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Incomplete blocks and no qualified calibrated classifier",
+        "rows": "9fbc816d4378f39667e6c52f45918dec1c276348d140cb4be392b1666874d8e6",
+        "spans": [
+          [
+            1569888000000,
+            1654041600000
+          ],
+          [
+            1659312000000,
+            1690848000000
+          ],
+          [
+            1693526400000,
+            1698796800000
+          ],
+          [
+            1701388800000,
+            1727740800000
+          ],
+          [
+            1730419200000,
+            1735689600000
+          ],
+          [
+            1738368000000,
+            1740787200000
+          ]
+        ],
+        "status": "disabled"
+      },
+      "spec": {
+        "boundaries": [
+          1709683200000,
+          1720051200000,
+          1730419200000,
+          1740787200000
+        ],
+        "family": "59981ce1339177751d7eaf65611fc1d32abd9362b769ad13355c4e2a5d735049",
+        "model": "EWMA-stop recovery",
+        "stream": "replay",
+        "symbol": "BTCUSDT",
+        "timeframe": "1h"
+      }
+    },
+    {
+      "id": "776bba4954395b850bcb70fe5c7e5abfa5d8e4b02031b228cbb72a8ca86865c4",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 6,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 33,
+          "folds": [
+            20,
+            0,
+            13
+          ],
+          "n": 33,
+          "unpriced": 6
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 6,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 33,
+          "folds": [
+            20,
+            0,
+            13
+          ],
+          "n": 33,
+          "unpriced": 6
+        },
+        "longest": 5844,
+        "n": 39,
+        "proposals": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Incomplete blocks and no qualified calibrated classifier",
+        "rows": "7c77bc7a101c29d15d857006833abbffa553ca5744f5a2f7c1f77f2559a4905b",
+        "spans": [
+          [
+            1569888000000,
+            1654041600000
+          ],
+          [
+            1659312000000,
+            1690848000000
+          ],
+          [
+            1693526400000,
+            1698796800000
+          ],
+          [
+            1701388800000,
+            1727740800000
+          ],
+          [
+            1730419200000,
+            1735689600000
+          ],
+          [
+            1738368000000,
+            1740787200000
+          ]
+        ],
+        "status": "disabled"
+      },
+      "spec": {
+        "boundaries": [
+          1664582400000,
+          1689984000000,
+          1715385600000,
+          1740787200000
+        ],
+        "family": "59981ce1339177751d7eaf65611fc1d32abd9362b769ad13355c4e2a5d735049",
+        "model": "EWMA-stop recovery",
+        "stream": "replay",
+        "symbol": "BTCUSDT",
+        "timeframe": "4h"
+      }
+    },
+    {
+      "id": "cba7dabf71d4622d8d8539323c5ca6f146a820a8c6d7c3992b2cdc526fd9f6af",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "longest": 974,
+        "n": 0,
+        "proposals": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Insufficient contiguous history",
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "spans": [
+          [
+            1569888000000,
+            1654041600000
+          ],
+          [
+            1659312000000,
+            1690848000000
+          ],
+          [
+            1693526400000,
+            1698796800000
+          ],
+          [
+            1701388800000,
+            1735689600000
+          ],
+          [
+            1738368000000,
+            1740787200000
+          ]
+        ],
+        "status": "disabled"
+      },
+      "spec": {
+        "boundaries": [
+          1283558400000,
+          1435968000000,
+          1588377600000,
+          1740787200000
+        ],
+        "family": "59981ce1339177751d7eaf65611fc1d32abd9362b769ad13355c4e2a5d735049",
+        "model": "EWMA-stop recovery",
+        "stream": "replay",
+        "symbol": "BTCUSDT",
+        "timeframe": "1d"
+      }
+    },
+    {
+      "id": "a5294252d31c6c8260d8f7de52acd68ebc7eea4afed8ed4bd98c8c2681c6b958",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            14,
+            1
+          ],
+          "active": 15,
+          "ambiguous_after_funding": 0,
+          "covered": 15,
+          "days": 109,
+          "folds": [
+            58,
+            42,
+            9
+          ],
+          "n": 109,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            14,
+            0
+          ],
+          "active": 14,
+          "ambiguous_after_funding": 0,
+          "covered": 14,
+          "days": 109,
+          "folds": [
+            58,
+            42,
+            9
+          ],
+          "n": 109,
+          "unpriced": 0
+        },
+        "longest": 9528,
+        "n": 109,
+        "proposals": 3,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Incomplete blocks and no qualified calibrated classifier",
+        "rows": "faf2e805b3e2f539ad0b6dfb6d35cefbfa2a505115dd00d9df1b86c2df8b8f2e",
+        "spans": [
+          [
+            1577836800000,
+            1612137600000
+          ],
+          [
+            1614556800000,
+            1619827200000
+          ],
+          [
+            1622505600000,
+            1654041600000
+          ],
+          [
+            1659312000000,
+            1690848000000
+          ],
+          [
+            1693526400000,
+            1698796800000
+          ],
+          [
+            1701388800000,
+            1727740800000
+          ],
+          [
+            1730419200000,
+            1735689600000
+          ],
+          [
+            1738368000000,
+            1740787200000
+          ]
+        ],
+        "status": "disabled"
+      },
+      "spec": {
+        "boundaries": [
+          1709683200000,
+          1720051200000,
+          1730419200000,
+          1740787200000
+        ],
+        "family": "59981ce1339177751d7eaf65611fc1d32abd9362b769ad13355c4e2a5d735049",
+        "model": "EWMA-stop recovery",
+        "stream": "replay",
+        "symbol": "ETHUSDT",
+        "timeframe": "1h"
+      }
+    },
+    {
+      "id": "7c3ab2ddbedf7bfa6cbeda9c63f37b964bfbbbe8d42f9be7f9b82de631b5788a",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            1,
+            0
+          ],
+          "active": 5,
+          "ambiguous_after_funding": 0,
+          "covered": 1,
+          "days": 35,
+          "folds": [
+            19,
+            0,
+            16
+          ],
+          "n": 35,
+          "unpriced": 4
+        },
+        "gated": {
+          "acted": [
+            1,
+            0
+          ],
+          "active": 5,
+          "ambiguous_after_funding": 0,
+          "covered": 1,
+          "days": 35,
+          "folds": [
+            19,
+            0,
+            16
+          ],
+          "n": 35,
+          "unpriced": 4
+        },
+        "longest": 2382,
+        "n": 39,
+        "proposals": 1,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Incomplete blocks and no qualified calibrated classifier",
+        "rows": "5364e3607d2a31ca6a69bc12b7afd9431d016f6ef9c4d45b0496f83218cdd77a",
+        "spans": [
+          [
+            1577836800000,
+            1612137600000
+          ],
+          [
+            1614556800000,
+            1619827200000
+          ],
+          [
+            1622505600000,
+            1654041600000
+          ],
+          [
+            1659312000000,
+            1690848000000
+          ],
+          [
+            1693526400000,
+            1698796800000
+          ],
+          [
+            1701388800000,
+            1727740800000
+          ],
+          [
+            1730419200000,
+            1735689600000
+          ],
+          [
+            1738368000000,
+            1740787200000
+          ]
+        ],
+        "status": "disabled"
+      },
+      "spec": {
+        "boundaries": [
+          1664582400000,
+          1689984000000,
+          1715385600000,
+          1740787200000
+        ],
+        "family": "59981ce1339177751d7eaf65611fc1d32abd9362b769ad13355c4e2a5d735049",
+        "model": "EWMA-stop recovery",
+        "stream": "replay",
+        "symbol": "ETHUSDT",
+        "timeframe": "4h"
+      }
+    },
+    {
+      "id": "ce6d3b27ef94929eea802e968dbce57e02b522e1ff053bf2ee1186e84d4eb44e",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "longest": 397,
+        "n": 0,
+        "proposals": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Insufficient contiguous history",
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "spans": [
+          [
+            1577836800000,
+            1612137600000
+          ],
+          [
+            1614556800000,
+            1619827200000
+          ],
+          [
+            1622505600000,
+            1654041600000
+          ],
+          [
+            1659312000000,
+            1690848000000
+          ],
+          [
+            1693526400000,
+            1698796800000
+          ],
+          [
+            1701388800000,
+            1735689600000
+          ],
+          [
+            1738368000000,
+            1740787200000
+          ]
+        ],
+        "status": "disabled"
+      },
+      "spec": {
+        "boundaries": [
+          1283558400000,
+          1435968000000,
+          1588377600000,
+          1740787200000
+        ],
+        "family": "59981ce1339177751d7eaf65611fc1d32abd9362b769ad13355c4e2a5d735049",
+        "model": "EWMA-stop recovery",
+        "stream": "replay",
+        "symbol": "ETHUSDT",
+        "timeframe": "1d"
+      }
+    }
+  ]
+}
