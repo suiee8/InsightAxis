@@ -19,8 +19,8 @@ import { PerpPlanPanel } from "./PerpPlanPanel";
 import type { PaperPlan } from "@/lib/perp-plan";
 type Run = { state: "idle" } | { state: "running" } | { state: "error"; message: string } | { state: "done"; verdict: DisplayVerdict } | {state:"plan";plan:PaperPlan};
 type PaperAssessment = {
-  status: "collecting" | "paper" | "abstain" | "awaiting_capture" | "timeframe_unavailable" | "unavailable" | "inconclusive" | "late_capture";
-  trial?: string; close_at?: number; probability?: number; expected_net_r?: number;
+  status: "collecting" | "paper" | "abstain" | "awaiting_capture" | "missed_capture" | "timeframe_unavailable" | "unavailable" | "inconclusive" | "late_capture";
+  trial?: string; remaining_ms?: number; close_at?: number; probability?: number; expected_net_r?: number;
   probability_interval?: [number, number]; stress_interval?: [number, number]; sample_count?: number;
   plan?: { entry: number; stop: number; target1: number; rr1: number; side: "long" | "short" };
   context?: Record<string, number | string | null>;
@@ -85,7 +85,7 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
     ctl.current?.abort();
     const c = new AbortController();
     ctl.current = c;
-    if (paperPlan) clearOverlay();
+    clearOverlay();
     setRun({ state: "running" });
     setPaper(null);
     try {
@@ -120,8 +120,8 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
             const assessment: PaperAssessment = response.ok ? await response.json() as PaperAssessment : { status: "unavailable" };
             if (c.signal.aborted || ctl.current !== c || lastKey.current !== key) return;
             setPaper(assessment);
-            if (assessment.status === "awaiting_capture" && assessment.close_at && Date.now() < assessment.close_at + 10 * 60_000) {
-              window.setTimeout(() => { if (!c.signal.aborted) void readPaper(); }, 10_000);
+            if (assessment.status === "awaiting_capture" && assessment.remaining_ms != null) {
+              window.setTimeout(() => { if (!c.signal.aborted) void readPaper(); }, Math.min(10_000, assessment.remaining_ms + 250));
             }
             const plan = assessment.plan;
             if (plan) {
@@ -141,7 +141,7 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
       }
     } catch (e) {
       if (c.signal.aborted || ctl.current !== c || lastKey.current !== key) return;
-      setRun({ state: "error", message: e instanceof Error ? e.message : "The analysis failed." });
+      setRun({ state: "error", message: e instanceof Error && e.name === "TimeoutError" ? "The analysis timed out. Retry after the chart refreshes." : e instanceof Error ? e.message : "The analysis failed." });
     }
   };
 
@@ -152,7 +152,7 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
         <h2 id="verdict-title">Analyst verdict</h2>
         <Link className="mini-btn" href="/learning">Learning</Link>
         <button type="button" className="vd-run" onClick={() => void analyze()} disabled={running || !live} aria-busy={running}>
-          {running ? "Analyzing…" : run.state === "done" ? "Analyze again" : "Analyze"}
+          {running ? "Analyzing…" : (run.state === "done" || run.state === "plan") ? "Analyze again" : "Analyze"}
         </button>
       </div>
       <div aria-live="polite" className="vd-body">
@@ -180,13 +180,14 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
 function PaperResult({ paper, verdict }: { paper: PaperAssessment | null; verdict: DisplayVerdict }) {
   const message = {
     collecting: "Collecting evidence. A calibrated probability will appear once the study has enough comparable outcomes.",
-    paper: paper?.plan && verdict.plan && (paper.plan.stop !== verdict.plan.stop || paper.plan.target1 !== verdict.plan.targets[0])
+    paper: paper?.plan && (!verdict.plan || paper.plan.side !== verdict.plan.side || paper.plan.entry !== verdict.plan.entry || paper.plan.stop !== verdict.plan.stop || paper.plan.target1 !== verdict.plan.targets[0])
       ? "The paper model selected different levels." : "The paper model supports this setup.",
     abstain: verdict.plan ? "The paper model abstained because no setup met its cost and evidence requirements." : "No paper setup met the entry requirements.",
     awaiting_capture: "Waiting for the paper observation at this candle close.",
+    missed_capture: "No paper observation was recorded before the deadline for this candle.",
     late_capture: "The observation came in after the admission deadline, so this chart has no paper setup.",
     inconclusive: "The validation trial did not establish an improvement over the current engine.",
-    timeframe_unavailable: "Paper studies run on 15m, 1h, 4h and 1d. Technical levels are available on this chart.",
+    timeframe_unavailable: "Paper studies run on 15m, 1h, 4h and 1d. This interval uses technical analysis only.",
     unavailable: "Paper assessment is temporarily unavailable.",
   };
   const context = paper?.context;

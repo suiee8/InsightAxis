@@ -155,7 +155,10 @@ class QuantStudies:
                 (symbol, timeframe, close)).fetchone()
             if row:
                 return decode(row["data"])["assessment"] | {"close_at": close, "captured_at": row["captured_at"], "study": row["id"]}
-            return {"status": "awaiting_capture", "close_at": close}
+            remaining = close + ADMISSION_MS - int(time.time() * 1000)
+            if remaining < 0:
+                return {"status": "missed_capture", "close_at": close}
+            return {"status": "awaiting_capture", "close_at": close, "remaining_ms": remaining}
 
     def summary(self) -> list[dict]:
         now = int(time.time() * 1000)

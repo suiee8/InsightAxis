@@ -120,6 +120,18 @@ describe("input helpers", () => {
 });
 
 describe("runAnalysis", () => {
+  it("starts one live book sample before the main candle read finishes", async () => {
+    const w = world();
+    const samples: string[] = [];
+    const verdict = runAnalysis(req, {
+      fetch: w.f,
+      sample: async symbol => { samples.push(symbol); return null; },
+    });
+    expect(samples).toEqual(["btcusdt"]);
+    await verdict;
+    expect(samples).toHaveLength(1);
+  });
+
   it("with no provider configured returns an engine-only verdict and never calls the model", async () => {
     const w = world();
     const v = await runAnalysis(req, { fetch: w.f, sample: async () => ({ obi: 0.2, bid: 5, ask: 3, levels: 10, samples: 9 }) });

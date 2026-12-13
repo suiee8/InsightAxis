@@ -118,9 +118,14 @@ export async function researchPeerReturn(req: AnalyzeRequest, close: number, f: 
 
 /** Loads market data, runs the analysis on the server, saves the verdict, returns it. */
 export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): Promise<LiveVerdict> {
-  if (!activeMarket(req.venue, req.symbol)) throw new AnalysisError("Market not supported.", 404);
+  const market = activeMarket(req.venue, req.symbol);
+  if (!market) throw new AnalysisError("Market not supported.", 404);
   const f = opts.fetch ?? fetch;
   const paper = Boolean(opts.paperVerdictId || opts.shadow || opts.research);
+  // Overlap the live depth window with HTTP reads. Keep study capture timing unchanged.
+  const book = !paper && market.venue === "binance" && market.marketType === "spot" && (!opts.fetch || opts.sample)
+    ? (opts.sample ?? sampleBook)(binanceStreamSymbol(req.symbol)).catch(() => null)
+    : null;
   const scope = opts.research ? "&paper_live=true&paper_research=true" : paper ? "&paper_live=true" : "";
   const main = await getJson<CandlesResponse>(f, candlesPath(req, req.timeframe, 1000) + scope).catch(error => {
     if (error instanceof AnalysisError) throw error;
@@ -169,7 +174,7 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
       return d.available === false ? null : { funding_rate: d.funding_rate ?? null, open_interest: d.open_interest ?? null, next_funding_time: d.next_funding_time ?? null };
     },
   };
-  if (isBinanceSpot(instrument)) fetchers.book = () => (opts.sample ?? sampleBook)(binanceStreamSymbol(instrument.symbol));
+  if (isBinanceSpot(instrument)) fetchers.book = () => book ?? (opts.sample ?? sampleBook)(binanceStreamSymbol(instrument.symbol));
 
   let analysisSnapshot: AnalysisSnapshot | undefined;
   const verdict = await analyze({ instrument, timeframe: req.timeframe, tfMs: timeframeMs(req.timeframe), bars, lastPrice, mtf, strongGate, requireHigherTimeframeForHighConfidence: true, fetchers, ...(opts.now ? { now: opts.now } : {}), llm, toolCalling }, (packet, prepared) => {

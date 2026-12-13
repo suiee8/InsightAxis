@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { CONTRAST_PAIRS, contrastRatio, DESIGN_TOKENS, LIGHT_THEME_TOKENS } from "./design-tokens";
+import { colorWithAlpha, CONTRAST_PAIRS, contrastRatio, DESIGN_TOKENS, LIGHT_THEME_TOKENS } from "./design-tokens";
 import { CHART_CHROME, DRAWING_PALETTES, PALETTES, PALETTE_LEGENDS } from "./chart-engine/theme";
+
+it("sets zone opacity even when an overlay palette already has alpha", () => {
+  const muted = colorWithAlpha(DESIGN_TOKENS.colors.brand.subtle, 0.55);
+  expect(colorWithAlpha(muted, 0.14)).toBe(colorWithAlpha(DESIGN_TOKENS.colors.brand.subtle, 0.14));
+  expect(() => colorWithAlpha("invalid", 0.14)).toThrow();
+});
 
 const darkRoles = { ...DESIGN_TOKENS.colors.brand, ...DESIGN_TOKENS.colors.semantic };
 const lightPairs = [

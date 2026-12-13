@@ -24,6 +24,16 @@ def capture(bar):
             "context": {}, "champion": None, "candidates": []}
 
 
+def test_missing_assessment_expires_after_admission(tmp_path, monkeypatch):
+    store = QuantStudies(tmp_path / "paper.sqlite")
+    deadline = CLOSE + ADMISSION_MS
+    tf = Timeframe.H1
+    monkeypatch.setattr("insightaxis_api.ledger.quant_studies.time.time", lambda: deadline / 1000)
+    assert store.assessment(SYMBOL, tf, CLOSE - tf.ms)["status"] == "awaiting_capture"
+    monkeypatch.setattr("insightaxis_api.ledger.quant_studies.time.time", lambda: (deadline + 10) / 1000)
+    assert store.assessment(SYMBOL, tf, CLOSE - tf.ms) == {"status": "missed_capture", "close_at": CLOSE}
+
+
 def test_all_intervals_claim_once_and_resume(tmp_path):
     path = tmp_path / "paper.sqlite"
     store = QuantStudies(path)
