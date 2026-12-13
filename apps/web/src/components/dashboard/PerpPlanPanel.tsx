@@ -144,11 +144,11 @@ export function PerpPlanPanel({plan:p,chart}:{plan:PaperPlan;chart:string}) {
 function Numbers({row}:{row:Candidate}){
   const e=row.estimate;
   return <>
-    <p>Cost share {percent(row.costShare)} · breakeven p* {percent(row.breakeven)} before funding</p>
+    <p>Cost share {percent(row.costShare)} · breakeven p* {percent(row.breakeven)} with known funding</p>
     {e?<><p>Target before stop {percent(e.p)} · 95% credible interval {e.interval.map(percent).join(" – ")} · n={e.n} · {percent(e.priorShare)} prior.</p>
       <p>Estimated net {fmt(e.net)}R · 95% interval {e.bound.map(fmt).join(" to ")}R · funding {e.carry==null?"unknown, excluded":fmt(e.carry)+"R"} (n={e.fundingN}).</p>
       {e.bound[0]<=0 && <strong>plan has no demonstrated positive expectancy</strong>}
-      <p>{e.first && e.last?stamp(e.first)+" to "+stamp(e.last):"Prior only. Waiting for comparable barriers."} · conditional on either barrier resolving.</p>
+      <p>{e.first && e.last?stamp(e.first)+" to "+stamp(e.last):"Prior only. Waiting for comparable barriers."} · conditional on either barrier resolving. Rank margin {percent(e.edge)} · {row.aligned?"higher timeframe aligned":"no confirmed alignment"}.</p>
     </>:<p>Estimate unavailable.</p>}
   </>;
 }

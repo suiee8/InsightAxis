@@ -39,7 +39,7 @@ export type Code=keyof typeof messages;
 export function estimate(c:Cell,r:number,cost:number):Estimate {
   const carry=c.carry??0;
   const net=(p:number)=>p*(r+1)-1-cost+carry;
-  const breakeven=(1+cost)/(1+r);
+  const breakeven=(1+cost-carry)/(1+r);
   return {...c,net:net(c.p),bound:[net(c.interval[0]),net(c.interval[1])],cost,breakeven,edge:c.p-breakeven};
 }
 

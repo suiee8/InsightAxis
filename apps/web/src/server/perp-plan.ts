@@ -239,12 +239,13 @@ export async function analyzePerp(req:AnalyzeRequest, clock:()=>number=Date.now,
   const closed=last.t+span;
   const {sigma,days}=ewma(five,span,closed);
   const layer=layers(bars,span,ctx,sigma ? {sigma,scores:{}} : null,regime);
+  const rows=barrierLadder(last.c,layer.atr,sigma,frame.barriers,req.timeframe);
   const geometry={
+    strictReasons:rows.map(row=>row.reasons),
     tested:layer.candidates.length,
     feasible:layer.candidates.filter(c=>c.reasons.every(r=>r==="Calibrated evidence unavailable")).length,
     volatilityFloorATR:sigma ? last.c*sigma/layer.atr : null,
   };
-  const rows=barrierLadder(last.c,layer.atr,sigma,frame.barriers,req.timeframe);
   const decision=summarizeLadder(rows);
   const {chosen}=decision;
   const market=frame.market??{};

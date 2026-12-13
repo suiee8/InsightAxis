@@ -23,7 +23,7 @@ export type PaperPlan = {
   tier:Tier; best:Candidate|null; codes:Code[]; policy:Policy; development?:Development;
   reference:{method:string;value:number}; market:Market;
   replays?:ReplaySupport[];
-  geometry?:{tested:number; feasible:number; volatilityFloorATR:number|null};
+  geometry?:{strictReasons:string[][];tested:number; feasible:number; volatilityFloorATR:number|null};
   id:string; saved:boolean; asOf:number; symbol:string; timeframe:string; observed:number; verdict:string;
   context:Record<string,number|null>; offHours:boolean|null; calendar:string; regime:string; trend:string;
   levels:number[]; atr:number; sigma:number|null; candidates:Candidate[]; chosen:Candidate|null;
