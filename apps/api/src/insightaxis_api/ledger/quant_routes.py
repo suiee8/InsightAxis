@@ -15,7 +15,7 @@ from ..market_scope import require_active_market
 from ..metals_session import CALENDAR, underlying_off_hours
 from ..security import require_token
 from ..timeframes import Timeframe, last_closed_open
-from . import manual_perp, replay_support
+from . import manual_perp, plan_cells, replay_support
 from . import perp_models as perp
 from .quant_research import research_summary
 from .quant_studies import INTERVALS, MAX_LOCAL_BYTES
@@ -227,6 +227,13 @@ async def frame(request: Request, symbol: str, timeframe: Timeframe):
         }
     if timeframe.value not in series:
         raise HTTPException(503, "Closed candles are missing or stale. Refreshing the cache.")
+    market = {}
+    provider=state.providers["binance"]
+    if hasattr(provider,"plan_market"):
+        try:
+            market=await asyncio.wait_for(provider.plan_market(symbol),timeout=4)
+        except TimeoutError:
+            pass
     info = getattr(state, "plan_context", {}).get(symbol, {})
     if not 0 <= now - info.get("observed", 0) <= 300_000:
         info = {}
@@ -234,7 +241,9 @@ async def frame(request: Request, symbol: str, timeframe: Timeframe):
         "symbol": symbol,
         "timeframe": timeframe,
         "series": series,
-        "observed": now,
+        "development":plan_cells.cell(symbol,timeframe.value,now),
+        "market":market,
+        "observed": int(time.time()*1000),
         "context": info,
         "offHours": underlying_off_hours(symbol, now),
         "calendar": CALENDAR,
@@ -257,9 +266,19 @@ def save_snapshot(request: Request, row: JournalSnapshot):
     now = int(time.time() * 1000)
     if not 0 <= now - row.captured < 60_000 or row.body.get("report") not in (None, perp.REPORT, replay_support.REPORT):
         raise HTTPException(422, "Snapshot expired or unknown.")
+    tier=row.body.get("tier","No trade")
+    best=row.body.get("best")
+    if tier==manual_perp.DISCRETIONARY:
+        if (not isinstance(best,dict) or best not in row.body.get("candidates",[])
+                or best.get("reasons") or best.get("score") is not None or row.body.get("codes")
+                or row.timeframe not in (Timeframe.H1,Timeframe.H4,Timeframe.D1)
+                or (row.timeframe==Timeframe.H1 and row.symbol.startswith("XA"))):
+            raise HTTPException(422,"Invalid discretionary tier")
+    elif tier!="No trade" or best is not None:
+        raise HTTPException(422,"No qualified policy in the current release.")
     if (
         row.body.get("chosen") is not None
-        or row.body.get("verdict") != "No trade"
+        or row.body.get("verdict") != tier
         or row.body.get("symbol") != row.symbol
         or row.body.get("timeframe") != row.timeframe
         or row.body.get("id") != row.id
@@ -281,6 +300,9 @@ def save_snapshot(request: Request, row: JournalSnapshot):
             "INSERT OR IGNORE INTO perp_journal VALUES(?,?,?,?,?,NULL,NULL)",
             (row.id, row.symbol, row.timeframe, row.captured, body),
         )
+        if "tier" in row.body:
+            db.execute("INSERT OR IGNORE INTO plan_observations VALUES (?,?,?,?,?,?)",
+                       (row.id,row.symbol,row.timeframe,row.captured,tier,row.body["hash"]))
     return {"id": row.id}
 
 

@@ -1,11 +1,11 @@
 """Discretionary journal. No writes into engine, replay, quant or forward evidence."""
 
-from collections import Counter
 import asyncio
 import hashlib
 import logging
 import math
 import time
+from collections import Counter
 
 import numpy as np
 import orjson
@@ -15,12 +15,18 @@ from ..feed_integrity import valid_ohlcv
 from ..timeframes import Timeframe
 from .dossiers import attribution, outcome
 from .perp_models import settle
-
 from .resolve import HORIZON_BARS, Resolution
 from .stats import wilson
 from .temporal_risk import MIN_DAYS, interval, samples
 
+DISCRETIONARY = "Plan available (unvalidated, discretionary)"
+TIERS = ("Evidence-qualified", DISCRETIONARY, "No trade")
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS plan_observations (
+ id TEXT PRIMARY KEY, symbol TEXT NOT NULL, timeframe TEXT NOT NULL,
+ captured INTEGER NOT NULL, tier TEXT NOT NULL, fingerprint TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS manual_perp (
  id TEXT PRIMARY KEY, symbol TEXT NOT NULL, timeframe TEXT NOT NULL,
  captured INTEGER NOT NULL, due INTEGER NOT NULL, dossier BLOB NOT NULL, result BLOB
@@ -53,7 +59,12 @@ def record(studies, receipt, candidate, now):
             or plan.get("side") not in ("long", "short")
         ):
             raise HTTPException(422, "Invalid preview.")
-        risk = packet["atr"]
+        tier=packet.get("tier")
+        if tier is not None:
+            if (tier!=DISCRETIONARY or packet.get("best")!=plan or plan.get("reasons")
+                    or now-row["captured"]>=60000):
+                raise HTTPException(409,"Only the current selected discretionary plan can be logged.")
+        risk = abs(plan["entry"]-plan["stop"]) if tier else packet["atr"]
         if not math.isfinite(risk) or not 0 < risk < plan["entry"] / 3:
             raise HTTPException(422, "Invalid risk distance.")
         if (
@@ -66,6 +77,7 @@ def record(studies, receipt, candidate, now):
             stream="MANUAL",
             coverage="captured",
             analysis=packet,
+            tier=tier,
             preview=plan,
             receipt=receipt,
             features={"regime": packet["regime"], "atr": risk},
@@ -94,6 +106,15 @@ def resolve_manual(doc, bars, tf, funding):
         timeframe=tf.value,
         invalidation=None,
     )
+    if doc.get("tier"):
+        # Keep the displayed levels fixed. A gap through either level cancels the paper fill.
+        filled.update(stop=plan["stop"],target1=plan["targets"][0])
+        risk=sign*(entry-filled["stop"])
+        reward=sign*(filled["target1"]-entry)
+        config=doc["analysis"]["policy"]
+        if (risk<=0 or reward<config["minRR"]*risk or
+            .0012*(entry+filled["stop"])>config["maxCost"]*risk/100):
+            return {"acted":False,"reason":"Opening gap or execution costs invalidated the plan."}
     if min(filled["stop"], filled["target1"]) <= 0:
         return {"acted": False, "reason": "invalid fill"}
     result = settle(filled, bars, doc["start"], tf, funding)
@@ -187,16 +208,30 @@ def results(studies):
     bins = {}
     losses = Counter()
     total = 0
+    tiers={k:{"observations":0,"logged":0,"settled":0,"comparable":0,"netSum":0.0,"nextDue":None} for k in TIERS}
     with studies.connect() as db:
+        for entry in db.execute("SELECT tier,count(*) n,min(captured) first,max(captured) last FROM plan_observations GROUP BY tier"):
+            tiers[entry["tier"]].update(observations=entry["n"],first=entry["first"],last=entry["last"])
         for row in db.execute("SELECT * FROM manual_perp ORDER BY captured DESC"):
             total += 1
             doc = orjson.loads(row["dossier"])
             out = orjson.loads(row["result"]) if row["result"] else None
             plan = doc["preview"]
+            if doc.get("tier") in tiers:
+                group=tiers[doc["tier"]]
+                group["logged"]+=1
+                if out is None:
+                    group["nextDue"]=min(group["nextDue"] or row["due"],row["due"])
+                else:
+                    group["settled"]+=1
+                    if out.get("acted") and out.get("net_r") is not None and not out.get("ambiguous"):
+                        group["comparable"]+=1
+                        group["netSum"]+=out["net_r"]
             if len(recent) < 30:
                 recent.append(
                     dict(
                         id=row["id"],
+                        tier=doc.get("tier"),
                         symbol=row["symbol"],
                         timeframe=row["timeframe"],
                         side=plan["side"],
@@ -223,6 +258,9 @@ def results(studies):
     return dict(
         stream="MANUAL",
         total=total,
+        tiers=tiers,
+        clock=int(time.time()*1000),
+        fingerprint=hashlib.sha256(orjson.dumps(tiers,option=orjson.OPT_SORT_KEYS)).hexdigest(),
         recent=recent,
         n=n,
         mean=float(np.mean(net)) if n else None,
