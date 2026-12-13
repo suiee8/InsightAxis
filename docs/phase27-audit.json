@@ -1,0 +1,2376 @@
+{
+  "aboveZero": 1,
+  "codes": {
+    "CLOSED": 22,
+    "COST": 24,
+    "COST_DOMINATED": 16,
+    "RISK": 4,
+    "STALE": 1,
+    "TIMEFRAME": 18
+  },
+  "discretionary": {
+    "COST": 48,
+    "RISK": 4
+  },
+  "first": "2026-12-13T20:53:33+00:00",
+  "last": "2026-12-13T20:54:22+00:00",
+  "long": {
+    "fundingN": 1516,
+    "n": 2408,
+    "recent": 310,
+    "spent": 1701,
+    "zero": 2
+  },
+  "rows": {
+    "BTCUSDT/12h": {
+      "asOf": 1797120000000,
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "f8c9b1f225780a4227ff64d80b31b391653346dba2761c8ae9021c1c7e2109a5",
+      "market": {
+        "ask": 47963.5,
+        "bid": 47963.4,
+        "depth": 91610.094,
+        "listingAt": 1797195212590,
+        "observed": 1797195243726,
+        "quoteAt": 1797195241192,
+        "spread": 0.020849209137071,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 85,
+      "observed": 1797195244039,
+      "offHours": null,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "BTC/USDT:USDT",
+      "tf": "12h",
+      "tier": "No trade"
+    },
+    "BTCUSDT/15m": {
+      "asOf": 1797193800000,
+      "codes": [
+        "COST_DOMINATED",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "230dd29d2f9b2b1e5cbcf913e4b1c2a700c1bd8fd1390cb1d30d1fecfc5cbaec",
+      "market": {
+        "ask": 47960.7,
+        "bid": 47960.6,
+        "depth": 153330.0382,
+        "listingAt": 1797195212590,
+        "observed": 1797195247402,
+        "quoteAt": 1797195247093,
+        "spread": 0.020850426338789158,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 1000,
+      "observed": 1797195247651,
+      "offHours": null,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1796294700000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "BTC/USDT:USDT",
+      "tf": "15m",
+      "tier": "No trade"
+    },
+    "BTCUSDT/1d": {
+      "asOf": 1797033600000,
+      "codes": [],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "8240332dc1f19603f43118ae4122944810d0716dce79cbc6a151509567dd6bd6",
+      "lower": -0.3369787141628026,
+      "market": {
+        "ask": 47960.7,
+        "bid": 47960.6,
+        "depth": 150356.48099999997,
+        "listingAt": 1797195212590,
+        "observed": 1797195249956,
+        "quoteAt": 1797195249565,
+        "spread": 0.020850426338789158,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 42,
+      "observed": 1797195250285,
+      "offHours": null,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": "short",
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "BTC/USDT:USDT",
+      "tf": "1d",
+      "tier": "Plan available (unvalidated, discretionary)"
+    },
+    "BTCUSDT/1h": {
+      "asOf": 1797188400000,
+      "codes": [],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "5b76d08c6e03c5642dc0feedc7fb76ba71292eb55ba9b1b99875977ec05f0af1",
+      "lower": -0.22206866303335615,
+      "market": {
+        "ask": 47960.7,
+        "bid": 47960.6,
+        "depth": 153330.0382,
+        "listingAt": 1797195212590,
+        "observed": 1797195248305,
+        "quoteAt": 1797195247093,
+        "spread": 0.020850426338789158,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 1000,
+      "observed": 1797195248544,
+      "offHours": null,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": "short",
+      "start": 1793592000000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "BTC/USDT:USDT",
+      "tf": "1h",
+      "tier": "Plan available (unvalidated, discretionary)"
+    },
+    "BTCUSDT/1m": {
+      "asOf": 1797195180000,
+      "codes": [
+        "TIMEFRAME",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "074f4aeed6c3e3fc9f908a72f54e3c257fa0026110b874f39ae24cacb32370a1",
+      "market": {
+        "ask": 47960.7,
+        "bid": 47960.6,
+        "depth": 146807.7027,
+        "listingAt": 1797195212590,
+        "observed": 1797195245300,
+        "quoteAt": 1797195245265,
+        "spread": 0.020850426338789158,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 1000,
+      "observed": 1797195245575,
+      "offHours": null,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1797135240000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "BTC/USDT:USDT",
+      "tf": "1m",
+      "tier": "No trade"
+    },
+    "BTCUSDT/2h": {
+      "asOf": 1797184800000,
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "2020054de91e84985646cc075470206e94a645126268d8018d9cddb992eb1546",
+      "market": {
+        "ask": 47963.5,
+        "bid": 47963.4,
+        "depth": 91610.094,
+        "listingAt": 1797195212590,
+        "observed": 1797195241818,
+        "quoteAt": 1797195241192,
+        "spread": 0.020849209137071,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 514,
+      "observed": 1797195242049,
+      "offHours": null,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "BTC/USDT:USDT",
+      "tf": "2h",
+      "tier": "No trade"
+    },
+    "BTCUSDT/30m": {
+      "asOf": 1797192000000,
+      "codes": [
+        "TIMEFRAME",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "0012137c39cfc759cf9b695f856218e8c2b101f54b79e623c5ba46baee7a8e28",
+      "market": {
+        "ask": 47963.5,
+        "bid": 47963.4,
+        "depth": 46188.8505,
+        "listingAt": 1797195212590,
+        "observed": 1797195240868,
+        "quoteAt": 1797195236410,
+        "spread": 0.020849209137071,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 1000,
+      "observed": 1797195241172,
+      "offHours": null,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1795393800000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "BTC/USDT:USDT",
+      "tf": "30m",
+      "tier": "No trade"
+    },
+    "BTCUSDT/3m": {
+      "asOf": 1797194880000,
+      "codes": [
+        "TIMEFRAME",
+        "STALE",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "6b5bed46aa831af00a659692165c216fd61b2f5d77d3bc5a882458a1432116e5",
+      "market": {
+        "ask": 47963.5,
+        "bid": 47963.4,
+        "depth": 46092.9235,
+        "listingAt": 1797195212590,
+        "observed": 1797195239850,
+        "quoteAt": 1797195236568,
+        "spread": 0.020849209137071,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 1000,
+      "observed": 1797195240117,
+      "offHours": null,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1797015060000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "BTC/USDT:USDT",
+      "tf": "3m",
+      "tier": "No trade"
+    },
+    "BTCUSDT/4h": {
+      "asOf": 1797177600000,
+      "codes": [],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "b01b1133265451ca1ea7cbf201af8f22307fbf2530c489582e9db4f9779e7ed9",
+      "lower": -0.2884543658567173,
+      "market": {
+        "ask": 47960.7,
+        "bid": 47960.6,
+        "depth": 171075.4602,
+        "listingAt": 1797195212590,
+        "observed": 1797195249165,
+        "quoteAt": 1797195246092,
+        "spread": 0.020850426338789158,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 257,
+      "observed": 1797195249403,
+      "offHours": null,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": "short",
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "BTC/USDT:USDT",
+      "tf": "4h",
+      "tier": "Plan available (unvalidated, discretionary)"
+    },
+    "BTCUSDT/5m": {
+      "asOf": 1797194700000,
+      "codes": [
+        "COST_DOMINATED",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "01272f1a4166b4a3aa968ec99f15a7685a7bac1aee21011e299350c15b9b6224",
+      "market": {
+        "ask": 47960.7,
+        "bid": 47960.6,
+        "depth": 171075.4602,
+        "listingAt": 1797195212590,
+        "observed": 1797195246363,
+        "quoteAt": 1797195246092,
+        "spread": 0.020850426338789158,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 1000,
+      "observed": 1797195246701,
+      "offHours": null,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1796895000000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "BTC/USDT:USDT",
+      "tf": "5m",
+      "tier": "No trade"
+    },
+    "BTCUSDT/6h": {
+      "asOf": 1797163200000,
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "e3a2ee642043cebc2c88b4e0decae460b03ad8502a3e52104d50b2788b7dd99c",
+      "market": {
+        "ask": 47960.7,
+        "bid": 47960.6,
+        "depth": 129397.6988,
+        "listingAt": 1797195212590,
+        "observed": 1797195242745,
+        "quoteAt": 1797195242146,
+        "spread": 0.020850426338789158,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 171,
+      "observed": 1797195242977,
+      "offHours": null,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "BTC/USDT:USDT",
+      "tf": "6h",
+      "tier": "No trade"
+    },
+    "ETHUSDT/12h": {
+      "asOf": 1797120000000,
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "6f8fd9a7ea4a953ca8f18606d7ba1319845b6d89058a3fa4e536725f34e0e879",
+      "market": {
+        "ask": 1477.86,
+        "bid": 1477.85,
+        "depth": 26744.83242,
+        "listingAt": 1797195212590,
+        "observed": 1797195255227,
+        "quoteAt": 1797195254773,
+        "spread": 0.06766563702116178,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 85,
+      "observed": 1797195255486,
+      "offHours": null,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "ETH/USDT:USDT",
+      "tf": "12h",
+      "tier": "No trade"
+    },
+    "ETHUSDT/15m": {
+      "asOf": 1797193800000,
+      "codes": [
+        "COST_DOMINATED",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "ac0ed2c6d2f4cbbbf33f73c118f772303494dded89827d88105d042f87e70da6",
+      "market": {
+        "ask": 1477.86,
+        "bid": 1477.85,
+        "depth": 32175.967919999996,
+        "listingAt": 1797195212590,
+        "observed": 1797195258687,
+        "quoteAt": 1797195256712,
+        "spread": 0.06766563702116178,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797195258989,
+      "offHours": null,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1796294700000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "ETH/USDT:USDT",
+      "tf": "15m",
+      "tier": "No trade"
+    },
+    "ETHUSDT/1d": {
+      "asOf": 1797033600000,
+      "codes": [],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "a02c96a342465c0737f10428f1c7fc931b98c0e900b2437acc35a61b70177942",
+      "lower": 0.06797882677789986,
+      "market": {
+        "ask": 1477.8,
+        "bid": 1477.79,
+        "depth": 2689.5778,
+        "listingAt": 1797195212590,
+        "observed": 1797195261862,
+        "quoteAt": 1797195261830,
+        "spread": 0.06766838431576033,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 42,
+      "observed": 1797195262100,
+      "offHours": null,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": "long",
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "ETH/USDT:USDT",
+      "tf": "1d",
+      "tier": "Plan available (unvalidated, discretionary)"
+    },
+    "ETHUSDT/1h": {
+      "asOf": 1797188400000,
+      "codes": [],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "a524ae9eb9b9173a2e7a7622fd48385b49686e8b1144f9bc7a567c70a5d0d633",
+      "lower": -0.3174348748369256,
+      "market": {
+        "ask": 1477.86,
+        "bid": 1477.85,
+        "depth": 38102.186519999996,
+        "listingAt": 1797195212590,
+        "observed": 1797195259680,
+        "quoteAt": 1797195259315,
+        "spread": 0.06766563702116178,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797195259923,
+      "offHours": null,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": "short",
+      "start": 1793592000000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "ETH/USDT:USDT",
+      "tf": "1h",
+      "tier": "Plan available (unvalidated, discretionary)"
+    },
+    "ETHUSDT/1m": {
+      "asOf": 1797195180000,
+      "codes": [
+        "TIMEFRAME",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "bae3d6fedd6393d8d43b3d878333885ae15ef7d122740541537fcada91b0472f",
+      "market": {
+        "ask": 1477.86,
+        "bid": 1477.85,
+        "depth": 25428.059159999997,
+        "listingAt": 1797195212590,
+        "observed": 1797195256529,
+        "quoteAt": 1797195255754,
+        "spread": 0.06766563702116178,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797195256839,
+      "offHours": null,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1797135240000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "ETH/USDT:USDT",
+      "tf": "1m",
+      "tier": "No trade"
+    },
+    "ETHUSDT/2h": {
+      "asOf": 1797184800000,
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "0d7d22f77a56d92df150aaad0ce5d426177732d6cf50b20b2dceb927c360f638",
+      "market": {
+        "ask": 1477.86,
+        "bid": 1477.85,
+        "depth": 20400.37944,
+        "listingAt": 1797195212590,
+        "observed": 1797195253406,
+        "quoteAt": 1797195250170,
+        "spread": 0.06766563702116178,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 514,
+      "observed": 1797195253638,
+      "offHours": null,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "ETH/USDT:USDT",
+      "tf": "2h",
+      "tier": "No trade"
+    },
+    "ETHUSDT/30m": {
+      "asOf": 1797192000000,
+      "codes": [
+        "TIMEFRAME",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "421dc4471b38d915634714ac2912e2b1c7d5812e8375d87cc7de0c0da52cf1bb",
+      "market": {
+        "ask": 1477.86,
+        "bid": 1477.85,
+        "depth": 20400.37944,
+        "listingAt": 1797195212590,
+        "observed": 1797195252452,
+        "quoteAt": 1797195250170,
+        "spread": 0.06766563702116178,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797195252742,
+      "offHours": null,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1795393800000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "ETH/USDT:USDT",
+      "tf": "30m",
+      "tier": "No trade"
+    },
+    "ETHUSDT/3m": {
+      "asOf": 1797195060000,
+      "codes": [
+        "TIMEFRAME",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "0934e8b0a7b2d2266deeeeffa9575ae002f94ac2db3d7220fc834844071e83de",
+      "market": {
+        "ask": 1477.86,
+        "bid": 1477.85,
+        "depth": 27674.406359999997,
+        "listingAt": 1797195212590,
+        "observed": 1797195251418,
+        "quoteAt": 1797195251099,
+        "spread": 0.06766563702116178,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797195251719,
+      "offHours": null,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1797015240000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "ETH/USDT:USDT",
+      "tf": "3m",
+      "tier": "No trade"
+    },
+    "ETHUSDT/4h": {
+      "asOf": 1797177600000,
+      "codes": [],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "d23ce3fbe6b033de58a8117952fe6078cec42eb1b9793993edb5ca0bd1e46f52",
+      "lower": -0.4159286983405326,
+      "market": {
+        "ask": 1477.86,
+        "bid": 1477.85,
+        "depth": 38912.053799999994,
+        "listingAt": 1797195212590,
+        "observed": 1797195260966,
+        "quoteAt": 1797195259806,
+        "spread": 0.06766563702116178,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 257,
+      "observed": 1797195261242,
+      "offHours": null,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": "short",
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "ETH/USDT:USDT",
+      "tf": "4h",
+      "tier": "Plan available (unvalidated, discretionary)"
+    },
+    "ETHUSDT/5m": {
+      "asOf": 1797194700000,
+      "codes": [
+        "COST_DOMINATED",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "b362e619a528335fd0ca3f31e0a994872ba03e7a86418296bc5adcde2445c9cc",
+      "market": {
+        "ask": 1477.86,
+        "bid": 1477.85,
+        "depth": 25428.059159999997,
+        "listingAt": 1797195212590,
+        "observed": 1797195257700,
+        "quoteAt": 1797195255754,
+        "spread": 0.06766563702116178,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797195257929,
+      "offHours": null,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1796895000000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "ETH/USDT:USDT",
+      "tf": "5m",
+      "tier": "No trade"
+    },
+    "ETHUSDT/6h": {
+      "asOf": 1797163200000,
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "a49b202eb54d679ec4ed282024dbc2b3b8329235cd3ba0ba4fa773b7abd2e1e4",
+      "market": {
+        "ask": 1477.86,
+        "bid": 1477.85,
+        "depth": 19284.595139999998,
+        "listingAt": 1797195212590,
+        "observed": 1797195254325,
+        "quoteAt": 1797195252889,
+        "spread": 0.06766563702116178,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 171,
+      "observed": 1797195254585,
+      "offHours": null,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "ETH/USDT:USDT",
+      "tf": "6h",
+      "tier": "No trade"
+    },
+    "XAGUSDT/12h": {
+      "asOf": 1797120000000,
+      "codes": [
+        "TIMEFRAME",
+        "CLOSED"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "9a97e1356b2eb2d08046c5c0433961baca4491913082eee4b191a0c84e99cf5c",
+      "market": {
+        "ask": 43.89,
+        "bid": 43.88,
+        "depth": 41603.41784,
+        "listingAt": 1797195212590,
+        "observed": 1797195232686,
+        "quoteAt": 1797195231287,
+        "spread": 2.2786829212710513,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 85,
+      "observed": 1797195232898,
+      "offHours": true,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "XAG/USDT:USDT",
+      "tf": "12h",
+      "tier": "No trade"
+    },
+    "XAGUSDT/15m": {
+      "asOf": 1797193800000,
+      "codes": [
+        "COST_DOMINATED",
+        "CLOSED",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "5648e9e7980b03b806cfe08d45a72cdfa7c3405129e715c7b1fb96f36f0df146",
+      "market": {
+        "ask": 43.89,
+        "bid": 43.88,
+        "depth": 41603.15456,
+        "listingAt": 1797195212590,
+        "observed": 1797195236026,
+        "quoteAt": 1797195234214,
+        "spread": 2.2786829212710513,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797195236257,
+      "offHours": true,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1796294700000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "XAG/USDT:USDT",
+      "tf": "15m",
+      "tier": "No trade"
+    },
+    "XAGUSDT/1d": {
+      "asOf": 1797033600000,
+      "codes": [
+        "CLOSED"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "7dc406d79e364418cd135c16b96c284751533a9dfc462e3ba6039264e67b091a",
+      "market": {
+        "ask": 43.89,
+        "bid": 43.88,
+        "depth": 41618.468680000005,
+        "listingAt": 1797195212590,
+        "observed": 1797195238811,
+        "quoteAt": 1797195238486,
+        "spread": 2.2786829212710513,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 42,
+      "observed": 1797195239053,
+      "offHours": true,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "XAG/USDT:USDT",
+      "tf": "1d",
+      "tier": "No trade"
+    },
+    "XAGUSDT/1h": {
+      "asOf": 1797188400000,
+      "codes": [
+        "COST_DOMINATED",
+        "CLOSED",
+        "COST",
+        "RISK"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "584ed5e4b9be63fa425722b7f548992fa192d3444bbb937f5b89d21f9c6ad4ea",
+      "market": {
+        "ask": 43.89,
+        "bid": 43.88,
+        "depth": 41603.15456,
+        "listingAt": 1797195212590,
+        "observed": 1797195236962,
+        "quoteAt": 1797195234214,
+        "spread": 2.2786829212710513,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797195237272,
+      "offHours": true,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "RISK",
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1793592000000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "XAG/USDT:USDT",
+      "tf": "1h",
+      "tier": "No trade"
+    },
+    "XAGUSDT/1m": {
+      "asOf": 1797195120000,
+      "codes": [
+        "COST_DOMINATED",
+        "CLOSED",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "5be383f51e2e5defcbf68c883f76d1f7e7c3e806312a18d9bc9af3a395e8e7e5",
+      "market": {
+        "ask": 43.89,
+        "bid": 43.88,
+        "depth": 41603.41784,
+        "listingAt": 1797195212590,
+        "observed": 1797195234040,
+        "quoteAt": 1797195231287,
+        "spread": 2.2786829212710513,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797195234310,
+      "offHours": true,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1797135180000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "XAG/USDT:USDT",
+      "tf": "1m",
+      "tier": "No trade"
+    },
+    "XAGUSDT/2h": {
+      "asOf": 1797184800000,
+      "codes": [
+        "TIMEFRAME",
+        "CLOSED",
+        "COST",
+        "RISK"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "4900e4e05c68a8a9c601bd589b176afd6bccc11c11f60ef5d5dc46726f6b5aa7",
+      "market": {
+        "ask": 43.89,
+        "bid": 43.88,
+        "depth": 41603.2862,
+        "listingAt": 1797195212590,
+        "observed": 1797195230563,
+        "quoteAt": 1797195228753,
+        "spread": 2.2786829212710513,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 514,
+      "observed": 1797195230828,
+      "offHours": true,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "RISK",
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "XAG/USDT:USDT",
+      "tf": "2h",
+      "tier": "No trade"
+    },
+    "XAGUSDT/30m": {
+      "asOf": 1797192000000,
+      "codes": [
+        "COST_DOMINATED",
+        "CLOSED",
+        "COST",
+        "RISK"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "cffe2c23d2521704caa45e7b269f8d0de057346c972633b195a1fd1aefa18174",
+      "market": {
+        "ask": 43.89,
+        "bid": 43.88,
+        "depth": 41603.2862,
+        "listingAt": 1797195212590,
+        "observed": 1797195229553,
+        "quoteAt": 1797195228753,
+        "spread": 2.2786829212710513,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797195229848,
+      "offHours": true,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "RISK",
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1795393800000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "XAG/USDT:USDT",
+      "tf": "30m",
+      "tier": "No trade"
+    },
+    "XAGUSDT/3m": {
+      "asOf": 1797194880000,
+      "codes": [
+        "COST_DOMINATED",
+        "CLOSED",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "4ff56e9c85fff7b2e1d93a7355eef3bef0779ca10c688b3a78a4233ac1e68e53",
+      "market": {
+        "ask": 43.89,
+        "bid": 43.88,
+        "depth": 41603.37396,
+        "listingAt": 1797195212590,
+        "observed": 1797195228541,
+        "quoteAt": 1797195227164,
+        "spread": 2.2786829212710513,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797195228779,
+      "offHours": true,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1797015060000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "XAG/USDT:USDT",
+      "tf": "3m",
+      "tier": "No trade"
+    },
+    "XAGUSDT/4h": {
+      "asOf": 1797177600000,
+      "codes": [
+        "CLOSED"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "0fe94b0dfd6c431163d08e256848a4830660c7de843b751652ce989d35704fb0",
+      "market": {
+        "ask": 43.89,
+        "bid": 43.88,
+        "depth": 41603.15456,
+        "listingAt": 1797195212590,
+        "observed": 1797195238004,
+        "quoteAt": 1797195234214,
+        "spread": 2.2786829212710513,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 257,
+      "observed": 1797195238269,
+      "offHours": true,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "XAG/USDT:USDT",
+      "tf": "4h",
+      "tier": "No trade"
+    },
+    "XAGUSDT/5m": {
+      "asOf": 1797194700000,
+      "codes": [
+        "COST_DOMINATED",
+        "CLOSED",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "b0f750c18ca97724e24c5763696e9af6b8dd7d29fd57a6a6d7f651a0f968a14e",
+      "market": {
+        "ask": 43.89,
+        "bid": 43.88,
+        "depth": 41603.15456,
+        "listingAt": 1797195212590,
+        "observed": 1797195235027,
+        "quoteAt": 1797195234214,
+        "spread": 2.2786829212710513,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797195235334,
+      "offHours": true,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1796895000000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "XAG/USDT:USDT",
+      "tf": "5m",
+      "tier": "No trade"
+    },
+    "XAGUSDT/6h": {
+      "asOf": 1797163200000,
+      "codes": [
+        "TIMEFRAME",
+        "CLOSED"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "8e8a42a7668f0fa8e25f787e4c415053be52e6a2a4916858c848df1117ab7bdb",
+      "market": {
+        "ask": 43.89,
+        "bid": 43.88,
+        "depth": 41535.75488,
+        "listingAt": 1797195212590,
+        "observed": 1797195231713,
+        "quoteAt": 1797195231285,
+        "spread": 2.2786829212710513,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 171,
+      "observed": 1797195232057,
+      "offHours": true,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "XAG/USDT:USDT",
+      "tf": "6h",
+      "tier": "No trade"
+    },
+    "XAUUSDT/12h": {
+      "asOf": 1797120000000,
+      "codes": [
+        "TIMEFRAME",
+        "CLOSED"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "1e6e196bb741c181909c544adfb58bf6ab13647077efd6963281a01223dd4bbf",
+      "market": {
+        "ask": 3733.15,
+        "bid": 3733.14,
+        "depth": 23403.11735,
+        "listingAt": 1797195212590,
+        "observed": 1797195218783,
+        "quoteAt": 1797195218504,
+        "spread": 0.026787065598090295,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 85,
+      "observed": 1797195219188,
+      "offHours": true,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "XAU/USDT:USDT",
+      "tf": "12h",
+      "tier": "No trade"
+    },
+    "XAUUSDT/15m": {
+      "asOf": 1797193800000,
+      "codes": [
+        "COST_DOMINATED",
+        "CLOSED",
+        "COST",
+        "RISK"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "aa7de171caddd4dbc6c3801227cf57124763b67e3a545a5f9eaf60213e8f3bff",
+      "market": {
+        "ask": 3733.15,
+        "bid": 3733.14,
+        "depth": 23279.9234,
+        "listingAt": 1797195212590,
+        "observed": 1797195223270,
+        "quoteAt": 1797195220319,
+        "spread": 0.026787065598090295,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797195223940,
+      "offHours": true,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "RISK",
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1796294700000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "XAU/USDT:USDT",
+      "tf": "15m",
+      "tier": "No trade"
+    },
+    "XAUUSDT/1d": {
+      "asOf": 1797033600000,
+      "codes": [
+        "CLOSED"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "df931882d847a6389753ac83225ededb556df9e81a1d54f8b8990de4bace8b8d",
+      "market": {
+        "ask": 3733.15,
+        "bid": 3733.14,
+        "depth": 23033.5355,
+        "listingAt": 1797195212590,
+        "observed": 1797195226694,
+        "quoteAt": 1797195226321,
+        "spread": 0.026787065598090295,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 42,
+      "observed": 1797195227041,
+      "offHours": true,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "XAU/USDT:USDT",
+      "tf": "1d",
+      "tier": "No trade"
+    },
+    "XAUUSDT/1h": {
+      "asOf": 1797188400000,
+      "codes": [
+        "COST_DOMINATED",
+        "CLOSED",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "f60042f315e4b34bc5d56b0588b3a5818b8b8193407058b18a497db90f7db23a",
+      "market": {
+        "ask": 3733.15,
+        "bid": 3733.14,
+        "depth": 23302.3223,
+        "listingAt": 1797195212590,
+        "observed": 1797195224664,
+        "quoteAt": 1797195222123,
+        "spread": 0.026787065598090295,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797195224912,
+      "offHours": true,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1793592000000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "XAU/USDT:USDT",
+      "tf": "1h",
+      "tier": "No trade"
+    },
+    "XAUUSDT/1m": {
+      "asOf": 1797195120000,
+      "codes": [
+        "COST_DOMINATED",
+        "CLOSED",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "0aa5aa49ecf07f7dcf299ed5ce444d17397dafae34d8b058d33f5e53055a9c7a",
+      "market": {
+        "ask": 3733.15,
+        "bid": 3733.14,
+        "depth": 23395.65105,
+        "listingAt": 1797195212590,
+        "observed": 1797195220236,
+        "quoteAt": 1797195217112,
+        "spread": 0.026787065598090295,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797195220696,
+      "offHours": true,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1797135180000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "XAU/USDT:USDT",
+      "tf": "1m",
+      "tier": "No trade"
+    },
+    "XAUUSDT/2h": {
+      "asOf": 1797184800000,
+      "codes": [
+        "TIMEFRAME",
+        "CLOSED",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "125375a65864982b3a83301e26f4dd75c8ec84fa077647f6e29f6b88ca21114c",
+      "market": {
+        "ask": 3733.15,
+        "bid": 3733.14,
+        "depth": 23388.18475,
+        "listingAt": 1797195212590,
+        "observed": 1797195216264,
+        "quoteAt": 1797195215492,
+        "spread": 0.026787065598090295,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 514,
+      "observed": 1797195216527,
+      "offHours": true,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "XAU/USDT:USDT",
+      "tf": "2h",
+      "tier": "No trade"
+    },
+    "XAUUSDT/30m": {
+      "asOf": 1797192000000,
+      "codes": [
+        "COST_DOMINATED",
+        "CLOSED",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "d40d72d4fb0cbf71b99f06541739d4b42a524435e215a785d3782682818555d2",
+      "market": {
+        "ask": 3733.15,
+        "bid": 3733.14,
+        "depth": 27987.42555,
+        "listingAt": 1797195212590,
+        "observed": 1797195215096,
+        "quoteAt": 1797195214394,
+        "spread": 0.026787065598090295,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797195215366,
+      "offHours": true,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1795393800000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "XAU/USDT:USDT",
+      "tf": "30m",
+      "tier": "No trade"
+    },
+    "XAUUSDT/3m": {
+      "asOf": 1797194880000,
+      "codes": [
+        "COST_DOMINATED",
+        "CLOSED",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "d68def760fc0d1a67fe2149ba5d5ec5a99c0749f9e190e148e9a1baebc16ebeb",
+      "market": {
+        "ask": 3733.15,
+        "bid": 3733.14,
+        "depth": 19304.11865,
+        "listingAt": 1797195212590,
+        "observed": 1797195212590,
+        "quoteAt": 1797195212872,
+        "spread": 0.026787065598090295,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797195213479,
+      "offHours": true,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1797015060000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "XAU/USDT:USDT",
+      "tf": "3m",
+      "tier": "No trade"
+    },
+    "XAUUSDT/4h": {
+      "asOf": 1797177600000,
+      "codes": [
+        "CLOSED"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "8b87616c3d141693cc3d63425273bec446ea45fda0b7f594c14d9dbc4d4acb13",
+      "market": {
+        "ask": 3733.15,
+        "bid": 3733.14,
+        "depth": 23324.7212,
+        "listingAt": 1797195212590,
+        "observed": 1797195225673,
+        "quoteAt": 1797195224094,
+        "spread": 0.026787065598090295,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 257,
+      "observed": 1797195225960,
+      "offHours": true,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "XAU/USDT:USDT",
+      "tf": "4h",
+      "tier": "No trade"
+    },
+    "XAUUSDT/5m": {
+      "asOf": 1797194700000,
+      "codes": [
+        "COST_DOMINATED",
+        "CLOSED",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "c6764302c1cc9e68beb9d3e2af681be1ac2eb2b2a62f72e3a6e28aa811e24c2b",
+      "market": {
+        "ask": 3733.15,
+        "bid": 3733.14,
+        "depth": 23279.9234,
+        "listingAt": 1797195212590,
+        "observed": 1797195221781,
+        "quoteAt": 1797195220319,
+        "spread": 0.026787065598090295,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797195222280,
+      "offHours": true,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1796895000000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "XAU/USDT:USDT",
+      "tf": "5m",
+      "tier": "No trade"
+    },
+    "XAUUSDT/6h": {
+      "asOf": 1797163200000,
+      "codes": [
+        "TIMEFRAME",
+        "CLOSED"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "451066d3ff753b1b96113a959efc3c848b0add59cb121e56c088e35ed5b343e5",
+      "market": {
+        "ask": 3733.15,
+        "bid": 3733.14,
+        "depth": 23395.65105,
+        "listingAt": 1797195212590,
+        "observed": 1797195217398,
+        "quoteAt": 1797195217112,
+        "spread": 0.026787065598090295,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 171,
+      "observed": 1797195217725,
+      "offHours": true,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "symbol": "XAU/USDT:USDT",
+      "tf": "6h",
+      "tier": "No trade"
+    }
+  },
+  "short": {
+    "fundingN": 1494,
+    "n": 2363,
+    "recent": 305,
+    "spent": 1664,
+    "zero": 2
+  },
+  "source": "Binance USD-M via production /api/analyze",
+  "strict": {
+    "Calibrated evidence unavailable": 104,
+    "Costs above 25%": 64,
+    "No qualified paired replay": 104,
+    "Stop inside forecast distance": 104,
+    "Verified barrier history unavailable": 104
+  },
+  "tiers": {
+    "No trade": 38,
+    "Plan available (unvalidated, discretionary)": 6
+  }
+}
