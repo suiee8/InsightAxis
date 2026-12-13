@@ -1,3 +1,4 @@
+import type { Tier, Code, Policy, Estimate, Market, Development } from "./plan-quality";
 import type { OverlayItem } from "@insightaxis/agent";
 
 export type ModelStatus = { model:string; status:"enabled"|"disabled"|"unavailable"; reason:string; valid:boolean; trials:string[] };
@@ -9,6 +10,7 @@ export type Barrier = {
   start:number; last:number; mae:number[]; mfe:number[]; reason:string; carry?:number;
 };
 export type Candidate = {
+  codes?:Code[]; estimate?:Estimate; aligned?:boolean; structural?:boolean;
   base?:Barrier; breakeven?:number; multiple?:number;
   id:string; side:"long"|"short"; kind:"market"|"limit"; entry:number; stop:number;
   targets:number[]; rr:number[]; costShare:number; score:PlanScore|null; reasons:string[];
@@ -18,6 +20,8 @@ export type ReplaySupport = {
   fills:number[]; guarded:number; active:number; funded:number; blockers:string[];
 };
 export type PaperPlan = {
+  tier:Tier; best:Candidate|null; codes:Code[]; policy:Policy; development?:Development;
+  reference:{method:string;value:number}; market:Market;
   replays?:ReplaySupport[];
   geometry?:{tested:number; feasible:number; volatilityFloorATR:number|null};
   id:string; saved:boolean; asOf:number; symbol:string; timeframe:string; observed:number; verdict:string;

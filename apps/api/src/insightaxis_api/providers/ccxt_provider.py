@@ -372,6 +372,34 @@ class CcxtProvider:
             return None
         return int(await self._ex.fetch_time())
 
+    async def plan_market(self, symbol: str) -> dict:
+        """Active USD-M listing and contemporaneous two-sided executable quote."""
+        if self.venue != "binance":
+            return {}
+        try:
+            market=self._ex.market(symbol)
+            code=market["id"]
+            stamp=now_ms()
+            cached=getattr(self,"_plan_listings",None)
+            if not cached or not 0<=stamp-cached[0]<60_000:
+                listing=await self._ex.fapiPublicGetExchangeInfo()
+                cached=(stamp,{x["symbol"]:x for x in listing["symbols"]})
+                self._plan_listings=cached
+            listing=cached[1][code]
+            quote=await self._ex.fapiPublicGetTickerBookTicker({"symbol":code})
+            if quote["symbol"]!=code:
+                return {}
+            bid,ask=float(quote["bidPrice"]),float(quote["askPrice"])
+            depth=min(bid*float(quote["bidQty"]),ask*float(quote["askQty"]))
+            if not (0<bid<=ask and math.isfinite(depth) and math.isfinite(ask)):
+                return {}
+            return {"status":listing["status"],"observed":stamp,"listingAt":cached[0],
+                    "quoteAt":int(quote["time"]),"bid":bid,"ask":ask,"depth":depth,
+                    "tick":float(market["precision"]["price"]),"spread":20000*(ask-bid)/(ask+bid)}
+        except Exception:
+            log.warning("Perpetual market snapshot unavailable for %s",symbol)
+            return {}
+
     async def plan_context(self, symbol: str) -> dict[str, Any]:
         data = await self.derivatives(symbol)
         if not data or data["symbol"] != symbol:

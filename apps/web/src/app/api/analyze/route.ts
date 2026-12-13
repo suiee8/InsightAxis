@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { policy } from "@/lib/plan-quality";
 import { analyzePerp } from "@/server/perp-plan";
 import { AnalysisError, runAnalysis } from "@/server/analysis";
 import { parseRequest } from "@/server/analysis-input";
@@ -19,8 +20,11 @@ export async function POST(req: Request): Promise<Response> {
   if (running >= MAX_RUNNING) return NextResponse.json({ detail: "Two analyses are already running. Wait for one to finish." }, { status: 429 });
   running++;
   try {
+    let settings;
+    try { settings=policy((body as {policy?:unknown}).policy); }
+    catch {return NextResponse.json({detail:"Invalid plan settings."},{status:422});}
     const verdict = (body as {paperPlan?:boolean}).paperPlan === true
-      ? await analyzePerp(parsed) : await runAnalysis(parsed);
+      ? await analyzePerp(parsed,Date.now,settings) : await runAnalysis(parsed);
     return NextResponse.json(verdict, { headers: { "cache-control": "no-store" } });
   } catch (e) {
     if (e instanceof AnalysisError) return NextResponse.json({ detail: e.message }, { status: e.status });

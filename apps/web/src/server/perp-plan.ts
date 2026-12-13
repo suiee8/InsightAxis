@@ -1,3 +1,4 @@
+import { buildPlans, checks, classify, defaults, messages, type Policy, type Market, type Development } from "@/lib/plan-quality";
 import { createHash } from "node:crypto";
 import { analyze, captureAnalysis, engineFingerprint, entryGrid, MIN_BARS, type OverlayItem } from "@insightaxis/agent";
 import type { Bar } from "@insightaxis/indicators";
@@ -8,6 +9,7 @@ import { authHeaders } from "./token";
 import { defaultPrecision, timeframeMs, toBars, type AnalyzeRequest, type CandlesPayload, type Timeframe } from "./analysis-input";
 
 type Frame = {
+  market?:Market; development?:Development;
   symbol:string; timeframe:string; observed:number; context:PaperPlan["context"]; models:ModelStatus[];
   replays?:PaperPlan["replays"];
   barriers?:import("@/lib/perp-plan").Barrier[];
@@ -199,11 +201,11 @@ export function summarizeLadder(rows:Candidate[]) {
   return {preview,chosen,verdict,reasons};
 }
 
-export async function analyzePerp(req:AnalyzeRequest, clock:()=>number=Date.now): Promise<PaperPlan> {
+export async function analyzePerp(req:AnalyzeRequest, clock:()=>number=Date.now, config:Policy=defaults): Promise<PaperPlan> {
   const market=activeMarket(req.venue,req.symbol);
   if(!market || market.marketType!=="perp") throw new AnalysisError("Perpetual required.",422);
   const query=new URLSearchParams({symbol:req.symbol,timeframe:req.timeframe});
-  const res=await fetch(internalApi()+quant+"frame?"+query,{headers:authHeaders(),cache:"no-store",signal:AbortSignal.timeout(1100)}).catch(()=>null);
+  const res=await fetch(internalApi()+quant+"frame?"+query,{headers:authHeaders(),cache:"no-store",signal:AbortSignal.timeout(6500)}).catch(()=>null);
   if(!res?.ok) throw new AnalysisError("The verified candle cache is unavailable. Retry after the background refresh.",503);
   const frame=await res.json() as Frame;
   const now=clock();
@@ -244,33 +246,39 @@ export async function analyzePerp(req:AnalyzeRequest, clock:()=>number=Date.now)
   };
   const rows=barrierLadder(last.c,layer.atr,sigma,frame.barriers,req.timeframe);
   const decision=summarizeLadder(rows);
-  const {preview,chosen}=decision;
-  layer.candidates=rows;
+  const {chosen}=decision;
+  const market=frame.market??{};
+  const development=frame.development?.scope===req.symbol.split("/")[0]+"USDT/"+req.timeframe && frame.development.periodEnd<=closed ? frame.development : undefined;
+  const higher=mtf.filter(h=>timeframeMs(h.timeframe)>span && h.bars.length>=2).sort((a,b)=>timeframeMs(a.timeframe)-timeframeMs(b.timeframe))[0]?.bars;
+  const alignment=higher?Math.sign(higher.at(-1)!.c-higher.at(-2)!.c):0;
+  const {plans,ref}=buildPlans(bars,layer.atr,config,market,development,alignment,hash);
+  const {best,tier,codes}=classify(chosen,plans,checks(req.symbol,req.timeframe,now,closed,span,market,frame.offHours,config));
+  const preview=best;
+  layer.candidates=plans;
   layer.chosen=chosen;
   if(sigma) for(const sign of [-1,1]){
     const price=last.c*(1+sign*sigma);
     if(price>0)layer.overlay.push({id:"ewma."+sign,group:"forecast",kind:"line",tone:"wave",price,
       label:"EWMA · 48 bars",from:last.t,facts:[hash(frame.series["5m"])]});
   }
-  if(chosen) layer.overlay.push(...positionItems(chosen,last.t));
-  else if(preview) layer.overlay.push(...positionItems(preview,last.t,true));
+  if(best) layer.overlay.push(...positionItems(best,last.t,!chosen));
   const recent=bars.slice(-20);
   const vol=recent.reduce((s,b)=>s+b.v,0);
   const taker=vol>0&&recent.every(b=>b.bv!=null)?2*recent.reduce((s,b)=>s+b.bv!,0)/vol-1:null;
-  const inputHash=hash(["isolated-replay-v1",frame.replays,geometry,frame.series,frame.context,frame.calendar,frame.offHours,frame.report,engineFingerprint(),layer.candidates]);
+  const inputHash=hash(["phase27",tier,market,config,development,ref,frame.replays,geometry,frame.series,frame.context,frame.calendar,frame.offHours,frame.report,engineFingerprint(),layer.candidates]);
   const id=hash([req.symbol,req.timeframe,last.t,inputHash]);
-  const plan:PaperPlan={...layer,id,saved:false,symbol:req.symbol,timeframe:req.timeframe,asOf:last.t,observed:frame.observed,
-    verdict:decision.verdict,regime,context:{...ctx,taker},offHours:frame.offHours,calendar:frame.calendar,preview,ewmaDays:days,
+  const plan:PaperPlan={...layer,best,tier,codes,policy:config,reference:ref,market,development,id,saved:false,symbol:req.symbol,timeframe:req.timeframe,asOf:last.t,observed:frame.observed,
+    verdict:tier,regime,context:{...ctx,taker},offHours:frame.offHours,calendar:frame.calendar,preview,ewmaDays:days,
     source:"Binance USD-M · closed candles",hash:inputHash,fingerprint:engineFingerprint(),n:bars.length,start:bars[0]!.t,
     models:frame.models,replays:frame.replays,geometry,report:frame.report,sigma,summary:verdict?.summary??null,
-    reasons:[...decision.reasons,
+    reasons:[...codes.map(k=>messages[k]),
       ...(!frame.replays?.length ? ["Verified replay support unavailable."] : []),
-      ...(bars.length<1000 ? ["Fewer than 1,000 closed chart bars."] : []),
-      ...(geometry.volatilityFloorATR!==null && geometry.volatilityFloorATR>5 ? ["The volatility floor exceeds the 5 ATR stop limit at the reference price."] : []),
+      ...(!chosen?["No qualified paired replay. Calibrated evidence unavailable."]:[]),
+
       ...(!verdict?["The engine needs more closed bars for Elliott Wave and indicator context."]:[])],
     overlay:[...layer.overlay,...(verdict?.overlay??[]).filter(x=>["ew","patterns"].includes(x.group))]};
   const receipt=await fetch(internalApi()+quant+"snapshot",{method:"POST",headers:{...authHeaders(),"content-type":"application/json"},
-    body:JSON.stringify({id,symbol:plan.symbol,timeframe:plan.timeframe,captured:frame.observed,body:plan}),signal:AbortSignal.timeout(450)}).catch(()=>null);
+    body:JSON.stringify({id,symbol:plan.symbol,timeframe:plan.timeframe,captured:frame.observed,body:plan}),signal:AbortSignal.timeout(1400)}).catch(()=>null);
   plan.saved=!!receipt?.ok;
   return plan;
 }
