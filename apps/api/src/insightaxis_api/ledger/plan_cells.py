@@ -6,7 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 
 PATH = Path(__file__).with_suffix(".json")
-DIGEST = "28a827595d360f75c7afe3a777abe7d68044c8c6c87a0ae4774ee0e5590b968f"
+DIGEST = "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a"
 
 
 @lru_cache(maxsize=1)

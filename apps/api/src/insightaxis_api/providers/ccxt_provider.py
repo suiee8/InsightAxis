@@ -418,7 +418,7 @@ class CcxtProvider:
                 last = max(eligible, key=lambda r: int(r["timestamp"]))
                 facts.update(long_short=_f(last["longShortRatio"]), ratio_at=int(last["timestamp"]))
         except Exception:
-            pass  # Optional public context. Never substitute a position ratio.
+            log.debug("Optional public account ratio unavailable for %s", symbol)
         return facts | {"observed": now_ms()}
 
     async def derivatives(self, symbol: str) -> dict[str, Any] | None:

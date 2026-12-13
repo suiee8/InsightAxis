@@ -178,7 +178,7 @@ def main():
         ctx = context(inventory, s)
         for tf, step in INTERVALS.items():
             log = []
-            excluded = set()
+            excluded = set(inputs[s]["gaps"]["5m"])
             if step < 300000:
                 if not (
                     Path("data/quant-research/phase25/rest") / s / "klines" / tf
@@ -186,7 +186,7 @@ def main():
                     raise ValueError("Phase 25 receipt cache required")
                 bars = np.asarray(candles(s, tf, START, END, log))
                 bars = bars[bars[:, 0] < CUTOFF]
-                excluded = set(inputs[s]["gaps"][tf] + inputs[s]["gaps"]["5m"])
+                excluded.update(inputs[s]["gaps"][tf])
             else:
                 bars = coarse(fine, step)
             cell = counts(bars, tf, ctx, excluded, 0.1 if s == "BTCUSDT" else 0.01)
