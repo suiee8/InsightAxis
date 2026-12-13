@@ -269,3 +269,10 @@ main :is(section, h2, details)[id] { scroll-margin-block-start: 124px; }
   .market-card :is(h2, h3) { font-size: .98rem; }
   .market-detail .market-cards { grid-template-columns: 1fr; }
 }
+
+.chart-quick-controls .filter-list { flex-wrap: wrap; }
+.research-table { min-width: 0; max-width: 100%; }
+.research-table summary { cursor: pointer; }
+.research-table table { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.research-table th, .research-table td { padding: 5px 8px; text-align: left; }
+.research-table tr[aria-current="true"] { background: var(--hover); color: var(--white); }

@@ -11,12 +11,12 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..ai.routes import Guard
 from ..feed_integrity import HOLDOUT_END_MS, valid_ohlcv
-from ..metals_session import CALENDAR, underlying_off_hours
 from ..market_scope import require_active_market
+from ..metals_session import CALENDAR, underlying_off_hours
 from ..security import require_token
 from ..timeframes import Timeframe, last_closed_open
+from . import development_models, manual_perp
 from . import perp_models as perp
-from . import manual_perp, development_models
 from .quant_research import research_summary
 from .quant_studies import INTERVALS, MAX_LOCAL_BYTES
 
@@ -125,8 +125,8 @@ def assessment(
 
 
 def _scope(symbol: str, timeframe: Timeframe):
-    if symbol not in perp.CONTRACTS or timeframe not in perp.INTERVALS:
-        raise HTTPException(422, "Select a Phase 23 perpetual and interval.")
+    if symbol not in perp.CONTRACTS or timeframe not in Timeframe:
+        raise HTTPException(422, "Select a supported perpetual and interval.")
 
 
 def _intervals(tf: Timeframe):
@@ -178,6 +178,16 @@ async def warm(request: Request, symbol: str, timeframe: Timeframe):
             state.plan_warm.pop(key, None)
         return {"status": "partial"}
     return {"status": "ready"}
+
+
+@router.get("/evidence")
+async def evidence(request: Request, symbol: str, timeframe: Timeframe | None = None):
+    from .phase25_status import snapshot
+
+    _scope(symbol, timeframe or Timeframe.M5)
+    settings = request.app.state.settings
+    root = settings.quant_research_dir or settings.data_dir / "quant-research"
+    return await asyncio.to_thread(snapshot, root, symbol, timeframe)
 
 
 @router.get("/frame")

@@ -433,7 +433,22 @@ class LedgerStore:
         from .perp_models import trial_count
 
         local = self._one("SELECT (SELECT count(*) FROM learning_trials_v1) + 2 * (SELECT count(*) FROM learning_shadow_studies_v1)")[0]
-        return local + (trial_count(self.model_registry_root) if self.model_registry_root else 0)
+        root = self.model_registry_root
+        if not root:
+            return local
+        # Independent research databases each own a disjoint set of trial IDs.
+        # Include failed and unscorable trials in the promotion penalty.
+        total = local + trial_count(root)
+        for name in ("safe-volatility/stop-trials.sqlite", "safe-volatility/price-audit/trials.sqlite",
+                     "safe-volatility/interval-recovery/trials.sqlite", "phase25/trials.sqlite"):
+            path = root / name
+            if path.is_file():
+                db = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
+                try:
+                    total += db.execute("SELECT count(*) FROM learning_trials_v1").fetchone()[0]
+                finally:
+                    db.close()
+        return total
 
     def shadow_events(self, study: str) -> list[dict[str, Any]]:
         rows = self._all("SELECT * FROM learning_shadow_events_v1 WHERE study=? ORDER BY at DESC,id LIMIT 60", (study,))

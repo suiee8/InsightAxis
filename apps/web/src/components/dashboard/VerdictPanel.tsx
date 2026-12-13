@@ -2,6 +2,7 @@
 
 import { negativeExpectancy, NEGATIVE_EXPECTANCY } from "@/lib/replay-warning";
 import { EdgeStatusLabel, type EdgeStatus } from "@/components/EdgeStatus";
+import { EvidenceTable } from "./EvidenceTable";
 import { PositionRisk } from "./PositionRisk";
 import { AskPanel } from "./AskPanel";
 import { LearningOutcome } from "./LearningOutcome";
@@ -38,7 +39,7 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
   const ctl = useRef<AbortController | null>(null);
   const key = overlayKey(sel.venue, sel.symbol, tf);
   const lastKey = useRef(key);
-  const paperPlan = sel.symbol.endsWith(":USDT") && ["5m","15m","1h","4h","1d"].includes(tf);
+  const paperPlan = sel.symbol.endsWith(":USDT");
   useEffect(() => {
     if (!live || !paperPlan) return;
     const refresh = () => {
@@ -156,10 +157,7 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
         </button>
       </div>
       <div aria-live="polite" className="vd-body">
-        {live && sel.symbol.endsWith(":USDT") && !paperPlan && <p className="vd-note">
-          This interval uses the original analyst. Paper plans start at 5m.{" "}
-          <button type="button" className="mini-btn" onClick={()=>useDashboard.getState().set({tf:"5m"})}>Switch to 5m</button>
-        </p>}
+        {live && paperPlan && <EvidenceTable key={sel.symbol} symbol={sel.symbol} timeframe={tf} />}
         {!live ? (disabledKnown ? <LiveOff label="Analyst verdict" /> : <p className="ai-sub">Checking market feed settings.</p>)
           : run.state === "idle" ? paperPlan ? <p className="vd-note">Analyze closed candles and compare paper setups. Unvalidated: paper trading only.</p> : <Idle providers={providers} /> : null}
         {run.state === "plan" && <><PerpPlanPanel plan={run.plan} chart={key}/><OverlayControls/></>}

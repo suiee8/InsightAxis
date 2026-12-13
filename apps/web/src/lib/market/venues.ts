@@ -3,7 +3,7 @@
 
 import type { Kline, Trade } from "./live-bar";
 import type { SocketProtocol } from "./socket";
-import type { Timeframe } from "./types";
+import { TIMEFRAMES, type Timeframe } from "./types";
 
 export interface ParsedTicker {
   last: number;
@@ -45,7 +45,7 @@ function chunk<T>(xs: T[], n: number): T[][] {
 
 // ---- Binance spot -----------------------------------------------------------------------
 
-const BINANCE_TF: Record<string, Timeframe> = { "1m": "1m", "5m": "5m", "15m": "15m", "1h": "1h", "4h": "4h", "1d": "1d" };
+const BINANCE_TF: Record<string, Timeframe> = Object.fromEntries(TIMEFRAMES.map(tf => [tf, tf]));
 
 export const binance: Protocol = {
   id: "binance",
@@ -106,7 +106,7 @@ const binancePerpTicker: Protocol = { ...binance, id: "binance-perp", chartStrea
 
 // ---- Bybit v5 (spot and linear perpetuals) -------------------------------------------------
 
-const BYBIT_INTERVAL: Record<Timeframe, string> = { "1m": "1", "5m": "5", "15m": "15", "1h": "60", "4h": "240", "1d": "D" };
+const BYBIT_INTERVAL: Record<Timeframe, string> = { "3m":"3","30m":"30","2h":"120","6h":"360","12h":"720", "1m": "1", "5m": "5", "15m": "15", "1h": "60", "4h": "240", "1d": "D" };
 const BYBIT_TF: Record<string, Timeframe> = Object.fromEntries(Object.entries(BYBIT_INTERVAL).map(([k, v]) => [v, k as Timeframe]));
 
 function bybit(category: "spot" | "linear"): Protocol {

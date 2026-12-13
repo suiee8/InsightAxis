@@ -1,0 +1,2435 @@
+{
+  "family": {
+    "arms": [
+      "frozen reference with execution checks",
+      "EWMA stop diagnostic",
+      "guarded abstention"
+    ],
+    "cap": 261,
+    "code": {
+      "engine.mjs": "10ee4c7906494fb11c50cb7c50977163dccf613b28fb04914744424d673c0d3c",
+      "interval_replay.py": "c8870b89203775252a5a92c78dc6eea8862fed75fa785b96727d5427eb8c344e",
+      "phase25_data.py": "5719c474582e32021074f6d62a8c1b6890243eba999ed07d820a51fe331dccee",
+      "phase25_engine.ts": "dfdad4897f7f647ea93b8a277a0b41ff0d5ef1d6fdb9ea672bedafd9a072ef59",
+      "phase25_forward.py": "891764d577b77630d2ade146ab09f186613fd6c6dc450a417325a1a5003b5dda",
+      "phase25_replay.py": "23d0be365b4cf9aee92539bda1dff5fcf55d2d703b706dab6a6e399e820eb17e"
+    },
+    "confirmation": "First full UTC day after seven days of embargo and warmup, one fixed three-block review. Missed capture remains missing.",
+    "cost_bps": [
+      10,
+      2
+    ],
+    "eligible": false,
+    "holm_slots": 6144,
+    "horizon": 48,
+    "inputs": {
+      "BTCUSDT": {
+        "events": 126,
+        "gaps": {
+          "12h": [],
+          "15m": [],
+          "1d": [],
+          "1h": [],
+          "1m": [],
+          "2h": [],
+          "30m": [],
+          "3m": [],
+          "4h": [],
+          "5m": [],
+          "6h": []
+        },
+        "oi_days": 30,
+        "receipts": "d02188b1bb3fed5782b7fb8fb0fa9e8cf94d502f88af7fbc71f9e7e56a94098f"
+      },
+      "ETHUSDT": {
+        "events": 126,
+        "gaps": {
+          "12h": [],
+          "15m": [],
+          "1d": [],
+          "1h": [],
+          "1m": [],
+          "2h": [],
+          "30m": [],
+          "3m": [],
+          "4h": [],
+          "5m": [],
+          "6h": []
+        },
+        "oi_days": 30,
+        "receipts": "b8ca6f2e3df68fbb57f31962e98ca30a6e543d66da83886249a370ee570d3e6b"
+      },
+      "XAGUSDT": {
+        "events": 252,
+        "gaps": {
+          "12h": [],
+          "15m": [],
+          "1d": [],
+          "1h": [],
+          "1m": [
+            7,
+            41
+          ],
+          "2h": [],
+          "30m": [],
+          "3m": [
+            7,
+            28,
+            35,
+            41
+          ],
+          "4h": [],
+          "5m": [
+            7,
+            41
+          ],
+          "6h": []
+        },
+        "oi_days": 29,
+        "receipts": "d79ce34b8d1e651f80d14daf652153f848488a73ed4733d03155552c6c57f3c2"
+      },
+      "XAUUSDT": {
+        "events": 252,
+        "gaps": {
+          "12h": [],
+          "15m": [],
+          "1d": [],
+          "1h": [],
+          "1m": [],
+          "2h": [],
+          "30m": [],
+          "3m": [],
+          "4h": [],
+          "5m": [],
+          "6h": []
+        },
+        "oi_days": 30,
+        "receipts": "00a7e01f5777448c8cb1412edc9e322a817d70b20dff957a695f92c8b463beb9"
+      }
+    },
+    "parent": "59981ce1339177751d7eaf65611fc1d32abd9362b769ad13355c4e2a5d735049",
+    "policy": "half-up nearest tick, raw and rounded risk gates on both decision and fill; fixed TP1, no recentering",
+    "prior": 229,
+    "prior_ids": "b237c6671d0b289d42bdc79d5143e911b64cf441804837c8de462555b49a6129",
+    "risk": 0.005,
+    "seed": 104729,
+    "spacing": 49,
+    "ticks": {
+      "BTCUSDT": "0.1",
+      "ETHUSDT": "0.01",
+      "XAGUSDT": "0.01",
+      "XAUUSDT": "0.01"
+    },
+    "warmup": 1000,
+    "window": [
+      1793491200000,
+      1797120000000
+    ]
+  },
+  "trials": [
+    {
+      "id": "14106d57442db221eca45693e8194c6e64392556933bd3c726bde433263f9cbe",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            3,
+            1
+          ],
+          "active": 3,
+          "ambiguous_after_funding": 0,
+          "covered": 3,
+          "days": 38,
+          "folds": [
+            0,
+            0,
+            1115
+          ],
+          "n": 1115,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            3,
+            0
+          ],
+          "active": 3,
+          "ambiguous_after_funding": 0,
+          "covered": 3,
+          "days": 38,
+          "folds": [
+            0,
+            0,
+            1115
+          ],
+          "n": 1115,
+          "unpriced": 0
+        },
+        "longest": 60480,
+        "n": 1115,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Incomplete blocks and no qualified calibrated classifier",
+        "rows": "eb220461c9742891b640cb231e67100bf9e278cd5def0f41d47a635852e5b665",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1793491200000,
+        "boundaries": [
+          1766016000000,
+          1776384000000,
+          1786752000000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1797811200000,
+          1808179200000,
+          1818547200000,
+          1828915200000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "BTCUSDT",
+        "timeframe": "1m"
+      }
+    },
+    {
+      "id": "bd79aaf11001da5198b2f1820880c0e35e2e2743909db1c3e32ca9b694d5cb62",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            4,
+            1
+          ],
+          "active": 4,
+          "ambiguous_after_funding": 0,
+          "covered": 4,
+          "days": 38,
+          "folds": [
+            0,
+            0,
+            371
+          ],
+          "n": 371,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            4,
+            0
+          ],
+          "active": 4,
+          "ambiguous_after_funding": 0,
+          "covered": 4,
+          "days": 38,
+          "folds": [
+            0,
+            0,
+            371
+          ],
+          "n": 371,
+          "unpriced": 0
+        },
+        "longest": 20160,
+        "n": 371,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Incomplete blocks and no qualified calibrated classifier",
+        "rows": "b4a56b9c0f649c253151a5db5fa1290320f20e674dc428eb9c5e2b8aab59078f",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1793491200000,
+        "boundaries": [
+          1766016000000,
+          1776384000000,
+          1786752000000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1797811200000,
+          1808179200000,
+          1818547200000,
+          1828915200000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "BTCUSDT",
+        "timeframe": "3m"
+      }
+    },
+    {
+      "id": "057099a7ad9f9ed1b3c659ad2c973066d214ce556537ae7d13a9a199977e8bd0",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            1,
+            0
+          ],
+          "active": 1,
+          "ambiguous_after_funding": 0,
+          "covered": 1,
+          "days": 20,
+          "folds": [
+            0,
+            0,
+            20
+          ],
+          "n": 20,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            1,
+            0
+          ],
+          "active": 1,
+          "ambiguous_after_funding": 0,
+          "covered": 1,
+          "days": 20,
+          "folds": [
+            0,
+            0,
+            20
+          ],
+          "n": 20,
+          "unpriced": 0
+        },
+        "longest": 2016,
+        "n": 20,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Incomplete blocks and no qualified calibrated classifier",
+        "rows": "00f0c5ad31041d9cfbfe4caba6b9fb0506408503c9cea92cf9df75ca65bfc3dd",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1793491200000,
+        "boundaries": [
+          1766016000000,
+          1776384000000,
+          1786752000000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1797811200000,
+          1808179200000,
+          1818547200000,
+          1828915200000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "BTCUSDT",
+        "timeframe": "30m"
+      }
+    },
+    {
+      "id": "34a5ac076251ece3386a170610c33f26dd94116d740f59cd954f75e536cfcf56",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "longest": 504,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Insufficient contiguous history",
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1793491200000,
+        "boundaries": [
+          1759017600000,
+          1771718400000,
+          1784419200000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1800748800000,
+          1813449600000,
+          1826150400000,
+          1838851200000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "BTCUSDT",
+        "timeframe": "2h"
+      }
+    },
+    {
+      "id": "0b9a7bf22b7ca175036350cba3690ae090dd2b1a279b371528bb343b428c6157",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "longest": 168,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Insufficient contiguous history",
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1793491200000,
+        "boundaries": [
+          1682812800000,
+          1720915200000,
+          1759017600000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1815091200000,
+          1853193600000,
+          1891296000000,
+          1929398400000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "BTCUSDT",
+        "timeframe": "6h"
+      }
+    },
+    {
+      "id": "8a276a68e23def52234ef1e4ba194b00233c37c60d9e9dbf34769247ef2654d2",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "longest": 84,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Insufficient contiguous history",
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1793491200000,
+        "boundaries": [
+          1568505600000,
+          1644710400000,
+          1720915200000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1836691200000,
+          1912896000000,
+          1989100800000,
+          2065305600000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "BTCUSDT",
+        "timeframe": "12h"
+      }
+    },
+    {
+      "id": "811f6ae6d8a4c6d39087604002a4a1d0a905d82c7479c99010c4313137934c6f",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "longest": 42,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Insufficient contiguous history",
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1793491200000,
+        "boundaries": [
+          1339891200000,
+          1492300800000,
+          1644710400000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1879891200000,
+          2032300800000,
+          2184710400000,
+          2337120000000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "BTCUSDT",
+        "timeframe": "1d"
+      }
+    },
+    {
+      "id": "6609b84e823725efbb3a052440b97e382c3e88683ab2ba9e962cfd56cc9c4338",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            1,
+            1
+          ],
+          "active": 2,
+          "ambiguous_after_funding": 0,
+          "covered": 2,
+          "days": 38,
+          "folds": [
+            0,
+            0,
+            1115
+          ],
+          "n": 1115,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            1,
+            0
+          ],
+          "active": 1,
+          "ambiguous_after_funding": 0,
+          "covered": 1,
+          "days": 38,
+          "folds": [
+            0,
+            0,
+            1115
+          ],
+          "n": 1115,
+          "unpriced": 0
+        },
+        "longest": 60480,
+        "n": 1115,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Incomplete blocks and no qualified calibrated classifier",
+        "rows": "6c96bf13cb3455a9ebdb44c0ebecbb2f0922ef99379202f070259bf1a26af8d3",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1793491200000,
+        "boundaries": [
+          1766016000000,
+          1776384000000,
+          1786752000000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1797811200000,
+          1808179200000,
+          1818547200000,
+          1828915200000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "ETHUSDT",
+        "timeframe": "1m"
+      }
+    },
+    {
+      "id": "e9b165c3eac9aa48b87059091d3e75f4333673014c0ca246308d80940f221593",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            7,
+            1
+          ],
+          "active": 7,
+          "ambiguous_after_funding": 0,
+          "covered": 7,
+          "days": 38,
+          "folds": [
+            0,
+            0,
+            371
+          ],
+          "n": 371,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            7,
+            0
+          ],
+          "active": 7,
+          "ambiguous_after_funding": 0,
+          "covered": 7,
+          "days": 38,
+          "folds": [
+            0,
+            0,
+            371
+          ],
+          "n": 371,
+          "unpriced": 0
+        },
+        "longest": 20160,
+        "n": 371,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Incomplete blocks and no qualified calibrated classifier",
+        "rows": "0cc160e8837d1431bbd73ff5b1367786582868538fdb0c5ae58be047eba6a648",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1793491200000,
+        "boundaries": [
+          1766016000000,
+          1776384000000,
+          1786752000000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1797811200000,
+          1808179200000,
+          1818547200000,
+          1828915200000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "ETHUSDT",
+        "timeframe": "3m"
+      }
+    },
+    {
+      "id": "cb7cb4d66a2c536e41b8bf3ed78d348cf090a175b4c47533a25410e5e7898022",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            4,
+            0
+          ],
+          "active": 4,
+          "ambiguous_after_funding": 0,
+          "covered": 4,
+          "days": 20,
+          "folds": [
+            0,
+            0,
+            20
+          ],
+          "n": 20,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            4,
+            0
+          ],
+          "active": 4,
+          "ambiguous_after_funding": 0,
+          "covered": 4,
+          "days": 20,
+          "folds": [
+            0,
+            0,
+            20
+          ],
+          "n": 20,
+          "unpriced": 0
+        },
+        "longest": 2016,
+        "n": 20,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Incomplete blocks and no qualified calibrated classifier",
+        "rows": "0ca46ca8e6e93a211c9c31ec7741275debbaf3affc8ce312e32e6a56080142ad",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1793491200000,
+        "boundaries": [
+          1766016000000,
+          1776384000000,
+          1786752000000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1797811200000,
+          1808179200000,
+          1818547200000,
+          1828915200000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "ETHUSDT",
+        "timeframe": "30m"
+      }
+    },
+    {
+      "id": "c2397d5680a1d81dd4916bb4a6119b01d4a6b6347f28fe5d3696a2847d821a2a",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "longest": 504,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Insufficient contiguous history",
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1793491200000,
+        "boundaries": [
+          1759017600000,
+          1771718400000,
+          1784419200000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1800748800000,
+          1813449600000,
+          1826150400000,
+          1838851200000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "ETHUSDT",
+        "timeframe": "2h"
+      }
+    },
+    {
+      "id": "f088c85a787d6874007e1377da97a4a1fa58a0b18943f5cfcc23c0c2ff6c75ef",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "longest": 168,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Insufficient contiguous history",
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1793491200000,
+        "boundaries": [
+          1682812800000,
+          1720915200000,
+          1759017600000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1815091200000,
+          1853193600000,
+          1891296000000,
+          1929398400000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "ETHUSDT",
+        "timeframe": "6h"
+      }
+    },
+    {
+      "id": "9cb2f154ea22b5a114e29860b266ce6b26050fda6163b7380c7edb7c68973f0b",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "longest": 84,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Insufficient contiguous history",
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1793491200000,
+        "boundaries": [
+          1568505600000,
+          1644710400000,
+          1720915200000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1836691200000,
+          1912896000000,
+          1989100800000,
+          2065305600000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "ETHUSDT",
+        "timeframe": "12h"
+      }
+    },
+    {
+      "id": "49d64098836c2d54c0d04002f1a584f56427370591927189338b768dd1e21aa9",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "longest": 42,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Insufficient contiguous history",
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1793491200000,
+        "boundaries": [
+          1339891200000,
+          1492300800000,
+          1644710400000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1879891200000,
+          2032300800000,
+          2184710400000,
+          2337120000000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "ETHUSDT",
+        "timeframe": "1d"
+      }
+    },
+    {
+      "id": "bf7db24e41e7043bc65da2ea1be9a90d1d14615c112b4775152ff2184d70bb9f",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 38,
+          "folds": [
+            0,
+            0,
+            1115
+          ],
+          "n": 1115,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 38,
+          "folds": [
+            0,
+            0,
+            1115
+          ],
+          "n": 1115,
+          "unpriced": 0
+        },
+        "longest": 60480,
+        "n": 1115,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Incomplete blocks and no qualified calibrated classifier",
+        "rows": "cf93073caea305fa3e8e0f3dacd2cca814a3018522d650fb5277c8243fc1e6e6",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1793491200000,
+        "boundaries": [
+          1766016000000,
+          1776384000000,
+          1786752000000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1797811200000,
+          1808179200000,
+          1818547200000,
+          1828915200000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "XAUUSDT",
+        "timeframe": "1m"
+      }
+    },
+    {
+      "id": "08ca3d2b45abd02376170152b1690d716c1f0c122630b5f4141d998f9c6aae02",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 38,
+          "folds": [
+            0,
+            0,
+            371
+          ],
+          "n": 371,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 38,
+          "folds": [
+            0,
+            0,
+            371
+          ],
+          "n": 371,
+          "unpriced": 0
+        },
+        "longest": 20160,
+        "n": 371,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Incomplete blocks and no qualified calibrated classifier",
+        "rows": "d07ad56df3d7ba28c30e0c577a218910774ad214e2273943f157cf0035d2857e",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1793491200000,
+        "boundaries": [
+          1766016000000,
+          1776384000000,
+          1786752000000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1797811200000,
+          1808179200000,
+          1818547200000,
+          1828915200000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "XAUUSDT",
+        "timeframe": "3m"
+      }
+    },
+    {
+      "id": "ce635ec0b4703294cc388afd57524c46f42f97cfeb9e8fad050f5a03524de1e2",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 20,
+          "folds": [
+            0,
+            0,
+            20
+          ],
+          "n": 20,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 20,
+          "folds": [
+            0,
+            0,
+            20
+          ],
+          "n": 20,
+          "unpriced": 0
+        },
+        "longest": 2016,
+        "n": 20,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Incomplete blocks and no qualified calibrated classifier",
+        "rows": "9a130366970ea0fb14096d29792b62106e89dcdeaba88c2d415db1f17305d64e",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1793491200000,
+        "boundaries": [
+          1766016000000,
+          1776384000000,
+          1786752000000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1797811200000,
+          1808179200000,
+          1818547200000,
+          1828915200000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "XAUUSDT",
+        "timeframe": "30m"
+      }
+    },
+    {
+      "id": "0edaa8711d2250463083781a34a9812822ec53eefc0c90bbbd167835c3fb1fe1",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "longest": 1008,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Insufficient contiguous history",
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1793491200000,
+        "boundaries": [
+          1766016000000,
+          1776384000000,
+          1786752000000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1797811200000,
+          1808179200000,
+          1818547200000,
+          1828915200000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "XAUUSDT",
+        "timeframe": "1h"
+      }
+    },
+    {
+      "id": "a8351360d39985e4ea66580f7497ec4ba65231903ba2dcd8792d4fc176bd1eb0",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "longest": 504,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Insufficient contiguous history",
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1793491200000,
+        "boundaries": [
+          1759017600000,
+          1771718400000,
+          1784419200000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1800748800000,
+          1813449600000,
+          1826150400000,
+          1838851200000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "XAUUSDT",
+        "timeframe": "2h"
+      }
+    },
+    {
+      "id": "0cd02d6518ef7b9407574fec23462ea72f0b64f17ddd276764c23e867409bcdf",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "longest": 252,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Insufficient contiguous history",
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1793491200000,
+        "boundaries": [
+          1720915200000,
+          1746316800000,
+          1771718400000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1807920000000,
+          1833321600000,
+          1858723200000,
+          1884124800000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "XAUUSDT",
+        "timeframe": "4h"
+      }
+    },
+    {
+      "id": "e3f61168ea71e9bb34a53c5aec1e9f329a7760475967d0b0476d5966b726285e",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "longest": 168,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Insufficient contiguous history",
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1793491200000,
+        "boundaries": [
+          1682812800000,
+          1720915200000,
+          1759017600000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1815091200000,
+          1853193600000,
+          1891296000000,
+          1929398400000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "XAUUSDT",
+        "timeframe": "6h"
+      }
+    },
+    {
+      "id": "99b1a1d6ddeeeb57b85a72656cd979a0c8487792e2d76414e8aa28ef242e400b",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "longest": 84,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Insufficient contiguous history",
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1793491200000,
+        "boundaries": [
+          1568505600000,
+          1644710400000,
+          1720915200000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1836691200000,
+          1912896000000,
+          1989100800000,
+          2065305600000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "XAUUSDT",
+        "timeframe": "12h"
+      }
+    },
+    {
+      "id": "3d4e0d2c7da9d8d2133a5f0a1bd780635a35b9e65882bf0dbd2cb9e61afb6a89",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "longest": 42,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Insufficient contiguous history",
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1793491200000,
+        "boundaries": [
+          1339891200000,
+          1492300800000,
+          1644710400000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1879891200000,
+          2032300800000,
+          2184710400000,
+          2337120000000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "XAUUSDT",
+        "timeframe": "1d"
+      }
+    },
+    {
+      "id": "03eaf078a67a66dbbbc2d7e350e6d7dfd62dff7a27db96cc8eee56ea62d92b24",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            1,
+            0
+          ],
+          "active": 1,
+          "ambiguous_after_funding": 0,
+          "covered": 1,
+          "days": 32,
+          "folds": [
+            0,
+            0,
+            938
+          ],
+          "n": 938,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            1,
+            0
+          ],
+          "active": 1,
+          "ambiguous_after_funding": 0,
+          "covered": 1,
+          "days": 32,
+          "folds": [
+            0,
+            0,
+            938
+          ],
+          "n": 938,
+          "unpriced": 0
+        },
+        "longest": 47520,
+        "n": 938,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Incomplete blocks and no qualified calibrated classifier",
+        "rows": "afae009ebe4235b821d20cb576785beb30a57c5e8bffb2b943653eef6894c776",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1797120000000,
+        "boundaries": [
+          1766016000000,
+          1776384000000,
+          1786752000000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1797811200000,
+          1808179200000,
+          1818547200000,
+          1828915200000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "XAGUSDT",
+        "timeframe": "1m"
+      }
+    },
+    {
+      "id": "e8508dafc9818b7a063f3e2e954300a018517a960871c9400701414c7a9ce215",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 22,
+          "folds": [
+            0,
+            0,
+            213
+          ],
+          "n": 213,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 22,
+          "folds": [
+            0,
+            0,
+            213
+          ],
+          "n": 213,
+          "unpriced": 0
+        },
+        "longest": 9600,
+        "n": 213,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Incomplete blocks and no qualified calibrated classifier",
+        "rows": "3a7a2e7df7d19fdbf719e8817d2e5f3f2599af0db3bbc84debb1fd4afbc727b1",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1797120000000,
+        "boundaries": [
+          1766016000000,
+          1776384000000,
+          1786752000000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1797811200000,
+          1808179200000,
+          1818547200000,
+          1828915200000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "XAGUSDT",
+        "timeframe": "3m"
+      }
+    },
+    {
+      "id": "21d0b37925e0bcd79888b0a44c64f3757bbdb7c3db4296cf01b82586201a4e3a",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 11,
+          "folds": [
+            0,
+            0,
+            11
+          ],
+          "n": 11,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 11,
+          "folds": [
+            0,
+            0,
+            11
+          ],
+          "n": 11,
+          "unpriced": 0
+        },
+        "longest": 1584,
+        "n": 11,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Incomplete blocks and no qualified calibrated classifier",
+        "rows": "eee317e446a078722117943e312d1cc9b06b5842492e16b51d2eaa233bde2b04",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1797120000000,
+        "boundaries": [
+          1766016000000,
+          1776384000000,
+          1786752000000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1798934400000,
+          1809302400000,
+          1819670400000,
+          1830038400000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "XAGUSDT",
+        "timeframe": "30m"
+      }
+    },
+    {
+      "id": "fa05fbf411a14cef3f0e232c8cc3cd499e84f6296c795fee907243e7be46aba7",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "longest": 792,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Insufficient contiguous history",
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1797120000000,
+        "boundaries": [
+          1766016000000,
+          1776384000000,
+          1786752000000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1800748800000,
+          1811116800000,
+          1821484800000,
+          1831852800000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "XAGUSDT",
+        "timeframe": "1h"
+      }
+    },
+    {
+      "id": "f9ddc9ad93d30474f645c53fe17d7ea19e279cc366611f5ea8b0b7962fe7a75e",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "longest": 396,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Insufficient contiguous history",
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1797120000000,
+        "boundaries": [
+          1759017600000,
+          1771718400000,
+          1784419200000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1804377600000,
+          1817078400000,
+          1829779200000,
+          1842480000000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "XAGUSDT",
+        "timeframe": "2h"
+      }
+    },
+    {
+      "id": "10fbe808874f1e7b7f1e5cec2f884bbc2ff6cf92276dc14947c99f998876d5a7",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "longest": 198,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Insufficient contiguous history",
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1797120000000,
+        "boundaries": [
+          1720915200000,
+          1746316800000,
+          1771718400000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1811548800000,
+          1836950400000,
+          1862352000000,
+          1887753600000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "XAGUSDT",
+        "timeframe": "4h"
+      }
+    },
+    {
+      "id": "dcb2c53369433f6d80c5a9dc17871a1b6ff4f8bbd8027a1f7b2a960ab438e5b0",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "longest": 132,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Insufficient contiguous history",
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1797120000000,
+        "boundaries": [
+          1682812800000,
+          1720915200000,
+          1759017600000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1818720000000,
+          1856822400000,
+          1894924800000,
+          1933027200000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "XAGUSDT",
+        "timeframe": "6h"
+      }
+    },
+    {
+      "id": "fa554e78adfb18fe6ef211e194eeeda9ea04c17f2632369a22521c6fdcfdb21f",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "longest": 66,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Insufficient contiguous history",
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1797120000000,
+        "boundaries": [
+          1568505600000,
+          1644710400000,
+          1720915200000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1840320000000,
+          1916524800000,
+          1992729600000,
+          2068934400000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "XAGUSDT",
+        "timeframe": "12h"
+      }
+    },
+    {
+      "id": "a66e6c8d76c94b38b98de106d1032cf751c33ee7875898724d29e094e5292dba",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "ambiguous_after_funding": 0,
+          "covered": 0,
+          "days": 0,
+          "folds": [
+            0,
+            0,
+            0
+          ],
+          "n": 0,
+          "unpriced": 0
+        },
+        "longest": 33,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reason": "Insufficient contiguous history",
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled"
+      },
+      "spec": {
+        "anchor": 1797120000000,
+        "boundaries": [
+          1339891200000,
+          1492300800000,
+          1644710400000,
+          1797120000000
+        ],
+        "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+        "forward": [
+          1883520000000,
+          2035929600000,
+          2188339200000,
+          2340748800000
+        ],
+        "model": "Phase 25 EWMA-stop",
+        "stream": "replay",
+        "symbol": "XAGUSDT",
+        "timeframe": "1d"
+      }
+    }
+  ]
+}

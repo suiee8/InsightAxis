@@ -165,7 +165,7 @@ export function barrierLadder(price:number,atr:number,sigma:number|null,samples:
     if(base?.reason.startsWith("incomplete blocks")) row.reasons.push("Incomplete historical blocks");
     if(base && (base.comparableByFold?.length!==3 || base.comparableByFold.some(n=>n<30)))
       row.reasons.push("Insufficient comparable outcomes across folds");
-    if(base) row.reasons.push("No qualified paired replay");
+    row.reasons.push("No qualified paired replay");
     rows.push({...row,base,multiple,breakeven:(1+riskCost)/(1+multiple)});
   }
   return rows.sort((a,b)=>(b.base?.bound?.[0]??-Infinity)-(a.base?.bound?.[0]??-Infinity)

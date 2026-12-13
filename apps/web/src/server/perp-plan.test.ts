@@ -55,6 +55,8 @@ it("only consumes fully matured UTC days of five-minute returns",()=>{
 });
 
 it("keeps cached context and receipt writes server-side",()=>{
+  expect(allowedV1("learning/quant/evidence","GET")).toBe(true);
+  expect(allowedV1("learning/quant/evidence","POST")).toBe(false);
   expect(allowedV1("learning/quant/frame","GET")).toBe(false);
   expect(allowedV1("learning/quant/snapshot","POST")).toBe(false);
   expect(allowedV1("learning/quant/track/"+"a".repeat(64),"POST")).toBe(true);

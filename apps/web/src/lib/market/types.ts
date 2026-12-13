@@ -6,12 +6,17 @@ import type { VolumeBin } from "./volume-profile";
 
 export type { Bar };
 
-export const TIMEFRAMES = ["1m", "5m", "15m", "1h", "4h", "1d"] as const;
+export const TIMEFRAMES = ["1m","3m","5m","15m","30m","1h","2h","4h","6h","12h","1d"] as const;
 export type Timeframe = (typeof TIMEFRAMES)[number];
 
 const MIN = 60_000;
 export const TF_MS: Record<Timeframe, number> = {
   "1m": MIN,
+  "3m": 3 * MIN,
+  "30m": 30 * MIN,
+  "2h": 120 * MIN,
+  "6h": 360 * MIN,
+  "12h": 720 * MIN,
   "5m": 5 * MIN,
   "15m": 15 * MIN,
   "1h": 60 * MIN,
