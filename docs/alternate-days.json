@@ -1,0 +1,464 @@
+[
+  {
+    "differences": {
+      "volume": [
+        698674.037,
+        698753.04
+      ],
+      "taker_buy_volume": [
+        363210.022,
+        363287.369
+      ]
+    },
+    "archive_parent_matches": true,
+    "rest_parent_matches": true,
+    "symbol": "BTCUSDT",
+    "day": "2022-06-23",
+    "hashes": {
+      "5m": [
+        "f6d90331f298ddb6635b3f50974ae630be3cd57fb3e703822ba6e888e1b999e2",
+        "c9118fe7abb5866ebcffdac4801efbcac0cd5d2fba1087d70ae6fd7656549c69"
+      ],
+      "1d": [
+        "5046142bf11f543f9422d2d081b9bb255f8a7fb8af1c149d55041fac051625fe",
+        "a7bc1ced78b33a5216e9f542e488dbd776ae60ed59adc4c45ecb590f93cd0285"
+      ]
+    },
+    "archive_matches_month": true,
+    "rest_matches_archive": true,
+    "archive_reconciles": false,
+    "rest_reconciles": false
+  },
+  {
+    "differences": {
+      "volume": [
+        633195.74,
+        633310.187
+      ],
+      "taker_buy_volume": [
+        329494.021,
+        329571.738
+      ]
+    },
+    "archive_parent_matches": true,
+    "rest_parent_matches": true,
+    "symbol": "BTCUSDT",
+    "day": "2022-07-04",
+    "hashes": {
+      "5m": [
+        "809f95cecc5a2a774e9b8d9d8105c6f49cdb719d8127a2ffd03d8979bece2d7f",
+        "a5dca4947de80c24cc57aab86d36500ec16a8cb672c45176f9e266ddfd3bc1c8"
+      ],
+      "1d": [
+        "1781da20cb8b5649ee18cb5a99fe01401d7cc996a11372d012799477e1dfab9c",
+        "b20f2b72258887655a0e146281b6dfc363432bb80eacca9506967dedce531148"
+      ]
+    },
+    "archive_matches_month": true,
+    "rest_matches_archive": true,
+    "archive_reconciles": false,
+    "rest_reconciles": false
+  },
+  {
+    "differences": {
+      "volume": [
+        539178.826,
+        539206.87
+      ],
+      "taker_buy_volume": [
+        274301.754,
+        274309.123
+      ]
+    },
+    "archive_parent_matches": true,
+    "rest_parent_matches": true,
+    "symbol": "BTCUSDT",
+    "day": "2022-07-16",
+    "hashes": {
+      "5m": [
+        "0b4a8a43ee8e17805d52dbae2a66b59c00fd042619fcad312ef93d60ee5d5d11",
+        "76fd5efe408665dcca3542240ad26ba9c506c53da08c56e4da178899ba59f120"
+      ],
+      "1d": [
+        "6892b54db34e2de8fdd76d5db04b4771b713c67e16bd207451f6ed305c1767b4",
+        "fcb3a1e90a4fd4b8588f8520e792c6249d2bc742b0bfc45706a7b7a9a4c5656f"
+      ]
+    },
+    "archive_matches_month": true,
+    "rest_matches_archive": true,
+    "archive_reconciles": false,
+    "rest_reconciles": false
+  },
+  {
+    "differences": {
+      "volume": [
+        280542.952,
+        272023.138
+      ],
+      "taker_buy_volume": [
+        133681.802,
+        129400.59
+      ]
+    },
+    "archive_parent_matches": true,
+    "rest_parent_matches": true,
+    "symbol": "BTCUSDT",
+    "day": "2023-08-16",
+    "hashes": {
+      "5m": [
+        "3184411c19f7e37acbb2ef74dccb55042be04a78fcc8b8af1f43bc7267959cd9",
+        "7a8f17ecd12856708955b7f6bdecda1ba5d37de9a62fa117e8cf1362bef5f623"
+      ],
+      "1d": [
+        "569d875b03205ba5eb681d0b5ec73d63e8dbd9dbbdfd7041fb0150fcd5803119",
+        "29e77c4fbc22e13762168ad5573617bad176969e097f1a12b3898389015dabf6"
+      ]
+    },
+    "archive_matches_month": true,
+    "rest_matches_archive": true,
+    "archive_reconciles": false,
+    "rest_reconciles": false
+  },
+  {
+    "differences": {
+      "volume": [
+        263610.896,
+        299373.892
+      ],
+      "taker_buy_volume": [
+        127635.867,
+        145926.285
+      ]
+    },
+    "archive_parent_matches": false,
+    "rest_parent_matches": false,
+    "symbol": "BTCUSDT",
+    "day": "2023-11-10",
+    "hashes": {
+      "5m": [
+        "2d8e2b1286ad9fb936df294d7bb2901fa1c3d856a11dfd4eaa50abd9e26d791f",
+        "a8739e914211f9974dd4e904062ee90636f954660e0072a118e8e4ed905a07b9"
+      ],
+      "1d": [
+        "1051727a14b1e23d86a63cdac60d429b4eae34f2e9c8b78d89f5684cc61cd1c0",
+        "5c5f8afc1f857443475cd5177fcca926cc3a8fb968ed11b5132111103d192e3b"
+      ]
+    },
+    "archive_matches_month": false,
+    "rest_matches_archive": false,
+    "archive_reconciles": true,
+    "rest_reconciles": false
+  },
+  {
+    "differences": {
+      "volume": [
+        169122.68,
+        169989.952
+      ],
+      "taker_buy_volume": [
+        85402.863,
+        85699.01
+      ]
+    },
+    "archive_parent_matches": true,
+    "rest_parent_matches": false,
+    "symbol": "BTCUSDT",
+    "day": "2025-01-29",
+    "hashes": {
+      "5m": [
+        "65f7727ff1a0f6f8ef41da101f3d4996a02e3e445649f23e0243b1af326eb462",
+        "69f4a6f7a845128605877b7e5f9437dfeb3fa1c264d7ff5b3140a2970765afa1"
+      ],
+      "1d": [
+        "de161a65593779fb68500953e030d2d7200e906be4b5e57bf103e58aec067ad0",
+        "50b371726e03fe8f87c98a444b64db6feee71111f0a68f390b92f832e312338c"
+      ]
+    },
+    "archive_matches_month": true,
+    "rest_matches_archive": false,
+    "archive_reconciles": false,
+    "rest_reconciles": true
+  },
+  {
+    "differences": {
+      "open": [
+        145.52,
+        142.83
+      ],
+      "high": [
+        146.27,
+        142.87
+      ],
+      "low": [
+        142.02,
+        142.74
+      ],
+      "close": [
+        143.35,
+        142.76
+      ],
+      "volume": [
+        206531.492,
+        158.649
+      ],
+      "taker_buy_volume": [
+        95367.883,
+        18.538
+      ]
+    },
+    "archive_parent_matches": null,
+    "rest_parent_matches": true,
+    "symbol": "ETHUSDT",
+    "day": "2019-12-11",
+    "hashes": {
+      "5m": [
+        "http_404",
+        "cb86042768dfafdaae4301d429efe1e7b5159dc354504069e3cd56babec01533"
+      ],
+      "1d": [
+        "http_404",
+        "2304762a023e99d0e8b7dcecb96555f041acd18a4183022db1f5c27a9e7323b9"
+      ]
+    },
+    "archive_matches_month": null,
+    "rest_matches_archive": null,
+    "archive_reconciles": null,
+    "rest_reconciles": false
+  },
+  {
+    "differences": {
+      "volume": [
+        4972909.716,
+        4972903.814
+      ]
+    },
+    "archive_parent_matches": true,
+    "rest_parent_matches": true,
+    "symbol": "ETHUSDT",
+    "day": "2021-02-22",
+    "hashes": {
+      "5m": [
+        "7a7d0d14935515982fd3b73f3c7dcdb7036847323435d598cda20ef652b1cb35",
+        "fad58ae4f680be31ac6532e2818d2e0deb31765c5311ab5345c0412461ab1c29"
+      ],
+      "1d": [
+        "48cc2a46c0853d5625a08e721fb3febc170c5bc02571ff1f3f9130fdac77feb3",
+        "5f70be3701d8992fbe47676b5e060e0f7a3857be436f4dab211145daaea3b2f5"
+      ]
+    },
+    "archive_matches_month": true,
+    "rest_matches_archive": true,
+    "archive_reconciles": false,
+    "rest_reconciles": false
+  },
+  {
+    "differences": {
+      "volume": [
+        3041921.923,
+        3041910.825
+      ],
+      "taker_buy_volume": [
+        1460635.593,
+        1460630.147
+      ]
+    },
+    "archive_parent_matches": true,
+    "rest_parent_matches": true,
+    "symbol": "ETHUSDT",
+    "day": "2021-05-06",
+    "hashes": {
+      "5m": [
+        "18e3669372621f18bb32294a6a882a017237a2b1fdeb985ea57ed5053248f94d",
+        "79882488d74bd9e64a3398074573fb8da6e784330a7e7ce65e82895cf8a12fb6"
+      ],
+      "1d": [
+        "cb4039f40d8f142c786bb4c4095732e68503aebb8edc9fef40189096dc1ba896",
+        "b939782cd4c221df4f150ba629b909932123b4bfc0da323d04785b859919388f"
+      ]
+    },
+    "archive_matches_month": true,
+    "rest_matches_archive": true,
+    "archive_reconciles": false,
+    "rest_reconciles": false
+  },
+  {
+    "differences": {
+      "volume": [
+        5944307.516,
+        5945329.708
+      ],
+      "taker_buy_volume": [
+        3081598.668,
+        3082272.559
+      ]
+    },
+    "archive_parent_matches": true,
+    "rest_parent_matches": true,
+    "symbol": "ETHUSDT",
+    "day": "2022-06-23",
+    "hashes": {
+      "5m": [
+        "69bf58f93a4010b5a3f9418d3e3cd4d992daf3f45a8c0a4ae0a32d0d60b6bd7f",
+        "4d2c2fd4474876e444b9ff9ee8370c43e6c688a8850a40aac09e4de75c5e9dce"
+      ],
+      "1d": [
+        "c58cb27e4009746fc15fbaef235cb01c2e700e0cc9bcedd00deaf3541bef3823",
+        "a85ff01489e89795edc0264444b5658e4eb3bbbd64716a513ff69cca39f1bf6e"
+      ]
+    },
+    "archive_matches_month": true,
+    "rest_matches_archive": true,
+    "archive_reconciles": false,
+    "rest_reconciles": false
+  },
+  {
+    "differences": {
+      "volume": [
+        5929167.821,
+        5930747.625
+      ],
+      "taker_buy_volume": [
+        3104811.685,
+        3105776.893
+      ]
+    },
+    "archive_parent_matches": true,
+    "rest_parent_matches": true,
+    "symbol": "ETHUSDT",
+    "day": "2022-07-04",
+    "hashes": {
+      "5m": [
+        "335f2e49c5a3ee69dcaaf828e2a85d8150e4fdf7208d1d70d66640592094f87f",
+        "ab4130ce0d6d02696f2a193156fe3203982546bfeb37c42ca687ddd9742dfee7"
+      ],
+      "1d": [
+        "cb0f6fb6e6cdd68e4191e3b9cd94fb3c86b99fffee7ce8f311b8d16dba52daf5",
+        "4ddae7afd55b8aa8cb2ff708d2dbad1c61e2f60f7d4043756bb444d7cea8432e"
+      ]
+    },
+    "archive_matches_month": true,
+    "rest_matches_archive": true,
+    "archive_reconciles": false,
+    "rest_reconciles": false
+  },
+  {
+    "differences": {
+      "volume": [
+        8366291.681,
+        8366413.063
+      ],
+      "taker_buy_volume": [
+        4351696.408,
+        4351804.035
+      ]
+    },
+    "archive_parent_matches": true,
+    "rest_parent_matches": true,
+    "symbol": "ETHUSDT",
+    "day": "2022-07-16",
+    "hashes": {
+      "5m": [
+        "a42956468189ce9a167688d6c6bcdfd744a976c5516b3742f8fa8c42fcd5fdcb",
+        "e1181289c99953b30c3e2cfd86b72cc561cb9db5ef58aa21715e4264e0268ecb"
+      ],
+      "1d": [
+        "ff7aaa3d4913aeb18f30a80b71a8f082aeeb6076a88e5e988127b62c42f7b569",
+        "7ee941be47d077c052d0f648dc7d117907aff7dfd4c2ca2f597c0c87b1539364"
+      ]
+    },
+    "archive_matches_month": true,
+    "rest_matches_archive": true,
+    "archive_reconciles": false,
+    "rest_reconciles": false
+  },
+  {
+    "differences": {
+      "volume": [
+        1607505.415,
+        1557481.275
+      ],
+      "taker_buy_volume": [
+        778186.957,
+        756394.01
+      ]
+    },
+    "archive_parent_matches": true,
+    "rest_parent_matches": true,
+    "symbol": "ETHUSDT",
+    "day": "2023-08-16",
+    "hashes": {
+      "5m": [
+        "0f7a0b2fc3fd2ca369291bdc5108c6ca8accfaa442edc23285e563198b112c27",
+        "4bd264503697965536a3ee864583cd0b9e752d12ed1389913ceb1fe7f083dd24"
+      ],
+      "1d": [
+        "b78dbbcc6e0e012cb58fda52b38eb86348e82022727aa38fa262e35cfde81032",
+        "366d74cc49ebc5d0ac3087d14200dbd96eced1b90897bccfd1b74acb6b698663"
+      ]
+    },
+    "archive_matches_month": true,
+    "rest_matches_archive": true,
+    "archive_reconciles": false,
+    "rest_reconciles": false
+  },
+  {
+    "differences": {
+      "volume": [
+        3799064.199,
+        3803937.012
+      ],
+      "taker_buy_volume": [
+        1764677.7550000001,
+        1767390.943
+      ]
+    },
+    "archive_parent_matches": true,
+    "rest_parent_matches": false,
+    "symbol": "ETHUSDT",
+    "day": "2023-11-14",
+    "hashes": {
+      "5m": [
+        "c2359c9c8fe75032e6a994be89f444364deff7813377a7be62a0c0f3bb25d3e5",
+        "343ff90cd4e197100366af9aa3d3d2ac965435ebb0ae105fbd95fd1e09521252"
+      ],
+      "1d": [
+        "e612980ec29e108fcf822aa3fe237b3638e21eaaa7faf053ecdda68791318d57",
+        "8c844c184d049787f407bab7b5043141a4642bf43a2b0cf120cd7f4daacb7d17"
+      ]
+    },
+    "archive_matches_month": true,
+    "rest_matches_archive": false,
+    "archive_reconciles": false,
+    "rest_reconciles": true
+  },
+  {
+    "differences": {
+      "volume": [
+        2849521.281,
+        2863466.609
+      ],
+      "taker_buy_volume": [
+        1395686.544,
+        1400448.25
+      ]
+    },
+    "archive_parent_matches": true,
+    "rest_parent_matches": false,
+    "symbol": "ETHUSDT",
+    "day": "2025-01-29",
+    "hashes": {
+      "5m": [
+        "a8b6a6c8194dfae179a9b8324c364fbea168c375a15e1e2f8806f56f1a1480f4",
+        "2b09b548e969d5ea642bdbd3e8a5b065b0b595b918121c6d99a6940305d84e6b"
+      ],
+      "1d": [
+        "4b9872490bebbacbe74d32b0da6eb6dd80ffa535edb0f730061e0d6c47fc9404",
+        "b96aa62af26d33850a8ccca2e2301931f496718cd2c1ac79a5921453d8381863"
+      ]
+    },
+    "archive_matches_month": true,
+    "rest_matches_archive": false,
+    "archive_reconciles": false,
+    "rest_reconciles": true
+  }
+]
