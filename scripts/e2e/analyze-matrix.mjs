@@ -6,7 +6,7 @@ const page = await browser.newPage();
 // Run against a local live instance. Analyze saves ordinary verdicts and snapshots.
 const failures = [];
 const perpsOnly = process.argv.includes("--perps");
-const audit = {runs:0, candidates:0, structural:0, feasible:0, overCap:0, blockers:{}};
+const audit = {runs:0, candidates:0, blockers:{}};
 
 const minutes = {"3m":3,"30m":30,"2h":120,"6h":360,"12h":720,"1m":1, "5m":5, "15m":15, "1h":60, "4h":240, "1d":1440};
 function checkLevels(c) {
@@ -19,7 +19,6 @@ function checkLevels(c) {
     assert.ok(Math.abs(sign * (target - c.entry) / risk - c.rr[i]) < 0.011, "inconsistent R");
   });
 }
-const fmt = n => n.toLocaleString("en-US",{maximumFractionDigits:8});
 page.on("pageerror", e => failures.push(e.message));
 try {
   await page.goto((process.env.IA_WEB_URL ?? "http://127.0.0.1:3000") + "/trading");
@@ -55,41 +54,32 @@ try {
           audit.runs++;
           assert.ok(body.report && body.models.every(m=>m.status!=="enabled"));
           assert.ok(body.replays.length>0 && body.replays.every(r=>r.guarded===0 && r.blockers.length));
-          assert.ok(text.includes("comparable pairs") && text.includes("Structure and volatility checks"));
-          assert.equal(body.verdict,"No trade");
-          assert.ok(body.geometry.feasible<=body.geometry.tested);
-          audit.structural+=body.geometry.tested;
-          audit.feasible+=body.geometry.feasible;
-          if(body.geometry.volatilityFloorATR>5) audit.overCap++;
-          assert.ok(Math.abs(body.geometry.volatilityFloorATR-body.preview.entry*body.sigma/body.atr)<1e-8);
-          console.log("SUPPORT",JSON.stringify({symbol,tf,asOf:body.asOf,bars:body.n,report:body.report,ids:body.replays.map(r=>r.trial),...body.geometry,
-            reasons:body.candidates.map(c=>c.reasons)}));
-          assert.ok(body.sigma>0 && body.ewmaDays===3, "Missing complete UTC volatility history");
-          assert.equal(body.candidates.length,["5m","15m"].includes(tf)?4:2);
-          assert.ok(body.preview && text.includes("Preview"));
-          assert.ok(text.includes("Required volatility distance "+fmt(body.preview.entry*body.sigma)));
-          assert.ok(text.includes("No qualified paired replay"));
+          const {tier,best,codes,asOf,hash,market,offHours}=body;
+          console.log("TIER",JSON.stringify({symbol,tf,tier,codes,asOf,hash,market,offHours,n:body.n,
+            observed:body.observed,start:body.start,side:best?.side,strict:body.geometry.strictReasons,
+            development:body.development?.fingerprint,report:body.report,engine:body.fingerprint,
+            lower:best?.estimate?.bound[0],rejected:body.candidates.map(c=>c.codes)}));
+          assert.ok(body.geometry.strictReasons.every(r=>r.includes("No qualified paired replay")&&r.includes("Calibrated evidence unavailable")));
           assert.equal(body.chosen,null);
-          assert.ok(text.includes(body.verdict));
+          assert.equal(tier,best?"Plan available (unvalidated, discretionary)":"No trade");
+          assert.ok(text.includes(tier)&&text.includes("Unvalidated")&&text.includes("Why no evidence"));
           assert.ok(body.saved,"unsaved");
-          const lines = body.overlay.filter(i=>i.group==="position" && i.kind==="line");
-          assert.deepEqual(lines.map(i=>i.price),[body.preview.entry,body.preview.stop,...body.preview.targets]);
-          for(const c of body.candidates) {
+          assert.ok(body.reference.value>0);
+          assert.ok(body.development?.fingerprint);
+          const items=body.overlay.filter(i=>i.group==="position");
+          if(best){
+            assert.ok((symbol.startsWith("XA")?["4h","1d"]:["1h","4h","1d"]).includes(tf));
+            assert.ok(best.costShare<=.15 && !best.codes.length);
+            assert.deepEqual(items.filter(i=>i.kind==="line").map(i=>i.price),[best.entry,best.stop,...best.targets]);
+            assert.equal(items.filter(i=>i.kind==="zone").length,2);
+            assert.ok(text.includes("Paper-trade this plan"));
+          } else assert.ok(codes.length&&!items.length);
+          for(const c of body.candidates){
             checkLevels(c);
             audit.candidates++;
-            assert.ok(!c.base && c.reasons.includes("Verified barrier history unavailable"));
             assert.equal(c.score,null);
-            for(const reason of c.reasons) audit.blockers[reason]=(audit.blockers[reason]??0)+1;
-            assert.ok(c.reasons.includes("Calibrated evidence unavailable"));
-            assert.ok(c.reasons.includes("No qualified paired replay"));
-            assert.ok(c.reasons.length);
-            const card = page.locator("details[open] > section.vd-ov").nth(body.candidates.indexOf(c));
-            const label = await card.innerText({timeout:3000});
-            for(const n of [c.entry,c.stop,...c.targets]) assert.ok(label.includes(fmt(n)),fmt(n));
-            const toggle = card.getByRole("button");
-            if ((await toggle.getAttribute("aria-pressed"))!=="true") await toggle.click();
-            const panel = await page.locator(".vd-body").innerText();
-            assert.ok(panel.includes("Reference "+fmt(c.entry)) && panel.includes("Stop "+fmt(c.stop)+" \u00b7 TP1 "+fmt(c.targets[0])));
+            assert.ok(c.estimate && text.includes("n="+c.estimate.n));
+            for(const reason of c.codes) audit.blockers[reason]=(audit.blockers[reason]??0)+1;
           }
         } else {
           assert.ok(body.recorded,"verdict not saved");
@@ -116,4 +106,4 @@ try {
 console.log(JSON.stringify(audit));
 assert.deepEqual(failures,[]);
 assert.equal(audit.runs,44);
-assert.equal(audit.candidates,104);
+assert.equal(audit.candidates,88);

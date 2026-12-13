@@ -39,6 +39,18 @@ try {
     assert.equal(checked.data.rows.length,1);
     assert.equal(checked.data.rows[0].pairs,trial.result.diagnostic.n);
     assert.equal(checked.invalid,422);
+    await details.locator("summary").first().click();
+    await group.getByText("4h",{exact:true}).click();
+    await page.waitForFunction(label=>document.body.innerText.includes(label+" 4h\nO "),symbol+" ·",{timeout:15000});
+    const response=page.waitForResponse(r=>r.url().endsWith("/api/analyze"));
+    await page.locator(".panel-head .vd-run").click();
+    const plan=await (await response).json();
+    assert.equal(plan.timeframe,"4h");
+    assert.ok(plan.saved && plan.chosen===null);
+    await page.locator(".tier-labels").getByText(plan.tier,{exact:true}).waitFor();
+    await page.locator(".tier-counts").getByText(/Journal fingerprint/).waitFor();
+    assert.ok((await page.locator(".vd-body").innerText()).includes("95% credible interval"));
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     assert.deepEqual(errors,[]);
     console.log(width,"11 intervals, verified evidence and invalid interval rejection");
     await page.close();
