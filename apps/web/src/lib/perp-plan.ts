@@ -13,7 +13,13 @@ export type Candidate = {
   id:string; side:"long"|"short"; kind:"market"|"limit"; entry:number; stop:number;
   targets:number[]; rr:number[]; costShare:number; score:PlanScore|null; reasons:string[];
 };
+export type ReplaySupport = {
+  trial:string; end:number; bars:number; pairs:number; days:number; folds:number[];
+  fills:number[]; guarded:number; active:number; funded:number; blockers:string[];
+};
 export type PaperPlan = {
+  replays?:ReplaySupport[];
+  geometry?:{tested:number; feasible:number; volatilityFloorATR:number|null};
   id:string; saved:boolean; asOf:number; symbol:string; timeframe:string; observed:number; verdict:string;
   context:Record<string,number|null>; offHours:boolean|null; calendar:string; regime:string; trend:string;
   levels:number[]; atr:number; sigma:number|null; candidates:Candidate[]; chosen:Candidate|null;

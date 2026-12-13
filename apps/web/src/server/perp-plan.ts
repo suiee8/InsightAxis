@@ -9,6 +9,7 @@ import { defaultPrecision, timeframeMs, toBars, type AnalyzeRequest, type Candle
 
 type Frame = {
   symbol:string; timeframe:string; observed:number; context:PaperPlan["context"]; models:ModelStatus[];
+  replays?:PaperPlan["replays"];
   barriers?:import("@/lib/perp-plan").Barrier[];
   series:Partial<Record<Timeframe,CandlesPayload>>; report:string|null; offHours:boolean|null; calendar:string;
 };
@@ -23,7 +24,7 @@ export function evaluateCandidate(input:Pick<Candidate,"id"|"side"|"kind"|"entry
   const rr = targets.map(t => sign*(t-entry)/risk);
   const costShare = .0012*(entry+targets[0]!)/Math.abs(targets[0]!-entry);
   const reasons:string[]=[];
-  if (!(risk>0 && stop>0 && targets.length===3 && rr.every((v,i)=>Number.isFinite(v) && v>(rr[i-1]??0)))) reasons.push("Invalid level order");
+  if (!(Number.isFinite(atr) && atr>0 && Number.isFinite(entry) && entry>0 && risk>0 && stop>0 && targets.every(t=>t>0) && targets.length===3 && rr.every((v,i)=>Number.isFinite(v) && v>(rr[i-1]??0)))) reasons.push("Invalid level order");
   if (risk<.5*atr || risk>5*atr) reasons.push("Outside ATR limits");
   if (rr[0]!<1) reasons.push("TP1 below 1R");
   if (!(costShare<=.25)) reasons.push("Costs above 25%");
@@ -45,7 +46,7 @@ export function layers(bars:Bar[], span:number, context:PaperPlan["context"], fo
   const last = bars.at(-1)!;
   const asOf = last.t;
   if (!(atr>0)) throw new AnalysisError("No measurable range in this window.",422);
-  const tick = context.tick ?? 10**-defaultPrecision(last.c);
+  const tick = context.tick && context.tick>0 && Number.isFinite(context.tick) ? context.tick : 10**-defaultPrecision(last.c);
   const round = (n:number) => Number((Math.round(n/tick)*tick).toPrecision(12));
   const items:OverlayItem[]=[];
   const facts = [hash(bars)];
@@ -101,7 +102,7 @@ export function layers(bars:Bar[], span:number, context:PaperPlan["context"], fo
       points:[0,n-1].map(i=>({t:recent[i]!.t,price:center(i)+edge,label:""}))});
   }
   line("state","wave",regime+" · "+trend,last.c);
-  if(forecast) for(const dir of [-1,1]) line("forecast","wave","Forecast band",last.c*(1+dir*forecast.sigma));
+
   const rows=new Map<string,Candidate>();
   for(const spec of entries) {
     const {side,kind}=spec;
@@ -112,7 +113,9 @@ export function layers(bars:Bar[], span:number, context:PaperPlan["context"], fo
     const protective=ordered.filter(x=>sign*(x-entry)<0).at(-1);
     const stops=protective?[protective-sign*.25*atr]:[];
     if(forecast) {
-      stops.push(entry-sign*entry*forecast.sigma);
+      const minimum=Math.max(.5*atr,entry*forecast.sigma);
+      const rawStop=(entry-sign*minimum)/tick;
+      stops.push((sign===1?Math.floor(rawStop):Math.ceil(rawStop))*tick);
       if(forecast.mae75) stops.push(entry-sign*forecast.mae75*atr);
     }
     const options=ordered.filter(x=>sign*(x-entry)>0);
@@ -132,18 +135,19 @@ export function layers(bars:Bar[], span:number, context:PaperPlan["context"], fo
 }
 
 export function ewma(bars:Bar[], span:number, close:number) {
-  const day=86400000;
-  let variance=0, days=0;
-  for(let i=1;i+287<bars.length;i++) {
-    if(bars[i]!.t%day || bars[i]!.t+day>close) continue;
+  const day=86400000, step=300000;
+  const end=Math.floor(close/day)*day;
+  const start=end-3*day-step;
+  const window=bars.filter(b=>b.t>=start && b.t<end);
+  if(window.length!==865 || window.some((b,i)=>b.t!==start+i*step || b.closed===false || !(b.c>0 && Number.isFinite(b.c))))
+    return {days:0,sigma:null};
+  let variance=0;
+  for(let i=1;i<865;i+=288) {
     let rv=0;
-    for(let j=i;j<i+288;j++) rv+=Math.log(bars[j]!.c/bars[j-1]!.c)**2;
-    variance=days ? .94*variance+.06*rv:rv;
-    days++;
+    for(let j=i;j<i+288;j++) rv+=Math.log(window[j]!.c/window[j-1]!.c)**2;
+    variance=i===1 ? rv : .94*variance+.06*rv;
   }
-  const latest=bars.at(-1);
-  const current=latest && latest.t+300000>=Math.floor(close/day)*day;
-  return {days,sigma:days && current && variance>0 ? Math.sqrt(variance*48*span/day):null};
+  return {days:3,sigma:variance>0 && Number.isFinite(variance) ? Math.sqrt(variance*48*span/day):null};
 }
 
 export function barrierLadder(price:number,atr:number,sigma:number|null,samples:Frame["barriers"],tf:string) {
@@ -179,6 +183,8 @@ export function summarizeLadder(rows:Candidate[]) {
   const reasons:string[]=[];
   const supported=rows.filter(row=>row.base?.bound);
   if(!chosen) {
+    if(rows.length && rows.every(row=>row.reasons.includes("Stop inside forecast distance")))
+      reasons.push("Every fixed one-ATR preview falls inside the required volatility distance.");
     if(!rows.some(row=>row.base)) reasons.push("Verified barrier history unavailable.");
     else if(!supported.length) reasons.push("No setup has enough comparable days for a net return interval.");
     else if(supported.every(row=>row.base!.bound![0]<=0))
@@ -228,9 +234,14 @@ export async function analyzePerp(req:AnalyzeRequest, clock:()=>number=Date.now)
   }, (packet,prepared)=>{
     regime=captureAnalysis(packet,prepared.atr,{timeframe:req.timeframe,bars},prepared.ctx.mtf??[],true).regime??"unavailable";
   }):null;
-  const layer=layers(bars,span,ctx,null,regime);
   const closed=last.t+span;
   const {sigma,days}=ewma(five,span,closed);
+  const layer=layers(bars,span,ctx,sigma ? {sigma,scores:{}} : null,regime);
+  const geometry={
+    tested:layer.candidates.length,
+    feasible:layer.candidates.filter(c=>c.reasons.every(r=>r==="Calibrated evidence unavailable")).length,
+    volatilityFloorATR:sigma ? last.c*sigma/layer.atr : null,
+  };
   const rows=barrierLadder(last.c,layer.atr,sigma,frame.barriers,req.timeframe);
   const decision=summarizeLadder(rows);
   const {preview,chosen}=decision;
@@ -246,13 +257,16 @@ export async function analyzePerp(req:AnalyzeRequest, clock:()=>number=Date.now)
   const recent=bars.slice(-20);
   const vol=recent.reduce((s,b)=>s+b.v,0);
   const taker=vol>0&&recent.every(b=>b.bv!=null)?2*recent.reduce((s,b)=>s+b.bv!,0)/vol-1:null;
-  const inputHash=hash(["M-A1",frame.series,frame.context,frame.calendar,frame.offHours,frame.report,engineFingerprint(),layer.candidates]);
+  const inputHash=hash(["isolated-replay-v1",frame.replays,geometry,frame.series,frame.context,frame.calendar,frame.offHours,frame.report,engineFingerprint(),layer.candidates]);
   const id=hash([req.symbol,req.timeframe,last.t,inputHash]);
   const plan:PaperPlan={...layer,id,saved:false,symbol:req.symbol,timeframe:req.timeframe,asOf:last.t,observed:frame.observed,
     verdict:decision.verdict,regime,context:{...ctx,taker},offHours:frame.offHours,calendar:frame.calendar,preview,ewmaDays:days,
     source:"Binance USD-M · closed candles",hash:inputHash,fingerprint:engineFingerprint(),n:bars.length,start:bars[0]!.t,
-    models:frame.models,report:frame.report,sigma,summary:verdict?.summary??null,
+    models:frame.models,replays:frame.replays,geometry,report:frame.report,sigma,summary:verdict?.summary??null,
     reasons:[...decision.reasons,
+      ...(!frame.replays?.length ? ["Verified replay support unavailable."] : []),
+      ...(bars.length<1000 ? ["Fewer than 1,000 closed chart bars."] : []),
+      ...(geometry.volatilityFloorATR!==null && geometry.volatilityFloorATR>5 ? ["The volatility floor exceeds the 5 ATR stop limit at the reference price."] : []),
       ...(!verdict?["The engine needs more closed bars for Elliott Wave and indicator context."]:[])],
     overlay:[...layer.overlay,...(verdict?.overlay??[]).filter(x=>["ew","patterns"].includes(x.group))]};
   const receipt=await fetch(internalApi()+quant+"snapshot",{method:"POST",headers:{...authHeaders(),"content-type":"application/json"},

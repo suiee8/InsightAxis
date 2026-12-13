@@ -15,7 +15,7 @@ from ..market_scope import require_active_market
 from ..metals_session import CALENDAR, underlying_off_hours
 from ..security import require_token
 from ..timeframes import Timeframe, last_closed_open
-from . import development_models, manual_perp
+from . import manual_perp, replay_support
 from . import perp_models as perp
 from .quant_research import research_summary
 from .quant_studies import INTERVALS, MAX_LOCAL_BYTES
@@ -144,6 +144,13 @@ def _frame_window(tf: Timeframe, primary: Timeframe, now: int, settle_ms: int):
     return max(perp.EARLIEST, end - (limit - 1) * tf.ms), end, limit
 
 
+def _decision_window(tf: Timeframe, primary: Timeframe, now: int, settle_ms: int):
+    # Anchor every context series to the primary decision. A newer partial
+    # context bar can neither leak into nor invalidate that decision.
+    closed = last_closed_open(primary, now, settle_ms) + primary.ms
+    return _frame_window(tf, primary, closed, 0)
+
+
 @router.post("/warm", dependencies=[Guard])
 async def warm(request: Request, symbol: str, timeframe: Timeframe):
     _scope(symbol, timeframe)
@@ -155,13 +162,15 @@ async def warm(request: Request, symbol: str, timeframe: Timeframe):
         state.plan_context = {}
         state.plan_warm = {}
     key = (symbol, timeframe)
-    if now - state.plan_warm.get(key, 0) < 30_000:
+    prior = state.plan_warm.get(key, 0)
+    settle = state.providers["binance"].settle_ms
+    if now - prior < 30_000 and last_closed_open(timeframe, prior, settle) == last_closed_open(timeframe, now, settle):
         return {"status": "recent"}
     state.plan_warm[key] = now
     provider = state.providers["binance"]
 
     async def refresh(tf):
-        since, end, limit = _frame_window(tf, timeframe, now, provider.settle_ms)
+        since, end, limit = _decision_window(tf, timeframe, now, provider.settle_ms)
         if since <= end:
             await state.history.get("binance", symbol, tf, since=since, end=end, limit=limit)
 
@@ -200,7 +209,7 @@ async def frame(request: Request, symbol: str, timeframe: Timeframe):
     now = int(time.time() * 1000)
     series = {}
     for tf in _intervals(timeframe):
-        start, end, limit = _frame_window(tf, timeframe, now, state.providers["binance"].settle_ms)
+        start, end, limit = _decision_window(tf, timeframe, now, state.providers["binance"].settle_ms)
         if start > end:
             continue
         bars = await state.store.aread("binance", symbol, tf.value, start, end, limit)
@@ -221,7 +230,6 @@ async def frame(request: Request, symbol: str, timeframe: Timeframe):
     info = getattr(state, "plan_context", {}).get(symbol, {})
     if not 0 <= now - info.get("observed", 0) <= 300_000:
         info = {}
-    root = settings.quant_research_dir or settings.data_dir / "quant-research"
     return {
         "symbol": symbol,
         "timeframe": timeframe,
@@ -230,7 +238,7 @@ async def frame(request: Request, symbol: str, timeframe: Timeframe):
         "context": info,
         "offHours": underlying_off_hours(symbol, now),
         "calendar": CALENDAR,
-        **await asyncio.to_thread(development_models.status, root, symbol, timeframe.value),
+        **await asyncio.to_thread(replay_support.status, symbol, timeframe.value),
     }
 
 
@@ -247,7 +255,7 @@ class JournalSnapshot(BaseModel):
 def save_snapshot(request: Request, row: JournalSnapshot):
     _scope(row.symbol, row.timeframe)
     now = int(time.time() * 1000)
-    if not 0 <= now - row.captured < 60_000 or row.body.get("report") not in (None, perp.REPORT, development_models.REPORT):
+    if not 0 <= now - row.captured < 60_000 or row.body.get("report") not in (None, perp.REPORT, replay_support.REPORT):
         raise HTTPException(422, "Snapshot expired or unknown.")
     if (
         row.body.get("chosen") is not None

@@ -6,7 +6,7 @@ const page = await browser.newPage();
 // Run against a local live instance. Analyze saves ordinary verdicts and snapshots.
 const failures = [];
 const perpsOnly = process.argv.includes("--perps");
-const audit = {runs:0, candidates:0, intervals:0, nonpositive:0, below55:0, incomplete:0, blockers:{}};
+const audit = {runs:0, candidates:0, structural:0, feasible:0, overCap:0, blockers:{}};
 
 const minutes = {"3m":3,"30m":30,"2h":120,"6h":360,"12h":720,"1m":1, "5m":5, "15m":15, "1h":60, "4h":240, "1d":1440};
 function checkLevels(c) {
@@ -54,6 +54,16 @@ try {
         if (req.paperPlan) {
           audit.runs++;
           assert.ok(body.report && body.models.every(m=>m.status!=="enabled"));
+          assert.ok(body.replays.length>0 && body.replays.every(r=>r.guarded===0 && r.blockers.length));
+          assert.ok(text.includes("comparable pairs") && text.includes("Structure and volatility checks"));
+          assert.equal(body.verdict,"No trade");
+          assert.ok(body.geometry.feasible<=body.geometry.tested);
+          audit.structural+=body.geometry.tested;
+          audit.feasible+=body.geometry.feasible;
+          if(body.geometry.volatilityFloorATR>5) audit.overCap++;
+          assert.ok(Math.abs(body.geometry.volatilityFloorATR-body.preview.entry*body.sigma/body.atr)<1e-8);
+          console.log("SUPPORT",JSON.stringify({symbol,tf,asOf:body.asOf,bars:body.n,report:body.report,ids:body.replays.map(r=>r.trial),...body.geometry,
+            reasons:body.candidates.map(c=>c.reasons)}));
           assert.ok(body.sigma>0 && body.ewmaDays===3, "Missing complete UTC volatility history");
           assert.equal(body.candidates.length,["5m","15m"].includes(tf)?4:2);
           assert.ok(body.preview && text.includes("Preview"));
@@ -67,22 +77,8 @@ try {
           for(const c of body.candidates) {
             checkLevels(c);
             audit.candidates++;
-            if (["1m","3m","30m","2h","6h","12h"].includes(tf)) {
-              assert.ok(!c.base && c.reasons.includes("Verified barrier history unavailable"));
-              assert.ok(c.reasons.includes("No qualified paired replay"));
-            } else {
-              assert.ok(c.base?.trial && c.base.n>0);
-              assert.equal(c.base.side,c.side);
-              assert.equal(c.base.multiple,c.multiple);
-              if(c.base.bound) {
-                audit.intervals++;
-                if(c.base.bound[0]<=0) audit.nonpositive++;
-                assert.ok(c.base.bound[0]<=c.base.expected && c.base.expected<=c.base.bound[1]);
-                assert.ok(body.preview.base.bound[0]>=c.base.bound[0]);
-              }
-              if(c.base.probability<.55) audit.below55++;
-              if(c.base.reason.includes("incomplete")) audit.incomplete++;
-            }
+            assert.ok(!c.base && c.reasons.includes("Verified barrier history unavailable"));
+            assert.equal(c.score,null);
             for(const reason of c.reasons) audit.blockers[reason]=(audit.blockers[reason]??0)+1;
             assert.ok(c.reasons.includes("Calibrated evidence unavailable"));
             assert.ok(c.reasons.includes("No qualified paired replay"));

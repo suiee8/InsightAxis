@@ -44,14 +44,25 @@ it("keeps favorable descriptive history separate from calibrated approval",()=>{
   expect(sparse.reasons[0]).toContain("comparable days");
 });
 
-it("only consumes fully matured UTC days of five-minute returns",()=>{
+it("requires three complete UTC days and the preceding five-minute close",()=>{
   const day=86400000;
-  const bars=Array.from({length:577},(_,i)=>({t:day+(i-1)*300000,o:1,h:2,l:1,c:1+i*.0001,v:1,closed:true}));
-  const first=ewma(bars,300000,2*day);
-  expect(first.days).toBe(1);
+  const bars=Array.from({length:1153},(_,i)=>({t:day+(i-1)*300000,o:1,h:2,l:1,c:1+i*.0001,v:1,closed:true}));
+  expect(ewma(bars,300000,2*day).sigma).toBeNull();
+  const first=ewma(bars,300000,4*day);
+  expect(first.days).toBe(3);
   expect(first.sigma).toBeGreaterThan(0);
-  bars[330]!.c=9999;
-  expect(ewma(bars,300000,2*day)).toEqual(first);
+  bars[900]!.c=9999;
+  expect(ewma(bars,300000,4*day)).toEqual(first);
+  expect(ewma(bars.slice(1),300000,4*day).sigma).toBeNull();
+  bars[280]!.t+=300000;
+  expect(ewma(bars,300000,4*day).sigma).toBeNull();
+});
+
+it("distinguishes a volatility-distance rejection from absent model evidence",()=>{
+  const rows=barrierLadder(100,1,.03,[],"1m");
+  expect(summarizeLadder(rows).reasons.join(" ")).toContain("volatility distance");
+  expect(rows.every(row=>row.reasons.includes("Calibrated evidence unavailable"))).toBe(true);
+  expect(summarizeLadder(barrierLadder(100,4,.03,[],"1m")).reasons.join(" ")).not.toContain("volatility distance");
 });
 
 it("keeps cached context and receipt writes server-side",()=>{

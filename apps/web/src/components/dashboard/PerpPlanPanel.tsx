@@ -62,7 +62,16 @@ export function PerpPlanPanel({plan:p,chart}:{plan:PaperPlan;chart:string}) {
     <h3>{p.reasons[0]?.startsWith("No trade")?p.reasons[0]:p.verdict} · {p.timeframe}</h3>
     <p>{p.reasons.filter(reason=>!reason.startsWith("No trade")).join(" ")}</p>
     {p.preview?.base?.bound && <p>Best historical lower bound {fmt(p.preview.base.bound[0])} R after costs · {p.preview.base.matched} comparable outcomes.</p>}
-    <h3>Why this plan</h3>
+    {p.geometry && <p>Structure and volatility checks · {p.geometry.feasible} of {p.geometry.tested} setups passed price and cost checks.
+      {" "}Minimum stop at the reference price {fmt(p.geometry.volatilityFloorATR)} ATR. These checks do not establish an edge.</p>}
+    {p.replays?.map(r=><details key={r.trial}>
+      <summary>{r.pairs} comparable pairs · through {new Date(r.end-1).toISOString().slice(0,10)} UTC</summary>
+      <p>{r.bars} continuous bars · {r.days} occupied days · {r.folds.join(" / ")} pairs by block.</p>
+      <p>Reference / volatility-stop fills {r.fills.join(" / ")} · Guarded fills {r.guarded} · Funded active windows {r.funded} of {r.active}.</p>
+      <p>{r.blockers.join(". ")}</p>
+      <p>Replay {r.trial}</p>
+    </details>)}
+    <h3>Market context</h3>
     <p>Context only · {p.trend} trend, {p.regime} ADX regime. ATR {fmt(p.atr)}. EWMA volatility over 48 bars {percent(p.sigma)} from {p.ewmaDays} complete UTC days of 5m returns.</p>
     <p>Key levels {p.levels.slice(0,6).map(fmt).join(" · ")||"unavailable"}</p>
     <p>Funding {percent(ctx.funding_rate)} · Open interest {fmt(ctx.open_interest)} · Long/short accounts {fmt(ctx.long_short)} · Taker imbalance {percent(ctx.taker)}</p>

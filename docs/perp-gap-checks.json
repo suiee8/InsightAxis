@@ -1,0 +1,668 @@
+{
+  "metrics": [
+    {
+      "symbol": "BTCUSDT",
+      "day": "2026-11-01",
+      "sha256": "d093c27c80bc44881e248a57b36328b5190f052bbed85021727013059c9397dc",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 34,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "BTCUSDT",
+      "day": "2026-11-02",
+      "sha256": "7cda16620689377816eb6f774049c6f156e9528ffdbb423ad25e4535ca8796d0",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 33,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "BTCUSDT",
+      "day": "2026-11-03",
+      "sha256": "2d4d0dc076d1f1520bbf802d78b038667484cdb3f0c4c3b491a0a7194914a136",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 28,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "BTCUSDT",
+      "day": "2026-11-04",
+      "sha256": "07d263a7ce91c54e1f95e0daca46cc4187946a85e3c412570c1aef010fc9a445",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 26,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "BTCUSDT",
+      "day": "2026-11-05",
+      "sha256": "e6f82a426f535b4b2f91e799dde6ddd721fd5cd4876ebbe63ae41bffb0919a9f",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 22,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "BTCUSDT",
+      "day": "2026-11-06",
+      "sha256": "39c0dacdb2597a93ebc04fdb771a66eb84475e5ee00c82f36d27a05df8c0ca0b",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 11,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "BTCUSDT",
+      "day": "2026-11-07",
+      "sha256": "e71a168b7c2c6d53fd6bcb54187758151c0e20fd618c93fa4faa6d3be3a5b9de",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 26,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "BTCUSDT",
+      "day": "2026-11-08",
+      "sha256": "c06b6ab64fd954b75674f64f0a4ecd7830e9a3d9ed0dc4222c3ac65bb4c4bd7b",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 29,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "BTCUSDT",
+      "day": "2026-11-09",
+      "sha256": "28ffa40d89d8e3114a05b6d9b1b7b43907bb4f68cb2d7c6440b3b62a3f4c5b3d",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 22,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "BTCUSDT",
+      "day": "2026-11-10",
+      "sha256": "ca6b3e372248ec3f47a19305f94913107116276682435dcb9ba886be69985edd",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 36,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "BTCUSDT",
+      "day": "2026-11-11",
+      "sha256": "3a0a3848019e547d1648eaf736dbb8db42441594dc4f901411b5ebc248836e9e",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 26,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "BTCUSDT",
+      "day": "2026-11-12",
+      "sha256": "eeefef2dca986ae6fc944b805221a0d42c877c71d7b0ded21366f2bf40e3b002",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 41,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "ETHUSDT",
+      "day": "2026-11-01",
+      "sha256": "c15bb7078c024097d9b54eafce3e28fab2e1fc673209c4446019eb570074e629",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 36,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "ETHUSDT",
+      "day": "2026-11-02",
+      "sha256": "e3c20cd19b60e3ca25d1405e42ffafe99a8197fe3bb92f29064df033ea364b5b",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 38,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "ETHUSDT",
+      "day": "2026-11-03",
+      "sha256": "6021a5618102ef1bc97b51c5f899441ca9ade12b8711f6717538830e1dc55c3c",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 27,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "ETHUSDT",
+      "day": "2026-11-04",
+      "sha256": "5cf53f6e0fd57eb6a215200df81e2dc26ca0c1c06487c5b7be896e26b7187a7b",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 31,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "ETHUSDT",
+      "day": "2026-11-05",
+      "sha256": "d35c7b3df978704b872afedec8bad53d1d13a549da21699ca3b0ddf4b1312ee5",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 22,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "ETHUSDT",
+      "day": "2026-11-06",
+      "sha256": "6b31f01ddd59e4bc9aee29f8abf6a49b5336a0f7cfee28abbc2c82f7a74346db",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 12,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "ETHUSDT",
+      "day": "2026-11-07",
+      "sha256": "911be0738cbd77618670fc4546bc7b64a497d14ec60fa7a849dbd33c854ad966",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 23,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "ETHUSDT",
+      "day": "2026-11-08",
+      "sha256": "1f506297104dd1beda48e086a1f7cd1efc1dd8246f61c891cfc229703d098cc1",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 27,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "ETHUSDT",
+      "day": "2026-11-09",
+      "sha256": "2b2d42987f57589b72fc2e2b520c1957b87152097092fd9df6f4a0abc0e620e8",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 23,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "ETHUSDT",
+      "day": "2026-11-10",
+      "sha256": "3706d42f35a010c5b6b75ab3b17bbc971a7b7ea8c15a98170783189327e8e9c0",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 39,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "ETHUSDT",
+      "day": "2026-11-11",
+      "sha256": "3086d3a729eaa59cff26f390834fac5f8d473899f9404f294ecda03f385c6311",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 28,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "ETHUSDT",
+      "day": "2026-11-12",
+      "sha256": "ca1594e3a9329473dfa1dd15ef8b5c9bde69601a947c3280342c5ef126d1a389",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 42,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "XAUUSDT",
+      "day": "2026-11-01",
+      "sha256": "f8a0265e78ce49bb4190c4a118e76ad9a7336bcc7a15d8b2ca926c8145555969",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 31,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "XAUUSDT",
+      "day": "2026-11-02",
+      "sha256": "05195ba5af691af4a9c5d3a8f4f9dac6109c1084aa8b599f41b74ee6db2f8dc9",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 32,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "XAUUSDT",
+      "day": "2026-11-03",
+      "sha256": "b06e08fe368601b449286e87ccc611cdeb38f616ed438681a295d091013e1193",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 26,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "XAUUSDT",
+      "day": "2026-11-04",
+      "sha256": "759815220ab3d9845e4b32f7f8b8b862a2a8515d2b4acc2a2a1541ec4b513d46",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 25,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "XAUUSDT",
+      "day": "2026-11-05",
+      "sha256": "1c157d04bb1d97a19bf5cbfec4ea342d8647c1cc0defd4a79e5f3f42ed7dd4da",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 23,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "XAUUSDT",
+      "day": "2026-11-06",
+      "sha256": "b5821a8f3d164c1bd5b8cbbbfdb36b7f7f2834123f64dbd40b98f1f106b6568d",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 10,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "XAUUSDT",
+      "day": "2026-11-07",
+      "sha256": "0ad846715b9d6b3e73576ba33209286cba3dfef9be6409fca72043044e3c0da7",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 23,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "XAUUSDT",
+      "day": "2026-11-08",
+      "sha256": "d5a4199a21159678110a95982bff5a5475ae9b20858eb603cca486e402008eb7",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 26,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "XAUUSDT",
+      "day": "2026-11-09",
+      "sha256": "91c955d0457b7d23b4ae27b73b923966494efe7de0f5cc0c736a47f9ad7537fb",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 23,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "XAUUSDT",
+      "day": "2026-11-10",
+      "sha256": "a9d37142a04f651d54c8c8abd52dd01f71596c0587a7543b85fac0941e032cdf",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 38,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "XAUUSDT",
+      "day": "2026-11-11",
+      "sha256": "e52aa21236a459e3765b70b42ffa5b6f73eebb28e6c2ebaf46fbc3b5c305c39d",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 24,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "XAUUSDT",
+      "day": "2026-11-12",
+      "sha256": "2f6d51b271aae839a53623d0c7f49099c0a45653900c2c75770dfd8df6626305",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 46,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "XAGUSDT",
+      "day": "2026-11-01",
+      "sha256": "ee1c9362e6590dff0b8dccc1472798398c4f165a80864dc50b41c4a5704d4b12",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 39,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "XAGUSDT",
+      "day": "2026-11-02",
+      "sha256": "bd2d87ba400ae45ed2b6a21b72ab8aa9b9ea8968ff6688b807fbc37881048249",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 37,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "XAGUSDT",
+      "day": "2026-11-03",
+      "sha256": "e5f9fc44c0a99bfcce7d0c5c9c7456aa02b97714df25ff0f54dad085c5b4c322",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 25,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "XAGUSDT",
+      "day": "2026-11-04",
+      "sha256": "66ea446433a7334f507a0dba56a555f32bab97dbe7752d6d6c531463a3249931",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 23,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "XAGUSDT",
+      "day": "2026-11-05",
+      "sha256": "30ab2256a09d119638b1fca3cfccf9571abbc987d0643fc3b983679590fe54c2",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 23,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "XAGUSDT",
+      "day": "2026-11-06",
+      "sha256": "b360ad00e043b5dcfb9c11a8568e14403a4c1fce52dfa9170bed75db2678a68b",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 12,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "XAGUSDT",
+      "day": "2026-11-07",
+      "sha256": "79ff08ccc6f87df1226835a8264d8d6c801b46dc13a941ad680a590694b15be1",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 23,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "XAGUSDT",
+      "day": "2026-11-08",
+      "sha256": "91ab8f2d649ebcbc2718daacb2d78a288f32f294cd8ea1ada6b54401f5da9c30",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 24,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "XAGUSDT",
+      "day": "2026-11-09",
+      "sha256": "1b976b788314eb7bd8cea4022fb889a3fd565b42237c164c0118f62c7351e8c9",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 23,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "XAGUSDT",
+      "day": "2026-11-10",
+      "sha256": "b8b6fadb5ad67e1696938c9508b9a7b112d9234fb8e2027d9396a1c8e5cea9f9",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 33,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "XAGUSDT",
+      "day": "2026-11-11",
+      "sha256": "051b36c4e1af57ccf6305246ca12c04dbcd38620ca78638643185016e4f87ff7",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 27,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "XAGUSDT",
+      "day": "2026-11-12",
+      "sha256": "bcc43c1768d54d3f2307b31dc79d502169f640e6cf9a42a3845ed9a2a200ae22",
+      "rows": 288,
+      "zero": [],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 40,
+      "malformed": 0,
+      "staged": false
+    },
+    {
+      "symbol": "XAGUSDT",
+      "day": "2026-12-12",
+      "sha256": "3d8b41c488af5ac06f97807d0543ac4fbb2b724303509cb0f166ed8c787495d2",
+      "rows": 288,
+      "zero": [
+        "2026-12-12 20:20:00"
+      ],
+      "aligned": false,
+      "unique": 288,
+      "backward_steps": 25,
+      "malformed": 0,
+      "staged": false
+    }
+  ],
+  "silver": [
+    {
+      "day": "2026-11-08",
+      "hashes": {
+        "1m": "4d1c7cc68f93dea3ce185e8fa2640d1eb16ad7cb13b17b3c599583a2078d9046",
+        "3m": "73a0957151ef85bcff4777256b943d59e340af4b2f45d7749199d2bc54f51434",
+        "5m": "e60edd8ee7fc93c9d9728e93e0026e7dae817b4558b770648e829555c9f46c16"
+      },
+      "conflicts": {
+        "3m": [
+          1794121200000,
+          1794164940000,
+          1794165120000
+        ],
+        "5m": [
+          1794110100000,
+          1794114300000,
+          1794121200000
+        ]
+      }
+    },
+    {
+      "day": "2026-11-29",
+      "hashes": {
+        "1m": "e64d399415081cbefc092b414c3eac8a3517af972e3b1627cd1591aac6b21e2e",
+        "3m": "7a59f91ea0169812d024ee5bb9935852694a9d9e85f802ea82d24b85b67b905a",
+        "5m": "8e83a0cbfad6f4d679eae93b27435374722a0dead6abdf6203baa9fe74174f6a"
+      },
+      "conflicts": {
+        "3m": [
+          1795924980000
+        ],
+        "5m": []
+      }
+    },
+    {
+      "day": "2026-12-06",
+      "hashes": {
+        "1m": "586d138b5d3fdd14c5fb8bf897d59c8b65535f9cf283413b7a4603b1d8b611e7",
+        "3m": "c8b85d5ac0763b1eb14f9873ae98de78d156ee1f39ec66863e9b8807907d2549",
+        "5m": "936a31c700e542dfd5a9920c863a54acde7ab59478f7be0c5c2aa2eea8671bcb"
+      },
+      "conflicts": {
+        "3m": [
+          1796578560000
+        ],
+        "5m": []
+      }
+    },
+    {
+      "day": "2026-12-12",
+      "hashes": {
+        "1m": "ce68b912141bdc51c950faf51eb9d06ba4437526733dab33f12018edee164b62",
+        "3m": "42c40ed83dc7dcff2cf88073736eac7702dc8541c5418d73b0b7b46b0d7c8e87",
+        "5m": "b23f6ce65dcfed06f8dc8e95883e57358ab1a5c4465d3676dfb5a8bb6920085f"
+      },
+      "conflicts": {
+        "3m": [
+          1797075360000,
+          1797076080000,
+          1797098220000,
+          1797100380000,
+          1797103620000,
+          1797104160000,
+          1797106680000,
+          1797111180000,
+          1797111360000
+        ],
+        "5m": [
+          1797109500000
+        ]
+      }
+    }
+  ]
+}

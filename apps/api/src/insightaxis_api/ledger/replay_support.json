@@ -1,0 +1,1268 @@
+{
+  "BTCUSDT/12h": [
+    {
+      "active": 0,
+      "bars": 84,
+      "days": 0,
+      "end": 1797120000000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "8a276a68e23def52234ef1e4ba194b00233c37c60d9e9dbf34769247ef2654d2"
+    }
+  ],
+  "BTCUSDT/15m": [
+    {
+      "active": 4,
+      "bars": 3936,
+      "days": 31,
+      "end": 1797033600000,
+      "fills": [
+        4,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        59
+      ],
+      "funded": 4,
+      "guarded": 0,
+      "pairs": 59,
+      "trial": "cd8fd8acc3ffeeb9d01460f261cb7e12b0230b6195cdcf10d1f2dbf39c7eafd1"
+    },
+    {
+      "active": 28,
+      "bars": 23328,
+      "days": 278,
+      "end": 1740787200000,
+      "fills": [
+        28,
+        4
+      ],
+      "folds": [
+        234,
+        173,
+        133
+      ],
+      "funded": 28,
+      "guarded": 0,
+      "pairs": 540,
+      "trial": "4c2e74e7782417db811a6026b5df26c134d6a8f7eec425cfc01fe6647595617e"
+    }
+  ],
+  "BTCUSDT/1d": [
+    {
+      "active": 0,
+      "bars": 41,
+      "days": 0,
+      "end": 1797033600000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "369be9871749873ae0ec570dcee0d9778f38651c316f8e9082c9732fdfd3d690"
+    },
+    {
+      "active": 0,
+      "bars": 974,
+      "days": 0,
+      "end": 1740787200000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "cba7dabf71d4622d8d8539323c5ca6f146a820a8c6d7c3992b2cdc526fd9f6af"
+    },
+    {
+      "active": 0,
+      "bars": 42,
+      "days": 0,
+      "end": 1797120000000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "811f6ae6d8a4c6d39087604002a4a1d0a905d82c7479c99010c4313137934c6f"
+    }
+  ],
+  "BTCUSDT/1h": [
+    {
+      "active": 0,
+      "bars": 984,
+      "days": 0,
+      "end": 1797033600000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "ec5559e134eaf9a44e1d5be6b3f4b51c77776b51343a0f5b1d443dc01d596b6b"
+    },
+    {
+      "active": 18,
+      "bars": 23376,
+      "days": 109,
+      "end": 1740787200000,
+      "fills": [
+        18,
+        0
+      ],
+      "folds": [
+        58,
+        42,
+        9
+      ],
+      "funded": 18,
+      "guarded": 0,
+      "pairs": 109,
+      "trial": "21ac87fba414c85102395d9cc73525362b647308db26169942d012dcce0ae379"
+    }
+  ],
+  "BTCUSDT/1m": [
+    {
+      "active": 3,
+      "bars": 60480,
+      "days": 38,
+      "end": 1797120000000,
+      "fills": [
+        3,
+        1
+      ],
+      "folds": [
+        0,
+        0,
+        1115
+      ],
+      "funded": 3,
+      "guarded": 0,
+      "pairs": 1115,
+      "trial": "14106d57442db221eca45693e8194c6e64392556933bd3c726bde433263f9cbe"
+    }
+  ],
+  "BTCUSDT/2h": [
+    {
+      "active": 0,
+      "bars": 504,
+      "days": 0,
+      "end": 1797120000000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "34a5ac076251ece3386a170610c33f26dd94116d740f59cd954f75e536cfcf56"
+    }
+  ],
+  "BTCUSDT/30m": [
+    {
+      "active": 1,
+      "bars": 2016,
+      "days": 20,
+      "end": 1797120000000,
+      "fills": [
+        1,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        20
+      ],
+      "funded": 1,
+      "guarded": 0,
+      "pairs": 20,
+      "trial": "057099a7ad9f9ed1b3c659ad2c973066d214ce556537ae7d13a9a199977e8bd0"
+    }
+  ],
+  "BTCUSDT/3m": [
+    {
+      "active": 4,
+      "bars": 20160,
+      "days": 38,
+      "end": 1797120000000,
+      "fills": [
+        4,
+        1
+      ],
+      "folds": [
+        0,
+        0,
+        371
+      ],
+      "funded": 4,
+      "guarded": 0,
+      "pairs": 371,
+      "trial": "bd79aaf11001da5198b2f1820880c0e35e2e2743909db1c3e32ca9b694d5cb62"
+    }
+  ],
+  "BTCUSDT/4h": [
+    {
+      "active": 0,
+      "bars": 246,
+      "days": 0,
+      "end": 1797033600000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "48714dad1ed8d23b396fe79f833ab02a52679f4ded27a3769733e61e0b4d158c"
+    },
+    {
+      "active": 6,
+      "bars": 5844,
+      "days": 33,
+      "end": 1740787200000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        20,
+        0,
+        13
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 33,
+      "trial": "776bba4954395b850bcb70fe5c7e5abfa5d8e4b02031b228cbb72a8ca86865c4"
+    }
+  ],
+  "BTCUSDT/5m": [
+    {
+      "active": 8,
+      "bars": 11808,
+      "days": 38,
+      "end": 1797033600000,
+      "fills": [
+        8,
+        1
+      ],
+      "folds": [
+        0,
+        0,
+        220
+      ],
+      "funded": 8,
+      "guarded": 0,
+      "pairs": 220,
+      "trial": "35a9d0d0de3ce856f88afcb5ef39ff68ba00c30aaf2e1915114b781ca3122dab"
+    },
+    {
+      "active": 27,
+      "bars": 69984,
+      "days": 292,
+      "end": 1740787200000,
+      "fills": [
+        26,
+        4
+      ],
+      "folds": [
+        704,
+        522,
+        482
+      ],
+      "funded": 27,
+      "guarded": 0,
+      "pairs": 1708,
+      "trial": "fa7f3a17f64b243fa51c0f5d26b11d6b0dbb938d1b008f0f91fed426e63673e7"
+    }
+  ],
+  "BTCUSDT/6h": [
+    {
+      "active": 0,
+      "bars": 168,
+      "days": 0,
+      "end": 1797120000000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "0b9a7bf22b7ca175036350cba3690ae090dd2b1a279b371528bb343b428c6157"
+    }
+  ],
+  "ETHUSDT/12h": [
+    {
+      "active": 0,
+      "bars": 84,
+      "days": 0,
+      "end": 1797120000000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "9cb2f154ea22b5a114e29860b266ce6b26050fda6163b7380c7edb7c68973f0b"
+    }
+  ],
+  "ETHUSDT/15m": [
+    {
+      "active": 6,
+      "bars": 3936,
+      "days": 31,
+      "end": 1797033600000,
+      "fills": [
+        6,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        59
+      ],
+      "funded": 6,
+      "guarded": 0,
+      "pairs": 59,
+      "trial": "a091892353d78789c910aff14289d72c601e4f5d81ae1b7dd2336c3db8c7cdc8"
+    },
+    {
+      "active": 46,
+      "bars": 23328,
+      "days": 278,
+      "end": 1740787200000,
+      "fills": [
+        46,
+        2
+      ],
+      "folds": [
+        234,
+        173,
+        133
+      ],
+      "funded": 46,
+      "guarded": 0,
+      "pairs": 540,
+      "trial": "4c5499e280604b71db7ef94b30e96bc1bf8808ac7274cb40c1d1e022db3173f5"
+    }
+  ],
+  "ETHUSDT/1d": [
+    {
+      "active": 0,
+      "bars": 41,
+      "days": 0,
+      "end": 1797033600000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "2d2a6d7e67b468f79a64a125f1c1f0d7c20f3e5b3e419ee3d6a7812d2c8395cd"
+    },
+    {
+      "active": 0,
+      "bars": 397,
+      "days": 0,
+      "end": 1740787200000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "ce6d3b27ef94929eea802e968dbce57e02b522e1ff053bf2ee1186e84d4eb44e"
+    },
+    {
+      "active": 0,
+      "bars": 42,
+      "days": 0,
+      "end": 1797120000000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "49d64098836c2d54c0d04002f1a584f56427370591927189338b768dd1e21aa9"
+    }
+  ],
+  "ETHUSDT/1h": [
+    {
+      "active": 0,
+      "bars": 984,
+      "days": 0,
+      "end": 1797033600000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "a3aaac390e8403e1f4cf3ca8e8af6af23c54ba0b4778c2b551f7e43927771468"
+    },
+    {
+      "active": 15,
+      "bars": 9528,
+      "days": 109,
+      "end": 1740787200000,
+      "fills": [
+        14,
+        1
+      ],
+      "folds": [
+        58,
+        42,
+        9
+      ],
+      "funded": 15,
+      "guarded": 0,
+      "pairs": 109,
+      "trial": "a5294252d31c6c8260d8f7de52acd68ebc7eea4afed8ed4bd98c8c2681c6b958"
+    }
+  ],
+  "ETHUSDT/1m": [
+    {
+      "active": 2,
+      "bars": 60480,
+      "days": 38,
+      "end": 1797120000000,
+      "fills": [
+        1,
+        1
+      ],
+      "folds": [
+        0,
+        0,
+        1115
+      ],
+      "funded": 2,
+      "guarded": 0,
+      "pairs": 1115,
+      "trial": "6609b84e823725efbb3a052440b97e382c3e88683ab2ba9e962cfd56cc9c4338"
+    }
+  ],
+  "ETHUSDT/2h": [
+    {
+      "active": 0,
+      "bars": 504,
+      "days": 0,
+      "end": 1797120000000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "c2397d5680a1d81dd4916bb4a6119b01d4a6b6347f28fe5d3696a2847d821a2a"
+    }
+  ],
+  "ETHUSDT/30m": [
+    {
+      "active": 4,
+      "bars": 2016,
+      "days": 20,
+      "end": 1797120000000,
+      "fills": [
+        4,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        20
+      ],
+      "funded": 4,
+      "guarded": 0,
+      "pairs": 20,
+      "trial": "cb7cb4d66a2c536e41b8bf3ed78d348cf090a175b4c47533a25410e5e7898022"
+    }
+  ],
+  "ETHUSDT/3m": [
+    {
+      "active": 7,
+      "bars": 20160,
+      "days": 38,
+      "end": 1797120000000,
+      "fills": [
+        7,
+        1
+      ],
+      "folds": [
+        0,
+        0,
+        371
+      ],
+      "funded": 7,
+      "guarded": 0,
+      "pairs": 371,
+      "trial": "e9b165c3eac9aa48b87059091d3e75f4333673014c0ca246308d80940f221593"
+    }
+  ],
+  "ETHUSDT/4h": [
+    {
+      "active": 0,
+      "bars": 246,
+      "days": 0,
+      "end": 1797033600000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "429add9e02d5c4008d1a94fec15ddca765802b88f5187c376555bbe17a5d8ca3"
+    },
+    {
+      "active": 5,
+      "bars": 2382,
+      "days": 35,
+      "end": 1740787200000,
+      "fills": [
+        1,
+        0
+      ],
+      "folds": [
+        19,
+        0,
+        16
+      ],
+      "funded": 1,
+      "guarded": 0,
+      "pairs": 35,
+      "trial": "7c3ab2ddbedf7bfa6cbeda9c63f37b964bfbbbe8d42f9be7f9b82de631b5788a"
+    }
+  ],
+  "ETHUSDT/5m": [
+    {
+      "active": 5,
+      "bars": 11808,
+      "days": 38,
+      "end": 1797033600000,
+      "fills": [
+        5,
+        1
+      ],
+      "folds": [
+        0,
+        0,
+        220
+      ],
+      "funded": 5,
+      "guarded": 0,
+      "pairs": 220,
+      "trial": "f36946f356c137aa1ccee1630db4f643575fac8879fb24c829daea6df737aa53"
+    },
+    {
+      "active": 45,
+      "bars": 69984,
+      "days": 292,
+      "end": 1740787200000,
+      "fills": [
+        44,
+        9
+      ],
+      "folds": [
+        704,
+        522,
+        482
+      ],
+      "funded": 45,
+      "guarded": 0,
+      "pairs": 1708,
+      "trial": "234c4ffe08f836004d960248fab933985f73c18dc862157c216fe3863410d2cb"
+    }
+  ],
+  "ETHUSDT/6h": [
+    {
+      "active": 0,
+      "bars": 168,
+      "days": 0,
+      "end": 1797120000000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "f088c85a787d6874007e1377da97a4a1fa58a0b18943f5cfcc23c0c2ff6c75ef"
+    }
+  ],
+  "XAGUSDT/12h": [
+    {
+      "active": 0,
+      "bars": 66,
+      "days": 0,
+      "end": 1797120000000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "fa554e78adfb18fe6ef211e194eeeda9ea04c17f2632369a22521c6fdcfdb21f"
+    }
+  ],
+  "XAGUSDT/15m": [
+    {
+      "active": 2,
+      "bars": 3936,
+      "days": 31,
+      "end": 1797033600000,
+      "fills": [
+        2,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        59
+      ],
+      "funded": 2,
+      "guarded": 0,
+      "pairs": 59,
+      "trial": "2cfeb0d43f055d60572ed1a70ca9ed87b99b56c5857fd50766d9ddb0ae02e6d5"
+    }
+  ],
+  "XAGUSDT/1d": [
+    {
+      "active": 0,
+      "bars": 41,
+      "days": 0,
+      "end": 1797033600000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "b06a1fcc946079c92954c29fd9555e7fdcbf2149798383eb372f8665f9a996de"
+    },
+    {
+      "active": 0,
+      "bars": 33,
+      "days": 0,
+      "end": 1797120000000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "a66e6c8d76c94b38b98de106d1032cf751c33ee7875898724d29e094e5292dba"
+    }
+  ],
+  "XAGUSDT/1h": [
+    {
+      "active": 0,
+      "bars": 984,
+      "days": 0,
+      "end": 1797033600000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "87ff977b7e845d656a2bc33242c6cbe09708397786f44afa8b08ecb07b279a77"
+    },
+    {
+      "active": 0,
+      "bars": 792,
+      "days": 0,
+      "end": 1797120000000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "fa05fbf411a14cef3f0e232c8cc3cd499e84f6296c795fee907243e7be46aba7"
+    }
+  ],
+  "XAGUSDT/1m": [
+    {
+      "active": 1,
+      "bars": 47520,
+      "days": 32,
+      "end": 1797120000000,
+      "fills": [
+        1,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        938
+      ],
+      "funded": 1,
+      "guarded": 0,
+      "pairs": 938,
+      "trial": "03eaf078a67a66dbbbc2d7e350e6d7dfd62dff7a27db96cc8eee56ea62d92b24"
+    }
+  ],
+  "XAGUSDT/2h": [
+    {
+      "active": 0,
+      "bars": 396,
+      "days": 0,
+      "end": 1797120000000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "f9ddc9ad93d30474f645c53fe17d7ea19e279cc366611f5ea8b0b7962fe7a75e"
+    }
+  ],
+  "XAGUSDT/30m": [
+    {
+      "active": 0,
+      "bars": 1584,
+      "days": 11,
+      "end": 1797120000000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        11
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 11,
+      "trial": "21d0b37925e0bcd79888b0a44c64f3757bbdb7c3db4296cf01b82586201a4e3a"
+    }
+  ],
+  "XAGUSDT/3m": [
+    {
+      "active": 0,
+      "bars": 9600,
+      "days": 22,
+      "end": 1797120000000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        213
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 213,
+      "trial": "e8508dafc9818b7a063f3e2e954300a018517a960871c9400701414c7a9ce215"
+    }
+  ],
+  "XAGUSDT/4h": [
+    {
+      "active": 0,
+      "bars": 246,
+      "days": 0,
+      "end": 1797033600000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "fb945c74064a0021cdeedfc4f89eac1ad95b6193686ff5cf56b295a41a737569"
+    },
+    {
+      "active": 0,
+      "bars": 198,
+      "days": 0,
+      "end": 1797120000000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "10fbe808874f1e7b7f1e5cec2f884bbc2ff6cf92276dc14947c99f998876d5a7"
+    }
+  ],
+  "XAGUSDT/5m": [
+    {
+      "active": 2,
+      "bars": 11808,
+      "days": 38,
+      "end": 1797033600000,
+      "fills": [
+        2,
+        1
+      ],
+      "folds": [
+        0,
+        0,
+        220
+      ],
+      "funded": 2,
+      "guarded": 0,
+      "pairs": 220,
+      "trial": "65246972750f2a912f8faa5ba90e9a358bc5dae072b1032c8f22ee199243690f"
+    }
+  ],
+  "XAGUSDT/6h": [
+    {
+      "active": 0,
+      "bars": 132,
+      "days": 0,
+      "end": 1797120000000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "dcb2c53369433f6d80c5a9dc17871a1b6ff4f8bbd8027a1f7b2a960ab438e5b0"
+    }
+  ],
+  "XAUUSDT/12h": [
+    {
+      "active": 0,
+      "bars": 84,
+      "days": 0,
+      "end": 1797120000000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "99b1a1d6ddeeeb57b85a72656cd979a0c8487792e2d76414e8aa28ef242e400b"
+    }
+  ],
+  "XAUUSDT/15m": [
+    {
+      "active": 2,
+      "bars": 3936,
+      "days": 31,
+      "end": 1797033600000,
+      "fills": [
+        2,
+        1
+      ],
+      "folds": [
+        0,
+        0,
+        59
+      ],
+      "funded": 2,
+      "guarded": 0,
+      "pairs": 59,
+      "trial": "29ba87a8dc51f6ac4788ca73fa3e200c87eb7a5a4c10623f9b2e6f1ce0da0b70"
+    }
+  ],
+  "XAUUSDT/1d": [
+    {
+      "active": 0,
+      "bars": 41,
+      "days": 0,
+      "end": 1797033600000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "e67f2adba1db9e71914f7acdf40d0afb6ae9edc92b4c26c0ffd7d12434f11272"
+    },
+    {
+      "active": 0,
+      "bars": 42,
+      "days": 0,
+      "end": 1797120000000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "3d4e0d2c7da9d8d2133a5f0a1bd780635a35b9e65882bf0dbd2cb9e61afb6a89"
+    }
+  ],
+  "XAUUSDT/1h": [
+    {
+      "active": 0,
+      "bars": 984,
+      "days": 0,
+      "end": 1797033600000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "27f982950fa1b8ce655dce1f62383f5977e290468e1710319f0a62f7587b5eb6"
+    },
+    {
+      "active": 0,
+      "bars": 1008,
+      "days": 0,
+      "end": 1797120000000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "0edaa8711d2250463083781a34a9812822ec53eefc0c90bbbd167835c3fb1fe1"
+    }
+  ],
+  "XAUUSDT/1m": [
+    {
+      "active": 0,
+      "bars": 60480,
+      "days": 38,
+      "end": 1797120000000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        1115
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 1115,
+      "trial": "bf7db24e41e7043bc65da2ea1be9a90d1d14615c112b4775152ff2184d70bb9f"
+    }
+  ],
+  "XAUUSDT/2h": [
+    {
+      "active": 0,
+      "bars": 504,
+      "days": 0,
+      "end": 1797120000000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "a8351360d39985e4ea66580f7497ec4ba65231903ba2dcd8792d4fc176bd1eb0"
+    }
+  ],
+  "XAUUSDT/30m": [
+    {
+      "active": 0,
+      "bars": 2016,
+      "days": 20,
+      "end": 1797120000000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        20
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 20,
+      "trial": "ce635ec0b4703294cc388afd57524c46f42f97cfeb9e8fad050f5a03524de1e2"
+    }
+  ],
+  "XAUUSDT/3m": [
+    {
+      "active": 0,
+      "bars": 20160,
+      "days": 38,
+      "end": 1797120000000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        371
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 371,
+      "trial": "08ca3d2b45abd02376170152b1690d716c1f0c122630b5f4141d998f9c6aae02"
+    }
+  ],
+  "XAUUSDT/4h": [
+    {
+      "active": 0,
+      "bars": 246,
+      "days": 0,
+      "end": 1797033600000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "6029aee4eb12ee768a304a7d8dc93e0fcf6c05ad2ef2e16ca0d0def6e3ee8785"
+    },
+    {
+      "active": 0,
+      "bars": 252,
+      "days": 0,
+      "end": 1797120000000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "0cd02d6518ef7b9407574fec23462ea72f0b64f17ddd276764c23e867409bcdf"
+    }
+  ],
+  "XAUUSDT/5m": [
+    {
+      "active": 0,
+      "bars": 11808,
+      "days": 38,
+      "end": 1797033600000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        220
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 220,
+      "trial": "2bfcf743e4fa4787fabe36ecc724b4058a33cfb540fa2beffcbb0cfc97806581"
+    }
+  ],
+  "XAUUSDT/6h": [
+    {
+      "active": 0,
+      "bars": 168,
+      "days": 0,
+      "end": 1797120000000,
+      "fills": [
+        0,
+        0
+      ],
+      "folds": [
+        0,
+        0,
+        0
+      ],
+      "funded": 0,
+      "guarded": 0,
+      "pairs": 0,
+      "trial": "e3f61168ea71e9bb34a53c5aec1e9f329a7760475967d0b0476d5966b726285e"
+    }
+  ]
+}

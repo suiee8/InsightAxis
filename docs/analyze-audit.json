@@ -1,0 +1,459 @@
+{
+  "scopes": {
+    "BTCUSDT/12h": {
+      "chart_bars": 85,
+      "cost_rejections": 0,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797120000000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 3.517093659089077
+    },
+    "BTCUSDT/15m": {
+      "chart_bars": 1000,
+      "cost_rejections": 4,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 4,
+      "last_open_ms": 1797169500000,
+      "previews": 4,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 6.462428641737617
+    },
+    "BTCUSDT/1d": {
+      "chart_bars": 42,
+      "cost_rejections": 0,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797033600000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 3.216826216793244
+    },
+    "BTCUSDT/1h": {
+      "chart_bars": 1000,
+      "cost_rejections": 0,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797166800000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 6.697682329324984
+    },
+    "BTCUSDT/1m": {
+      "chart_bars": 1000,
+      "cost_rejections": 2,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797170520000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 6.258733247349881
+    },
+    "BTCUSDT/2h": {
+      "chart_bars": 511,
+      "cost_rejections": 0,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797163200000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 5.958219096974814
+    },
+    "BTCUSDT/30m": {
+      "chart_bars": 1000,
+      "cost_rejections": 0,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797168600000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 6.853086211494811
+    },
+    "BTCUSDT/3m": {
+      "chart_bars": 1000,
+      "cost_rejections": 2,
+      "grid_candidates": 8,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797170400000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 6.659677452975534
+    },
+    "BTCUSDT/4h": {
+      "chart_bars": 255,
+      "cost_rejections": 0,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797148800000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 4.743423258300646
+    },
+    "BTCUSDT/5m": {
+      "chart_bars": 1000,
+      "cost_rejections": 4,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 4,
+      "last_open_ms": 1797170100000,
+      "previews": 4,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 6.549909033944411
+    },
+    "BTCUSDT/6h": {
+      "chart_bars": 170,
+      "cost_rejections": 0,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797141600000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 4.148342800324844
+    },
+    "ETHUSDT/12h": {
+      "chart_bars": 85,
+      "cost_rejections": 0,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797120000000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 3.37128644191244
+    },
+    "ETHUSDT/15m": {
+      "chart_bars": 1000,
+      "cost_rejections": 4,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 4,
+      "last_open_ms": 1797169500000,
+      "previews": 4,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 6.358000835746029
+    },
+    "ETHUSDT/1d": {
+      "chart_bars": 42,
+      "cost_rejections": 0,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797033600000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 2.944174770899256
+    },
+    "ETHUSDT/1h": {
+      "chart_bars": 1000,
+      "cost_rejections": 0,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797166800000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 6.518731655671016
+    },
+    "ETHUSDT/1m": {
+      "chart_bars": 1000,
+      "cost_rejections": 2,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797170520000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 6.238540113047905
+    },
+    "ETHUSDT/2h": {
+      "chart_bars": 511,
+      "cost_rejections": 0,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797163200000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 5.853322332254738
+    },
+    "ETHUSDT/30m": {
+      "chart_bars": 1000,
+      "cost_rejections": 2,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797168600000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 6.6505872594777165
+    },
+    "ETHUSDT/3m": {
+      "chart_bars": 1000,
+      "cost_rejections": 2,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797170400000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 6.465792740564875
+    },
+    "ETHUSDT/4h": {
+      "chart_bars": 255,
+      "cost_rejections": 0,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797148800000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 4.4814558621762846
+    },
+    "ETHUSDT/5m": {
+      "chart_bars": 1000,
+      "cost_rejections": 4,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 4,
+      "last_open_ms": 1797170100000,
+      "previews": 4,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 6.363169851867629
+    },
+    "ETHUSDT/6h": {
+      "chart_bars": 170,
+      "cost_rejections": 0,
+      "grid_candidates": 8,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797141600000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 3.9613670291803262
+    },
+    "XAGUSDT/12h": {
+      "chart_bars": 85,
+      "cost_rejections": 0,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797120000000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 5.7767904656243365
+    },
+    "XAGUSDT/15m": {
+      "chart_bars": 1000,
+      "cost_rejections": 4,
+      "grid_candidates": 8,
+      "inside_volatility_floor": 4,
+      "last_open_ms": 1797169500000,
+      "previews": 4,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 47.17390973650205
+    },
+    "XAGUSDT/1d": {
+      "chart_bars": 42,
+      "cost_rejections": 0,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797033600000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 5.340583954941366
+    },
+    "XAGUSDT/1h": {
+      "chart_bars": 1000,
+      "cost_rejections": 2,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797166800000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 35.521648686732604
+    },
+    "XAGUSDT/1m": {
+      "chart_bars": 1000,
+      "cost_rejections": 2,
+      "grid_candidates": 6,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797170520000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 44.23917493854994
+    },
+    "XAGUSDT/2h": {
+      "chart_bars": 511,
+      "cost_rejections": 2,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797163200000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 15.735085072618347
+    },
+    "XAGUSDT/30m": {
+      "chart_bars": 1000,
+      "cost_rejections": 2,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797168600000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 50.107948313545094
+    },
+    "XAGUSDT/3m": {
+      "chart_bars": 1000,
+      "cost_rejections": 2,
+      "grid_candidates": 6,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797170220000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 39.47151468502472
+    },
+    "XAGUSDT/4h": {
+      "chart_bars": 255,
+      "cost_rejections": 0,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797148800000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 8.019291974914564
+    },
+    "XAGUSDT/5m": {
+      "chart_bars": 1000,
+      "cost_rejections": 4,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 4,
+      "last_open_ms": 1797170100000,
+      "previews": 4,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 42.77413277432737
+    },
+    "XAGUSDT/6h": {
+      "chart_bars": 170,
+      "cost_rejections": 0,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797141600000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 6.880115769520354
+    },
+    "XAUUSDT/12h": {
+      "chart_bars": 85,
+      "cost_rejections": 0,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797120000000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 6.0754994331462076
+    },
+    "XAUUSDT/15m": {
+      "chart_bars": 1000,
+      "cost_rejections": 4,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 4,
+      "last_open_ms": 1797169500000,
+      "previews": 4,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 87.03233140223813
+    },
+    "XAUUSDT/1d": {
+      "chart_bars": 42,
+      "cost_rejections": 0,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797033600000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 5.643446890553837
+    },
+    "XAUUSDT/1h": {
+      "chart_bars": 1000,
+      "cost_rejections": 2,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797166800000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 45.860748261724794
+    },
+    "XAUUSDT/1m": {
+      "chart_bars": 1000,
+      "cost_rejections": 2,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797170460000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 171.13607096677134
+    },
+    "XAUUSDT/2h": {
+      "chart_bars": 511,
+      "cost_rejections": 2,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797163200000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 16.94250174191136
+    },
+    "XAUUSDT/30m": {
+      "chart_bars": 1000,
+      "cost_rejections": 2,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797168600000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 81.81555357070734
+    },
+    "XAUUSDT/3m": {
+      "chart_bars": 1000,
+      "cost_rejections": 2,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797170220000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 125.21125741774428
+    },
+    "XAUUSDT/4h": {
+      "chart_bars": 255,
+      "cost_rejections": 0,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797148800000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 8.649662978609703
+    },
+    "XAUUSDT/5m": {
+      "chart_bars": 1000,
+      "cost_rejections": 4,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 4,
+      "last_open_ms": 1797170100000,
+      "previews": 4,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 122.13640950685196
+    },
+    "XAUUSDT/6h": {
+      "chart_bars": 170,
+      "cost_rejections": 0,
+      "grid_candidates": 10,
+      "inside_volatility_floor": 2,
+      "last_open_ms": 1797141600000,
+      "previews": 2,
+      "price_and_cost_passes": 0,
+      "volatility_floor_atr": 7.303484116199001
+    }
+  },
+  "support": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+  "totals": {
+    "blockers": {
+      "Calibrated evidence unavailable": 104,
+      "Costs above 25%": 62,
+      "No qualified paired replay": 104,
+      "Stop inside forecast distance": 104,
+      "Verified barrier history unavailable": 104
+    },
+    "candidates": 104,
+    "feasible": 0,
+    "overCap": 36,
+    "runs": 44,
+    "structural": 426
+  }
+}
