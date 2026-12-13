@@ -70,7 +70,7 @@ export function PerpPlanPanel({plan:p,chart}:{plan:PaperPlan;chart:string}) {
       <Numbers row={p.best}/>
     </section>}
     <details open><summary>Why no evidence of an edge</summary>
-      <p>No qualified paired replay. The development estimate is not a calibrated classifier. The strict policy still needs independent fills, complete blocks, positive cost-adjusted evidence and owner approval.</p>
+      <p>No qualified paired replay. A plan needs a fresh closed bar, current quote and listing, verified open session and sufficient depth. The development estimate is not a calibrated classifier. The strict policy still needs independent fills, complete blocks, positive cost-adjusted evidence and owner approval.</p>
       <p>Pending forward evidence is collected separately. A prior or a discretionary outcome cannot qualify a plan.</p>
       <p>Price checks use {p.reference.method} {fmt(p.reference.value)} · risk {p.policy.minAtr}–{p.policy.maxAtr} reference ATR or a protective structural level above the minimum · TP1 ≥ {p.policy.minRR}R · costs ≤ {p.policy.maxCost}% of risk.</p>
       <p>Binance USD-M · {p.market.status??"status unavailable"} · spread {fmt(p.market.spread)} bp · two-sided depth {fmt(p.market.depth)} USDT. Limits {p.policy.maxSpread} bp and {p.policy.minDepth} USDT.
@@ -134,7 +134,7 @@ export function PerpPlanPanel({plan:p,chart}:{plan:PaperPlan;chart:string}) {
     <details><summary>Evidence and costs</summary>
       <p>{p.source} · {p.symbol} · {p.n} bars from {stamp(p.start)} through {stamp(p.asOf)} (open times). Observed {stamp(p.observed)}.</p>
       <p>Per side · 10 bp fee + 2 bp slippage. Cost share uses round-trip costs at the stop divided by initial risk. Volume nodes use bar volume at typical price.</p>
-      {p.development && <p>Development only · {p.development.source} · {stamp(p.development.start)} to {stamp(p.development.periodEnd)} exclusive · 2R, 48 bars · {p.development.weight} prior observations · {p.development.fingerprint}</p>}
+      {p.development && <p>Development only · Historical counts use default geometry even when you change settings · {p.development.source} · {stamp(p.development.start)} to {stamp(p.development.periodEnd)} exclusive · 2R, 48 bars · {p.development.weight} prior observations · {p.development.hash} · {p.development.fingerprint}</p>}
       <p>Input {p.hash} · Engine {p.fingerprint} · Report {p.report??"unavailable"}</p>
     </details>
   </section>;

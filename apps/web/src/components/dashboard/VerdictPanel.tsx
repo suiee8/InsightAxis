@@ -19,7 +19,7 @@ import { LiveOff } from "./LiveOff";
 type DisplayVerdict = Verdict & { edgeStatus?: EdgeStatus; recorded?: boolean; forwardReview?: ForwardReview | null };
 import { PerpPlanPanel } from "./PerpPlanPanel";
 import type { PaperPlan } from "@/lib/perp-plan";
-type Run = { state: "idle" } | { state: "running" } | { state: "error"; message: string } | { state: "done"; verdict: DisplayVerdict } | {state:"plan";plan:PaperPlan};
+type Run = {state:"unavailable";message:string} | { state: "idle" } | { state: "running" } | { state: "error"; message: string } | { state: "done"; verdict: DisplayVerdict } | {state:"plan";plan:PaperPlan};
 type PaperAssessment = {
   status: "collecting" | "paper" | "abstain" | "awaiting_capture" | "missed_capture" | "timeframe_unavailable" | "unavailable" | "inconclusive" | "late_capture";
   trial?: string; remaining_ms?: number; close_at?: number; probability?: number; expected_net_r?: number;
@@ -102,6 +102,11 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
       if (!res.ok) throw new Error((body as { detail?: string }).detail ?? `HTTP ${res.status}`);
       if (!c.signal.aborted && ctl.current === c && lastKey.current === key) {
         if (paperPlan) {
+          if ("unavailable" in body && body.unavailable) {
+            const failure=body as unknown as {codes:string[];reasons:string[]};
+            setRun({state:"unavailable",message:[...failure.codes,...failure.reasons].join(" · ")});
+            return;
+          }
           const plan = body as PaperPlan;
           setRun({state:"plan",plan});
           showOverlay(key,plan.overlay,plan.asOf);
@@ -168,6 +173,8 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
         {live && paperPlan && <EvidenceTable key={sel.symbol} symbol={sel.symbol} timeframe={tf} />}
         {!live ? (disabledKnown ? <LiveOff label="Analyst verdict" /> : <p className="ai-sub">Checking market feed settings.</p>)
           : run.state === "idle" ? paperPlan ? <p className="vd-note">Analyze closed candles and compare paper setups. Unvalidated: paper trading only.</p> : <Idle providers={providers} /> : null}
+        {run.state==="unavailable" && <><div className="tier-labels"><strong>Unvalidated</strong><strong>No trade</strong></div>
+          <p>{run.message}</p><p>Why no evidence of an edge · Waiting for a verified market frame. No paper entry was created.</p></>}
         {run.state === "plan" && <><PerpPlanPanel plan={run.plan} chart={key}/><OverlayControls/></>}
         {running ? <p className="vd-note">{paperPlan ? "Checking cached candles and research…" : "Running the tools on the server, then asking the model to write it up. This can take up to a minute."}</p> : null}
         {run.state === "error" ? (

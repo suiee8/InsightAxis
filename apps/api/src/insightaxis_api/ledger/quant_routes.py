@@ -2,6 +2,7 @@
 
 import asyncio
 import time
+from datetime import UTC, date, datetime
 from typing import Annotated, Literal
 
 import numpy as np
@@ -12,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from ..ai.routes import Guard
 from ..feed_integrity import HOLDOUT_END_MS, valid_ohlcv
 from ..market_scope import require_active_market
-from ..metals_session import CALENDAR, underlying_off_hours
+from ..metals_session import CALENDAR, NY, underlying_off_hours
 from ..security import require_token
 from ..timeframes import Timeframe, last_closed_open
 from . import manual_perp, plan_cells, replay_support
@@ -22,6 +23,19 @@ from .quant_studies import INTERVALS, MAX_LOCAL_BYTES
 
 router = APIRouter(prefix="/api/v1/learning/quant", dependencies=[Depends(require_token)])
 Digest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+
+
+def live_session(symbol: str, now: int) -> tuple[bool | None, str]:
+    # Keep the frozen historical calendar separate. Do not extrapolate past holiday coverage.
+    utc = datetime.fromtimestamp(now / 1000, UTC)
+    if not symbol.startswith(("XAU/", "XAG/")) or utc.date() <= date(2026, 12, 12):
+        return underlying_off_hours(symbol, now), CALENDAR
+    calendar = "dukascopy-winter-through-2026-12-23"
+    local = utc.astimezone(NY)
+    day = local.weekday()
+    if day == 5 or (day == 6 and local.hour < 18) or (day == 4 and local.hour >= 17) or local.hour == 17:
+        return True, calendar
+    return (False if utc.date() <= date(2026, 12, 23) else None), calendar
 
 
 class Candidate(BaseModel):
@@ -237,16 +251,18 @@ async def frame(request: Request, symbol: str, timeframe: Timeframe):
     info = getattr(state, "plan_context", {}).get(symbol, {})
     if not 0 <= now - info.get("observed", 0) <= 300_000:
         info = {}
+    observed = int(time.time() * 1000)
+    off_hours, calendar = live_session(symbol, observed)
     return {
         "symbol": symbol,
         "timeframe": timeframe,
         "series": series,
         "development":plan_cells.cell(symbol,timeframe.value,now),
         "market":market,
-        "observed": int(time.time()*1000),
+        "observed": observed,
         "context": info,
-        "offHours": underlying_off_hours(symbol, now),
-        "calendar": CALENDAR,
+        "offHours": off_hours,
+        "calendar": calendar,
         **await asyncio.to_thread(replay_support.status, symbol, timeframe.value),
     }
 

@@ -57,7 +57,7 @@ export function checks(symbol:string,tf:string,now:number,close:number,span:numb
   const codes:Code[]=[];
   if(["5m","15m"].includes(tf)||(symbol.startsWith("XA")&&span<=3600000))codes.push("COST_DOMINATED");
   else if(!["1h","4h","1d"].includes(tf))codes.push("TIMEFRAME");
-  if(!market.status)codes.push("UNKNOWN_MARKET");
+  if(!market.status||(symbol.startsWith("XA")&&offHours==null))codes.push("UNKNOWN_MARKET");
   if((market.status&&market.status!=="TRADING")||offHours===true)codes.push("CLOSED");
   const fresh=(t:number|undefined,age:number)=>t!=null&&now>=t&&now-t<=age;
   if(!fresh(close,span-1)||!fresh(market.quoteAt,60000)||!fresh(market.observed,60000)||!fresh(market.listingAt,90000))codes.push("STALE");
@@ -85,7 +85,7 @@ export function buildPlans(bars:Bar[],atr:number,config:Policy,market:Market,dev
     const targets=[2,3,4].map(x=>entry+sign*x*distance);
     const cost=.0012*(entry+stop)/distance;
     const codes:Code[]=[];
-    if(!(ticks>0&&entry>0&&stop>0&&targets.every(t=>t>0&&Number.isFinite(t))))continue;
+    if(!(ticks>0&&distance<entry/3&&entry>0&&stop>0&&targets.every(t=>t>0&&Number.isFinite(t))))continue;
     if(distance<config.minAtr*ref.value||(!structural&&distance>config.maxAtr*ref.value)
       ||(structural&&Math.abs(stop-anchor)>tick*.501))codes.push("RISK");
     if(!(cost<=config.maxCost/100))codes.push("COST");

@@ -27,6 +27,12 @@ export async function POST(req: Request): Promise<Response> {
       ? await analyzePerp(parsed,Date.now,settings) : await runAnalysis(parsed);
     return NextResponse.json(verdict, { headers: { "cache-control": "no-store" } });
   } catch (e) {
+    if (e instanceof AnalysisError && (body as {paperPlan?:boolean}).paperPlan===true &&
+        (e.status===503 || e.message==="No measurable range in this window.")) {
+      return NextResponse.json({tier:"No trade",verdict:"No trade",symbol:parsed.symbol,timeframe:parsed.timeframe,
+        codes:[e.status===503?"STALE":"RISK"],reasons:[e.message],unavailable:true,saved:false,
+        candidates:[],overlay:[],chosen:null,best:null},{headers:{"cache-control":"no-store"}});
+    }
     if (e instanceof AnalysisError) return NextResponse.json({ detail: e.message }, { status: e.status });
     // Never echo internals: an unexpected error may carry request details.
     console.error("analysis failed", e instanceof Error ? e.name : "error");
