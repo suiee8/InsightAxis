@@ -1,5 +1,7 @@
 # USD-M volatility stop replay, 13 December 2026
 
+**Historical run.** Use the [corrected replay](PRICE-REPLAY.md) for execution results. This page preserves the original gold anomaly for reconciliation.
+
 **Disabled. No demonstrated edge.** The [eight registered comparisons](stop-replay-results.json) produced 5,376 disjoint-within-trial opportunities, 5,367 comparable pairs including skips, and 22 comparable volatility-stop fills. The most in any one trial was nine. Each arm needs at least 30. The data cannot establish that the different stop improves execution.
 
 ## Data recovery

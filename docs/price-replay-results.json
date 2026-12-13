@@ -1,0 +1,3593 @@
+{
+  "legacy_proposals": [
+    {
+      "acted": true,
+      "decision": 1793894700000,
+      "entry": 75831.4,
+      "floor": 591.385696308528,
+      "open": 75808.2,
+      "reasons": [],
+      "stop": 76423.0,
+      "target": 75057.5621833299,
+      "trial": "35a9d0d0de3ce856f88afcb5ef39ff68ba00c30aaf2e1915114b781ca3122dab"
+    },
+    {
+      "acted": false,
+      "decision": 1795452900000,
+      "entry": 62163.2,
+      "floor": 1061.0347858531766,
+      "open": 62216.2,
+      "reasons": [
+        "below_volatility_floor"
+      ],
+      "stop": 63223.4,
+      "target": 61038.1,
+      "trial": "35a9d0d0de3ce856f88afcb5ef39ff68ba00c30aaf2e1915114b781ca3122dab"
+    },
+    {
+      "acted": false,
+      "decision": 1796305500000,
+      "entry": 52192.6,
+      "floor": 592.0937734210532,
+      "open": 52567.8,
+      "reasons": [
+        "below_half_atr",
+        "below_volatility_floor"
+      ],
+      "stop": 52780.5,
+      "target": 51188.36008794706,
+      "trial": "35a9d0d0de3ce856f88afcb5ef39ff68ba00c30aaf2e1915114b781ca3122dab"
+    },
+    {
+      "acted": false,
+      "decision": 1794717900000,
+      "entry": 1815.37,
+      "floor": 25.03845723502819,
+      "open": 1818.5,
+      "reasons": [
+        "below_volatility_floor"
+      ],
+      "stop": 1840.3700000000001,
+      "target": 1776.5065217391304,
+      "trial": "f36946f356c137aa1ccee1630db4f643575fac8879fb24c829daea6df737aa53"
+    },
+    {
+      "acted": true,
+      "decision": 1796334900000,
+      "entry": 1635.26,
+      "floor": 20.04847208510757,
+      "open": 1636.83,
+      "reasons": [],
+      "stop": 1615.23,
+      "target": 1664.57,
+      "trial": "f36946f356c137aa1ccee1630db4f643575fac8879fb24c829daea6df737aa53"
+    },
+    {
+      "acted": true,
+      "decision": 1796114400000,
+      "entry": 44.04,
+      "floor": 0.20189092188195532,
+      "open": 44.07,
+      "reasons": [],
+      "stop": 43.83,
+      "target": 44.53999999999999,
+      "trial": "65246972750f2a912f8faa5ba90e9a358bc5dae072b1032c8f22ee199243690f"
+    },
+    {
+      "acted": false,
+      "decision": 1709736300000,
+      "entry": 66425.9,
+      "floor": 732.625327730817,
+      "open": 66223.0,
+      "reasons": [
+        "below_volatility_floor"
+      ],
+      "stop": 65691.0,
+      "target": 67689.8,
+      "trial": "fa7f3a17f64b243fa51c0f5d26b11d6b0dbb938d1b008f0f91fed426e63673e7"
+    },
+    {
+      "acted": false,
+      "decision": 1710265500000,
+      "entry": 70217.3,
+      "floor": 451.9118451020153,
+      "open": 70655.4,
+      "reasons": [
+        "below_half_atr",
+        "below_volatility_floor"
+      ],
+      "stop": 70666.5,
+      "target": 68645.6,
+      "trial": "fa7f3a17f64b243fa51c0f5d26b11d6b0dbb938d1b008f0f91fed426e63673e7"
+    },
+    {
+      "acted": false,
+      "decision": 1710941700000,
+      "entry": 63340.2,
+      "floor": 970.99999680919,
+      "open": 63486.0,
+      "reasons": [
+        "reward_below_risk"
+      ],
+      "stop": 62371.4,
+      "target": 64380,
+      "trial": "fa7f3a17f64b243fa51c0f5d26b11d6b0dbb938d1b008f0f91fed426e63673e7"
+    },
+    {
+      "acted": true,
+      "decision": 1713073200000,
+      "entry": 64348.5,
+      "floor": 822.0609801481068,
+      "open": 64389.3,
+      "reasons": [],
+      "stop": 63526.9,
+      "target": 65667.7,
+      "trial": "fa7f3a17f64b243fa51c0f5d26b11d6b0dbb938d1b008f0f91fed426e63673e7"
+    },
+    {
+      "acted": false,
+      "decision": 1713117300000,
+      "entry": 63808.4,
+      "floor": 815.1718835918789,
+      "open": 63849.7,
+      "reasons": [
+        "below_volatility_floor"
+      ],
+      "stop": 64623.100000000006,
+      "target": 62550,
+      "trial": "fa7f3a17f64b243fa51c0f5d26b11d6b0dbb938d1b008f0f91fed426e63673e7"
+    },
+    {
+      "acted": true,
+      "decision": 1718218200000,
+      "entry": 68755.5,
+      "floor": 292.29891847983794,
+      "open": 68633.1,
+      "reasons": [],
+      "stop": 69048.40000000001,
+      "target": 67857.9,
+      "trial": "fa7f3a17f64b243fa51c0f5d26b11d6b0dbb938d1b008f0f91fed426e63673e7"
+    },
+    {
+      "acted": false,
+      "decision": 1720599600000,
+      "entry": 58620.2,
+      "floor": 589.405984431342,
+      "open": 58719.2,
+      "reasons": [
+        "below_volatility_floor"
+      ],
+      "stop": 59208.700000000004,
+      "target": 58017.9642,
+      "trial": "fa7f3a17f64b243fa51c0f5d26b11d6b0dbb938d1b008f0f91fed426e63673e7"
+    },
+    {
+      "acted": false,
+      "decision": 1722598800000,
+      "entry": 64700,
+      "floor": 612.1792628941578,
+      "open": 64655.6,
+      "reasons": [
+        "below_volatility_floor"
+      ],
+      "stop": 64087.4,
+      "target": 65577,
+      "trial": "fa7f3a17f64b243fa51c0f5d26b11d6b0dbb938d1b008f0f91fed426e63673e7"
+    },
+    {
+      "acted": false,
+      "decision": 1722613500000,
+      "entry": 63410,
+      "floor": 600.8314933803238,
+      "open": 63457.1,
+      "reasons": [
+        "below_volatility_floor"
+      ],
+      "stop": 64010.4,
+      "target": 62684.18522577972,
+      "trial": "fa7f3a17f64b243fa51c0f5d26b11d6b0dbb938d1b008f0f91fed426e63673e7"
+    },
+    {
+      "acted": true,
+      "decision": 1722863400000,
+      "entry": 50255.7,
+      "floor": 694.92550099996,
+      "open": 49979.0,
+      "reasons": [],
+      "stop": 50954.5,
+      "target": 48888,
+      "trial": "fa7f3a17f64b243fa51c0f5d26b11d6b0dbb938d1b008f0f91fed426e63673e7"
+    },
+    {
+      "acted": false,
+      "decision": 1725641700000,
+      "entry": 53983.8,
+      "floor": 495.9250885745821,
+      "open": 54050.1,
+      "reasons": [
+        "below_volatility_floor"
+      ],
+      "stop": 54479.200000000004,
+      "target": 53456.020228968155,
+      "trial": "fa7f3a17f64b243fa51c0f5d26b11d6b0dbb938d1b008f0f91fed426e63673e7"
+    },
+    {
+      "acted": false,
+      "decision": 1731278400000,
+      "entry": 80710.3,
+      "floor": 750.3635784481575,
+      "open": 80499.2,
+      "reasons": [
+        "below_volatility_floor"
+      ],
+      "stop": 79957.90000000001,
+      "target": 81495.639958939,
+      "trial": "fa7f3a17f64b243fa51c0f5d26b11d6b0dbb938d1b008f0f91fed426e63673e7"
+    },
+    {
+      "acted": true,
+      "decision": 1733865600000,
+      "entry": 96509.9,
+      "floor": 724.4685269421391,
+      "open": 96523.5,
+      "reasons": [],
+      "stop": 95785.5,
+      "target": 97620.7,
+      "trial": "fa7f3a17f64b243fa51c0f5d26b11d6b0dbb938d1b008f0f91fed426e63673e7"
+    },
+    {
+      "acted": false,
+      "decision": 1740609000000,
+      "entry": 84364.6,
+      "floor": 522.8112783160732,
+      "open": 84280.1,
+      "reasons": [
+        "below_volatility_floor"
+      ],
+      "stop": 83841.20000000001,
+      "target": 85206.6434,
+      "trial": "fa7f3a17f64b243fa51c0f5d26b11d6b0dbb938d1b008f0f91fed426e63673e7"
+    },
+    {
+      "acted": false,
+      "decision": 1714747500000,
+      "entry": 61780.6,
+      "floor": 1493.7708269747557,
+      "open": 61598.1,
+      "reasons": [
+        "below_volatility_floor"
+      ],
+      "stop": 60282.4,
+      "target": 63440,
+      "trial": "4c2e74e7782417db811a6026b5df26c134d6a8f7eec425cfc01fe6647595617e"
+    },
+    {
+      "acted": true,
+      "decision": 1718231400000,
+      "entry": 68317.3,
+      "floor": 503.7604312121379,
+      "open": 68292.0,
+      "reasons": [],
+      "stop": 68821.3,
+      "target": 67500,
+      "trial": "4c2e74e7782417db811a6026b5df26c134d6a8f7eec425cfc01fe6647595617e"
+    },
+    {
+      "acted": true,
+      "decision": 1721715300000,
+      "entry": 66665.7,
+      "floor": 820.1834293707996,
+      "open": 66661.9,
+      "reasons": [],
+      "stop": 67486.0,
+      "target": 65750,
+      "trial": "4c2e74e7782417db811a6026b5df26c134d6a8f7eec425cfc01fe6647595617e"
+    },
+    {
+      "acted": false,
+      "decision": 1722861900000,
+      "entry": 50900,
+      "floor": 1199.056047710549,
+      "open": 49788.4,
+      "reasons": [
+        "reward_below_risk"
+      ],
+      "stop": 52125.9,
+      "target": 48888,
+      "trial": "4c2e74e7782417db811a6026b5df26c134d6a8f7eec425cfc01fe6647595617e"
+    },
+    {
+      "acted": true,
+      "decision": 1722906000000,
+      "entry": 56010.1,
+      "floor": 1565.2794564909855,
+      "open": 56039.2,
+      "reasons": [],
+      "stop": 54445.600000000006,
+      "target": 57904.62857142856,
+      "trial": "4c2e74e7782417db811a6026b5df26c134d6a8f7eec425cfc01fe6647595617e"
+    },
+    {
+      "acted": false,
+      "decision": 1724229000000,
+      "entry": 59426.9,
+      "floor": 791.5812814192461,
+      "open": 59550.0,
+      "reasons": [
+        "above_five_atr"
+      ],
+      "stop": 58636.9,
+      "target": 60748.148,
+      "trial": "4c2e74e7782417db811a6026b5df26c134d6a8f7eec425cfc01fe6647595617e"
+    },
+    {
+      "acted": false,
+      "decision": 1725507900000,
+      "entry": 57122,
+      "floor": 965.8621732174272,
+      "open": 57104.1,
+      "reasons": [
+        "reward_below_risk"
+      ],
+      "stop": 58088.200000000004,
+      "target": 56154,
+      "trial": "4c2e74e7782417db811a6026b5df26c134d6a8f7eec425cfc01fe6647595617e"
+    },
+    {
+      "acted": true,
+      "decision": 1731409200000,
+      "entry": 86972.1,
+      "floor": 998.4915406606979,
+      "open": 86899.9,
+      "reasons": [],
+      "stop": 87971.5,
+      "target": 84861.6,
+      "trial": "4c2e74e7782417db811a6026b5df26c134d6a8f7eec425cfc01fe6647595617e"
+    },
+    {
+      "acted": false,
+      "decision": 1731453300000,
+      "entry": 88406.3,
+      "floor": 1011.2846564338073,
+      "open": 88013.3,
+      "reasons": [
+        "below_volatility_floor"
+      ],
+      "stop": 87390.40000000001,
+      "target": 89920,
+      "trial": "4c2e74e7782417db811a6026b5df26c134d6a8f7eec425cfc01fe6647595617e"
+    },
+    {
+      "acted": false,
+      "decision": 1734452100000,
+      "entry": 106982.7,
+      "floor": 1273.474027657032,
+      "open": 106599.0,
+      "reasons": [
+        "reward_below_risk"
+      ],
+      "stop": 108260.8,
+      "target": 105424,
+      "trial": "4c2e74e7782417db811a6026b5df26c134d6a8f7eec425cfc01fe6647595617e"
+    },
+    {
+      "acted": false,
+      "decision": 1710530100000,
+      "entry": 3794.39,
+      "floor": 56.707398727053636,
+      "open": 3782.81,
+      "reasons": [
+        "below_volatility_floor"
+      ],
+      "stop": 3737.5,
+      "target": 3909.36,
+      "trial": "234c4ffe08f836004d960248fab933985f73c18dc862157c216fe3863410d2cb"
+    },
+    {
+      "acted": false,
+      "decision": 1712264700000,
+      "entry": 3336.37,
+      "floor": 41.99048003283102,
+      "open": 3328.58,
+      "reasons": [
+        "reward_below_risk"
+      ],
+      "stop": 3378.46,
+      "target": 3291.36,
+      "trial": "234c4ffe08f836004d960248fab933985f73c18dc862157c216fe3863410d2cb"
+    },
+    {
+      "acted": true,
+      "decision": 1713073200000,
+      "entry": 3066.76,
+      "floor": 47.109160122977435,
+      "open": 3069.19,
+      "reasons": [],
+      "stop": 3019.68,
+      "target": 3183.5964444444444,
+      "trial": "234c4ffe08f836004d960248fab933985f73c18dc862157c216fe3863410d2cb"
+    },
+    {
+      "acted": false,
+      "decision": 1714366800000,
+      "entry": 3200.29,
+      "floor": 33.29633027279849,
+      "open": 3194.01,
+      "reasons": [
+        "reward_below_risk",
+        "cost_above_quarter"
+      ],
+      "stop": 3233.66,
+      "target": 3166.75,
+      "trial": "234c4ffe08f836004d960248fab933985f73c18dc862157c216fe3863410d2cb"
+    },
+    {
+      "acted": true,
+      "decision": 1715880900000,
+      "entry": 2934.72,
+      "floor": 32.638241812944464,
+      "open": 2931.99,
+      "reasons": [],
+      "stop": 2967.39,
+      "target": 2895.1099999999997,
+      "trial": "234c4ffe08f836004d960248fab933985f73c18dc862157c216fe3863410d2cb"
+    },
+    {
+      "acted": false,
+      "decision": 1716233700000,
+      "entry": 3386.18,
+      "floor": 35.68592778223422,
+      "open": 3412.06,
+      "reasons": [
+        "reward_below_risk",
+        "cost_above_quarter"
+      ],
+      "stop": 3350.76,
+      "target": 3440.6960650597966,
+      "trial": "234c4ffe08f836004d960248fab933985f73c18dc862157c216fe3863410d2cb"
+    },
+    {
+      "acted": true,
+      "decision": 1720158600000,
+      "entry": 2899.13,
+      "floor": 19.68245186823645,
+      "open": 2891.65,
+      "reasons": [],
+      "stop": 2918.87,
+      "target": 2852.05,
+      "trial": "234c4ffe08f836004d960248fab933985f73c18dc862157c216fe3863410d2cb"
+    },
+    {
+      "acted": false,
+      "decision": 1720188000000,
+      "entry": 2969.8,
+      "floor": 20.14625705569054,
+      "open": 2959.79,
+      "reasons": [
+        "reward_below_risk",
+        "cost_above_quarter"
+      ],
+      "stop": 2990.02,
+      "target": 2933.5465257693663,
+      "trial": "234c4ffe08f836004d960248fab933985f73c18dc862157c216fe3863410d2cb"
+    },
+    {
+      "acted": true,
+      "decision": 1722113700000,
+      "entry": 3248.46,
+      "floor": 35.770863015027885,
+      "open": 3241.23,
+      "reasons": [],
+      "stop": 3284.32,
+      "target": 3193.2,
+      "trial": "234c4ffe08f836004d960248fab933985f73c18dc862157c216fe3863410d2cb"
+    },
+    {
+      "acted": false,
+      "decision": 1722848700000,
+      "entry": 2328.88,
+      "floor": 37.71329452063393,
+      "open": 2327.81,
+      "reasons": [
+        "reward_below_risk"
+      ],
+      "stop": 2366.62,
+      "target": 2290.01,
+      "trial": "234c4ffe08f836004d960248fab933985f73c18dc862157c216fe3863410d2cb"
+    },
+    {
+      "acted": true,
+      "decision": 1724803800000,
+      "entry": 2445.31,
+      "floor": 22.09625706741756,
+      "open": 2444.17,
+      "reasons": [],
+      "stop": 2467.42,
+      "target": 2419.3557916056634,
+      "trial": "234c4ffe08f836004d960248fab933985f73c18dc862157c216fe3863410d2cb"
+    },
+    {
+      "acted": false,
+      "decision": 1724862600000,
+      "entry": 2482.75,
+      "floor": 22.363039061329392,
+      "open": 2473.68,
+      "reasons": [
+        "reward_below_risk",
+        "cost_above_quarter"
+      ],
+      "stop": 2505.2000000000003,
+      "target": 2454.83,
+      "trial": "234c4ffe08f836004d960248fab933985f73c18dc862157c216fe3863410d2cb"
+    },
+    {
+      "acted": false,
+      "decision": 1725391800000,
+      "entry": 2456.24,
+      "floor": 15.659688582814837,
+      "open": 2455.23,
+      "reasons": [
+        "below_volatility_floor"
+      ],
+      "stop": 2440.57,
+      "target": 2484.403570801004,
+      "trial": "234c4ffe08f836004d960248fab933985f73c18dc862157c216fe3863410d2cb"
+    },
+    {
+      "acted": false,
+      "decision": 1725435900000,
+      "entry": 2407.87,
+      "floor": 27.71873667501726,
+      "open": 2404.19,
+      "reasons": [
+        "below_volatility_floor"
+      ],
+      "stop": 2380.1,
+      "target": 2448,
+      "trial": "234c4ffe08f836004d960248fab933985f73c18dc862157c216fe3863410d2cb"
+    },
+    {
+      "acted": false,
+      "decision": 1726156200000,
+      "entry": 2318.76,
+      "floor": 30.563805639859257,
+      "open": 2321.26,
+      "reasons": [
+        "below_volatility_floor"
+      ],
+      "stop": 2349.3,
+      "target": 2283.4,
+      "trial": "234c4ffe08f836004d960248fab933985f73c18dc862157c216fe3863410d2cb"
+    },
+    {
+      "acted": true,
+      "decision": 1726685400000,
+      "entry": 2336.05,
+      "floor": 22.743928456463767,
+      "open": 2339.13,
+      "reasons": [],
+      "stop": 2313.33,
+      "target": 2370,
+      "trial": "234c4ffe08f836004d960248fab933985f73c18dc862157c216fe3863410d2cb"
+    },
+    {
+      "acted": false,
+      "decision": 1731278400000,
+      "entry": 3172,
+      "floor": 51.76147695783803,
+      "open": 3162.24,
+      "reasons": [
+        "below_volatility_floor"
+      ],
+      "stop": 3120.07,
+      "target": 3228.99,
+      "trial": "234c4ffe08f836004d960248fab933985f73c18dc862157c216fe3863410d2cb"
+    },
+    {
+      "acted": false,
+      "decision": 1731410700000,
+      "entry": 3305.75,
+      "floor": 43.99420674100071,
+      "open": 3297.59,
+      "reasons": [
+        "reward_below_risk"
+      ],
+      "stop": 3349.86,
+      "target": 3247.185670650548,
+      "trial": "234c4ffe08f836004d960248fab933985f73c18dc862157c216fe3863410d2cb"
+    },
+    {
+      "acted": false,
+      "decision": 1733115900000,
+      "entry": 3691.17,
+      "floor": 37.646321522582284,
+      "open": 3702.42,
+      "reasons": [
+        "below_volatility_floor"
+      ],
+      "stop": 3728.71,
+      "target": 3650.03,
+      "trial": "234c4ffe08f836004d960248fab933985f73c18dc862157c216fe3863410d2cb"
+    },
+    {
+      "acted": true,
+      "decision": 1733792100000,
+      "entry": 3767.08,
+      "floor": 39.6861677585388,
+      "open": 3768.28,
+      "reasons": [],
+      "stop": 3727.4,
+      "target": 3833.49,
+      "trial": "234c4ffe08f836004d960248fab933985f73c18dc862157c216fe3863410d2cb"
+    },
+    {
+      "acted": true,
+      "decision": 1734556500000,
+      "entry": 3700.29,
+      "floor": 35.137991138280725,
+      "open": 3685.42,
+      "reasons": [],
+      "stop": 3735.57,
+      "target": 3634.97,
+      "trial": "234c4ffe08f836004d960248fab933985f73c18dc862157c216fe3863410d2cb"
+    },
+    {
+      "acted": true,
+      "decision": 1739300700000,
+      "entry": 2614.11,
+      "floor": 30.03690980354669,
+      "open": 2611.44,
+      "reasons": [],
+      "stop": 2644.18,
+      "target": 2568.9515384615383,
+      "trial": "234c4ffe08f836004d960248fab933985f73c18dc862157c216fe3863410d2cb"
+    },
+    {
+      "acted": false,
+      "decision": 1739829900000,
+      "entry": 2764.46,
+      "floor": 33.89414638804369,
+      "open": 2764.1,
+      "reasons": [
+        "below_volatility_floor"
+      ],
+      "stop": 2730.56,
+      "target": 2811.6863333333336,
+      "trial": "234c4ffe08f836004d960248fab933985f73c18dc862157c216fe3863410d2cb"
+    },
+    {
+      "acted": false,
+      "decision": 1740491400000,
+      "entry": 2418.32,
+      "floor": 26.045846498676205,
+      "open": 2422.42,
+      "reasons": [
+        "below_volatility_floor"
+      ],
+      "stop": 2444.33,
+      "target": 2380.69,
+      "trial": "234c4ffe08f836004d960248fab933985f73c18dc862157c216fe3863410d2cb"
+    },
+    {
+      "acted": false,
+      "decision": 1740594300000,
+      "entry": 2355.35,
+      "floor": 30.596023800140205,
+      "open": 2306.2,
+      "reasons": [
+        "reward_below_risk",
+        "cost_above_quarter",
+        "above_five_atr"
+      ],
+      "stop": 2386.6,
+      "target": 2305.7754545454545,
+      "trial": "234c4ffe08f836004d960248fab933985f73c18dc862157c216fe3863410d2cb"
+    },
+    {
+      "acted": false,
+      "decision": 1710469800000,
+      "entry": 3830.41,
+      "floor": 98.03366813441609,
+      "open": 3775.63,
+      "reasons": [
+        "reward_below_risk",
+        "above_five_atr"
+      ],
+      "stop": 3929.87,
+      "target": 3725.03,
+      "trial": "4c5499e280604b71db7ef94b30e96bc1bf8808ac7274cb40c1d1e022db3173f5"
+    },
+    {
+      "acted": false,
+      "decision": 1710558000000,
+      "entry": 3735,
+      "floor": 85.6662243076092,
+      "open": 3748.9,
+      "reasons": [
+        "below_volatility_floor"
+      ],
+      "stop": 3820.35,
+      "target": 3606,
+      "trial": "4c5499e280604b71db7ef94b30e96bc1bf8808ac7274cb40c1d1e022db3173f5"
+    },
+    {
+      "acted": false,
+      "decision": 1712763000000,
+      "entry": 3483.5,
+      "floor": 58.491911122235315,
+      "open": 3472.63,
+      "reasons": [
+        "reward_below_risk"
+      ],
+      "stop": 3542.1800000000003,
+      "target": 3422.0886666666675,
+      "trial": "4c5499e280604b71db7ef94b30e96bc1bf8808ac7274cb40c1d1e022db3173f5"
+    },
+    {
+      "acted": false,
+      "decision": 1717790400000,
+      "entry": 3689.08,
+      "floor": 52.15351871996055,
+      "open": 3677.0,
+      "reasons": [
+        "reward_below_risk"
+      ],
+      "stop": 3741.41,
+      "target": 3623.2948,
+      "trial": "4c5499e280604b71db7ef94b30e96bc1bf8808ac7274cb40c1d1e022db3173f5"
+    },
+    {
+      "acted": false,
+      "decision": 1718231400000,
+      "entry": 3564.85,
+      "floor": 32.30011272432853,
+      "open": 3566.13,
+      "reasons": [
+        "below_volatility_floor"
+      ],
+      "stop": 3597.14,
+      "target": 3525.01,
+      "trial": "4c5499e280604b71db7ef94b30e96bc1bf8808ac7274cb40c1d1e022db3173f5"
+    },
+    {
+      "acted": false,
+      "decision": 1719422100000,
+      "entry": 3333.59,
+      "floor": 44.55834935614217,
+      "open": 3348.93,
+      "reasons": [
+        "below_volatility_floor"
+      ],
+      "stop": 3377.9500000000003,
+      "target": 3250,
+      "trial": "4c5499e280604b71db7ef94b30e96bc1bf8808ac7274cb40c1d1e022db3173f5"
+    },
+    {
+      "acted": false,
+      "decision": 1720171800000,
+      "entry": 2871.64,
+      "floor": 33.95507412112259,
+      "open": 2880.12,
+      "reasons": [
+        "below_volatility_floor"
+      ],
+      "stop": 2905.5,
+      "target": 2830.02036,
+      "trial": "4c5499e280604b71db7ef94b30e96bc1bf8808ac7274cb40c1d1e022db3173f5"
+    },
+    {
+      "acted": true,
+      "decision": 1731409200000,
+      "entry": 3286.68,
+      "floor": 75.54232094346432,
+      "open": 3269.12,
+      "reasons": [],
+      "stop": 3362.63,
+      "target": 3140.58,
+      "trial": "4c5499e280604b71db7ef94b30e96bc1bf8808ac7274cb40c1d1e022db3173f5"
+    },
+    {
+      "acted": true,
+      "decision": 1739931300000,
+      "entry": 2677,
+      "floor": 41.294397544265166,
+      "open": 2679.11,
+      "reasons": [],
+      "stop": 2635.73,
+      "target": 2731.74,
+      "trial": "4c5499e280604b71db7ef94b30e96bc1bf8808ac7274cb40c1d1e022db3173f5"
+    },
+    {
+      "acted": false,
+      "decision": 1740195900000,
+      "entry": 2670.66,
+      "floor": 55.34441336079398,
+      "open": 2673.91,
+      "reasons": [
+        "below_volatility_floor"
+      ],
+      "stop": 2725.94,
+      "target": 2614.76,
+      "trial": "4c5499e280604b71db7ef94b30e96bc1bf8808ac7274cb40c1d1e022db3173f5"
+    }
+  ],
+  "manifest": {
+    "arms": [
+      "frozen reference with execution checks",
+      "EWMA stop diagnostic",
+      "guarded abstention"
+    ],
+    "code": {
+      "price_decisions.py": "0b2d4b558a64b79361c542b4545b4d0ba8f913ee6d63217ba355c9481a7a3440",
+      "price_replay.py": "bf506505633e914e65155d812dd863e6263093d1de909aebaf95727f484b5b44",
+      "stop_replay.py": "3fcd6a73b533b329ebc7f6affde936024aad0bafc6981beaa3d19d70896641f5"
+    },
+    "engine": "48c35dbc347f1e8d",
+    "fee_bps": 10,
+    "holm_slots": 6068,
+    "horizon": 48,
+    "inputs": {
+      "BTCUSDT-2024-02-01": {
+        "end": "2025-03-01",
+        "events": 1182,
+        "hashes": {
+          "bars": "beb00a26570f15d36864a554274718afeae268558504bf94989f34bc8925ca2e",
+          "events": "441e16cfcbc4bf2a2ff27ff9a0a9a6b923ecaa593f1018240308b793693258dd",
+          "oi": "5b61b66922a5eb8117a3e6acc94df272087af9d4ac1deafec21a19d4c16315c2",
+          "ranges": "8e6f36a1ccb81a06cb3402db02b327abf9f0b016dccd1ebd6e68a9338cde5e91"
+        },
+        "marks": 1182,
+        "oi_days": 31,
+        "price_end": "2025-03-01",
+        "receipts": "8654338934284751fbdbe6435394f9c198d8ad229cb6ca6c35781ad20b0ddec8",
+        "start": "2024-02-01",
+        "stats": {
+          "excluded_days": 62,
+          "oi_missing_days": 363
+        },
+        "symbol": "BTCUSDT"
+      },
+      "BTCUSDT-2026-11-01": {
+        "end": "2026-12-13",
+        "events": 126,
+        "hashes": {
+          "bars": "eb44e6fde7f88e482c7d7f46238379482939758e7d745436747d706e10884e2a",
+          "events": "8ce4e4d5b58e2e10c10c9a82a5b475fad3b9bdd294f7fc942d6c729066a45b7f",
+          "oi": "e9ab9b2671317ceb309ca537996ea693597b1a98b03d5610d6fc1e2ef4d99b71",
+          "ranges": "95bb6f92b3bb5b57dd99ac9ba36cd8bf1610980d1ed8df1b3ba10192b017115b"
+        },
+        "marks": 126,
+        "oi_days": 30,
+        "price_end": "2026-12-12",
+        "receipts": "6c26335742971fc367fd1c4323f0c611b52f6a80f7333b70b8f24472dc0e718b",
+        "start": "2026-11-01",
+        "stats": {
+          "oi_missing_days": 12,
+          "oi_rest_200": 30,
+          "oi_rest_400": 12
+        },
+        "symbol": "BTCUSDT"
+      },
+      "ETHUSDT-2024-02-01": {
+        "end": "2025-03-01",
+        "events": 1182,
+        "hashes": {
+          "bars": "4037cd2f2e1f2096713d12f7f2c1d7b9225eef3f95d0b6a381c7695362da7d0d",
+          "events": "b1091169d28fd41a8041b1a12ee808d157dd3b4847a447f60946901b9c3a14bc",
+          "oi": "33836ef333d03300a950b59abf699e79582d8ccb729876353efedab5e74b989a",
+          "ranges": "8e6f36a1ccb81a06cb3402db02b327abf9f0b016dccd1ebd6e68a9338cde5e91"
+        },
+        "marks": 1182,
+        "oi_days": 31,
+        "price_end": "2025-03-01",
+        "receipts": "65454a50dadc94177bc41c61b3e0e92ccdbf3626d3a2dbac84dda98c9593b71d",
+        "start": "2024-02-01",
+        "stats": {
+          "excluded_days": 62,
+          "oi_missing_days": 363
+        },
+        "symbol": "ETHUSDT"
+      },
+      "ETHUSDT-2026-11-01": {
+        "end": "2026-12-13",
+        "events": 126,
+        "hashes": {
+          "bars": "1fa3b0ba8c3a71c3ad9ddcfad7f9da60777b02669803cccc078004868949c255",
+          "events": "5d6573399eaf5302341ae1c1c2123dc978be01d7de64db224c4d38ee8d4acfba",
+          "oi": "ab22d05f9f658944f1339117115c2285d23c5724dd26b079b3d3c531daca6d85",
+          "ranges": "95bb6f92b3bb5b57dd99ac9ba36cd8bf1610980d1ed8df1b3ba10192b017115b"
+        },
+        "marks": 126,
+        "oi_days": 30,
+        "price_end": "2026-12-12",
+        "receipts": "441958ea823671fa767a16c6b72acfe17692abd7ee51494a808a02fc27d648cb",
+        "start": "2026-11-01",
+        "stats": {
+          "oi_missing_days": 12,
+          "oi_rest_200": 30,
+          "oi_rest_400": 12
+        },
+        "symbol": "ETHUSDT"
+      },
+      "XAGUSDT-2026-11-01": {
+        "end": "2026-12-13",
+        "events": 252,
+        "hashes": {
+          "bars": "98c0467a7dfe950581ae600d0916481839599f6135629e5cb9854f32c6605d07",
+          "events": "e7c34d602a51172526312af29f0a7087233f869d044b9476be4757734ad91eaa",
+          "oi": "4c433b0113df42cac484a8ff0166c2df1e0abc58dd702bf4d56594372da1ba18",
+          "ranges": "95bb6f92b3bb5b57dd99ac9ba36cd8bf1610980d1ed8df1b3ba10192b017115b"
+        },
+        "marks": 252,
+        "oi_days": 29,
+        "price_end": "2026-12-12",
+        "receipts": "8ff6e189ea6c0d61d2865f247021d0c0b6e6cc1af468ee127272fd5a4ed08a22",
+        "start": "2026-11-01",
+        "stats": {
+          "oi_missing_days": 13,
+          "oi_rest_200": 30,
+          "oi_rest_400": 12
+        },
+        "symbol": "XAGUSDT"
+      },
+      "XAUUSDT-2026-11-01": {
+        "end": "2026-12-13",
+        "events": 252,
+        "hashes": {
+          "bars": "1ca63d8259cda222214e87593f77a93af1c1fba0ac0c464be5200ab27774e79f",
+          "events": "b6a2a69fe98538c3e6c4631eb616597bc293fe579b627c4f2c825adeca391ce4",
+          "oi": "3163c53818fbaf506028d68488c0b92341ceae073ecf25befdd2a509a7bd55cb",
+          "ranges": "95bb6f92b3bb5b57dd99ac9ba36cd8bf1610980d1ed8df1b3ba10192b017115b"
+        },
+        "marks": 252,
+        "oi_days": 30,
+        "price_end": "2026-12-12",
+        "receipts": "4e32ee4f5228d8247ee0a05be20cdf7c6b7bb8382c76e02f8710a70cf70012a8",
+        "start": "2026-11-01",
+        "stats": {
+          "oi_missing_days": 12,
+          "oi_rest_200": 30,
+          "oi_rest_400": 12
+        },
+        "symbol": "XAUUSDT"
+      }
+    },
+    "parent": "885150f8d892e18203be6b8ac9bdd1529e268f13afe2f9ea04370fb77b1a2bc5",
+    "price_policy": "half-up nearest tick, raw and rounded risk gates on both decision and fill; fixed TP1, no recentering",
+    "prior": 199,
+    "protocol": "2026-12-13 owner-approved price correction only",
+    "registration_budget": 223,
+    "risk": 0.005,
+    "runs": [
+      [
+        "BTCUSDT",
+        "2026-11-01",
+        "5m"
+      ],
+      [
+        "BTCUSDT",
+        "2026-11-01",
+        "15m"
+      ],
+      [
+        "BTCUSDT",
+        "2026-11-01",
+        "1h"
+      ],
+      [
+        "BTCUSDT",
+        "2026-11-01",
+        "4h"
+      ],
+      [
+        "BTCUSDT",
+        "2026-11-01",
+        "1d"
+      ],
+      [
+        "ETHUSDT",
+        "2026-11-01",
+        "5m"
+      ],
+      [
+        "ETHUSDT",
+        "2026-11-01",
+        "15m"
+      ],
+      [
+        "ETHUSDT",
+        "2026-11-01",
+        "1h"
+      ],
+      [
+        "ETHUSDT",
+        "2026-11-01",
+        "4h"
+      ],
+      [
+        "ETHUSDT",
+        "2026-11-01",
+        "1d"
+      ],
+      [
+        "XAUUSDT",
+        "2026-11-01",
+        "5m"
+      ],
+      [
+        "XAUUSDT",
+        "2026-11-01",
+        "15m"
+      ],
+      [
+        "XAUUSDT",
+        "2026-11-01",
+        "1h"
+      ],
+      [
+        "XAUUSDT",
+        "2026-11-01",
+        "4h"
+      ],
+      [
+        "XAUUSDT",
+        "2026-11-01",
+        "1d"
+      ],
+      [
+        "XAGUSDT",
+        "2026-11-01",
+        "5m"
+      ],
+      [
+        "XAGUSDT",
+        "2026-11-01",
+        "15m"
+      ],
+      [
+        "XAGUSDT",
+        "2026-11-01",
+        "1h"
+      ],
+      [
+        "XAGUSDT",
+        "2026-11-01",
+        "4h"
+      ],
+      [
+        "XAGUSDT",
+        "2026-11-01",
+        "1d"
+      ],
+      [
+        "BTCUSDT",
+        "2024-02-01",
+        "5m"
+      ],
+      [
+        "BTCUSDT",
+        "2024-02-01",
+        "15m"
+      ],
+      [
+        "ETHUSDT",
+        "2024-02-01",
+        "5m"
+      ],
+      [
+        "ETHUSDT",
+        "2024-02-01",
+        "15m"
+      ]
+    ],
+    "seed": 104729,
+    "slip_bps": 2,
+    "step": 49,
+    "ticks": {
+      "BTCUSDT": "0.1",
+      "ETHUSDT": "0.01",
+      "XAGUSDT": "0.01",
+      "XAUUSDT": "0.01"
+    },
+    "warmup": 1000
+  },
+  "trials": [
+    {
+      "id": "35a9d0d0de3ce856f88afcb5ef39ff68ba00c30aaf2e1915114b781ca3122dab",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            8,
+            1
+          ],
+          "active": 8,
+          "covered": 8,
+          "days": 38,
+          "drawdown": [
+            0.010875528000408363,
+            0.006485665582303235
+          ],
+          "folds": [
+            0,
+            0,
+            220
+          ],
+          "n": 220,
+          "net_r": {
+            "delta": -0.030599892759539688,
+            "descriptive_interval": [
+              -0.09541131733447192,
+              0.02003347618931925
+            ],
+            "means": [
+              0.024703833139264064,
+              -0.0058960596202756186
+            ],
+            "p": 1.0
+          },
+          "stress_r": {
+            "delta": -0.015881088255009074,
+            "descriptive_interval": [
+              -0.07708278572258322,
+              0.039601627160979015
+            ],
+            "means": [
+              0.008634423559912383,
+              -0.007246664695096692
+            ],
+            "p": 1.0
+          }
+        },
+        "gated": {
+          "acted": [
+            8,
+            0
+          ],
+          "active": 8,
+          "covered": 8,
+          "days": 38,
+          "drawdown": [
+            0.010875528000408363,
+            0.0
+          ],
+          "folds": [
+            0,
+            0,
+            220
+          ],
+          "n": 220,
+          "net_r": {
+            "delta": -0.024703833139264064,
+            "descriptive_interval": [
+              -0.09482184185151714,
+              0.03181868472235692
+            ],
+            "means": [
+              0.024703833139264064,
+              0.0
+            ],
+            "p": 1.0
+          },
+          "stress_r": {
+            "delta": -0.008634423559912383,
+            "descriptive_interval": [
+              -0.07359043113464091,
+              0.053292060065966956
+            ],
+            "means": [
+              0.008634423559912383,
+              0.0
+            ],
+            "p": 1.0
+          }
+        },
+        "longest": 11808,
+        "max_cost_r": 0.7549945435467005,
+        "n": 220,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reasons": [
+          "No eligible calibrated classifier",
+          "Incomplete historical blocks",
+          "Fewer than 30 acted pairs per arm"
+        ],
+        "reference_failures": {
+          "decision.cost_above_quarter": 45,
+          "no_proposal": 164,
+          "open.below_half_atr": 13,
+          "open.cost_above_quarter": 43,
+          "open.reward_below_risk": 14,
+          "open.stop_under_one_tick": 7,
+          "open.target_under_one_tick": 1
+        },
+        "reference_skips": {
+          "decision.cost_above_quarter": 45,
+          "no_proposal": 164,
+          "open.below_half_atr": 1,
+          "open.reward_below_risk": 1,
+          "open.stop_under_one_tick": 1
+        },
+        "rows": "9159e9ea480a8e6399256d23d3e944abfee2114b11a5c96c2ecec2b9c961f755",
+        "status": "disabled",
+        "variant_failures": {
+          "no_proposal": 217,
+          "open.below_half_atr": 1,
+          "open.below_volatility_floor": 2
+        },
+        "variant_skips": {
+          "no_proposal": 217,
+          "open.below_half_atr": 1,
+          "open.below_volatility_floor": 1
+        }
+      },
+      "spec": {
+        "boundaries": [
+          1765929600000,
+          1776297600000,
+          1786665600000,
+          1797033600000
+        ],
+        "family": "e98e61c53fecb410c0c7605ee3c590bbb376e9e8dbe9267248dd0b9a68ac3acf",
+        "model": "tick-corrected stop",
+        "start": "2026-11-01",
+        "stream": "replay",
+        "symbol": "BTCUSDT",
+        "timeframe": "5m"
+      }
+    },
+    {
+      "id": "cd8fd8acc3ffeeb9d01460f261cb7e12b0230b6195cdcf10d1f2dbf39c7eafd1",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            4,
+            0
+          ],
+          "active": 4,
+          "covered": 4,
+          "days": 31,
+          "drawdown": [
+            0.022469963287992223,
+            0.0
+          ],
+          "folds": [
+            0,
+            0,
+            59
+          ],
+          "n": 59,
+          "net_r": {
+            "delta": 0.07677428502053271,
+            "descriptive_interval": [
+              0.0,
+              0.15700800558740718
+            ],
+            "means": [
+              -0.07677428502053271,
+              0.0
+            ],
+            "p": 1.0
+          },
+          "stress_r": {
+            "delta": 0.10129391568118,
+            "descriptive_interval": [
+              0.0,
+              0.20966623568471668
+            ],
+            "means": [
+              -0.10129391568118,
+              0.0
+            ],
+            "p": 1.0
+          }
+        },
+        "gated": {
+          "acted": [
+            4,
+            0
+          ],
+          "active": 4,
+          "covered": 4,
+          "days": 31,
+          "drawdown": [
+            0.022469963287992223,
+            0.0
+          ],
+          "folds": [
+            0,
+            0,
+            59
+          ],
+          "n": 59,
+          "net_r": {
+            "delta": 0.07677428502053271,
+            "descriptive_interval": [
+              0.0,
+              0.15700800558740718
+            ],
+            "means": [
+              -0.07677428502053271,
+              0.0
+            ],
+            "p": 1.0
+          },
+          "stress_r": {
+            "delta": 0.10129391568118,
+            "descriptive_interval": [
+              0.0,
+              0.20966623568471668
+            ],
+            "means": [
+              -0.10129391568118,
+              0.0
+            ],
+            "p": 1.0
+          }
+        },
+        "longest": 3936,
+        "max_cost_r": 0.5462783528522765,
+        "n": 59,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reasons": [
+          "No eligible calibrated classifier",
+          "Incomplete historical blocks",
+          "Fewer than 30 acted pairs per arm"
+        ],
+        "reference_failures": {
+          "decision.cost_above_quarter": 12,
+          "no_proposal": 38,
+          "open.below_half_atr": 5,
+          "open.cost_above_quarter": 11,
+          "open.reward_below_risk": 7,
+          "open.stop_under_one_tick": 3
+        },
+        "reference_skips": {
+          "decision.cost_above_quarter": 12,
+          "no_proposal": 38,
+          "open.cost_above_quarter": 1,
+          "open.reward_below_risk": 2,
+          "open.stop_under_one_tick": 2
+        },
+        "rows": "a31616ce8a504d3cefc9dee1e886797ef890d9ae79d1cc23d87529ebbe484b95",
+        "status": "disabled",
+        "variant_failures": {
+          "no_proposal": 58,
+          "open.below_volatility_floor": 1
+        },
+        "variant_skips": {
+          "no_proposal": 58,
+          "open.below_volatility_floor": 1
+        }
+      },
+      "spec": {
+        "boundaries": [
+          1765929600000,
+          1776297600000,
+          1786665600000,
+          1797033600000
+        ],
+        "family": "e98e61c53fecb410c0c7605ee3c590bbb376e9e8dbe9267248dd0b9a68ac3acf",
+        "model": "tick-corrected stop",
+        "start": "2026-11-01",
+        "stream": "replay",
+        "symbol": "BTCUSDT",
+        "timeframe": "15m"
+      }
+    },
+    {
+      "id": "ec5559e134eaf9a44e1d5be6b3f4b51c77776b51343a0f5b1d443dc01d596b6b",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "covered": 0,
+          "n": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "covered": 0,
+          "n": 0
+        },
+        "longest": 984,
+        "max_cost_r": null,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reasons": [
+          "Insufficient continuous history",
+          "No eligible calibrated classifier",
+          "Incomplete historical blocks",
+          "Fewer than 30 acted pairs per arm"
+        ],
+        "reference_failures": {},
+        "reference_skips": {},
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled",
+        "variant_failures": {},
+        "variant_skips": {}
+      },
+      "spec": {
+        "boundaries": [
+          1765929600000,
+          1776297600000,
+          1786665600000,
+          1797033600000
+        ],
+        "family": "e98e61c53fecb410c0c7605ee3c590bbb376e9e8dbe9267248dd0b9a68ac3acf",
+        "model": "tick-corrected stop",
+        "start": "2026-11-01",
+        "stream": "replay",
+        "symbol": "BTCUSDT",
+        "timeframe": "1h"
+      }
+    },
+    {
+      "id": "48714dad1ed8d23b396fe79f833ab02a52679f4ded27a3769733e61e0b4d158c",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "covered": 0,
+          "n": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "covered": 0,
+          "n": 0
+        },
+        "longest": 246,
+        "max_cost_r": null,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reasons": [
+          "Insufficient continuous history",
+          "No eligible calibrated classifier",
+          "Incomplete historical blocks",
+          "Fewer than 30 acted pairs per arm"
+        ],
+        "reference_failures": {},
+        "reference_skips": {},
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled",
+        "variant_failures": {},
+        "variant_skips": {}
+      },
+      "spec": {
+        "boundaries": [
+          1765929600000,
+          1776297600000,
+          1786665600000,
+          1797033600000
+        ],
+        "family": "e98e61c53fecb410c0c7605ee3c590bbb376e9e8dbe9267248dd0b9a68ac3acf",
+        "model": "tick-corrected stop",
+        "start": "2026-11-01",
+        "stream": "replay",
+        "symbol": "BTCUSDT",
+        "timeframe": "4h"
+      }
+    },
+    {
+      "id": "369be9871749873ae0ec570dcee0d9778f38651c316f8e9082c9732fdfd3d690",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "covered": 0,
+          "n": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "covered": 0,
+          "n": 0
+        },
+        "longest": 41,
+        "max_cost_r": null,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reasons": [
+          "Insufficient continuous history",
+          "No eligible calibrated classifier",
+          "Incomplete historical blocks",
+          "Fewer than 30 acted pairs per arm"
+        ],
+        "reference_failures": {},
+        "reference_skips": {},
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled",
+        "variant_failures": {},
+        "variant_skips": {}
+      },
+      "spec": {
+        "boundaries": [
+          1765929600000,
+          1776297600000,
+          1786665600000,
+          1797033600000
+        ],
+        "family": "e98e61c53fecb410c0c7605ee3c590bbb376e9e8dbe9267248dd0b9a68ac3acf",
+        "model": "tick-corrected stop",
+        "start": "2026-11-01",
+        "stream": "replay",
+        "symbol": "BTCUSDT",
+        "timeframe": "1d"
+      }
+    },
+    {
+      "id": "f36946f356c137aa1ccee1630db4f643575fac8879fb24c829daea6df737aa53",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            5,
+            1
+          ],
+          "active": 5,
+          "covered": 5,
+          "days": 38,
+          "drawdown": [
+            0.009046644444444363,
+            0.005903349999999974
+          ],
+          "folds": [
+            0,
+            0,
+            220
+          ],
+          "n": 220,
+          "net_r": {
+            "delta": -0.03844388506444639,
+            "descriptive_interval": [
+              -0.09214501694691885,
+              0.001866477224561924
+            ],
+            "means": [
+              0.03307720324626457,
+              -0.005366681818181822
+            ],
+            "p": 1.0
+          },
+          "stress_r": {
+            "delta": -0.02718918847340085,
+            "descriptive_interval": [
+              -0.0690914678991011,
+              0.003732954449123848
+            ],
+            "means": [
+              0.02100127938249175,
+              -0.006187909090909098
+            ],
+            "p": 1.0
+          }
+        },
+        "gated": {
+          "acted": [
+            5,
+            0
+          ],
+          "active": 5,
+          "covered": 5,
+          "days": 38,
+          "drawdown": [
+            0.009046644444444363,
+            0.0
+          ],
+          "folds": [
+            0,
+            0,
+            220
+          ],
+          "n": 220,
+          "net_r": {
+            "delta": -0.03307720324626457,
+            "descriptive_interval": [
+              -0.08961734450830737,
+              0.012748228376635664
+            ],
+            "means": [
+              0.03307720324626457,
+              0.0
+            ],
+            "p": 1.0
+          },
+          "stress_r": {
+            "delta": -0.02100127938249175,
+            "descriptive_interval": [
+              -0.06776709873823639,
+              0.016355236645647583
+            ],
+            "means": [
+              0.02100127938249175,
+              0.0
+            ],
+            "p": 1.0
+          }
+        },
+        "longest": 11808,
+        "max_cost_r": 0.8093288888888751,
+        "n": 220,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reasons": [
+          "No eligible calibrated classifier",
+          "Incomplete historical blocks",
+          "Fewer than 30 acted pairs per arm"
+        ],
+        "reference_failures": {
+          "decision.cost_above_quarter": 44,
+          "no_proposal": 167,
+          "open.below_half_atr": 8,
+          "open.cost_above_quarter": 45,
+          "open.reward_below_risk": 14,
+          "open.stop_under_one_tick": 1,
+          "open.target_under_one_tick": 1
+        },
+        "reference_skips": {
+          "decision.cost_above_quarter": 44,
+          "no_proposal": 167,
+          "open.below_half_atr": 2,
+          "open.reward_below_risk": 2
+        },
+        "rows": "91710aa22a82dc55a76356d94354f8720414426c2d86fc2ada35f3dfeda899a3",
+        "status": "disabled",
+        "variant_failures": {
+          "no_proposal": 218,
+          "open.below_volatility_floor": 1
+        },
+        "variant_skips": {
+          "no_proposal": 218,
+          "open.below_volatility_floor": 1
+        }
+      },
+      "spec": {
+        "boundaries": [
+          1765929600000,
+          1776297600000,
+          1786665600000,
+          1797033600000
+        ],
+        "family": "e98e61c53fecb410c0c7605ee3c590bbb376e9e8dbe9267248dd0b9a68ac3acf",
+        "model": "tick-corrected stop",
+        "start": "2026-11-01",
+        "stream": "replay",
+        "symbol": "ETHUSDT",
+        "timeframe": "5m"
+      }
+    },
+    {
+      "id": "a091892353d78789c910aff14289d72c601e4f5d81ae1b7dd2336c3db8c7cdc8",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            6,
+            0
+          ],
+          "active": 6,
+          "covered": 6,
+          "days": 31,
+          "drawdown": [
+            0.01509843030548319,
+            0.0
+          ],
+          "folds": [
+            0,
+            0,
+            59
+          ],
+          "n": 59,
+          "net_r": {
+            "delta": -0.011282788588481885,
+            "descriptive_interval": [
+              -0.11871151252725334,
+              0.08968154055829893
+            ],
+            "means": [
+              0.011282788588481885,
+              0.0
+            ],
+            "p": 1.0
+          },
+          "stress_r": {
+            "delta": 0.03325115314433616,
+            "descriptive_interval": [
+              -0.07374105797605494,
+              0.13262754033451
+            ],
+            "means": [
+              -0.03325115314433616,
+              0.0
+            ],
+            "p": 1.0
+          }
+        },
+        "gated": {
+          "acted": [
+            6,
+            0
+          ],
+          "active": 6,
+          "covered": 6,
+          "days": 31,
+          "drawdown": [
+            0.01509843030548319,
+            0.0
+          ],
+          "folds": [
+            0,
+            0,
+            59
+          ],
+          "n": 59,
+          "net_r": {
+            "delta": -0.011282788588481885,
+            "descriptive_interval": [
+              -0.11871151252725334,
+              0.08968154055829893
+            ],
+            "means": [
+              0.011282788588481885,
+              0.0
+            ],
+            "p": 1.0
+          },
+          "stress_r": {
+            "delta": 0.03325115314433616,
+            "descriptive_interval": [
+              -0.07374105797605494,
+              0.13262754033451
+            ],
+            "means": [
+              -0.03325115314433616,
+              0.0
+            ],
+            "p": 1.0
+          }
+        },
+        "longest": 3936,
+        "max_cost_r": 0.6520157635468068,
+        "n": 59,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reasons": [
+          "No eligible calibrated classifier",
+          "Incomplete historical blocks",
+          "Fewer than 30 acted pairs per arm"
+        ],
+        "reference_failures": {
+          "decision.cost_above_quarter": 9,
+          "no_proposal": 39,
+          "open.below_half_atr": 3,
+          "open.cost_above_quarter": 10,
+          "open.reward_below_risk": 7,
+          "open.stop_under_one_tick": 1,
+          "open.target_under_one_tick": 2
+        },
+        "reference_skips": {
+          "decision.cost_above_quarter": 9,
+          "no_proposal": 39,
+          "open.below_half_atr": 2,
+          "open.reward_below_risk": 2,
+          "open.target_under_one_tick": 1
+        },
+        "rows": "44c2619009102c79f9dba0a85464b2ebd86cca9a44c50e02cbe2cb6cc6b160ad",
+        "status": "disabled",
+        "variant_failures": {
+          "no_proposal": 58,
+          "open.below_volatility_floor": 1
+        },
+        "variant_skips": {
+          "no_proposal": 58,
+          "open.below_volatility_floor": 1
+        }
+      },
+      "spec": {
+        "boundaries": [
+          1765929600000,
+          1776297600000,
+          1786665600000,
+          1797033600000
+        ],
+        "family": "e98e61c53fecb410c0c7605ee3c590bbb376e9e8dbe9267248dd0b9a68ac3acf",
+        "model": "tick-corrected stop",
+        "start": "2026-11-01",
+        "stream": "replay",
+        "symbol": "ETHUSDT",
+        "timeframe": "15m"
+      }
+    },
+    {
+      "id": "a3aaac390e8403e1f4cf3ca8e8af6af23c54ba0b4778c2b551f7e43927771468",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "covered": 0,
+          "n": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "covered": 0,
+          "n": 0
+        },
+        "longest": 984,
+        "max_cost_r": null,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reasons": [
+          "Insufficient continuous history",
+          "No eligible calibrated classifier",
+          "Incomplete historical blocks",
+          "Fewer than 30 acted pairs per arm"
+        ],
+        "reference_failures": {},
+        "reference_skips": {},
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled",
+        "variant_failures": {},
+        "variant_skips": {}
+      },
+      "spec": {
+        "boundaries": [
+          1765929600000,
+          1776297600000,
+          1786665600000,
+          1797033600000
+        ],
+        "family": "e98e61c53fecb410c0c7605ee3c590bbb376e9e8dbe9267248dd0b9a68ac3acf",
+        "model": "tick-corrected stop",
+        "start": "2026-11-01",
+        "stream": "replay",
+        "symbol": "ETHUSDT",
+        "timeframe": "1h"
+      }
+    },
+    {
+      "id": "429add9e02d5c4008d1a94fec15ddca765802b88f5187c376555bbe17a5d8ca3",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "covered": 0,
+          "n": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "covered": 0,
+          "n": 0
+        },
+        "longest": 246,
+        "max_cost_r": null,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reasons": [
+          "Insufficient continuous history",
+          "No eligible calibrated classifier",
+          "Incomplete historical blocks",
+          "Fewer than 30 acted pairs per arm"
+        ],
+        "reference_failures": {},
+        "reference_skips": {},
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled",
+        "variant_failures": {},
+        "variant_skips": {}
+      },
+      "spec": {
+        "boundaries": [
+          1765929600000,
+          1776297600000,
+          1786665600000,
+          1797033600000
+        ],
+        "family": "e98e61c53fecb410c0c7605ee3c590bbb376e9e8dbe9267248dd0b9a68ac3acf",
+        "model": "tick-corrected stop",
+        "start": "2026-11-01",
+        "stream": "replay",
+        "symbol": "ETHUSDT",
+        "timeframe": "4h"
+      }
+    },
+    {
+      "id": "2d2a6d7e67b468f79a64a125f1c1f0d7c20f3e5b3e419ee3d6a7812d2c8395cd",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "covered": 0,
+          "n": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "covered": 0,
+          "n": 0
+        },
+        "longest": 41,
+        "max_cost_r": null,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reasons": [
+          "Insufficient continuous history",
+          "No eligible calibrated classifier",
+          "Incomplete historical blocks",
+          "Fewer than 30 acted pairs per arm"
+        ],
+        "reference_failures": {},
+        "reference_skips": {},
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled",
+        "variant_failures": {},
+        "variant_skips": {}
+      },
+      "spec": {
+        "boundaries": [
+          1765929600000,
+          1776297600000,
+          1786665600000,
+          1797033600000
+        ],
+        "family": "e98e61c53fecb410c0c7605ee3c590bbb376e9e8dbe9267248dd0b9a68ac3acf",
+        "model": "tick-corrected stop",
+        "start": "2026-11-01",
+        "stream": "replay",
+        "symbol": "ETHUSDT",
+        "timeframe": "1d"
+      }
+    },
+    {
+      "id": "2bfcf743e4fa4787fabe36ecc724b4058a33cfb540fa2beffcbb0cfc97806581",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "covered": 0,
+          "days": 38,
+          "drawdown": [
+            0.0,
+            0.0
+          ],
+          "folds": [
+            0,
+            0,
+            220
+          ],
+          "n": 220,
+          "net_r": {
+            "delta": 0.0,
+            "descriptive_interval": [
+              0.0,
+              0.0
+            ],
+            "means": [
+              0.0,
+              0.0
+            ],
+            "p": 1.0
+          },
+          "stress_r": {
+            "delta": 0.0,
+            "descriptive_interval": [
+              0.0,
+              0.0
+            ],
+            "means": [
+              0.0,
+              0.0
+            ],
+            "p": 1.0
+          }
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "covered": 0,
+          "days": 38,
+          "drawdown": [
+            0.0,
+            0.0
+          ],
+          "folds": [
+            0,
+            0,
+            220
+          ],
+          "n": 220,
+          "net_r": {
+            "delta": 0.0,
+            "descriptive_interval": [
+              0.0,
+              0.0
+            ],
+            "means": [
+              0.0,
+              0.0
+            ],
+            "p": 1.0
+          },
+          "stress_r": {
+            "delta": 0.0,
+            "descriptive_interval": [
+              0.0,
+              0.0
+            ],
+            "means": [
+              0.0,
+              0.0
+            ],
+            "p": 1.0
+          }
+        },
+        "longest": 11808,
+        "max_cost_r": 0,
+        "n": 220,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reasons": [
+          "No eligible calibrated classifier",
+          "Incomplete historical blocks",
+          "Fewer than 30 acted pairs per arm"
+        ],
+        "reference_failures": {
+          "decision.cost_above_quarter": 67,
+          "no_proposal": 153,
+          "open.below_half_atr": 8,
+          "open.cost_above_quarter": 67,
+          "open.reward_below_risk": 21,
+          "open.stop_under_one_tick": 4
+        },
+        "reference_skips": {
+          "decision.cost_above_quarter": 67,
+          "no_proposal": 153
+        },
+        "rows": "1fe3f04dc1c3aaa6b29848648ed1283bcb8f59e147195d2a21cc507672ee2469",
+        "status": "disabled",
+        "variant_failures": {
+          "no_proposal": 220
+        },
+        "variant_skips": {
+          "no_proposal": 220
+        }
+      },
+      "spec": {
+        "boundaries": [
+          1765929600000,
+          1776297600000,
+          1786665600000,
+          1797033600000
+        ],
+        "family": "e98e61c53fecb410c0c7605ee3c590bbb376e9e8dbe9267248dd0b9a68ac3acf",
+        "model": "tick-corrected stop",
+        "start": "2026-11-01",
+        "stream": "replay",
+        "symbol": "XAUUSDT",
+        "timeframe": "5m"
+      }
+    },
+    {
+      "id": "29ba87a8dc51f6ac4788ca73fa3e200c87eb7a5a4c10623f9b2e6f1ce0da0b70",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            2,
+            1
+          ],
+          "active": 2,
+          "covered": 2,
+          "days": 31,
+          "drawdown": [
+            0.00672228815628817,
+            0.0
+          ],
+          "folds": [
+            0,
+            0,
+            59
+          ],
+          "n": 59,
+          "net_r": {
+            "delta": 0.023082234721902007,
+            "descriptive_interval": [
+              0.0,
+              0.06722288156288145
+            ],
+            "means": [
+              -0.006272089283747464,
+              0.016810145438154542
+            ],
+            "p": 1.0
+          },
+          "stress_r": {
+            "delta": 0.028832783576289975,
+            "descriptive_interval": [
+              0.0,
+              0.0844457631257629
+            ],
+            "means": [
+              -0.017024109842926738,
+              0.011808673733363233
+            ],
+            "p": 1.0
+          }
+        },
+        "gated": {
+          "acted": [
+            2,
+            0
+          ],
+          "active": 2,
+          "covered": 2,
+          "days": 31,
+          "drawdown": [
+            0.00672228815628817,
+            0.0
+          ],
+          "folds": [
+            0,
+            0,
+            59
+          ],
+          "n": 59,
+          "net_r": {
+            "delta": 0.006272089283747464,
+            "descriptive_interval": [
+              -0.04872021817582643,
+              0.06612086711103093
+            ],
+            "means": [
+              -0.006272089283747464,
+              0.0
+            ],
+            "p": 1.0
+          },
+          "stress_r": {
+            "delta": 0.017024109842926738,
+            "descriptive_interval": [
+              -0.03422463908912901,
+              0.0830614063532094
+            ],
+            "means": [
+              -0.017024109842926738,
+              0.0
+            ],
+            "p": 1.0
+          }
+        },
+        "longest": 3936,
+        "max_cost_r": 0.34445763125762896,
+        "n": 59,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reasons": [
+          "No eligible calibrated classifier",
+          "Incomplete historical blocks",
+          "Fewer than 30 acted pairs per arm"
+        ],
+        "reference_failures": {
+          "decision.cost_above_quarter": 17,
+          "no_proposal": 39,
+          "open.below_half_atr": 1,
+          "open.cost_above_quarter": 18,
+          "open.reward_below_risk": 5,
+          "open.stop_under_one_tick": 1
+        },
+        "reference_skips": {
+          "decision.cost_above_quarter": 17,
+          "no_proposal": 39,
+          "open.cost_above_quarter": 1
+        },
+        "rows": "a0c96e1c95b74720dbdd405a68dbe9c573f129f5ff6b90611e62e0b98f475f4c",
+        "status": "disabled",
+        "variant_failures": {
+          "no_proposal": 56,
+          "open.below_volatility_floor": 1,
+          "open.cost_above_quarter": 1,
+          "open.reward_below_risk": 1
+        },
+        "variant_skips": {
+          "no_proposal": 56,
+          "open.below_volatility_floor": 1,
+          "open.reward_below_risk": 1
+        }
+      },
+      "spec": {
+        "boundaries": [
+          1765929600000,
+          1776297600000,
+          1786665600000,
+          1797033600000
+        ],
+        "family": "e98e61c53fecb410c0c7605ee3c590bbb376e9e8dbe9267248dd0b9a68ac3acf",
+        "model": "tick-corrected stop",
+        "start": "2026-11-01",
+        "stream": "replay",
+        "symbol": "XAUUSDT",
+        "timeframe": "15m"
+      }
+    },
+    {
+      "id": "27f982950fa1b8ce655dce1f62383f5977e290468e1710319f0a62f7587b5eb6",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "covered": 0,
+          "n": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "covered": 0,
+          "n": 0
+        },
+        "longest": 984,
+        "max_cost_r": null,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reasons": [
+          "Insufficient continuous history",
+          "No eligible calibrated classifier",
+          "Incomplete historical blocks",
+          "Fewer than 30 acted pairs per arm"
+        ],
+        "reference_failures": {},
+        "reference_skips": {},
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled",
+        "variant_failures": {},
+        "variant_skips": {}
+      },
+      "spec": {
+        "boundaries": [
+          1765929600000,
+          1776297600000,
+          1786665600000,
+          1797033600000
+        ],
+        "family": "e98e61c53fecb410c0c7605ee3c590bbb376e9e8dbe9267248dd0b9a68ac3acf",
+        "model": "tick-corrected stop",
+        "start": "2026-11-01",
+        "stream": "replay",
+        "symbol": "XAUUSDT",
+        "timeframe": "1h"
+      }
+    },
+    {
+      "id": "6029aee4eb12ee768a304a7d8dc93e0fcf6c05ad2ef2e16ca0d0def6e3ee8785",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "covered": 0,
+          "n": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "covered": 0,
+          "n": 0
+        },
+        "longest": 246,
+        "max_cost_r": null,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reasons": [
+          "Insufficient continuous history",
+          "No eligible calibrated classifier",
+          "Incomplete historical blocks",
+          "Fewer than 30 acted pairs per arm"
+        ],
+        "reference_failures": {},
+        "reference_skips": {},
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled",
+        "variant_failures": {},
+        "variant_skips": {}
+      },
+      "spec": {
+        "boundaries": [
+          1765929600000,
+          1776297600000,
+          1786665600000,
+          1797033600000
+        ],
+        "family": "e98e61c53fecb410c0c7605ee3c590bbb376e9e8dbe9267248dd0b9a68ac3acf",
+        "model": "tick-corrected stop",
+        "start": "2026-11-01",
+        "stream": "replay",
+        "symbol": "XAUUSDT",
+        "timeframe": "4h"
+      }
+    },
+    {
+      "id": "e67f2adba1db9e71914f7acdf40d0afb6ae9edc92b4c26c0ffd7d12434f11272",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "covered": 0,
+          "n": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "covered": 0,
+          "n": 0
+        },
+        "longest": 41,
+        "max_cost_r": null,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reasons": [
+          "Insufficient continuous history",
+          "No eligible calibrated classifier",
+          "Incomplete historical blocks",
+          "Fewer than 30 acted pairs per arm"
+        ],
+        "reference_failures": {},
+        "reference_skips": {},
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled",
+        "variant_failures": {},
+        "variant_skips": {}
+      },
+      "spec": {
+        "boundaries": [
+          1765929600000,
+          1776297600000,
+          1786665600000,
+          1797033600000
+        ],
+        "family": "e98e61c53fecb410c0c7605ee3c590bbb376e9e8dbe9267248dd0b9a68ac3acf",
+        "model": "tick-corrected stop",
+        "start": "2026-11-01",
+        "stream": "replay",
+        "symbol": "XAUUSDT",
+        "timeframe": "1d"
+      }
+    },
+    {
+      "id": "65246972750f2a912f8faa5ba90e9a358bc5dae072b1032c8f22ee199243690f",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            2,
+            1
+          ],
+          "active": 2,
+          "covered": 2,
+          "days": 38,
+          "drawdown": [
+            0.012130571428571435,
+            0.0
+          ],
+          "folds": [
+            0,
+            0,
+            220
+          ],
+          "n": 220,
+          "net_r": {
+            "delta": 0.013323676046175948,
+            "descriptive_interval": [
+              0.0,
+              0.0349033062851447
+            ],
+            "means": [
+              -0.006436024531024512,
+              0.006887651515151436
+            ],
+            "p": 1.0
+          },
+          "stress_r": {
+            "delta": 0.01913472582972572,
+            "descriptive_interval": [
+              0.0,
+              0.05350727280852262
+            ],
+            "means": [
+              -0.014260937950937904,
+              0.004873787878787818
+            ],
+            "p": 1.0
+          }
+        },
+        "gated": {
+          "acted": [
+            2,
+            0
+          ],
+          "active": 2,
+          "covered": 2,
+          "days": 38,
+          "drawdown": [
+            0.012130571428571435,
+            0.0
+          ],
+          "folds": [
+            0,
+            0,
+            220
+          ],
+          "n": 220,
+          "net_r": {
+            "delta": 0.006436024531024512,
+            "descriptive_interval": [
+              -0.013529315476190453,
+              0.03263830877642529
+            ],
+            "means": [
+              -0.006436024531024512,
+              0.0
+            ],
+            "p": 1.0
+          },
+          "stress_r": {
+            "delta": 0.014260937950937904,
+            "descriptive_interval": [
+              -0.00957351190476188,
+              0.05182370275464429
+            ],
+            "means": [
+              -0.014260937950937904,
+              0.0
+            ],
+            "p": 1.0
+          }
+        },
+        "longest": 11808,
+        "max_cost_r": 1.4261142857142797,
+        "n": 220,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reasons": [
+          "No eligible calibrated classifier",
+          "Incomplete historical blocks",
+          "Fewer than 30 acted pairs per arm"
+        ],
+        "reference_failures": {
+          "decision.cost_above_quarter": 53,
+          "no_proposal": 164,
+          "open.below_half_atr": 10,
+          "open.cost_above_quarter": 50,
+          "open.reward_below_risk": 15,
+          "open.stop_under_one_tick": 8,
+          "open.target_under_one_tick": 3
+        },
+        "reference_skips": {
+          "decision.cost_above_quarter": 53,
+          "no_proposal": 164,
+          "open.reward_below_risk": 1
+        },
+        "rows": "13e8b3b2c0ef598a38fc94de1b74f814bf07ddc201aa84f9a51d82fbd5cea523",
+        "status": "disabled",
+        "variant_failures": {
+          "no_proposal": 219
+        },
+        "variant_skips": {
+          "no_proposal": 219
+        }
+      },
+      "spec": {
+        "boundaries": [
+          1765929600000,
+          1776297600000,
+          1786665600000,
+          1797033600000
+        ],
+        "family": "e98e61c53fecb410c0c7605ee3c590bbb376e9e8dbe9267248dd0b9a68ac3acf",
+        "model": "tick-corrected stop",
+        "start": "2026-11-01",
+        "stream": "replay",
+        "symbol": "XAGUSDT",
+        "timeframe": "5m"
+      }
+    },
+    {
+      "id": "2cfeb0d43f055d60572ed1a70ca9ed87b99b56c5857fd50766d9ddb0ae02e6d5",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            2,
+            0
+          ],
+          "active": 2,
+          "covered": 2,
+          "days": 31,
+          "drawdown": [
+            0.006787571428571448,
+            0.0
+          ],
+          "folds": [
+            0,
+            0,
+            59
+          ],
+          "n": 59,
+          "net_r": {
+            "delta": 0.007355783199851122,
+            "descriptive_interval": [
+              -0.03241878470213966,
+              0.06676299765807955
+            ],
+            "means": [
+              -0.007355783199851122,
+              0.0
+            ],
+            "p": 1.0
+          },
+          "stress_r": {
+            "delta": 0.016667237846898945,
+            "descriptive_interval": [
+              -0.02567233468286073,
+              0.08434566744730664
+            ],
+            "means": [
+              -0.016667237846898945,
+              0.0
+            ],
+            "p": 1.0
+          }
+        },
+        "gated": {
+          "acted": [
+            2,
+            0
+          ],
+          "active": 2,
+          "covered": 2,
+          "days": 31,
+          "drawdown": [
+            0.006787571428571448,
+            0.0
+          ],
+          "folds": [
+            0,
+            0,
+            59
+          ],
+          "n": 59,
+          "net_r": {
+            "delta": 0.007355783199851122,
+            "descriptive_interval": [
+              -0.03241878470213966,
+              0.06676299765807955
+            ],
+            "means": [
+              -0.007355783199851122,
+              0.0
+            ],
+            "p": 1.0
+          },
+          "stress_r": {
+            "delta": 0.016667237846898945,
+            "descriptive_interval": [
+              -0.02567233468286073,
+              0.08434566744730664
+            ],
+            "means": [
+              -0.016667237846898945,
+              0.0
+            ],
+            "p": 1.0
+          }
+        },
+        "longest": 3936,
+        "max_cost_r": 0.35751428571428423,
+        "n": 59,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reasons": [
+          "No eligible calibrated classifier",
+          "Incomplete historical blocks",
+          "Fewer than 30 acted pairs per arm"
+        ],
+        "reference_failures": {
+          "decision.cost_above_quarter": 12,
+          "no_proposal": 42,
+          "open.above_five_atr": 1,
+          "open.below_half_atr": 5,
+          "open.cost_above_quarter": 13,
+          "open.reward_below_risk": 5,
+          "open.target_under_one_tick": 1
+        },
+        "reference_skips": {
+          "decision.cost_above_quarter": 12,
+          "no_proposal": 42,
+          "open.below_half_atr": 1,
+          "open.cost_above_quarter": 1,
+          "open.reward_below_risk": 1
+        },
+        "rows": "2135b4640f22ca36041b7c3e9688326f62cd0476d64a465df1469d9288901add",
+        "status": "disabled",
+        "variant_failures": {
+          "no_proposal": 58,
+          "open.reward_below_risk": 1
+        },
+        "variant_skips": {
+          "no_proposal": 58,
+          "open.reward_below_risk": 1
+        }
+      },
+      "spec": {
+        "boundaries": [
+          1765929600000,
+          1776297600000,
+          1786665600000,
+          1797033600000
+        ],
+        "family": "e98e61c53fecb410c0c7605ee3c590bbb376e9e8dbe9267248dd0b9a68ac3acf",
+        "model": "tick-corrected stop",
+        "start": "2026-11-01",
+        "stream": "replay",
+        "symbol": "XAGUSDT",
+        "timeframe": "15m"
+      }
+    },
+    {
+      "id": "87ff977b7e845d656a2bc33242c6cbe09708397786f44afa8b08ecb07b279a77",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "covered": 0,
+          "n": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "covered": 0,
+          "n": 0
+        },
+        "longest": 984,
+        "max_cost_r": null,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reasons": [
+          "Insufficient continuous history",
+          "No eligible calibrated classifier",
+          "Incomplete historical blocks",
+          "Fewer than 30 acted pairs per arm"
+        ],
+        "reference_failures": {},
+        "reference_skips": {},
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled",
+        "variant_failures": {},
+        "variant_skips": {}
+      },
+      "spec": {
+        "boundaries": [
+          1765929600000,
+          1776297600000,
+          1786665600000,
+          1797033600000
+        ],
+        "family": "e98e61c53fecb410c0c7605ee3c590bbb376e9e8dbe9267248dd0b9a68ac3acf",
+        "model": "tick-corrected stop",
+        "start": "2026-11-01",
+        "stream": "replay",
+        "symbol": "XAGUSDT",
+        "timeframe": "1h"
+      }
+    },
+    {
+      "id": "fb945c74064a0021cdeedfc4f89eac1ad95b6193686ff5cf56b295a41a737569",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "covered": 0,
+          "n": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "covered": 0,
+          "n": 0
+        },
+        "longest": 246,
+        "max_cost_r": null,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reasons": [
+          "Insufficient continuous history",
+          "No eligible calibrated classifier",
+          "Incomplete historical blocks",
+          "Fewer than 30 acted pairs per arm"
+        ],
+        "reference_failures": {},
+        "reference_skips": {},
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled",
+        "variant_failures": {},
+        "variant_skips": {}
+      },
+      "spec": {
+        "boundaries": [
+          1765929600000,
+          1776297600000,
+          1786665600000,
+          1797033600000
+        ],
+        "family": "e98e61c53fecb410c0c7605ee3c590bbb376e9e8dbe9267248dd0b9a68ac3acf",
+        "model": "tick-corrected stop",
+        "start": "2026-11-01",
+        "stream": "replay",
+        "symbol": "XAGUSDT",
+        "timeframe": "4h"
+      }
+    },
+    {
+      "id": "b06a1fcc946079c92954c29fd9555e7fdcbf2149798383eb372f8665f9a996de",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "covered": 0,
+          "n": 0
+        },
+        "gated": {
+          "acted": [
+            0,
+            0
+          ],
+          "active": 0,
+          "covered": 0,
+          "n": 0
+        },
+        "longest": 41,
+        "max_cost_r": null,
+        "n": 0,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reasons": [
+          "Insufficient continuous history",
+          "No eligible calibrated classifier",
+          "Incomplete historical blocks",
+          "Fewer than 30 acted pairs per arm"
+        ],
+        "reference_failures": {},
+        "reference_skips": {},
+        "rows": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "disabled",
+        "variant_failures": {},
+        "variant_skips": {}
+      },
+      "spec": {
+        "boundaries": [
+          1765929600000,
+          1776297600000,
+          1786665600000,
+          1797033600000
+        ],
+        "family": "e98e61c53fecb410c0c7605ee3c590bbb376e9e8dbe9267248dd0b9a68ac3acf",
+        "model": "tick-corrected stop",
+        "start": "2026-11-01",
+        "stream": "replay",
+        "symbol": "XAGUSDT",
+        "timeframe": "1d"
+      }
+    },
+    {
+      "id": "fa7f3a17f64b243fa51c0f5d26b11d6b0dbb938d1b008f0f91fed426e63673e7",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            26,
+            4
+          ],
+          "active": 27,
+          "covered": 27,
+          "days": 292,
+          "drawdown": [
+            0.0845706624574033,
+            0.018486591007739084
+          ],
+          "folds": [
+            704,
+            522,
+            482
+          ],
+          "n": 1708,
+          "net_r": {
+            "delta": 0.007253037377583284,
+            "interval": [
+              0.000670800180174999,
+              0.014753520636477382
+            ],
+            "means": [
+              -0.009432207181238614,
+              -0.0021791698036553297
+            ],
+            "p": 0.022897891837706075
+          },
+          "stress_r": {
+            "delta": 0.014561046910750244,
+            "interval": [
+              0.005162437203150561,
+              0.025342143034427635
+            ],
+            "means": [
+              -0.01733404205694123,
+              -0.0027729951461909863
+            ],
+            "p": 0.003020864240374177
+          }
+        },
+        "gated": {
+          "acted": [
+            26,
+            0
+          ],
+          "active": 26,
+          "covered": 26,
+          "days": 292,
+          "drawdown": [
+            0.0845706624574033,
+            0.0
+          ],
+          "folds": [
+            704,
+            522,
+            482
+          ],
+          "n": 1708,
+          "net_r": {
+            "delta": 0.009432207181238614,
+            "interval": [
+              0.0028977324572667883,
+              0.017100458675548883
+            ],
+            "means": [
+              -0.009432207181238614,
+              0.0
+            ],
+            "p": 0.004665267093817815
+          },
+          "stress_r": {
+            "delta": 0.01733404205694123,
+            "interval": [
+              0.007846982101358034,
+              0.028223608517444657
+            ],
+            "means": [
+              -0.01733404205694123,
+              0.0
+            ],
+            "p": 0.0006300318612290079
+          }
+        },
+        "longest": 69984,
+        "max_cost_r": 1.1250683385580278,
+        "n": 1708,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reasons": [
+          "No eligible calibrated classifier",
+          "Incomplete historical blocks",
+          "Fewer than 30 acted pairs per arm"
+        ],
+        "reference_failures": {
+          "decision.cost_above_quarter": 402,
+          "no_proposal": 1274,
+          "open.below_half_atr": 75,
+          "open.cost_above_quarter": 398,
+          "open.reward_below_risk": 118,
+          "open.stop_under_one_tick": 28,
+          "open.target_under_one_tick": 9
+        },
+        "reference_skips": {
+          "decision.cost_above_quarter": 402,
+          "no_proposal": 1274,
+          "open.below_half_atr": 2,
+          "open.cost_above_quarter": 1,
+          "open.reward_below_risk": 3
+        },
+        "rows": "9f3658fc8a09303ca07ad3d4c7735c6d0a35a8867e400039c13ad0cb4dbc1be6",
+        "status": "disabled",
+        "variant_failures": {
+          "no_proposal": 1694,
+          "open.below_half_atr": 1,
+          "open.below_volatility_floor": 9,
+          "open.reward_below_risk": 1
+        },
+        "variant_skips": {
+          "no_proposal": 1694,
+          "open.below_half_atr": 1,
+          "open.below_volatility_floor": 8,
+          "open.reward_below_risk": 1
+        }
+      },
+      "spec": {
+        "boundaries": [
+          1709683200000,
+          1720051200000,
+          1730419200000,
+          1740787200000
+        ],
+        "family": "e98e61c53fecb410c0c7605ee3c590bbb376e9e8dbe9267248dd0b9a68ac3acf",
+        "model": "tick-corrected stop",
+        "start": "2024-02-01",
+        "stream": "replay",
+        "symbol": "BTCUSDT",
+        "timeframe": "5m"
+      }
+    },
+    {
+      "id": "4c2e74e7782417db811a6026b5df26c134d6a8f7eec425cfc01fe6647595617e",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            28,
+            4
+          ],
+          "active": 28,
+          "covered": 28,
+          "days": 278,
+          "drawdown": [
+            0.079638122335293,
+            0.010061957850533099
+          ],
+          "folds": [
+            234,
+            173,
+            133
+          ],
+          "n": 540,
+          "net_r": {
+            "delta": 0.030119120079480238,
+            "interval": [
+              0.0008797303493848335,
+              0.059210649158947665
+            ],
+            "means": [
+              -0.029924754204863593,
+              0.00019436587461664582
+            ],
+            "p": 0.02229385898117936
+          },
+          "stress_r": {
+            "delta": 0.04893411841430425,
+            "interval": [
+              0.01610134838459614,
+              0.08280570807083325
+            ],
+            "means": [
+              -0.05018413440318195,
+              -0.001250015988877699
+            ],
+            "p": 0.0027149872716226153
+          }
+        },
+        "gated": {
+          "acted": [
+            28,
+            0
+          ],
+          "active": 28,
+          "covered": 28,
+          "days": 278,
+          "drawdown": [
+            0.079638122335293,
+            0.0
+          ],
+          "folds": [
+            234,
+            173,
+            133
+          ],
+          "n": 540,
+          "net_r": {
+            "delta": 0.029924754204863593,
+            "interval": [
+              -0.0006100654319454853,
+              0.0608480666797479
+            ],
+            "means": [
+              -0.029924754204863593,
+              0.0
+            ],
+            "p": 0.029600572333320307
+          },
+          "stress_r": {
+            "delta": 0.05018413440318195,
+            "interval": [
+              0.015552652240049574,
+              0.08516148212758275
+            ],
+            "means": [
+              -0.05018413440318195,
+              0.0
+            ],
+            "p": 0.00331237306584653
+          }
+        },
+        "longest": 23328,
+        "max_cost_r": 1.1433956684092481,
+        "n": 540,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reasons": [
+          "No eligible calibrated classifier",
+          "Incomplete historical blocks",
+          "Fewer than 30 acted pairs per arm"
+        ],
+        "reference_failures": {
+          "decision.cost_above_quarter": 117,
+          "no_proposal": 378,
+          "open.below_half_atr": 33,
+          "open.cost_above_quarter": 114,
+          "open.reward_below_risk": 46,
+          "open.stop_under_one_tick": 9,
+          "open.target_under_one_tick": 3
+        },
+        "reference_skips": {
+          "decision.cost_above_quarter": 117,
+          "no_proposal": 378,
+          "open.below_half_atr": 5,
+          "open.cost_above_quarter": 3,
+          "open.reward_below_risk": 7,
+          "open.stop_under_one_tick": 2
+        },
+        "rows": "fbb1febff6f1224385256cf4688a94b3935d86560217ab8eabb96c561575c678",
+        "status": "disabled",
+        "variant_failures": {
+          "no_proposal": 530,
+          "open.above_five_atr": 1,
+          "open.below_volatility_floor": 2,
+          "open.reward_below_risk": 3
+        },
+        "variant_skips": {
+          "no_proposal": 530,
+          "open.above_five_atr": 1,
+          "open.below_volatility_floor": 2,
+          "open.reward_below_risk": 3
+        }
+      },
+      "spec": {
+        "boundaries": [
+          1709683200000,
+          1720051200000,
+          1730419200000,
+          1740787200000
+        ],
+        "family": "e98e61c53fecb410c0c7605ee3c590bbb376e9e8dbe9267248dd0b9a68ac3acf",
+        "model": "tick-corrected stop",
+        "start": "2024-02-01",
+        "stream": "replay",
+        "symbol": "BTCUSDT",
+        "timeframe": "15m"
+      }
+    },
+    {
+      "id": "234c4ffe08f836004d960248fab933985f73c18dc862157c216fe3863410d2cb",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            44,
+            9
+          ],
+          "active": 45,
+          "covered": 45,
+          "days": 292,
+          "drawdown": [
+            0.04746341334510107,
+            0.012679627979372499
+          ],
+          "folds": [
+            704,
+            522,
+            482
+          ],
+          "n": 1708,
+          "net_r": {
+            "delta": -0.0006399588076166694,
+            "interval": [
+              -0.015636116068974703,
+              0.013373731509879853
+            ],
+            "means": [
+              0.0002906321492953925,
+              -0.00034932665832127684
+            ],
+            "p": 0.5324122440290577
+          },
+          "stress_r": {
+            "delta": 0.008712322906883872,
+            "interval": [
+              -0.0057907333669728975,
+              0.023200303374708877
+            ],
+            "means": [
+              -0.010135436012819089,
+              -0.0014231131059352187
+            ],
+            "p": 0.13091398683851985
+          }
+        },
+        "gated": {
+          "acted": [
+            44,
+            0
+          ],
+          "active": 44,
+          "covered": 44,
+          "days": 292,
+          "drawdown": [
+            0.04746341334510107,
+            0.0
+          ],
+          "folds": [
+            704,
+            522,
+            482
+          ],
+          "n": 1708,
+          "net_r": {
+            "delta": -0.0002906321492953925,
+            "interval": [
+              -0.01562907893136828,
+              0.013877323372816278
+            ],
+            "means": [
+              0.0002906321492953925,
+              0.0
+            ],
+            "p": 0.5144546740736416
+          },
+          "stress_r": {
+            "delta": 0.010135436012819089,
+            "interval": [
+              -0.0047696199645367214,
+              0.024954463058923907
+            ],
+            "means": [
+              -0.010135436012819089,
+              0.0
+            ],
+            "p": 0.09995829881643836
+          }
+        },
+        "longest": 69984,
+        "max_cost_r": 0.9783455252918242,
+        "n": 1708,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reasons": [
+          "No eligible calibrated classifier",
+          "Incomplete historical blocks",
+          "Fewer than 30 acted pairs per arm"
+        ],
+        "reference_failures": {
+          "decision.cost_above_quarter": 386,
+          "no_proposal": 1256,
+          "open.above_five_atr": 1,
+          "open.below_half_atr": 85,
+          "open.cost_above_quarter": 377,
+          "open.reward_below_risk": 127,
+          "open.stop_under_one_tick": 26,
+          "open.target_under_one_tick": 6
+        },
+        "reference_skips": {
+          "decision.cost_above_quarter": 386,
+          "no_proposal": 1256,
+          "open.above_five_atr": 1,
+          "open.below_half_atr": 3,
+          "open.cost_above_quarter": 5,
+          "open.reward_below_risk": 9,
+          "open.stop_under_one_tick": 4
+        },
+        "rows": "cede0f16b17e2c44476c4bcc78a428fb1ffc1c3970aa0356d96e94b6f041f17e",
+        "status": "disabled",
+        "variant_failures": {
+          "no_proposal": 1683,
+          "open.above_five_atr": 1,
+          "open.below_volatility_floor": 8,
+          "open.cost_above_quarter": 5,
+          "open.reward_below_risk": 8
+        },
+        "variant_skips": {
+          "no_proposal": 1683,
+          "open.above_five_atr": 1,
+          "open.below_volatility_floor": 8,
+          "open.reward_below_risk": 7
+        }
+      },
+      "spec": {
+        "boundaries": [
+          1709683200000,
+          1720051200000,
+          1730419200000,
+          1740787200000
+        ],
+        "family": "e98e61c53fecb410c0c7605ee3c590bbb376e9e8dbe9267248dd0b9a68ac3acf",
+        "model": "tick-corrected stop",
+        "start": "2024-02-01",
+        "stream": "replay",
+        "symbol": "ETHUSDT",
+        "timeframe": "5m"
+      }
+    },
+    {
+      "id": "4c5499e280604b71db7ef94b30e96bc1bf8808ac7274cb40c1d1e022db3173f5",
+      "result": {
+        "adjusted_p": [
+          1.0,
+          1.0
+        ],
+        "diagnostic": {
+          "acted": [
+            46,
+            2
+          ],
+          "active": 46,
+          "covered": 46,
+          "days": 278,
+          "drawdown": [
+            0.06535348623209869,
+            0.000929210647020895
+          ],
+          "folds": [
+            234,
+            173,
+            133
+          ],
+          "n": 540,
+          "net_r": {
+            "delta": 0.013344799404404774,
+            "interval": [
+              -0.0318979185047751,
+              0.05301253827837412
+            ],
+            "means": [
+              -0.01172781165767474,
+              0.0016169877467300346
+            ],
+            "p": 0.26890139407363023
+          },
+          "stress_r": {
+            "delta": 0.039418901591696164,
+            "interval": [
+              -0.004886754711761303,
+              0.08145872141053458
+            ],
+            "means": [
+              -0.038234734986868094,
+              0.0011841666048280671
+            ],
+            "p": 0.03618036876715147
+          }
+        },
+        "gated": {
+          "acted": [
+            46,
+            0
+          ],
+          "active": 46,
+          "covered": 46,
+          "days": 278,
+          "drawdown": [
+            0.06535348623209869,
+            0.0
+          ],
+          "folds": [
+            234,
+            173,
+            133
+          ],
+          "n": 540,
+          "net_r": {
+            "delta": 0.01172781165767474,
+            "interval": [
+              -0.03299877551274374,
+              0.051994491976920056
+            ],
+            "means": [
+              -0.01172781165767474,
+              0.0
+            ],
+            "p": 0.2926138791967041
+          },
+          "stress_r": {
+            "delta": 0.038234734986868094,
+            "interval": [
+              -0.005989134794756529,
+              0.08045323934778632
+            ],
+            "means": [
+              -0.038234734986868094,
+              0.0
+            ],
+            "p": 0.03930985168566503
+          }
+        },
+        "longest": 23328,
+        "max_cost_r": 0.702093069306937,
+        "n": 540,
+        "raw_p": [
+          1.0,
+          1.0
+        ],
+        "reasons": [
+          "No eligible calibrated classifier",
+          "Incomplete historical blocks",
+          "Fewer than 30 acted pairs per arm"
+        ],
+        "reference_failures": {
+          "decision.cost_above_quarter": 96,
+          "no_proposal": 370,
+          "open.below_half_atr": 33,
+          "open.cost_above_quarter": 95,
+          "open.reward_below_risk": 46,
+          "open.stop_under_one_tick": 10,
+          "open.target_under_one_tick": 3
+        },
+        "reference_skips": {
+          "decision.cost_above_quarter": 96,
+          "no_proposal": 370,
+          "open.below_half_atr": 8,
+          "open.cost_above_quarter": 3,
+          "open.reward_below_risk": 14,
+          "open.stop_under_one_tick": 2,
+          "open.target_under_one_tick": 1
+        },
+        "rows": "3bb24e4453d6d2e03919d2deae44c854bd5ded6f7239f6a5794f1553afb268f2",
+        "status": "disabled",
+        "variant_failures": {
+          "no_proposal": 530,
+          "open.above_five_atr": 1,
+          "open.below_volatility_floor": 5,
+          "open.reward_below_risk": 3
+        },
+        "variant_skips": {
+          "no_proposal": 530,
+          "open.above_five_atr": 1,
+          "open.below_volatility_floor": 5,
+          "open.reward_below_risk": 2
+        }
+      },
+      "spec": {
+        "boundaries": [
+          1709683200000,
+          1720051200000,
+          1730419200000,
+          1740787200000
+        ],
+        "family": "e98e61c53fecb410c0c7605ee3c590bbb376e9e8dbe9267248dd0b9a68ac3acf",
+        "model": "tick-corrected stop",
+        "start": "2024-02-01",
+        "stream": "replay",
+        "symbol": "ETHUSDT",
+        "timeframe": "15m"
+      }
+    }
+  ]
+}
