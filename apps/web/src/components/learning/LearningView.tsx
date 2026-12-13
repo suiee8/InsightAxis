@@ -1,5 +1,6 @@
 "use client";
 
+import { TierCounts } from "./TierCounts";
 import { useEffect, useState } from "react";
 import { EdgeStatusLabel } from "@/components/EdgeStatus";
 import { LearningOutcome } from "@/components/dashboard/LearningOutcome";
@@ -94,6 +95,7 @@ export function LearningView() {
     <EdgeStatusLabel status="Unvalidated" />
     <section className="evidence-panel">
       <h2>Quantitative paper studies</h2>
+      <TierCounts/>
       <p>Each market and timeframe has its own comparison. Trades expire after 48 candles.</p>
       {quant.error ? <p role="status">Paper studies are temporarily unavailable.</p> : null}
       {quant.data?.studies.length ? <dl className="phase12-measures">

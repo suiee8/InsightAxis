@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { positionItems, sizeFor, type Candidate, type PaperPlan } from "@/lib/perp-plan";
+import { TierCounts } from "@/components/learning/TierCounts";
 import { savedRisk } from "./PositionRisk";
 import { useVerdictOverlay } from "@/lib/verdict-overlay-store";
 
@@ -17,7 +18,7 @@ export function PerpPlanPanel({plan:p,chart}:{plan:PaperPlan;chart:string}) {
     recent:{id:string;symbol:string;timeframe:string;side:string;captured:number;result:null|{exit:string;net_r:number|null;ambiguous:boolean}}[];
     calibration:{n:number;expected:number;observed:number;interval:number[]}[]; attribution:Record<string,number>}|null>(null);
   const [message,setMessage]=useState("");
-  const active=p.candidates.find(c=>c.id===preview);
+  const active=p.best;
   useEffect(()=>{
     let done=false;
     const refresh=()=>fetch(base+"manual",{cache:"no-store"}).then(r=>r.ok?r.json():null)
@@ -58,12 +59,23 @@ export function PerpPlanPanel({plan:p,chart}:{plan:PaperPlan;chart:string}) {
     setLogged(r?.ok?"Logged":"Unavailable. Analyze again.");
   }
   return <section className="vd-ov" style={{overflowWrap:"anywhere"}} aria-label="Perpetual paper analysis">
-    <strong>Unvalidated: paper trading only</strong>
-    <h3>{p.reasons[0]?.startsWith("No trade")?p.reasons[0]:p.verdict} · {p.timeframe}</h3>
-    <p>{p.reasons.filter(reason=>!reason.startsWith("No trade")).join(" ")}</p>
-    {p.preview?.base?.bound && <p>Best historical lower bound {fmt(p.preview.base.bound[0])} R after costs · {p.preview.base.matched} comparable outcomes.</p>}
-    {p.geometry && <p>Structure and volatility checks · {p.geometry.feasible} of {p.geometry.tested} setups passed price and cost checks.
-      {" "}Minimum stop at the reference price {fmt(p.geometry.volatilityFloorATR)} ATR. These checks do not establish an edge.</p>}
+    <div className="tier-labels"><strong>Unvalidated</strong><strong data-tier={p.tier}>{p.tier}</strong></div>
+    <p>Paper only · {p.timeframe} · {stamp(p.asOf)} candle</p>
+    {p.codes.length>0 && <p>{p.codes.join(" · ")}</p>}
+    <p>{p.reasons.filter(reason=>!reason.startsWith("No qualified")).join(" ")}</p>
+    {p.best && <section className="vd-ov">
+      <h3>{p.best.side.toUpperCase()} · {p.best.kind} reference {fmt(p.best.entry)}</h3>
+      <p>Stop {fmt(p.best.stop)} · {p.best.structural?"20-bar structural level":"reference range"}<br/>
+      {p.best.targets.map((t,i)=><span key={i}>TP{i+1} {fmt(t)} · {p.best!.rr[i]}R<br/></span>)}</p>
+      <Numbers row={p.best}/>
+    </section>}
+    <details open><summary>Why no evidence of an edge</summary>
+      <p>No qualified paired replay. The development estimate is not a calibrated classifier. The strict policy still needs independent fills, complete blocks, positive cost-adjusted evidence and owner approval.</p>
+      <p>Pending forward evidence is collected separately. A prior or a discretionary outcome cannot qualify a plan.</p>
+      <p>Price checks use {p.reference.method} {fmt(p.reference.value)} · risk {p.policy.minAtr}–{p.policy.maxAtr} reference ATR or a protective structural level above the minimum · TP1 ≥ {p.policy.minRR}R · costs ≤ {p.policy.maxCost}% of risk.</p>
+      <p>Binance USD-M · {p.market.status??"status unavailable"} · spread {fmt(p.market.spread)} bp · two-sided depth {fmt(p.market.depth)} USDT. Limits {p.policy.maxSpread} bp and {p.policy.minDepth} USDT.
+      {p.market.quoteAt && " One quote at "+stamp(p.market.quoteAt)+"."}</p>
+    </details>
     {p.replays?.map(r=><details key={r.trial}>
       <summary>{r.pairs} comparable pairs · through {new Date(r.end-1).toISOString().slice(0,10)} UTC</summary>
       <p>{r.bars} continuous bars · {r.days} occupied days · {r.folds.join(" / ")} pairs by block.</p>
@@ -77,20 +89,17 @@ export function PerpPlanPanel({plan:p,chart}:{plan:PaperPlan;chart:string}) {
     <p>Funding {percent(ctx.funding_rate)} · Open interest {fmt(ctx.open_interest)} · Long/short accounts {fmt(ctx.long_short)} · Taker imbalance {percent(ctx.taker)}</p>
     {p.symbol.startsWith("XA") && <p>Underlying session {p.offHours==null?"unavailable":p.offHours?"off-hours":"open"} · {p.calendar}. The perpetual trades continuously.</p>}
     {selected && <>
-      <h3>Preview · {selected.side} · {selected.multiple}R</h3>
-      <p>Reference {fmt(selected.entry)} · Stop {fmt(selected.stop)} · TP1 {fmt(selected.targets[0])}</p>
-      <p>Stop distance {fmt(Math.abs(selected.entry-selected.stop))} USDT · Required volatility distance {p.sigma ? fmt(selected.entry*p.sigma)+" USDT" : "unavailable"} (daily EWMA scaled to 48 bars at a constant variance rate).</p>
-      <p>Historical hit rate {percent(selected.base?.probability)} · Breakeven {percent(selected.breakeven)} before funding.</p>
       <p>Estimated size {fmt(sizeFor(selected,+risk.account,+risk.pct,ctx))} contracts. Funding and gaps can exceed planned risk.</p>
       <label>Account USDT <input type="number" min="0" value={risk.account} onChange={e=>setRisk({...risk,account:e.target.value})}/></label>
       <label>Risk % <input type="number" min="0" max="1" step=".05" value={risk.pct} onChange={e=>setRisk({...risk,pct:e.target.value})}/></label>
     </>}
     {active && <section className="vd-ov">
       <strong>MANUAL · discretionary, not an engine verdict</strong>
-      <p>Paper only. Fill at the next open after your click. Recenter the same ATR distances on that fill. Exit at TP1, stop or 48 bars. Results are in R.</p>
-      <button className="vd-run" type="button" disabled={!p.saved || message==="Saving…" || message==="Manual paper trade logged"} onClick={()=>void paper()}>Paper-trade this preview</button>
+      <p>Paper only. Fill at the next open after your click. Keep the displayed levels fixed. Invalid opening gaps cancel the fill. Exit at TP1, stop or 48 bars. Results are in R.</p>
+      <button className="vd-run" type="button" disabled={!p.saved || message==="Saving…" || message==="Manual paper trade logged"} onClick={()=>void paper()}>Paper-trade this plan</button>
       <p role="status">{p.saved?message:"Tracking unavailable"}</p>
     </section>}
+    <TierCounts revision={message}/>
     <details><summary>My discretionary results · {manual?.total??"—"}</summary>
       {manual && <>
         <p>{manual.n} comparable · Mean net {fmt(manual.mean)} R {manual.meanInterval ? "(95% block interval "+manual.meanInterval.map(fmt).join(" to ")+")" : "· Interval needs 30 occupied days"}</p>
@@ -101,9 +110,9 @@ export function PerpPlanPanel({plan:p,chart}:{plan:PaperPlan;chart:string}) {
         {manual.recent.map(r=><p key={r.id}>{stamp(r.captured)} · {r.symbol} {r.timeframe} {r.side} · {r.result ? (r.result.exit??"invalid fill")+" · "+fmt(r.result.net_r)+" R"+(r.result.ambiguous?" · ambiguous":""):"Pending settlement"}</p>)}
       </>}
     </details>
-    <button type="button" className="mini-btn" disabled={!p.saved || logged==="Logged" || logged==="Saving…"} onClick={()=>void track()}>
+    {!p.best && <button type="button" className="mini-btn" disabled={!p.saved || logged==="Logged" || logged==="Saving…"} onClick={()=>void track()}>
       {logged || (p.saved ? "Log "+p.verdict.toLowerCase()+" to paper journal" : "Tracking unavailable")}
-    </button>
+    </button>}
     <details><summary>Paper journal</summary>
       {journal?.map(r=><p key={r.id}>{stamp(r.tracked)} · {r.symbol} {r.timeframe} · {r.decision}</p>)??"Unavailable"}
       {journal?.length===0 && "No entries yet."}
@@ -112,22 +121,10 @@ export function PerpPlanPanel({plan:p,chart}:{plan:PaperPlan;chart:string}) {
       {p.candidates.map(row=><section className="vd-ov" key={row.id}>
         <strong>{row.side} · {row.kind} {fmt(row.entry)}</strong> · Stop {fmt(row.stop)}
         <p>{row.targets.map((t,i)=>"TP"+(i+1)+" "+fmt(t)+" ("+row.rr[i]!.toFixed(2)+"R)").join(" · ")}</p>
-        <p>Cost share {percent(row.costShare)} · Breakeven p* {percent(row.breakeven)}</p>
-        {row.base ? <>
-          <p>Historical TP1 {percent(row.base.probability)} {row.base.interval && "("+row.base.interval.map(percent).join("–")+")"} · n {row.base.n}</p>
-          <p>{row.base.reason}</p>
-          <p>Mean net R {fmt(row.base.expected)} {row.base.bound && "("+row.base.bound.map(fmt).join(" to ")+")"} · n {row.base.matched}</p>
-          <details><summary>Historical evidence</summary>
-            <p>Comparable outcomes by fold {row.base.comparableByFold?.join(" / ") ?? "unavailable"} · Ambiguous exits {fmt(row.base.ambiguous)} · Missing funding {fmt(row.base.missingFunding)}. Exclusions can overlap.</p>
-            <p>Mean fee and slippage cost {fmt(row.base.cost)} R</p>
-            <p>Decision window {stamp(row.base.start)} to {stamp(row.base.last)}. Intervals are 95% calendar-block estimates. Net includes comparable funding and excludes ambiguous exits.</p>
-            <p>10 / 25 / 50 / 75 / 90 percentiles in ATR · MAE {row.base.mae.map(fmt).join(" / ")} · MFE {row.base.mfe.map(fmt).join(" / ")}</p>
-            <p>Signed funding {fmt(row.base.carry)} R · Double friction {fmt(row.base.stress)} R · Trial {row.base.trial}</p>
-          </details>
-        </> : <p>Historical estimates unavailable</p>}
+        <Numbers row={row}/>
         {row.reasons.length>0 && <p>Rejected · {row.reasons.join(" · ")}</p>}
-        <button type="button" className="mini-btn" aria-pressed={preview===row.id} onClick={()=>toggle(row)}>
-          {preview===row.id?"Hide preview":"Preview levels"}</button>
+        {p.best?.id===row.id && <button type="button" className="mini-btn" aria-pressed={preview===row.id} onClick={()=>toggle(row)}>
+          {preview===row.id?"Hide levels":"Show levels"}</button>}
       </section>)}
     </details>
     <details><summary>Model status</summary>
@@ -136,8 +133,22 @@ export function PerpPlanPanel({plan:p,chart}:{plan:PaperPlan;chart:string}) {
     </details>
     <details><summary>Evidence and costs</summary>
       <p>{p.source} · {p.symbol} · {p.n} bars from {stamp(p.start)} through {stamp(p.asOf)} (open times). Observed {stamp(p.observed)}.</p>
-      <p>Per side · 10 bp fee + 2 bp slippage. Cost share uses TP1 before funding. Volume nodes use bar volume at typical price.</p>
+      <p>Per side · 10 bp fee + 2 bp slippage. Cost share uses round-trip costs at the stop divided by initial risk. Volume nodes use bar volume at typical price.</p>
+      {p.development && <p>Development only · {p.development.source} · {stamp(p.development.start)} to {stamp(p.development.periodEnd)} exclusive · 2R, 48 bars · {p.development.weight} prior observations · {p.development.fingerprint}</p>}
       <p>Input {p.hash} · Engine {p.fingerprint} · Report {p.report??"unavailable"}</p>
     </details>
   </section>;
+}
+
+
+function Numbers({row}:{row:Candidate}){
+  const e=row.estimate;
+  return <>
+    <p>Cost share {percent(row.costShare)} · breakeven p* {percent(row.breakeven)} before funding</p>
+    {e?<><p>Target before stop {percent(e.p)} · 95% credible interval {e.interval.map(percent).join(" – ")} · n={e.n} · {percent(e.priorShare)} prior.</p>
+      <p>Estimated net {fmt(e.net)}R · 95% interval {e.bound.map(fmt).join(" to ")}R · funding {e.carry==null?"unknown, excluded":fmt(e.carry)+"R"} (n={e.fundingN}).</p>
+      {e.bound[0]<=0 && <strong>plan has no demonstrated positive expectancy</strong>}
+      <p>{e.first && e.last?stamp(e.first)+" to "+stamp(e.last):"Prior only. Waiting for comparable barriers."} · conditional on either barrier resolving.</p>
+    </>:<p>Estimate unavailable.</p>}
+  </>;
 }

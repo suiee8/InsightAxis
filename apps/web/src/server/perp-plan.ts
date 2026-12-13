@@ -202,8 +202,8 @@ export function summarizeLadder(rows:Candidate[]) {
 }
 
 export async function analyzePerp(req:AnalyzeRequest, clock:()=>number=Date.now, config:Policy=defaults): Promise<PaperPlan> {
-  const market=activeMarket(req.venue,req.symbol);
-  if(!market || market.marketType!=="perp") throw new AnalysisError("Perpetual required.",422);
+  const instrument=activeMarket(req.venue,req.symbol);
+  if(!instrument || instrument.marketType!=="perp") throw new AnalysisError("Perpetual required.",422);
   const query=new URLSearchParams({symbol:req.symbol,timeframe:req.timeframe});
   const res=await fetch(internalApi()+quant+"frame?"+query,{headers:authHeaders(),cache:"no-store",signal:AbortSignal.timeout(6500)}).catch(()=>null);
   if(!res?.ok) throw new AnalysisError("The verified candle cache is unavailable. Retry after the background refresh.",503);
@@ -229,7 +229,7 @@ export async function analyzePerp(req:AnalyzeRequest, clock:()=>number=Date.now,
     .map(timeframe=>({timeframe,bars:(timeframe==="5m"?five.slice(-1000):check(timeframe)).filter(b=>b.t+timeframeMs(timeframe)<=last.t+span)}));
   const ctx=frame.context;
   let regime="unavailable";
-  const verdict=bars.length>=MIN_BARS?await analyze({instrument:{venue:req.venue,symbol:req.symbol,assetClass:market.assetClass,
+  const verdict=bars.length>=MIN_BARS?await analyze({instrument:{venue:req.venue,symbol:req.symbol,assetClass:instrument.assetClass,
     marketType:"perp",precision:ctx.tick?Math.max(0,Math.ceil(-Math.log10(ctx.tick))):defaultPrecision(last.c),transport:"relay",delayed:false},
     timeframe:req.timeframe,tfMs:span,mtf,bars,now:frame.observed,lastPrice:last.c,llm:null,
     fetchers:{derivatives:async()=>({funding_rate:ctx.funding_rate??null,open_interest:ctx.open_interest??null,next_funding_time:ctx.next_funding_time??null})}

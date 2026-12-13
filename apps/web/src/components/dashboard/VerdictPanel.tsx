@@ -2,6 +2,7 @@
 
 import { negativeExpectancy, NEGATIVE_EXPECTANCY } from "@/lib/replay-warning";
 import { EdgeStatusLabel, type EdgeStatus } from "@/components/EdgeStatus";
+import { defaults, labels, type Policy } from "@/lib/plan-quality";
 import { EvidenceTable } from "./EvidenceTable";
 import { PositionRisk } from "./PositionRisk";
 import { AskPanel } from "./AskPanel";
@@ -39,6 +40,7 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
   const ctl = useRef<AbortController | null>(null);
   const key = overlayKey(sel.venue, sel.symbol, tf);
   const lastKey = useRef(key);
+  const [settings,setSettings]=useState<Policy>(defaults);
   const paperPlan = sel.symbol.endsWith(":USDT");
   useEffect(() => {
     if (!live || !paperPlan) return;
@@ -93,8 +95,8 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
       const res = await fetch("/api/analyze", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ venue: sel.venue, symbol: sel.symbol, timeframe: tf, paperPlan }),
-        signal: paperPlan ? AbortSignal.any([c.signal, AbortSignal.timeout(2750)]) : c.signal,
+        body: JSON.stringify({ venue: sel.venue, symbol: sel.symbol, timeframe: tf, paperPlan,policy:settings }),
+        signal: paperPlan ? AbortSignal.any([c.signal, AbortSignal.timeout(9500)]) : c.signal,
       });
       const body = (await res.json()) as Verdict | { detail?: string };
       if (!res.ok) throw new Error((body as { detail?: string }).detail ?? `HTTP ${res.status}`);
@@ -157,6 +159,12 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
         </button>
       </div>
       <div aria-live="polite" className="vd-body">
+        {live && paperPlan && <details className="vd-note"><summary>Discretionary plan settings</summary>
+          <p>1h, 4h and daily · Metals from 4h. A structural stop may exceed the maximum ATR. Settings apply on the next analysis only.</p>
+          {(Object.keys(labels) as (keyof Policy)[]).map(k=><label key={k} style={{display:"flex",justifyContent:"space-between"}}>
+            {labels[k]}<input type="number" min="0.001" step="any" style={{width:"6em"}} value={settings[k]} onChange={e=>setSettings({...settings,[k]:Number(e.target.value)})}/></label>)}
+          <button className="mini-btn" onClick={()=>setSettings(defaults)}>Reset defaults</button>
+        </details>}
         {live && paperPlan && <EvidenceTable key={sel.symbol} symbol={sel.symbol} timeframe={tf} />}
         {!live ? (disabledKnown ? <LiveOff label="Analyst verdict" /> : <p className="ai-sub">Checking market feed settings.</p>)
           : run.state === "idle" ? paperPlan ? <p className="vd-note">Analyze closed candles and compare paper setups. Unvalidated: paper trading only.</p> : <Idle providers={providers} /> : null}

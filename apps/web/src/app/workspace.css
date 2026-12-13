@@ -276,3 +276,10 @@ main :is(section, h2, details)[id] { scroll-margin-block-start: 124px; }
 .research-table table { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .research-table th, .research-table td { padding: 5px 8px; text-align: left; }
 .research-table tr[aria-current="true"] { background: var(--hover); color: var(--white); }
+
+.tier-labels { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+.tier-labels strong { border:1px solid currentColor; border-radius:10px; padding:4px 8px; font-size:.8rem; }
+.tier-labels strong:first-child { color:var(--accent); }
+.tier-counts { margin:10px 0; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.tier-counts summary { cursor:pointer; }
+.tier-counts div { padding:6px 0; border-top:1px solid var(--line); }
