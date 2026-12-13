@@ -10,6 +10,22 @@ from insightaxis_api.store import Bars
 from insightaxis_api.timeframes import Timeframe
 
 
+@pytest.mark.parametrize("offset", [0, 12, 23])
+def test_volatility_window_includes_preceding_close_at_all_hours(offset):
+    from insightaxis_api.ledger.perp_models import EARLIEST
+    from insightaxis_api.ledger.quant_routes import _frame_window
+
+    day = Timeframe.D1.ms
+    tf = Timeframe.M5
+    midnight = EARLIEST + 10 * day
+    now = midnight + offset * Timeframe.H1.ms
+    start, end, limit = _frame_window(tf, Timeframe.H4, now, 0)
+    assert start <= midnight - 3 * day - tf.ms
+    assert end == now - tf.ms
+    assert (end - start) // tf.ms + 1 == limit
+    assert _frame_window(tf, tf, EARLIEST + tf.ms, 0)[0] == EARLIEST
+
+
 @pytest.mark.parametrize("side,sign", [("long", 1), ("short", -1)])
 def test_manual_isolation(tmp_path, side, sign):
     store = QuantStudies(tmp_path / "quant.db")

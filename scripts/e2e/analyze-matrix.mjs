@@ -5,6 +5,9 @@ const browser = await chromium.launch({channel: process.env.IA_BROWSER ?? "msedg
 const page = await browser.newPage();
 // Run against a local live instance. Analyze saves ordinary verdicts and snapshots.
 const failures = [];
+const perpsOnly = process.argv.includes("--perps");
+const audit = {runs:0, candidates:0, intervals:0, nonpositive:0, below55:0, incomplete:0, blockers:{}};
+
 const minutes = {"1m":1, "5m":5, "15m":15, "1h":60, "4h":240, "1d":1440};
 function checkLevels(c) {
   assert.ok(["long", "short"].includes(c.side));
@@ -21,8 +24,10 @@ page.on("pageerror", e => failures.push(e.message));
 try {
   await page.goto((process.env.IA_WEB_URL ?? "http://127.0.0.1:3000") + "/trading");
   for (const {symbol} of markets) {
+    if (perpsOnly && !symbol.endsWith(":USDT")) continue;
     await page.locator('.wl-item[data-symbol="'+symbol+'"]').click();
     for (const tf of ["1m","5m","15m","1h","4h","1d"]) {
+      if (perpsOnly && tf==="1m") continue;
       try {
         await page.getByText(tf==="1d"?"1D":tf,{exact:true}).first().click();
         await page.waitForFunction(label=>document.body.innerText.includes(label+"\nO "),symbol+" \u00b7 "+tf,{timeout:15000});
@@ -47,8 +52,13 @@ try {
         assert.equal(req.paperPlan,symbol.endsWith(":USDT") && tf!=="1m");
         console.log(symbol,tf,elapsed,body.bias ?? body.verdict,body.plan?.side ?? body.candidates?.length ?? "no-plan");
         if (req.paperPlan) {
+          audit.runs++;
+          assert.ok(body.report && body.models.every(m=>m.status!=="enabled"));
+          assert.ok(body.sigma>0 && body.ewmaDays===3, "Missing complete UTC volatility history");
           assert.equal(body.candidates.length,["5m","15m"].includes(tf)?4:2);
           assert.ok(body.preview && text.includes("Preview"));
+          assert.ok(text.includes("Required volatility distance "+fmt(body.preview.entry*body.sigma)));
+          assert.ok(text.includes("No qualified paired replay"));
           assert.equal(body.chosen,null);
           assert.ok(text.includes(body.verdict));
           assert.ok(body.saved,"unsaved");
@@ -56,6 +66,21 @@ try {
           assert.deepEqual(lines.map(i=>i.price),[body.preview.entry,body.preview.stop,...body.preview.targets]);
           for(const c of body.candidates) {
             checkLevels(c);
+            audit.candidates++;
+            assert.ok(c.base?.trial && c.base.n>0);
+            assert.equal(c.base.side,c.side);
+            assert.equal(c.base.multiple,c.multiple);
+            if(c.base.bound) {
+              audit.intervals++;
+              if(c.base.bound[0]<=0) audit.nonpositive++;
+              assert.ok(c.base.bound[0]<=c.base.expected && c.base.expected<=c.base.bound[1]);
+              assert.ok(body.preview.base.bound[0]>=c.base.bound[0]);
+            }
+            if(c.base.probability<.55) audit.below55++;
+            if(c.base.reason.includes("incomplete")) audit.incomplete++;
+            for(const reason of c.reasons) audit.blockers[reason]=(audit.blockers[reason]??0)+1;
+            assert.ok(c.reasons.includes("Calibrated evidence unavailable"));
+            assert.ok(c.reasons.includes("No qualified paired replay"));
             assert.ok(c.reasons.length);
             const card = page.locator("details[open] > section.vd-ov").nth(body.candidates.indexOf(c));
             const label = await card.innerText({timeout:3000});
@@ -87,4 +112,7 @@ try {
     }
   }
 } finally { await browser.close(); }
+console.log(JSON.stringify(audit));
 assert.deepEqual(failures,[]);
+assert.equal(audit.runs,20);
+assert.equal(audit.candidates,56);

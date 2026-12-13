@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { positionItems, sizeFor, type Candidate, type PaperPlan } from "@/lib/perp-plan";
+import { savedRisk } from "./PositionRisk";
 import { useVerdictOverlay } from "@/lib/verdict-overlay-store";
 
 const fmt = (n?:number|null) => n == null || !Number.isFinite(n) ? "Unavailable" : n.toLocaleString("en-US",{maximumFractionDigits:8});
@@ -33,13 +34,7 @@ export function PerpPlanPanel({plan:p,chart}:{plan:PaperPlan;chart:string}) {
   }
   const [logged,setLogged]=useState("");
   const [journal,setJournal]=useState<RecordRow[]|null>(null);
-  const [risk,setRisk]=useState({account:"",pct:"0.5"});
-  useEffect(()=>{
-    try {
-      const r=JSON.parse(localStorage.getItem("ia.risk.v1")??"null");
-      if(r?.account && r.pct) setRisk({account:r.account,pct:r.pct});
-    } catch { /* Private mode */ }
-  },[]);
+  const [risk,setRisk]=useState(savedRisk);
   useEffect(()=>{
     let cancelled=false;
     fetch(base+"journal",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(rows=>{
@@ -66,6 +61,7 @@ export function PerpPlanPanel({plan:p,chart}:{plan:PaperPlan;chart:string}) {
     <strong>Unvalidated: paper trading only</strong>
     <h3>{p.reasons[0]?.startsWith("No trade")?p.reasons[0]:p.verdict} · {p.timeframe}</h3>
     <p>{p.reasons.filter(reason=>!reason.startsWith("No trade")).join(" ")}</p>
+    {p.preview?.base?.bound && <p>Best historical lower bound {fmt(p.preview.base.bound[0])} R after costs · {p.preview.base.matched} comparable outcomes.</p>}
     <h3>Why this plan</h3>
     <p>Context only · {p.trend} trend, {p.regime} ADX regime. ATR {fmt(p.atr)}. EWMA volatility over 48 bars {percent(p.sigma)} from {p.ewmaDays} complete UTC days of 5m returns.</p>
     <p>Key levels {p.levels.slice(0,6).map(fmt).join(" · ")||"unavailable"}</p>
@@ -74,6 +70,7 @@ export function PerpPlanPanel({plan:p,chart}:{plan:PaperPlan;chart:string}) {
     {selected && <>
       <h3>Preview · {selected.side} · {selected.multiple}R</h3>
       <p>Reference {fmt(selected.entry)} · Stop {fmt(selected.stop)} · TP1 {fmt(selected.targets[0])}</p>
+      <p>Stop distance {fmt(Math.abs(selected.entry-selected.stop))} USDT · Required volatility distance {p.sigma ? fmt(selected.entry*p.sigma)+" USDT" : "unavailable"} (daily EWMA scaled to 48 bars at a constant variance rate).</p>
       <p>Historical hit rate {percent(selected.base?.probability)} · Breakeven {percent(selected.breakeven)} before funding.</p>
       <p>Estimated size {fmt(sizeFor(selected,+risk.account,+risk.pct,ctx))} contracts. Funding and gaps can exceed planned risk.</p>
       <label>Account USDT <input type="number" min="0" value={risk.account} onChange={e=>setRisk({...risk,account:e.target.value})}/></label>
@@ -112,6 +109,8 @@ export function PerpPlanPanel({plan:p,chart}:{plan:PaperPlan;chart:string}) {
           <p>{row.base.reason}</p>
           <p>Mean net R {fmt(row.base.expected)} {row.base.bound && "("+row.base.bound.map(fmt).join(" to ")+")"} · n {row.base.matched}</p>
           <details><summary>Historical evidence</summary>
+            <p>Comparable outcomes by fold {row.base.comparableByFold?.join(" / ") ?? "unavailable"} · Ambiguous exits {fmt(row.base.ambiguous)} · Missing funding {fmt(row.base.missingFunding)}. Exclusions can overlap.</p>
+            <p>Mean fee and slippage cost {fmt(row.base.cost)} R</p>
             <p>Decision window {stamp(row.base.start)} to {stamp(row.base.last)}. Intervals are 95% calendar-block estimates. Net includes comparable funding and excludes ambiguous exits.</p>
             <p>10 / 25 / 50 / 75 / 90 percentiles in ATR · MAE {row.base.mae.map(fmt).join(" / ")} · MFE {row.base.mfe.map(fmt).join(" / ")}</p>
             <p>Signed funding {fmt(row.base.carry)} R · Double friction {fmt(row.base.stress)} R · Trial {row.base.trial}</p>

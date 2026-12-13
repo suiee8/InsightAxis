@@ -156,15 +156,41 @@ export function barrierLadder(price:number,atr:number,sigma:number|null,samples:
     const base=samples?.find(s=>s.side===side && s.multiple===multiple);
     const id=hash(["M-A1",tf,side,price,atr,multiple,base?.trial]);
     const row=evaluateCandidate({side,entry:price,stop:price-sign*atr,targets,kind:"market",id},atr,sigma,null);
-    row.reasons=row.reasons.filter(reason=>reason!=="Calibrated evidence unavailable");
-    if(!base?.bound)row.reasons.push("Insufficient comparable outcomes");
+    // The verified M-A1 report contains unconditional descriptive rates only.
+    // Never substitute them for a calibrated score or a qualified replay.
+    if(!base) row.reasons.push("Verified barrier history unavailable");
+    else if(!base.bound)row.reasons.push("Insufficient comparable outcomes");
     else if(base.bound[0]<=0)row.reasons.push("Lower bound at or below zero");
     if(base && base.probability<.55)row.reasons.push("Base rate below 55%");
-    row.reasons.push("No qualified paired replay");
+    if(base?.reason.startsWith("incomplete blocks")) row.reasons.push("Incomplete historical blocks");
+    if(base && (base.comparableByFold?.length!==3 || base.comparableByFold.some(n=>n<30)))
+      row.reasons.push("Insufficient comparable outcomes across folds");
+    if(base) row.reasons.push("No qualified paired replay");
     rows.push({...row,base,multiple,breakeven:(1+riskCost)/(1+multiple)});
   }
   return rows.sort((a,b)=>(b.base?.bound?.[0]??-Infinity)-(a.base?.bound?.[0]??-Infinity)
     || a.costShare-b.costShare || a.id.localeCompare(b.id));
+}
+
+export function summarizeLadder(rows:Candidate[]) {
+  const preview=rows[0]??null;
+  const chosen=rank(rows).find(row=>row.score && !row.reasons.length)??null;
+  const verdict=chosen ? chosen.side : "No trade";
+  const reasons:string[]=[];
+  const supported=rows.filter(row=>row.base?.bound);
+  if(!chosen) {
+    if(!rows.some(row=>row.base)) reasons.push("Verified barrier history unavailable.");
+    else if(!supported.length) reasons.push("No setup has enough comparable days for a net return interval.");
+    else if(supported.every(row=>row.base!.bound![0]<=0))
+      reasons.push("No trade (expected value after costs is not positive)");
+    if(rows.length && rows.every(row=>row.base && row.base.probability<.55))
+      reasons.push("Every historical hit rate is below 55%.");
+    if(rows.length && rows.every(row=>!row.score))
+      reasons.push("No calibrated score is available. Historical previews are discretionary only.");
+    if(rows.some(row=>row.reasons.includes("No qualified paired replay")))
+      reasons.push("No qualified paired replay.");
+  }
+  return {preview,chosen,verdict,reasons};
 }
 
 export async function analyzePerp(req:AnalyzeRequest, clock:()=>number=Date.now): Promise<PaperPlan> {
@@ -186,11 +212,13 @@ export async function analyzePerp(req:AnalyzeRequest, clock:()=>number=Date.now)
       throw new AnalysisError("Candle sequence unavailable.",503);
     return bars;
   }
-  const bars=check(req.timeframe);
+  const five=check("5m");
+  // The extra five-minute closes are for EWMA only. Preserve the engine input window.
+  const bars=req.timeframe==="5m"?five.slice(-1000):check(req.timeframe);
   const last=bars.at(-1), span=timeframeMs(req.timeframe);
   if(!last || bars.length<21 || now-last.t>2*span+15000) throw new AnalysisError("Not enough current candles.",503);
   const mtf=(Object.keys(frame.series) as Timeframe[]).filter(tf=>tf!==req.timeframe)
-    .map(timeframe=>({timeframe,bars:check(timeframe).filter(b=>b.t+timeframeMs(timeframe)<=last.t+span)}));
+    .map(timeframe=>({timeframe,bars:(timeframe==="5m"?five.slice(-1000):check(timeframe)).filter(b=>b.t+timeframeMs(timeframe)<=last.t+span)}));
   const ctx=frame.context;
   let regime="unavailable";
   const verdict=bars.length>=MIN_BARS?await analyze({instrument:{venue:req.venue,symbol:req.symbol,assetClass:market.assetClass,
@@ -202,28 +230,29 @@ export async function analyzePerp(req:AnalyzeRequest, clock:()=>number=Date.now)
   }):null;
   const layer=layers(bars,span,ctx,null,regime);
   const closed=last.t+span;
-  const {sigma,days}=ewma(req.timeframe==="5m"?bars:check("5m"),span,closed);
+  const {sigma,days}=ewma(five,span,closed);
   const rows=barrierLadder(last.c,layer.atr,sigma,frame.barriers,req.timeframe);
-  const preview=rows[0]??null;
+  const decision=summarizeLadder(rows);
+  const {preview,chosen}=decision;
   layer.candidates=rows;
-  layer.chosen=null;
+  layer.chosen=chosen;
   if(sigma) for(const sign of [-1,1]){
     const price=last.c*(1+sign*sigma);
     if(price>0)layer.overlay.push({id:"ewma."+sign,group:"forecast",kind:"line",tone:"wave",price,
       label:"EWMA · 48 bars",from:last.t,facts:[hash(frame.series["5m"])]});
   }
-  if(preview) layer.overlay.push(...positionItems(preview,last.t,true));
+  if(chosen) layer.overlay.push(...positionItems(chosen,last.t));
+  else if(preview) layer.overlay.push(...positionItems(preview,last.t,true));
   const recent=bars.slice(-20);
   const vol=recent.reduce((s,b)=>s+b.v,0);
   const taker=vol>0&&recent.every(b=>b.bv!=null)?2*recent.reduce((s,b)=>s+b.bv!,0)/vol-1:null;
   const inputHash=hash(["M-A1",frame.series,frame.context,frame.calendar,frame.offHours,frame.report,engineFingerprint(),layer.candidates]);
   const id=hash([req.symbol,req.timeframe,last.t,inputHash]);
   const plan:PaperPlan={...layer,id,saved:false,symbol:req.symbol,timeframe:req.timeframe,asOf:last.t,observed:frame.observed,
-    verdict:"No trade",regime,context:{...ctx,taker},offHours:frame.offHours,calendar:frame.calendar,preview,ewmaDays:days,
+    verdict:decision.verdict,regime,context:{...ctx,taker},offHours:frame.offHours,calendar:frame.calendar,preview,ewmaDays:days,
     source:"Binance USD-M · closed candles",hash:inputHash,fingerprint:engineFingerprint(),n:bars.length,start:bars[0]!.t,
     models:frame.models,report:frame.report,sigma,summary:verdict?.summary??null,
-    reasons:[preview?.base?.bound && preview.base.bound[0]<=0 ? "No trade (expected value after costs is not positive)" :
-      "Insufficient evidence for a positive net return. Historical previews are discretionary only.",
+    reasons:[...decision.reasons,
       ...(!verdict?["The engine needs more closed bars for Elliott Wave and indicator context."]:[])],
     overlay:[...layer.overlay,...(verdict?.overlay??[]).filter(x=>["ew","patterns"].includes(x.group))]};
   const receipt=await fetch(internalApi()+quant+"snapshot",{method:"POST",headers:{...authHeaders(),"content-type":"application/json"},

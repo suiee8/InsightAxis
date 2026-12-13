@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 const STORAGE_KEY = "ia.risk.v1";
 const DEFAULT_RISK = { account: "", pct: "0.5" };
 
-function savedRisk() {
+export function savedRisk() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as { account?: string; pct?: string };
     const pct = Number(saved.pct);

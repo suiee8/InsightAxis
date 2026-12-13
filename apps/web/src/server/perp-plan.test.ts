@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { rank, sizeFor, positionItems } from "../lib/perp-plan";
-import { barrierLadder, evaluateCandidate, ewma } from "./perp-plan";
+import { summarizeLadder, barrierLadder, evaluateCandidate, ewma } from "./perp-plan";
 import { allowedV1 } from "./guard";
 
 it("maximizes supported lower net R, even when the other setup pays more at TP1",()=>{
@@ -26,6 +26,22 @@ it("shows the least negative lower bound and friction hurdle on either side",()=
   expect(rows[0]!.breakeven).toBeCloseTo((1+.0012*198/2)/2);
   expect(rows[1]!.breakeven).toBeCloseTo((1+.0012*204/2)/3);
   expect(rows.every(row=>row.reasons.length>0)).toBe(true);
+});
+
+it("keeps favorable descriptive history separate from calibrated approval",()=>{
+  const sample={trial:"a",n:120,matched:120,start:1,last:2,reason:"preview",mae:[],mfe:[],probability:.8,
+    side:"long" as const,multiple:2,expected:.6,bound:[.2,.9] as [number,number],comparableByFold:[40,40,40]};
+  const rows=barrierLadder(100,3,.01,[sample],"1h");
+  const result=summarizeLadder(rows);
+  expect(result.chosen).toBeNull();
+  expect(result.preview?.reasons).toContain("Calibrated evidence unavailable");
+  expect(result.verdict).toBe("No trade");
+  expect(result.reasons.join(" ")).not.toContain("not positive");
+  expect(result.reasons.join(" ")).toContain("paired replay");
+  const absent=summarizeLadder(barrierLadder(100,3,.01,[],"1h"));
+  expect(absent.reasons[0]).toContain("history unavailable");
+  const sparse=summarizeLadder(barrierLadder(100,3,.01,[{...sample,bound:undefined}],"1h"));
+  expect(sparse.reasons[0]).toContain("comparable days");
 });
 
 it("only consumes fully matured UTC days of five-minute returns",()=>{

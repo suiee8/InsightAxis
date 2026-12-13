@@ -3,6 +3,7 @@ import type { OverlayItem } from "@insightaxis/agent";
 export type ModelStatus = { model:string; status:"enabled"|"disabled"|"unavailable"; reason:string; valid:boolean; trials:string[] };
 export type PlanScore = { probability:number; interval:[number, number]; expected:number; bound:[number,number]; n:number };
 export type Barrier = {
+  comparableByFold?:number[]; ambiguous?:number; missingFunding?:number; cost?:number;
   trial:string; side:"long"|"short"; multiple:number; n:number; matched:number; probability:number;
   interval?:[number,number]; expected?:number; bound?:[number,number]; stress?:number;
   start:number; last:number; mae:number[]; mfe:number[]; reason:string; carry?:number;

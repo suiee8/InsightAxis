@@ -133,6 +133,17 @@ def _intervals(tf: Timeframe):
     return dict.fromkeys((tf, Timeframe.D1, Timeframe.H4, Timeframe.H1, Timeframe.M15, Timeframe.M5))
 
 
+def _frame_window(tf: Timeframe, primary: Timeframe, now: int, settle_ms: int):
+    end = last_closed_open(tf, now, settle_ms)
+    limit = 1000 if tf in (primary, Timeframe.M5) else 300
+    if tf == Timeframe.M5:
+        # Keep the preceding close and all three complete UTC days even late in the day.
+        day = Timeframe.D1.ms
+        midnight = (end + tf.ms) // day * day
+        limit = max(limit, 1 + (end + tf.ms - midnight + 3 * day) // tf.ms)
+    return max(perp.EARLIEST, end - (limit - 1) * tf.ms), end, limit
+
+
 @router.post("/warm", dependencies=[Guard])
 async def warm(request: Request, symbol: str, timeframe: Timeframe):
     _scope(symbol, timeframe)
@@ -150,9 +161,7 @@ async def warm(request: Request, symbol: str, timeframe: Timeframe):
     provider = state.providers["binance"]
 
     async def refresh(tf):
-        limit = 1000 if tf in (timeframe, Timeframe.M5) else 300
-        end = last_closed_open(tf, now, provider.settle_ms)
-        since = max(perp.EARLIEST, end - (limit - 1) * tf.ms)
+        since, end, limit = _frame_window(tf, timeframe, now, provider.settle_ms)
         if since <= end:
             await state.history.get("binance", symbol, tf, since=since, end=end, limit=limit)
 
@@ -164,7 +173,11 @@ async def warm(request: Request, symbol: str, timeframe: Timeframe):
     results = await asyncio.gather(
         context(), *(refresh(tf) for tf in _intervals(timeframe)), return_exceptions=True
     )
-    return {"status": "partial" if any(isinstance(r, BaseException) for r in results) else "ready"}
+    if any(isinstance(r, BaseException) for r in results):
+        if state.plan_warm.get(key) == now:
+            state.plan_warm.pop(key, None)
+        return {"status": "partial"}
+    return {"status": "ready"}
 
 
 @router.get("/frame")
@@ -177,9 +190,7 @@ async def frame(request: Request, symbol: str, timeframe: Timeframe):
     now = int(time.time() * 1000)
     series = {}
     for tf in _intervals(timeframe):
-        end = last_closed_open(tf, now, state.providers["binance"].settle_ms)
-        limit = 1000 if tf in (timeframe, Timeframe.M5) else 300
-        start = max(perp.EARLIEST, end - (limit - 1) * tf.ms)
+        start, end, limit = _frame_window(tf, timeframe, now, state.providers["binance"].settle_ms)
         if start > end:
             continue
         bars = await state.store.aread("binance", symbol, tf.value, start, end, limit)
