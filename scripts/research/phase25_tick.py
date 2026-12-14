@@ -9,10 +9,30 @@ from pathlib import Path
 
 ROOT = Path("data/quant-research/phase25")
 FAMILY = "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3"
+AMENDMENT = {
+    "silver_v1.py": "5ad0ee296732b2de35018946c02f14177ef8a092e9791d1b666278b26e793553",
+    "silver_crosscheck.py": "d737a777c83782eea8e548daa3741c4435856c05692835aef22e313614fd7d34",
+    "oi_v1.py": "fe91a6c34b69c79a084eb771cfb9c149414ecdad50ae72f773434c6f71001055",
+    "blocker_audit.py": "1a66623a4a1107dadb27ab7523372529d987a5ca38d265e6d5536ae1e5d54dfd",
+    "forward_health.py": "705231ad63af77bc03e7f4e6e8b6d42e99c1e88b4d5f404138caa4afa486f1cc",
+    "amended_collector.py": "d8aae003685ef5002feca025a58d025bb96e1be4750ef1a1c4f25342fd4944fa",
+}
 
 
 def tick():
-    report = json.loads(Path("docs/phase25.json").read_bytes())
+    for name, expected in AMENDMENT.items():
+        if (
+            hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
+            != expected
+        ):
+            raise ValueError("Amendment drift: " + name)
+    raw = Path("docs/phase25.json").read_bytes()
+    if (
+        hashlib.sha256(raw).hexdigest()
+        != "962f8f0027ed3449a8cc75beec6e37f288bd8cb2edf62f36c19348fd41256079"
+    ):
+        raise ValueError("Unexpected trial report")
+    report = json.loads(raw)
     encoded = json.dumps(report["family"], sort_keys=True, allow_nan=False).encode()
     if hashlib.sha256(encoded).hexdigest() != FAMILY:
         raise ValueError("Unexpected registration")
@@ -20,7 +40,11 @@ def tick():
     state = ROOT / "last-collection.json"
     previous = json.loads(state.read_bytes()) if state.exists() else {}
     first = min(t["spec"]["forward"][0] for t in report["trials"])
-    if previous.get("day") == str(day) and time.time() * 1000 < first:
+    if (
+        previous.get("day") == str(day)
+        and previous.get("amendment") == AMENDMENT
+        and time.time() * 1000 < first
+    ):
         return
     for name in (
         "POLARS_MAX_THREADS",
@@ -29,21 +53,23 @@ def tick():
         "OMP_NUM_THREADS",
     ):
         os.environ[name] = "1"
-    from phase25_data import DAY, END, SYMBOLS
+    from amended_collector import collect
     from phase25_display import refresh
-    from phase25_forward import collect
 
     # A pass stages at most one symbol after publishing its coverage.
     # Mark the day complete only on a subsequent pass that saw every receipt.
-    complete = day == END or all(
-        (ROOT / f"{s}-{day - DAY}.json").exists() for s in SYMBOLS
-    )
-    collect()
+    complete = collect(report)
     refresh(report)
     if complete:
         tmp = state.with_suffix(".tmp")
         tmp.write_text(
-            json.dumps({"day": str(day), "completed": datetime.now(UTC).isoformat()})
+            json.dumps(
+                {
+                    "day": str(day),
+                    "completed": datetime.now(UTC).isoformat(),
+                    "amendment": AMENDMENT,
+                }
+            )
         )
         tmp.replace(state)
 

@@ -9,33 +9,42 @@ from phase25_data import DAY, END, INTERVALS, ROOT, SYMBOLS
 from phase25_forward import checked, due, fingerprint, journal, spans
 from phase25_replay import LEGACY, family_for, specs_for
 from phase25_tick import FAMILY
+from silver_v1 import session
 
 
 def stamp(ms):
     return datetime.fromtimestamp(ms / 1000, UTC).isoformat()
 
 
-def inspect():
+def inspect(doc=None):
     now = datetime.now(UTC)
     clock = int(now.timestamp() * 1000)
-    doc = json.loads(Path("docs/phase25.json").read_bytes())
+    if doc is None:
+        doc = json.loads(Path("docs/phase25.json").read_bytes())
     family = doc["family"]
     parent = json.loads(LEGACY.read_bytes())["family"]
     if fingerprint(family) != FAMILY or family_for(parent, family["inputs"]) != family:
         raise ValueError("Study identity changed")
     specs = specs_for(family)
-    if specs != {row["id"]: row["spec"] for row in doc["trials"]}:
+    if len(specs) != len(doc["trials"]) or specs != {
+        row["id"]: row["spec"] for row in doc["trials"]
+    }:
         raise ValueError("Registration mismatch")
     sessions = {}
+    amendments = []
     for i in range((now.date() - END).days):
         day = END + i * DAY
         for symbol in SYMBOLS:
             path = ROOT / f"{symbol}-{day}.json"
-            sessions[symbol, day] = checked(path) if path.exists() else None
+            raw = checked(path) if path.exists() else None
+            sessions[symbol, day], proof = session(symbol, day, raw)
+            if proof:
+                amendments.append(proof)
     report = {
         "at": now.isoformat(),
         "family": FAMILY,
         "sessions": len(sessions),
+        "amendments": amendments,
         "trials": [],
     }
     db = sqlite3.connect(

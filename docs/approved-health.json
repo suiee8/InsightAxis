@@ -1,0 +1,400 @@
+{
+  "report": {
+    "at": "2026-12-14T07:32:32.738747+00:00",
+    "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+    "sessions": 4,
+    "amendments": [
+      {
+        "version": "XAG-v1",
+        "day": "2026-12-13",
+        "session": "1c9034dd3377555523c3dfe2a8a4d30a9cc5ed404a441f0671b38c7075f1206e",
+        "sources": "a749689762b1fe43b0cc60b55f6723e2bf27be32bdab00d70b5e4ea75eaf1c1e",
+        "tape": "1a39b7953af2542c56269aa47433d6c3357a69adad5f73a745731f37daf1a4e2",
+        "n": 27
+      }
+    ],
+    "trials": [
+      {
+        "id": "14106d57442db221eca45693e8194c6e64392556933bd3c726bde433263f9cbe",
+        "symbol": "BTCUSDT",
+        "tf": "1m",
+        "blocked": {},
+        "next_slot": "2026-12-21T00:03:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "bd79aaf11001da5198b2f1820880c0e35e2e2743909db1c3e32ca9b694d5cb62",
+        "symbol": "BTCUSDT",
+        "tf": "3m",
+        "blocked": {},
+        "next_slot": "2026-12-21T01:36:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "057099a7ad9f9ed1b3c659ad2c973066d214ce556537ae7d13a9a199977e8bd0",
+        "symbol": "BTCUSDT",
+        "tf": "30m",
+        "blocked": {},
+        "next_slot": "2026-12-21T11:30:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "34a5ac076251ece3386a170610c33f26dd94116d740f59cd954f75e536cfcf56",
+        "symbol": "BTCUSDT",
+        "tf": "2h",
+        "blocked": {},
+        "next_slot": "2027-01-27T14:00:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "0b9a7bf22b7ca175036350cba3690ae090dd2b1a279b371528bb343b428c6157",
+        "symbol": "BTCUSDT",
+        "tf": "6h",
+        "blocked": {},
+        "next_slot": "2027-07-09T12:00:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "8a276a68e23def52234ef1e4ba194b00233c37c60d9e9dbf34769247ef2654d2",
+        "symbol": "BTCUSDT",
+        "tf": "12h",
+        "blocked": {},
+        "next_slot": "2028-03-16T00:00:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "811f6ae6d8a4c6d39087604002a4a1d0a905d82c7479c99010c4313137934c6f",
+        "symbol": "BTCUSDT",
+        "tf": "1d",
+        "blocked": {},
+        "next_slot": "2029-07-30T00:00:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "6609b84e823725efbb3a052440b97e382c3e88683ab2ba9e962cfd56cc9c4338",
+        "symbol": "ETHUSDT",
+        "tf": "1m",
+        "blocked": {},
+        "next_slot": "2026-12-21T00:03:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "e9b165c3eac9aa48b87059091d3e75f4333673014c0ca246308d80940f221593",
+        "symbol": "ETHUSDT",
+        "tf": "3m",
+        "blocked": {},
+        "next_slot": "2026-12-21T01:36:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "cb7cb4d66a2c536e41b8bf3ed78d348cf090a175b4c47533a25410e5e7898022",
+        "symbol": "ETHUSDT",
+        "tf": "30m",
+        "blocked": {},
+        "next_slot": "2026-12-21T11:30:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "c2397d5680a1d81dd4916bb4a6119b01d4a6b6347f28fe5d3696a2847d821a2a",
+        "symbol": "ETHUSDT",
+        "tf": "2h",
+        "blocked": {},
+        "next_slot": "2027-01-27T14:00:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "f088c85a787d6874007e1377da97a4a1fa58a0b18943f5cfcc23c0c2ff6c75ef",
+        "symbol": "ETHUSDT",
+        "tf": "6h",
+        "blocked": {},
+        "next_slot": "2027-07-09T12:00:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "9cb2f154ea22b5a114e29860b266ce6b26050fda6163b7380c7edb7c68973f0b",
+        "symbol": "ETHUSDT",
+        "tf": "12h",
+        "blocked": {},
+        "next_slot": "2028-03-16T00:00:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "49d64098836c2d54c0d04002f1a584f56427370591927189338b768dd1e21aa9",
+        "symbol": "ETHUSDT",
+        "tf": "1d",
+        "blocked": {},
+        "next_slot": "2029-07-30T00:00:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "bf7db24e41e7043bc65da2ea1be9a90d1d14615c112b4775152ff2184d70bb9f",
+        "symbol": "XAUUSDT",
+        "tf": "1m",
+        "blocked": {},
+        "next_slot": "2026-12-21T00:03:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "08ca3d2b45abd02376170152b1690d716c1f0c122630b5f4141d998f9c6aae02",
+        "symbol": "XAUUSDT",
+        "tf": "3m",
+        "blocked": {},
+        "next_slot": "2026-12-21T01:36:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "ce635ec0b4703294cc388afd57524c46f42f97cfeb9e8fad050f5a03524de1e2",
+        "symbol": "XAUUSDT",
+        "tf": "30m",
+        "blocked": {},
+        "next_slot": "2026-12-21T11:30:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "0edaa8711d2250463083781a34a9812822ec53eefc0c90bbbd167835c3fb1fe1",
+        "symbol": "XAUUSDT",
+        "tf": "1h",
+        "blocked": {},
+        "next_slot": "2026-12-22T23:00:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "a8351360d39985e4ea66580f7497ec4ba65231903ba2dcd8792d4fc176bd1eb0",
+        "symbol": "XAUUSDT",
+        "tf": "2h",
+        "blocked": {},
+        "next_slot": "2027-01-27T14:00:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "0cd02d6518ef7b9407574fec23462ea72f0b64f17ddd276764c23e867409bcdf",
+        "symbol": "XAUUSDT",
+        "tf": "4h",
+        "blocked": {},
+        "next_slot": "2027-04-17T00:00:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "e3f61168ea71e9bb34a53c5aec1e9f329a7760475967d0b0476d5966b726285e",
+        "symbol": "XAUUSDT",
+        "tf": "6h",
+        "blocked": {},
+        "next_slot": "2027-07-09T12:00:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "99b1a1d6ddeeeb57b85a72656cd979a0c8487792e2d76414e8aa28ef242e400b",
+        "symbol": "XAUUSDT",
+        "tf": "12h",
+        "blocked": {},
+        "next_slot": "2028-03-16T00:00:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "3d4e0d2c7da9d8d2133a5f0a1bd780635a35b9e65882bf0dbd2cb9e61afb6a89",
+        "symbol": "XAUUSDT",
+        "tf": "1d",
+        "blocked": {},
+        "next_slot": "2029-07-30T00:00:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "03eaf078a67a66dbbbc2d7e350e6d7dfd62dff7a27db96cc8eee56ea62d92b24",
+        "symbol": "XAGUSDT",
+        "tf": "1m",
+        "blocked": {},
+        "next_slot": "2026-12-21T00:17:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "e8508dafc9818b7a063f3e2e954300a018517a960871c9400701414c7a9ce215",
+        "symbol": "XAGUSDT",
+        "tf": "3m",
+        "blocked": {},
+        "next_slot": "2026-12-21T00:12:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "21d0b37925e0bcd79888b0a44c64f3757bbdb7c3db4296cf01b82586201a4e3a",
+        "symbol": "XAGUSDT",
+        "tf": "30m",
+        "blocked": {},
+        "next_slot": "2027-01-03T21:30:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "fa05fbf411a14cef3f0e232c8cc3cd499e84f6296c795fee907243e7be46aba7",
+        "symbol": "XAGUSDT",
+        "tf": "1h",
+        "blocked": {},
+        "next_slot": "2027-01-25T19:00:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "f9ddc9ad93d30474f645c53fe17d7ea19e279cc366611f5ea8b0b7962fe7a75e",
+        "symbol": "XAGUSDT",
+        "tf": "2h",
+        "blocked": {},
+        "next_slot": "2027-03-10T14:00:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "10fbe808874f1e7b7f1e5cec2f884bbc2ff6cf92276dc14947c99f998876d5a7",
+        "symbol": "XAGUSDT",
+        "tf": "4h",
+        "blocked": {},
+        "next_slot": "2027-05-29T00:00:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "dcb2c53369433f6d80c5a9dc17871a1b6ff4f8bbd8027a1f7b2a960ab438e5b0",
+        "symbol": "XAGUSDT",
+        "tf": "6h",
+        "blocked": {},
+        "next_slot": "2027-08-20T12:00:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "fa554e78adfb18fe6ef211e194eeeda9ea04c17f2632369a22521c6fdcfdb21f",
+        "symbol": "XAGUSDT",
+        "tf": "12h",
+        "blocked": {},
+        "next_slot": "2028-04-27T00:00:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      },
+      {
+        "id": "a66e6c8d76c94b38b98de106d1032cf751c33ee7875898724d29e094e5292dba",
+        "symbol": "XAGUSDT",
+        "tf": "1d",
+        "blocked": {},
+        "next_slot": "2029-09-10T00:00:00+00:00",
+        "captured": 0,
+        "settled": 0,
+        "missed": 0
+      }
+    ]
+  },
+  "fingerprint": "8d3a9e50eb69f8852b09a861311fd61e048282a7d345e4ddfc8833164acbe7a6",
+  "amendment": {
+    "silver_v1.py": "5ad0ee296732b2de35018946c02f14177ef8a092e9791d1b666278b26e793553",
+    "silver_crosscheck.py": "d737a777c83782eea8e548daa3741c4435856c05692835aef22e313614fd7d34",
+    "oi_v1.py": "fe91a6c34b69c79a084eb771cfb9c149414ecdad50ae72f773434c6f71001055",
+    "blocker_audit.py": "1a66623a4a1107dadb27ab7523372529d987a5ca38d265e6d5536ae1e5d54dfd",
+    "forward_health.py": "705231ad63af77bc03e7f4e6e8b6d42e99c1e88b4d5f404138caa4afa486f1cc",
+    "amended_collector.py": "d8aae003685ef5002feca025a58d025bb96e1be4750ef1a1c4f25342fd4944fa"
+  },
+  "funding": [
+    {
+      "source": "https://fapi.binance.com/fapi/v1/fundingRate?symbol=BTCUSDT&limit=1000&startTime=1676577600000&endTime=1677268799999",
+      "sha256": "72bd6759e62f959d43df50fc2aaa00699f908bf05334e8421ea63561a7fc12e8",
+      "same_bytes": true,
+      "n": 24,
+      "marks": 0
+    },
+    {
+      "source": "https://fapi.binance.com/fapi/v1/fundingRate?symbol=BTCUSDT&limit=1000&startTime=1677283200000&endTime=1677974399999",
+      "sha256": "72939b653539a63dc198ab40fed1f12f9074d3dd999ff2158a3710600c60a50a",
+      "same_bytes": true,
+      "n": 24,
+      "marks": 0
+    },
+    {
+      "source": "https://fapi.binance.com/fapi/v1/fundingRate?symbol=BTCUSDT&limit=1000&startTime=1682928000000&endTime=1683619199999",
+      "sha256": "02c04a257548f95aa7622a5fae838e5e5dbadb50e38f9b0e9f1764b07cc4b689",
+      "same_bytes": true,
+      "n": 24,
+      "marks": 0
+    },
+    {
+      "source": "https://fapi.binance.com/fapi/v1/fundingRate?symbol=ETHUSDT&limit=1000&startTime=1674460800000&endTime=1675151999999",
+      "sha256": "2d7bc0fe58b38f68e07b436afd989bec9e56a1489ccb7aff80ae769cf7dcebea",
+      "same_bytes": true,
+      "n": 24,
+      "marks": 0
+    },
+    {
+      "source": "https://fapi.binance.com/fapi/v1/fundingRate?symbol=ETHUSDT&limit=1000&startTime=1676577600000&endTime=1677268799999",
+      "sha256": "a470c34121a8244dae2e189411107b49ac18a133e873857ea84493d1009f15aa",
+      "same_bytes": true,
+      "n": 24,
+      "marks": 0
+    },
+    {
+      "source": "https://fapi.binance.com/fapi/v1/fundingRate?symbol=ETHUSDT&limit=1000&startTime=1677283200000&endTime=1677974399999",
+      "sha256": "89e139d195eac6d602a2cb9caf8bc55bc4cf42c8f6c777dd1e227222b8cb596a",
+      "same_bytes": true,
+      "n": 24,
+      "marks": 0
+    },
+    {
+      "source": "https://fapi.binance.com/fapi/v1/fundingRate?symbol=ETHUSDT&limit=1000&startTime=1684339200000&endTime=1685030399999",
+      "sha256": "51969d9c5af11fa9200cb597b8582c3f5a0317515e1b0614fb32dea5c8bbd9ca",
+      "same_bytes": true,
+      "n": 24,
+      "marks": 0
+    }
+  ],
+  "checked": "2026-12-14T07:32:50.245494+00:00"
+}
