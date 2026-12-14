@@ -74,5 +74,36 @@ def tick():
         tmp.replace(state)
 
 
+def scheduled():
+    from insightaxis_api.ledger.automation import now, paused, put, read
+
+    root = ROOT.parent / "phase28"
+    if paused(root):
+        return
+    path = root / "recorder-health.json"
+    prior = read(path, {})
+    stamp = now()
+    try:
+        tick()
+    except Exception as exc:
+        put(
+            path,
+            {
+                "attempt": stamp,
+                "error": type(exc).__name__,
+                "ok": prior.get("ok"),
+                "failures": prior.get("failures", 0) + 1,
+            },
+        )
+        raise
+    since = (
+        prior.get("since", stamp) if stamp - (prior.get("ok") or 0) < 180000 else stamp
+    )
+    put(
+        path,
+        {"attempt": stamp, "since": since, "ok": now(), "failures": 0, "error": None},
+    )
+
+
 if __name__ == "__main__":
-    tick()
+    scheduled()
