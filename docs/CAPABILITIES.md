@@ -1,6 +1,6 @@
 # Phase 27 capabilities
 
-**Unvalidated · paper trading only** · [Latest blocker review](BLOCKER-REVIEW.md) · [Phase 27 results](PHASE27.md) · [Previous push audit](PHASE27-PUSH-AUDIT.md)
+**Unvalidated · paper trading only** · [Approved input recovery](APPROVED-RECOVERY.md) · [Earlier blocker review](BLOCKER-REVIEW.md) · [Phase 27 results](PHASE27.md) · [Previous push audit](PHASE27-PUSH-AUDIT.md)
 
 | Surface | Available | Boundary |
 | --- | --- | --- |

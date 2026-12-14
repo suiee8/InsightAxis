@@ -1,5 +1,7 @@
 # Phase 27 follow-up · 14 December 2026
 
+**Historical snapshot.** The subsequent [approved amendment](APPROVED-RECOVERY.md) admitted the recovered open interest in a separate reader and cleared all nine December 13 silver session blocks. Preserve this document and its receipts as the earlier comparison.
+
 **Unvalidated · paper trading only.** The [original matrix](PHASE27.md) is a dated result. This review preserves the 261-registration limit, confirmation rules and frozen comparisons. No new study, promotion, trade, retroactive decision or holdout access.
 
 ## What changed
