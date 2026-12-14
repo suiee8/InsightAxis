@@ -50,6 +50,8 @@ const ALLOWED_V1: { re: RegExp; methods: string[] }[] = [
   { re: /^learning\/shadow\/cycle$/, methods: ["GET"] },
   { re: /^learning\/quant(?:\/(assessment|research|evidence))?$/, methods: ["GET"] },
   { re: /^learning\/quant\/(journal|manual)$/, methods: ["GET"] },
+  { re: /^learning\/quant\/automation\/(health|coverage|summary|diagnostics)$/, methods: ["GET"] },
+  { re: /^learning\/quant\/automation\/(pause|resume|refresh)$/, methods: ["POST"] },
   { re: /^learning\/quant\/manual\/[a-f0-9]{64}\/[a-f0-9]{64}$/, methods: ["POST"] },
   { re: /^learning\/quant\/(warm|track\/[a-f0-9]{64})$/, methods: ["POST"] },
   { re: /^learning\/hypotheses$/, methods: ["POST"] },

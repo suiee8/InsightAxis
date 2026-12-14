@@ -16,7 +16,7 @@ from ..market_scope import require_active_market
 from ..metals_session import CALENDAR, NY, underlying_off_hours
 from ..security import require_token
 from ..timeframes import Timeframe, last_closed_open
-from . import manual_perp, plan_cells, replay_support
+from . import automation, manual_perp, replay_support
 from . import perp_models as perp
 from .quant_research import research_summary
 from .quant_studies import INTERVALS, MAX_LOCAL_BYTES
@@ -225,6 +225,27 @@ async def evidence(request: Request, symbol: str, timeframe: Timeframe | None = 
     return await asyncio.to_thread(snapshot, root, symbol, timeframe)
 
 
+def automation_folder(settings):
+    root=settings.quant_research_dir or settings.data_dir / "quant-research"
+    return root / "phase28"
+
+
+@router.get("/automation/{view}")
+def automation_report(request: Request, view: Literal["health","coverage","summary","diagnostics"]):
+    try:
+        return automation.report(automation_folder(request.app.state.settings),view)
+    except (OSError,KeyError,TypeError,ValueError) as exc:
+        raise HTTPException(503,"Verified automation status unavailable.") from exc
+
+
+@router.post("/automation/{command}", dependencies=[Guard])
+def automation_action(request: Request,command:Literal["pause","resume","refresh"]):
+    settings=request.app.state.settings
+    if settings.app_mode!="local":
+        raise HTTPException(403,"Local operator only.")
+    return automation.control(automation_folder(settings),command)
+
+
 @router.get("/frame")
 async def frame(request: Request, symbol: str, timeframe: Timeframe):
     _scope(symbol, timeframe)
@@ -269,7 +290,7 @@ async def frame(request: Request, symbol: str, timeframe: Timeframe):
         "symbol": symbol,
         "timeframe": timeframe,
         "series": series,
-        "development":plan_cells.cell(symbol,timeframe.value,now),
+        "development":automation.development(automation_folder(settings),symbol,timeframe.value,now),
         "market":market,
         "observed": observed,
         "context": info,

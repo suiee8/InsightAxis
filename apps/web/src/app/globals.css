@@ -1042,6 +1042,13 @@ kbd { font: 0.68rem var(--mono); padding: 1px 5px; border: 1px solid var(--line)
 .evidence-panel details { margin-block: 10px; }
 .evidence-panel details summary { cursor: pointer; }
 .evidence-panel code { overflow-wrap: anywhere; }
+.autonomous { overflow-wrap:anywhere; font-size:.875rem; line-height:1.55; }
+.autonomous > h3 { margin-top:1rem; }
+.autonomous header strong { padding:2px 9px; border-radius:1rem; background:var(--panel); border:1px solid currentColor; }
+.autonomous [data-state="ok"] { color:var(--up); }
+.autonomous [data-state="warning"] { color:var(--down); }
+.autonomous header span { color:var(--muted); font-variant-numeric:tabular-nums; }
+.auto-actions { display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin:.75rem 0; }
 .evidence-jump { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 14px; }
 .evidence-panel[id] { scroll-margin-top: 76px; }
 .evidence-sources { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr)); gap: 10px; margin-block: 12px; }

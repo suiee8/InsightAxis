@@ -117,3 +117,55 @@ def control(folder, command):
 
 def paused(folder):
     return read(folder / "control.json", {}).get("paused", False)
+
+
+def report(folder, view):
+    clock = now()
+    if view == "health":
+        workers = {}
+        for name, interval in (("recorder", 60000), ("pulse", 60000), ("batch", 300000)):
+            job = read(folder / f"{name}-health.json", {})
+            last = job.get("attempt")
+            workers[name] = {
+                **job,
+                "next": job.get("retry") or (last + interval if last else None),
+                "stale": last is None or not 0 <= clock - last < 3 * interval,
+            }
+        batch = read(folder / "batch.json", {})
+        pulse = read(folder / "pulse.json", {})
+        forward = read(folder / "forward.json", {})
+        funding = read(folder / "funding.json", {})
+        return {
+            "clock": clock,
+            "paused": paused(folder),
+            "workers": workers,
+            "batch": batch,
+            "requested": read(folder / "request.json", {}).get("requested"),
+            "problems": pulse.get("problems", []),
+            "forward": forward,
+            "funding": funding,
+        }
+    version = snapshot(folder, clock)
+    if not version:
+        return {"ready": False, "clock": clock}
+    doc, h, slot = version
+    result = {
+        "ready": True,
+        "clock": clock,
+        "digest": h,
+        "slot": slot,
+        "start": doc["start"],
+        "cutoff": doc["cutoff"],
+        "published": doc["published"],
+    }
+    if view == "coverage":
+        pulse = read(folder / "pulse.json", {}).get("context", {})
+        result.update(rows=doc["coverage"], context=pulse)
+    elif view == "summary":
+        history = read(folder / "history.json", [])
+        result.update(
+            cells=doc["cells"], history=[{k: v for k, v in x.items() if k != "rates"} for x in history[-12:]]
+        )
+    elif view == "diagnostics":
+        result.update(rows=doc["metrics"])
+    return result

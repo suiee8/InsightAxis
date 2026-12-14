@@ -1,6 +1,7 @@
 "use client";
 
 import { TierCounts } from "./TierCounts";
+import { Autonomous } from "./Autonomous";
 import { useEffect, useState } from "react";
 import { EdgeStatusLabel } from "@/components/EdgeStatus";
 import { LearningOutcome } from "@/components/dashboard/LearningOutcome";
@@ -93,6 +94,7 @@ export function LearningView() {
   const record = overview.data?.recent.find(row => row.id === selected);
   return <>
     <EdgeStatusLabel status="Unvalidated" />
+    <Autonomous />
     <section className="evidence-panel">
       <h2>Quantitative paper studies</h2>
       <TierCounts/>
