@@ -1,0 +1,3151 @@
+{
+  "after": [
+    {
+      "asOf": 1797232140000,
+      "codes": [
+        "COST_DOMINATED",
+        "COST",
+        "RISK"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "c9ca93246f44a69cd4cfae4b6ad987b6a8fa51869c8ffdde328ec426a183519f",
+      "lower": null,
+      "market": {
+        "ask": 3718.31,
+        "bid": 3718.3,
+        "depth": 201323.6352,
+        "listingAt": 1797232346003,
+        "observed": 1797232346003,
+        "quoteAt": 1797232348394,
+        "spread": 0.026893974538838343,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232348398,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "RISK",
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1797052320000,
+      "symbol": "XAU/USDT:USDT",
+      "tf": "3m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797229800000,
+      "codes": [
+        "COST_DOMINATED",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "b1dee3f2c2a25413d9a5f8298a5551303b16778ba47a101fb0bd9edcbeb6a41a",
+      "lower": null,
+      "market": {
+        "ask": 3718.31,
+        "bid": 3718.3,
+        "depth": 120986.37077999998,
+        "listingAt": 1797232346003,
+        "observed": 1797232349424,
+        "quoteAt": 1797232351238,
+        "spread": 0.026893974538838343,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232351241,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1795431600000,
+      "symbol": "XAU/USDT:USDT",
+      "tf": "30m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797220800000,
+      "codes": [
+        "TIMEFRAME",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "b4a119dd803f172aecaf2375ea9ef77f887175d9d6302a8b14b4d02ffba0058e",
+      "lower": null,
+      "market": {
+        "ask": 3718.19,
+        "bid": 3718.18,
+        "depth": 145986.90133999998,
+        "listingAt": 1797232346003,
+        "observed": 1797232351896,
+        "quoteAt": 1797232353795,
+        "spread": 0.026894842511113026,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 519,
+      "observed": 1797232353801,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "XAU/USDT:USDT",
+      "tf": "2h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797206400000,
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "cecea7a3540801f3cbb6ab7d24493bc522758f1097bc88c52935e883bbc113c2",
+      "lower": null,
+      "market": {
+        "ask": 3718.19,
+        "bid": 3718.18,
+        "depth": 173449.37881999998,
+        "listingAt": 1797232346003,
+        "observed": 1797232354456,
+        "quoteAt": 1797232356199,
+        "spread": 0.026894842511113026,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 173,
+      "observed": 1797232356200,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "XAU/USDT:USDT",
+      "tf": "6h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797163200000,
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "b594a35ec68aa46a0e61eefe4243ae2fe04518241c416571edff464847f75b37",
+      "lower": null,
+      "market": {
+        "ask": 3718.53,
+        "bid": 3718.52,
+        "depth": 166314.52552,
+        "listingAt": 1797232346003,
+        "observed": 1797232356833,
+        "quoteAt": 1797232358577,
+        "spread": 0.026892383405297204,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 86,
+      "observed": 1797232358579,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "XAU/USDT:USDT",
+      "tf": "12h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797232260000,
+      "codes": [
+        "COST_DOMINATED",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "60be654c3fcdaa6aea0c03436f52157ad88f2b4bc5b6917a04e1a8e65cbae9fe",
+      "lower": null,
+      "market": {
+        "ask": 3719.19,
+        "bid": 3719.18,
+        "depth": 150824.31206999999,
+        "listingAt": 1797232346003,
+        "observed": 1797232359398,
+        "quoteAt": 1797232361277,
+        "spread": 0.02688761113044465,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232361278,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1797172320000,
+      "symbol": "XAU/USDT:USDT",
+      "tf": "1m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797231900000,
+      "codes": [
+        "COST_DOMINATED",
+        "COST",
+        "RISK"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "82dcf6b5f21ea81850e2ac9ce3802b72a5bc72129e371c47eba74c4e69f568f1",
+      "lower": null,
+      "market": {
+        "ask": 3718.9,
+        "bid": 3718.89,
+        "depth": 158190.8493,
+        "listingAt": 1797232346003,
+        "observed": 1797232362058,
+        "quoteAt": 1797232363863,
+        "spread": 0.02688970783046652,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232363870,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "RISK",
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1796932200000,
+      "symbol": "XAU/USDT:USDT",
+      "tf": "5m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797230700000,
+      "codes": [
+        "COST_DOMINATED",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "a23d8aa10bea11560acae6f2e8b085f33ed8c75a2021094d484761c32f0dcc5c",
+      "lower": null,
+      "market": {
+        "ask": 3718.9,
+        "bid": 3718.89,
+        "depth": 163121.67207,
+        "listingAt": 1797232346003,
+        "observed": 1797232364577,
+        "quoteAt": 1797232366347,
+        "spread": 0.02688970783046652,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232366350,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1796331600000,
+      "symbol": "XAU/USDT:USDT",
+      "tf": "15m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797228000000,
+      "codes": [
+        "COST_DOMINATED",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "f98552242fb88568c3ae370f2a8af279ff18da7fd39a81fdc0fd152ade788ed3",
+      "lower": null,
+      "market": {
+        "ask": 3718.9,
+        "bid": 3718.89,
+        "depth": 154888.46610000002,
+        "listingAt": 1797232346003,
+        "observed": 1797232366982,
+        "quoteAt": 1797232368663,
+        "spread": 0.02688970783046652,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232368679,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793631600000,
+      "symbol": "XAU/USDT:USDT",
+      "tf": "1h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797206400000,
+      "codes": [],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "7d190de3895b000848c44f02aeba1799e6380ff629ca055d2ead08a64491a586",
+      "lower": -0.847863713274972,
+      "market": {
+        "ask": 3718.9,
+        "bid": 3718.89,
+        "depth": 171244.18829999998,
+        "listingAt": 1797232346003,
+        "observed": 1797232369346,
+        "quoteAt": 1797232370634,
+        "spread": 0.02688970783046652,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 259,
+      "observed": 1797232370636,
+      "rejected": [
+        [
+          "COST"
+        ],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": "long",
+      "start": 1793491200000,
+      "symbol": "XAU/USDT:USDT",
+      "tf": "4h",
+      "tier": "Plan available (unvalidated, discretionary)"
+    },
+    {
+      "asOf": 1797120000000,
+      "codes": [],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "616c00c8ec9628088262bb64cd94812197a066d6620656ec5ba5697438f4e1e1",
+      "lower": -0.6332250620830403,
+      "market": {
+        "ask": 3719.02,
+        "bid": 3719.01,
+        "depth": 160731.89319,
+        "listingAt": 1797232346003,
+        "observed": 1797232371326,
+        "quoteAt": 1797232373165,
+        "spread": 0.026888840189575818,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 43,
+      "observed": 1797232373169,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": "short",
+      "start": 1793491200000,
+      "symbol": "XAU/USDT:USDT",
+      "tf": "1d",
+      "tier": "Plan available (unvalidated, discretionary)"
+    },
+    {
+      "asOf": 1797232140000,
+      "codes": [
+        "COST_DOMINATED",
+        "COST",
+        "RISK"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "3590f35cd42183aa74a224c860e2e3f3ec37c60aa0e0e121795c631cc63d93f5",
+      "lower": null,
+      "market": {
+        "ask": 43.45,
+        "bid": 43.44,
+        "depth": 12394.952399999998,
+        "listingAt": 1797232346003,
+        "observed": 1797232374430,
+        "quoteAt": 1797232376119,
+        "spread": 2.3017608470491693,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232376122,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "RISK",
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1797052320000,
+      "symbol": "XAG/USDT:USDT",
+      "tf": "3m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797229800000,
+      "codes": [
+        "COST_DOMINATED",
+        "RISK",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "724d0aff9005c3c31d26d739e60de7c2c4afffbceab901ec3b6e658500234f4d",
+      "lower": null,
+      "market": {
+        "ask": 43.44,
+        "bid": 43.43,
+        "depth": 100834.25395,
+        "listingAt": 1797232346003,
+        "observed": 1797232376786,
+        "quoteAt": 1797232378391,
+        "spread": 2.3022907793249705,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232378402,
+      "rejected": [
+        [],
+        [
+          "RISK",
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1795431600000,
+      "symbol": "XAG/USDT:USDT",
+      "tf": "30m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797220800000,
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "7346bf576256e775e66db1f3fad6fc29b437b7e41a6fd13b9d8df13022198b54",
+      "lower": null,
+      "market": {
+        "ask": 43.43,
+        "bid": 43.42,
+        "depth": 6577.6089600000005,
+        "listingAt": 1797232346003,
+        "observed": 1797232379044,
+        "quoteAt": 1797232380424,
+        "spread": 2.3028209556702386,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 519,
+      "observed": 1797232380431,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "XAG/USDT:USDT",
+      "tf": "2h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797206400000,
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "c4cb4d64d9ef5c12b85f5517ab0ec5008537b2fcaf73c75c1c4d5f25dabaa91a",
+      "lower": null,
+      "market": {
+        "ask": 43.43,
+        "bid": 43.42,
+        "depth": 89849.98178,
+        "listingAt": 1797232346003,
+        "observed": 1797232381250,
+        "quoteAt": 1797232382719,
+        "spread": 2.3028209556702386,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 173,
+      "observed": 1797232382732,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "XAG/USDT:USDT",
+      "tf": "6h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797163200000,
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "4cb5c63cca6882b9b4dd583f016df0b5522e68d551737e7ee9c53f1751ff597c",
+      "lower": null,
+      "market": {
+        "ask": 43.44,
+        "bid": 43.43,
+        "depth": 32985.9536,
+        "listingAt": 1797232346003,
+        "observed": 1797232383506,
+        "quoteAt": 1797232385370,
+        "spread": 2.3022907793249705,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 86,
+      "observed": 1797232385379,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "XAG/USDT:USDT",
+      "tf": "12h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797232320000,
+      "codes": [
+        "COST_DOMINATED",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "7a44c2136010fb3dab78c5a47a6937c4c75fd7b39f8ca143a7270c4e401f1628",
+      "lower": null,
+      "market": {
+        "ask": 43.43,
+        "bid": 43.42,
+        "depth": 67313.3747,
+        "listingAt": 1797232346003,
+        "observed": 1797232386360,
+        "quoteAt": 1797232387892,
+        "spread": 2.3028209556702386,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232387900,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1797172380000,
+      "symbol": "XAG/USDT:USDT",
+      "tf": "1m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797231900000,
+      "codes": [
+        "COST_DOMINATED",
+        "COST",
+        "RISK"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "8b28ff8aa3e291574c5f2a5a520d00ae922b368febd35c2e5e7003a57ea27dca",
+      "lower": null,
+      "market": {
+        "ask": 43.43,
+        "bid": 43.42,
+        "depth": 67289.23318000001,
+        "listingAt": 1797232346003,
+        "observed": 1797232388677,
+        "quoteAt": 1797232389972,
+        "spread": 2.3028209556702386,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232389977,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "RISK",
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1796932200000,
+      "symbol": "XAG/USDT:USDT",
+      "tf": "5m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797230700000,
+      "codes": [
+        "COST_DOMINATED",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "a97c38fc3367070acafd2a1c45be437bf599d8c0a5ed9f8a1b41a491f421e790",
+      "lower": null,
+      "market": {
+        "ask": 43.42,
+        "bid": 43.41,
+        "depth": 101637.05838000002,
+        "listingAt": 1797232346003,
+        "observed": 1797232390933,
+        "quoteAt": 1797232392525,
+        "spread": 2.3033513762536257,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232392529,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1796331600000,
+      "symbol": "XAG/USDT:USDT",
+      "tf": "15m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797228000000,
+      "codes": [
+        "COST_DOMINATED"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "ce7fa0d6d9d266c18699437b1b61fdd8ab7c92d8d55dad340c0f17b352a7b660",
+      "lower": null,
+      "market": {
+        "ask": 43.42,
+        "bid": 43.41,
+        "depth": 93246.49074000001,
+        "listingAt": 1797232346003,
+        "observed": 1797232393373,
+        "quoteAt": 1797232395193,
+        "spread": 2.3033513762536257,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232395200,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793631600000,
+      "symbol": "XAG/USDT:USDT",
+      "tf": "1h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797206400000,
+      "codes": [],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "233c9e6cca8c10603cbfe47760063e4b80e46758105659bf32a808490feb78d8",
+      "lower": -0.47632715985173685,
+      "market": {
+        "ask": 43.41,
+        "bid": 43.4,
+        "depth": 117300.1312,
+        "listingAt": 1797232346003,
+        "observed": 1797232395874,
+        "quoteAt": 1797232397233,
+        "spread": 2.30388204123903,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 259,
+      "observed": 1797232397235,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": "short",
+      "start": 1793491200000,
+      "symbol": "XAG/USDT:USDT",
+      "tf": "4h",
+      "tier": "Plan available (unvalidated, discretionary)"
+    },
+    {
+      "asOf": 1797120000000,
+      "codes": [],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "02b16652fabbaed33fb8e0c9f0ba3100af9a982a2b9338bdfa27d2912e924ee7",
+      "lower": -0.9135050482228334,
+      "market": {
+        "ask": 43.42,
+        "bid": 43.41,
+        "depth": 100657.45976000001,
+        "listingAt": 1797232346003,
+        "observed": 1797232397799,
+        "quoteAt": 1797232399555,
+        "spread": 2.3033513762536257,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 43,
+      "observed": 1797232399556,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": "long",
+      "start": 1793491200000,
+      "symbol": "XAG/USDT:USDT",
+      "tf": "1d",
+      "tier": "Plan available (unvalidated, discretionary)"
+    },
+    {
+      "asOf": 1797232140000,
+      "codes": [
+        "TIMEFRAME",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "665b7a91bf2e6e8a1830095f292d5646fdbb1669a42649e302f34f365d319b8a",
+      "lower": null,
+      "market": {
+        "ask": 47509.2,
+        "bid": 47509.1,
+        "depth": 143477.482,
+        "listingAt": 1797232346003,
+        "observed": 1797232400850,
+        "quoteAt": 1797232402590,
+        "spread": 0.021048576958026994,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 1000,
+      "observed": 1797232402598,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1797052320000,
+      "symbol": "BTC/USDT:USDT",
+      "tf": "3m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797229800000,
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "ca66bf2af99d4752c6800c947fd3189b327f8006c3cca85c7985ce3b8f20507d",
+      "lower": null,
+      "market": {
+        "ask": 47509.2,
+        "bid": 47509.1,
+        "depth": 104472.5109,
+        "listingAt": 1797232346003,
+        "observed": 1797232403354,
+        "quoteAt": 1797232405155,
+        "spread": 0.021048576958026994,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 1000,
+      "observed": 1797232405169,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1795431600000,
+      "symbol": "BTC/USDT:USDT",
+      "tf": "30m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797220800000,
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "00a132efa7abdcddf00ecccbe4134410385806d6f361dde89f3d0395e56c3ffe",
+      "lower": null,
+      "market": {
+        "ask": 47509.2,
+        "bid": 47509.1,
+        "depth": 206949.6396,
+        "listingAt": 1797232346003,
+        "observed": 1797232405865,
+        "quoteAt": 1797232407696,
+        "spread": 0.021048576958026994,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 519,
+      "observed": 1797232407701,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "BTC/USDT:USDT",
+      "tf": "2h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797206400000,
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "aa950fddddd2e404111a58d293e78b59d8267b2fc8a337a316fe5dfeb5c2ce5c",
+      "lower": null,
+      "market": {
+        "ask": 47509.2,
+        "bid": 47509.1,
+        "depth": 120150.51389999999,
+        "listingAt": 1797232408318,
+        "observed": 1797232408318,
+        "quoteAt": 1797232409020,
+        "spread": 0.021048576958026994,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 173,
+      "observed": 1797232409030,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "BTC/USDT:USDT",
+      "tf": "6h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797163200000,
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "e93b54fe8239ee21bbc0cd37ab7c37b87271d9559d5ecb7da7d771177b0dfc74",
+      "lower": null,
+      "market": {
+        "ask": 47509.2,
+        "bid": 47509.1,
+        "depth": 116254.7677,
+        "listingAt": 1797232408318,
+        "observed": 1797232409742,
+        "quoteAt": 1797232411532,
+        "spread": 0.021048576958026994,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 86,
+      "observed": 1797232411540,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "BTC/USDT:USDT",
+      "tf": "12h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797232320000,
+      "codes": [
+        "TIMEFRAME",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "43dc7dad9d51e2416bb10e9d12840a6d19e6ecc387d92951247b4ea442bab07e",
+      "lower": null,
+      "market": {
+        "ask": 47509.2,
+        "bid": 47509.1,
+        "depth": 108510.78439999999,
+        "listingAt": 1797232408318,
+        "observed": 1797232412741,
+        "quoteAt": 1797232414457,
+        "spread": 0.021048576958026994,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 1000,
+      "observed": 1797232414468,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1797172380000,
+      "symbol": "BTC/USDT:USDT",
+      "tf": "1m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797231900000,
+      "codes": [
+        "COST_DOMINATED",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "6edbfd102be8bf55e50557d30d2deb23d406dabe9c635bf948ef65f78e5c25ed",
+      "lower": null,
+      "market": {
+        "ask": 47509.2,
+        "bid": 47509.1,
+        "depth": 120055.7484,
+        "listingAt": 1797232408318,
+        "observed": 1797232415202,
+        "quoteAt": 1797232416344,
+        "spread": 0.021048576958026994,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 1000,
+      "observed": 1797232416351,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1796932200000,
+      "symbol": "BTC/USDT:USDT",
+      "tf": "5m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797230700000,
+      "codes": [
+        "COST_DOMINATED",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "0435cb30d2ad824b588915d73c2c2c50199a97fcf8d6cf89c314db59ffe1e815",
+      "lower": null,
+      "market": {
+        "ask": 47507.6,
+        "bid": 47507.5,
+        "depth": 208225.3725,
+        "listingAt": 1797232408318,
+        "observed": 1797232416996,
+        "quoteAt": 1797232418106,
+        "spread": 0.021049285850048005,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 1000,
+      "observed": 1797232418107,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1796331600000,
+      "symbol": "BTC/USDT:USDT",
+      "tf": "15m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797228000000,
+      "codes": [],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "c9634f86077d11c37007b1797051c3864df524222995acafe5bfe8ca01e6894b",
+      "lower": -0.22206790949538216,
+      "market": {
+        "ask": 47509.2,
+        "bid": 47509.1,
+        "depth": 22281.814799999996,
+        "listingAt": 1797232408318,
+        "observed": 1797232418785,
+        "quoteAt": 1797232420280,
+        "spread": 0.021048576958026994,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 1000,
+      "observed": 1797232420296,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": "short",
+      "start": 1793631600000,
+      "symbol": "BTC/USDT:USDT",
+      "tf": "1h",
+      "tier": "Plan available (unvalidated, discretionary)"
+    },
+    {
+      "asOf": 1797206400000,
+      "codes": [],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "923f8113fab356812afdc2be1de19599fbdb249f9b9009882b6d64bb3f06c0a8",
+      "lower": -0.29048043648303523,
+      "market": {
+        "ask": 47512.8,
+        "bid": 47512.7,
+        "depth": 80534.19600000001,
+        "listingAt": 1797232408318,
+        "observed": 1797232420963,
+        "quoteAt": 1797232422166,
+        "spread": 0.021046982127075526,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 259,
+      "observed": 1797232422176,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": "short",
+      "start": 1793491200000,
+      "symbol": "BTC/USDT:USDT",
+      "tf": "4h",
+      "tier": "Plan available (unvalidated, discretionary)"
+    },
+    {
+      "asOf": 1797120000000,
+      "codes": [],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "2d5f6cda752efe4f85f0ef1c0a10faef0440b363164fa14c48bc32e1f9ef2f56",
+      "lower": -0.33994202591669953,
+      "market": {
+        "ask": 47512.8,
+        "bid": 47512.7,
+        "depth": 44471.980800000005,
+        "listingAt": 1797232408318,
+        "observed": 1797232422770,
+        "quoteAt": 1797232424214,
+        "spread": 0.021046982127075526,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 43,
+      "observed": 1797232424232,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": "short",
+      "start": 1793491200000,
+      "symbol": "BTC/USDT:USDT",
+      "tf": "1d",
+      "tier": "Plan available (unvalidated, discretionary)"
+    },
+    {
+      "asOf": 1797232140000,
+      "codes": [
+        "TIMEFRAME",
+        "COST",
+        "RISK"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "7c234c1cce8d22a5d8e34a485927e192ad49d2b832bedb439662b62f4ccd5dc9",
+      "lower": null,
+      "market": {
+        "ask": 1485.81,
+        "bid": 1485.8,
+        "depth": 62976.05684999999,
+        "listingAt": 1797232408318,
+        "observed": 1797232425502,
+        "quoteAt": 1797232427347,
+        "spread": 0.0673035829061748,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232427350,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "RISK",
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1797052320000,
+      "symbol": "ETH/USDT:USDT",
+      "tf": "3m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797229800000,
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "f84a44594d3c93d9dcca53611e11a122f7b88c4316ba934cfe616874c1c19dd9",
+      "lower": null,
+      "market": {
+        "ask": 1485.81,
+        "bid": 1485.8,
+        "depth": 42553.312,
+        "listingAt": 1797232408318,
+        "observed": 1797232428058,
+        "quoteAt": 1797232429538,
+        "spread": 0.0673035829061748,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232429541,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1795431600000,
+      "symbol": "ETH/USDT:USDT",
+      "tf": "30m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797220800000,
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "475c1826eda81a9a776e83717bb7efdb68b48d7ebf1fcb5beda409675abdb738",
+      "lower": null,
+      "market": {
+        "ask": 1485.81,
+        "bid": 1485.8,
+        "depth": 58470.6874,
+        "listingAt": 1797232408318,
+        "observed": 1797232430200,
+        "quoteAt": 1797232432055,
+        "spread": 0.0673035829061748,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 519,
+      "observed": 1797232432066,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "ETH/USDT:USDT",
+      "tf": "2h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797206400000,
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "1dc89a5b13f1ed87964ba1dfb494f8d621770b4fb07e5d03c4ca55e87d0deced",
+      "lower": null,
+      "market": {
+        "ask": 1486.39,
+        "bid": 1486.38,
+        "depth": 70965.72672,
+        "listingAt": 1797232408318,
+        "observed": 1797232432769,
+        "quoteAt": 1797232434386,
+        "spread": 0.06727732047881876,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 173,
+      "observed": 1797232434390,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "ETH/USDT:USDT",
+      "tf": "6h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797163200000,
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "87ecdb7602622d2cd2d7b5c022bfac62a6d71ae6285fffc387c7a186fcd868db",
+      "lower": null,
+      "market": {
+        "ask": 1486.61,
+        "bid": 1486.6,
+        "depth": 63339.566199999994,
+        "listingAt": 1797232408318,
+        "observed": 1797232435205,
+        "quoteAt": 1797232436780,
+        "spread": 0.06726736422917254,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 86,
+      "observed": 1797232436784,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "ETH/USDT:USDT",
+      "tf": "12h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797232320000,
+      "codes": [
+        "TIMEFRAME",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "dd46ece8b99812203df70a869c5ba3bab772e955df1118e813658186b24490c7",
+      "lower": null,
+      "market": {
+        "ask": 1486.47,
+        "bid": 1486.46,
+        "depth": 4856.29749,
+        "listingAt": 1797232408318,
+        "observed": 1797232437850,
+        "quoteAt": 1797232439303,
+        "spread": 0.06727369968341605,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232439309,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1797172380000,
+      "symbol": "ETH/USDT:USDT",
+      "tf": "1m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797231900000,
+      "codes": [
+        "COST_DOMINATED",
+        "COST",
+        "RISK"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "fa4ec7200a2d5d97fda6d5190b87e08b3522094958bf5fa66aaa071fc3601362",
+      "lower": null,
+      "market": {
+        "ask": 1486.59,
+        "bid": 1486.58,
+        "depth": 43210.42086,
+        "listingAt": 1797232408318,
+        "observed": 1797232440237,
+        "quoteAt": 1797232441895,
+        "spread": 0.0672682692210059,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232441897,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "RISK",
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1796932200000,
+      "symbol": "ETH/USDT:USDT",
+      "tf": "5m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797230700000,
+      "codes": [
+        "COST_DOMINATED",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "a4b5ba0d56df6a338947c9b7f222fce9f4a432fc5767b56fc1c519be1be5b8c9",
+      "lower": null,
+      "market": {
+        "ask": 1486.59,
+        "bid": 1486.58,
+        "depth": 31451.57306,
+        "listingAt": 1797232408318,
+        "observed": 1797232442976,
+        "quoteAt": 1797232444817,
+        "spread": 0.0672682692210059,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232444821,
+      "rejected": [
+        [],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1796331600000,
+      "symbol": "ETH/USDT:USDT",
+      "tf": "15m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797228000000,
+      "codes": [],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "9ed935d496b77ded5d7a66df2dddc5382f77f5680962f326a5281c556ce8bf6a",
+      "lower": -0.31741694723322,
+      "market": {
+        "ask": 1486.59,
+        "bid": 1486.58,
+        "depth": 69078.39944000001,
+        "listingAt": 1797232408318,
+        "observed": 1797232445995,
+        "quoteAt": 1797232447743,
+        "spread": 0.0672682692210059,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232447753,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": "short",
+      "start": 1793631600000,
+      "symbol": "ETH/USDT:USDT",
+      "tf": "1h",
+      "tier": "Plan available (unvalidated, discretionary)"
+    },
+    {
+      "asOf": 1797206400000,
+      "codes": [],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "ab43f5617bc80e83390dae1d3e49f7f3aca33025996837fd327fcd5adeab782c",
+      "lower": -0.4159336520547037,
+      "market": {
+        "ask": 1486.53,
+        "bid": 1486.52,
+        "depth": 14624.383759999999,
+        "listingAt": 1797232408318,
+        "observed": 1797232448460,
+        "quoteAt": 1797232450356,
+        "spread": 0.0672709843426172,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 259,
+      "observed": 1797232450364,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": "short",
+      "start": 1793491200000,
+      "symbol": "ETH/USDT:USDT",
+      "tf": "4h",
+      "tier": "Plan available (unvalidated, discretionary)"
+    },
+    {
+      "asOf": 1797120000000,
+      "codes": [],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "7ef600d115cd4e6782a814187c67bbcf5b9ad7515c3eef6e6bfa00eb9f9e9f54",
+      "lower": 0.06464993434860171,
+      "market": {
+        "ask": 1486.28,
+        "bid": 1486.27,
+        "depth": 2773.3984800000003,
+        "listingAt": 1797232408318,
+        "observed": 1797232450983,
+        "quoteAt": 1797232452642,
+        "spread": 0.06728229970894285,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 43,
+      "observed": 1797232452652,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": "long",
+      "start": 1793491200000,
+      "symbol": "ETH/USDT:USDT",
+      "tf": "1d",
+      "tier": "Plan available (unvalidated, discretionary)"
+    }
+  ],
+  "before": [
+    {
+      "asOf": 1797231960000,
+      "codes": [
+        "COST_DOMINATED",
+        "STALE",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "4c70b9156304f9e92a7a2d8fbfba8c349ec8007e823f201adafe1a3441c30aef",
+      "lower": null,
+      "market": {
+        "ask": 3718.95,
+        "bid": 3718.94,
+        "depth": 181626.0801,
+        "listingAt": 1797232220846,
+        "observed": 1797232220846,
+        "quoteAt": 1797232222945,
+        "spread": 0.026889346305910767,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232221474,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1797052140000,
+      "symbol": "XAU/USDT:USDT",
+      "tf": "3m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797229800000,
+      "codes": [
+        "COST_DOMINATED",
+        "STALE",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "d80a77e5bca2862b1ea5f8206a9cec0473a965b6efa85102aa43f5df86b36571",
+      "lower": null,
+      "market": {
+        "ask": 3718.96,
+        "bid": 3718.95,
+        "depth": 120107.2092,
+        "listingAt": 1797232220846,
+        "observed": 1797232223521,
+        "quoteAt": 1797232225291,
+        "spread": 0.02688927400363349,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232223758,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1795431600000,
+      "symbol": "XAU/USDT:USDT",
+      "tf": "30m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797220800000,
+      "codes": [
+        "TIMEFRAME",
+        "STALE",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "9f71651742077cec80d6f392d827299ac2b1a4e996a6456f00fa33265c88ecb0",
+      "lower": null,
+      "market": {
+        "ask": 3718.96,
+        "bid": 3718.95,
+        "depth": 122457.58559999998,
+        "listingAt": 1797232220846,
+        "observed": 1797232224999,
+        "quoteAt": 1797232226684,
+        "spread": 0.02688927400363349,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 519,
+      "observed": 1797232225256,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "XAU/USDT:USDT",
+      "tf": "2h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797206400000,
+      "codes": [
+        "TIMEFRAME",
+        "STALE"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "0388dc27a91d20031b429e5e070e9b6abcd2042fa54297c19aa2821b2deab1aa",
+      "lower": null,
+      "market": {
+        "ask": 3718.96,
+        "bid": 3718.95,
+        "depth": 122844.35639999998,
+        "listingAt": 1797232220846,
+        "observed": 1797232226422,
+        "quoteAt": 1797232228117,
+        "spread": 0.02688927400363349,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 173,
+      "observed": 1797232226705,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "XAU/USDT:USDT",
+      "tf": "6h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797163200000,
+      "codes": [
+        "TIMEFRAME",
+        "STALE"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "0471593080ca2f6dc86ded87c913c8d6a5abcd71b42d6a59eca5f71d735d18d4",
+      "lower": null,
+      "market": {
+        "ask": 3718.96,
+        "bid": 3718.95,
+        "depth": 126570.74429999999,
+        "listingAt": 1797232220846,
+        "observed": 1797232227720,
+        "quoteAt": 1797232229396,
+        "spread": 0.02688927400363349,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 86,
+      "observed": 1797232227967,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "XAU/USDT:USDT",
+      "tf": "12h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797232140000,
+      "codes": [
+        "COST_DOMINATED",
+        "STALE",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "c0142a7292fd958a7a1aa3f4ce709473969f5f09860c4ca7ac8c3d291bac4de6",
+      "lower": null,
+      "market": {
+        "ask": 3718.96,
+        "bid": 3718.95,
+        "depth": 130200.4395,
+        "listingAt": 1797232220846,
+        "observed": 1797232228683,
+        "quoteAt": 1797232230524,
+        "spread": 0.02688927400363349,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232228937,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1797172200000,
+      "symbol": "XAU/USDT:USDT",
+      "tf": "1m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797231900000,
+      "codes": [
+        "COST_DOMINATED",
+        "STALE",
+        "COST",
+        "RISK"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "1d0e25f90d8ef20004bb5a7e5a100be6375b6fbfe6ba49c8005bf40e8d7648d6",
+      "lower": null,
+      "market": {
+        "ask": 3718.96,
+        "bid": 3718.95,
+        "depth": 131297.52975,
+        "listingAt": 1797232220846,
+        "observed": 1797232229791,
+        "quoteAt": 1797232231666,
+        "spread": 0.02688927400363349,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232230103,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "RISK",
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1796932200000,
+      "symbol": "XAU/USDT:USDT",
+      "tf": "5m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797230700000,
+      "codes": [
+        "COST_DOMINATED",
+        "STALE",
+        "LIQUIDITY",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "db14eaffe3999761c7d0d2632d1678d2f15b6fddf0958011ddcea27c955984f2",
+      "lower": null,
+      "market": {
+        "ask": 3718.96,
+        "bid": 3718.86,
+        "depth": 7.4377200000000006,
+        "listingAt": 1797232220846,
+        "observed": 1797232230976,
+        "quoteAt": 1797232232888,
+        "spread": 0.26889599371834505,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232231265,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1796331600000,
+      "symbol": "XAU/USDT:USDT",
+      "tf": "15m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797228000000,
+      "codes": [
+        "COST_DOMINATED",
+        "STALE",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "f351ec4a4ff461db351baa5bf972ced99a492a53d9c79568734b010bf6c871bf",
+      "lower": null,
+      "market": {
+        "ask": 3718.87,
+        "bid": 3718.86,
+        "depth": 15388.64268,
+        "listingAt": 1797232220846,
+        "observed": 1797232231962,
+        "quoteAt": 1797232233800,
+        "spread": 0.02688992474790973,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232232199,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793631600000,
+      "symbol": "XAU/USDT:USDT",
+      "tf": "1h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797206400000,
+      "codes": [
+        "STALE",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "63134f7ed38dfc56d9d35c1b230e96e065a36dd02282bddc29b37385188fa342",
+      "lower": null,
+      "market": {
+        "ask": 3718.87,
+        "bid": 3718.86,
+        "depth": 15396.080399999999,
+        "listingAt": 1797232220846,
+        "observed": 1797232232854,
+        "quoteAt": 1797232234628,
+        "spread": 0.02688992474790973,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 259,
+      "observed": 1797232233100,
+      "rejected": [
+        [
+          "COST"
+        ],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "XAU/USDT:USDT",
+      "tf": "4h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797120000000,
+      "codes": [
+        "STALE"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "9d726fbb242b6382d8e7af4b2b8549f9848b206f8e3779f06fe786eba832a0b7",
+      "lower": null,
+      "market": {
+        "ask": 3718.87,
+        "bid": 3718.86,
+        "depth": 15448.14444,
+        "listingAt": 1797232220846,
+        "observed": 1797232233777,
+        "quoteAt": 1797232235207,
+        "spread": 0.02688992474790973,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 43,
+      "observed": 1797232234048,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "XAU/USDT:USDT",
+      "tf": "1d",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797231960000,
+      "codes": [
+        "COST_DOMINATED",
+        "STALE",
+        "COST",
+        "RISK"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "2f3dcd66a7ea854d4cabfddd9f96188e817fd01754f092de78e5e7cb23404c3b",
+      "lower": null,
+      "market": {
+        "ask": 43.44,
+        "bid": 43.43,
+        "depth": 62035.93316,
+        "listingAt": 1797232220846,
+        "observed": 1797232235824,
+        "quoteAt": 1797232237441,
+        "spread": 2.3022907793249705,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232236097,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "RISK",
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1797052140000,
+      "symbol": "XAG/USDT:USDT",
+      "tf": "3m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797229800000,
+      "codes": [
+        "COST_DOMINATED",
+        "STALE",
+        "RISK",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "81894855dd99d615acf1b997d61524e90e7d00f2ab295cd289c6dd5bebfc0af7",
+      "lower": null,
+      "market": {
+        "ask": 43.44,
+        "bid": 43.43,
+        "depth": 64382.32577,
+        "listingAt": 1797232220846,
+        "observed": 1797232237531,
+        "quoteAt": 1797232239269,
+        "spread": 2.3022907793249705,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232237794,
+      "rejected": [
+        [],
+        [
+          "RISK",
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1795431600000,
+      "symbol": "XAG/USDT:USDT",
+      "tf": "30m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797220800000,
+      "codes": [
+        "TIMEFRAME",
+        "STALE"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "8152c8c0426ecff186e0e305c4b810dfdcb2d8aea9b56cf23889640dc03c6101",
+      "lower": null,
+      "market": {
+        "ask": 43.44,
+        "bid": 43.43,
+        "depth": 64951.79208,
+        "listingAt": 1797232220846,
+        "observed": 1797232238940,
+        "quoteAt": 1797232240761,
+        "spread": 2.3022907793249705,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 519,
+      "observed": 1797232239208,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "XAG/USDT:USDT",
+      "tf": "2h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797206400000,
+      "codes": [
+        "TIMEFRAME",
+        "STALE"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "e9a7385e3ced8e158853d0694cd68bb3939df86d8bd6ebbe8587dbf06cfab9d4",
+      "lower": null,
+      "market": {
+        "ask": 43.44,
+        "bid": 43.43,
+        "depth": 64951.79208,
+        "listingAt": 1797232220846,
+        "observed": 1797232240162,
+        "quoteAt": 1797232241784,
+        "spread": 2.3022907793249705,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 173,
+      "observed": 1797232240434,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "XAG/USDT:USDT",
+      "tf": "6h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797163200000,
+      "codes": [
+        "TIMEFRAME",
+        "STALE"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "76ad2bd37462beed3423a009f743550f9ece2dbda019882da3890cd7fdf5426f",
+      "lower": null,
+      "market": {
+        "ask": 43.44,
+        "bid": 43.43,
+        "depth": 91880.03027,
+        "listingAt": 1797232220846,
+        "observed": 1797232241341,
+        "quoteAt": 1797232242707,
+        "spread": 2.3022907793249705,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 86,
+      "observed": 1797232241608,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "XAG/USDT:USDT",
+      "tf": "12h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797232140000,
+      "codes": [
+        "COST_DOMINATED",
+        "STALE",
+        "COST",
+        "RISK"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "db1a0ab81ff36bd18001bc6b63d12fda63e8622e686f7eb9bddf7816a1b23147",
+      "lower": null,
+      "market": {
+        "ask": 43.44,
+        "bid": 43.43,
+        "depth": 62925.14232,
+        "listingAt": 1797232220846,
+        "observed": 1797232242733,
+        "quoteAt": 1797232243958,
+        "spread": 2.3022907793249705,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232243027,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "RISK",
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1797172200000,
+      "symbol": "XAG/USDT:USDT",
+      "tf": "1m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797231900000,
+      "codes": [
+        "COST_DOMINATED",
+        "STALE",
+        "COST",
+        "RISK"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "5295aa4ef7df7f2f12436df2f3f0f970ba6a042073b7e192923757992b53659e",
+      "lower": null,
+      "market": {
+        "ask": 43.44,
+        "bid": 43.43,
+        "depth": 52715.17848,
+        "listingAt": 1797232220846,
+        "observed": 1797232244097,
+        "quoteAt": 1797232245563,
+        "spread": 2.3022907793249705,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232244365,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "RISK",
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1796932200000,
+      "symbol": "XAG/USDT:USDT",
+      "tf": "5m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797230700000,
+      "codes": [
+        "COST_DOMINATED",
+        "STALE",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "dd94500d06a18750e19be02691a27ffbd04f04590a779688def05aa6053fe3fc",
+      "lower": null,
+      "market": {
+        "ask": 43.44,
+        "bid": 43.43,
+        "depth": 92850.77763,
+        "listingAt": 1797232220846,
+        "observed": 1797232245211,
+        "quoteAt": 1797232246769,
+        "spread": 2.3022907793249705,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232245458,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1796331600000,
+      "symbol": "XAG/USDT:USDT",
+      "tf": "15m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797228000000,
+      "codes": [
+        "COST_DOMINATED",
+        "STALE"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "a95921082fe046d58c9aed94280267df3caefd9b49c44d94039dbed2e1d195f8",
+      "lower": null,
+      "market": {
+        "ask": 43.44,
+        "bid": 43.43,
+        "depth": 59932.69104,
+        "listingAt": 1797232220846,
+        "observed": 1797232246573,
+        "quoteAt": 1797232248452,
+        "spread": 2.3022907793249705,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232246842,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793631600000,
+      "symbol": "XAG/USDT:USDT",
+      "tf": "1h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797206400000,
+      "codes": [
+        "STALE"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "0a650df7a829649d739a253fa74e074418ea54ad5c0a1f8fb6fa49c964f5d371",
+      "lower": null,
+      "market": {
+        "ask": 43.44,
+        "bid": 43.43,
+        "depth": 62284.0548,
+        "listingAt": 1797232220846,
+        "observed": 1797232247496,
+        "quoteAt": 1797232249323,
+        "spread": 2.3022907793249705,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 259,
+      "observed": 1797232248065,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "XAG/USDT:USDT",
+      "tf": "4h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797120000000,
+      "codes": [
+        "STALE"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "0725c7ccdc6233a4c99f4721ac16be868b173e8d97a60580d44a1ac87d825cae",
+      "lower": null,
+      "market": {
+        "ask": 43.44,
+        "bid": 43.43,
+        "depth": 62252.82144,
+        "listingAt": 1797232220846,
+        "observed": 1797232248710,
+        "quoteAt": 1797232250514,
+        "spread": 2.3022907793249705,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 43,
+      "observed": 1797232248957,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "XAG/USDT:USDT",
+      "tf": "1d",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797231960000,
+      "codes": [
+        "TIMEFRAME",
+        "STALE",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "b138435adf909e1a61324b475bf8022be0b47e8009325d3ef64432778b27fea8",
+      "lower": null,
+      "market": {
+        "ask": 47540.9,
+        "bid": 47540.8,
+        "depth": 38080.2609,
+        "listingAt": 1797232220846,
+        "observed": 1797232252456,
+        "quoteAt": 1797232254342,
+        "spread": 0.021034541872630548,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 1000,
+      "observed": 1797232252705,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1797052140000,
+      "symbol": "BTC/USDT:USDT",
+      "tf": "3m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797229800000,
+      "codes": [
+        "TIMEFRAME",
+        "STALE"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "0b211eb53f03f52cd7eac91198b1b0674a2ee44e3458782e2a61734f0d40df9b",
+      "lower": null,
+      "market": {
+        "ask": 47540.9,
+        "bid": 47540.8,
+        "depth": 69219.55040000001,
+        "listingAt": 1797232220846,
+        "observed": 1797232253875,
+        "quoteAt": 1797232254876,
+        "spread": 0.021034541872630548,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 1000,
+      "observed": 1797232254148,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1795431600000,
+      "symbol": "BTC/USDT:USDT",
+      "tf": "30m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797220800000,
+      "codes": [
+        "TIMEFRAME",
+        "STALE"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "a78b80539165ba9d47e0a0c36f377f81e6b4bbdb3a57aff7cb2289d2def2591c",
+      "lower": null,
+      "market": {
+        "ask": 47539.2,
+        "bid": 47539.1,
+        "depth": 73923.3005,
+        "listingAt": 1797232220846,
+        "observed": 1797232255140,
+        "quoteAt": 1797232256749,
+        "spread": 0.02103529406784615,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 519,
+      "observed": 1797232255424,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "BTC/USDT:USDT",
+      "tf": "2h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797206400000,
+      "codes": [
+        "TIMEFRAME",
+        "STALE"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "402d5eed8655fed8a3469498720e288bc5e7429add9400a6c0d4b27ad02aa1d1",
+      "lower": null,
+      "market": {
+        "ask": 47539.2,
+        "bid": 47539.1,
+        "depth": 78059.2022,
+        "listingAt": 1797232220846,
+        "observed": 1797232256443,
+        "quoteAt": 1797232257846,
+        "spread": 0.02103529406784615,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 173,
+      "observed": 1797232256748,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "BTC/USDT:USDT",
+      "tf": "6h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797163200000,
+      "codes": [
+        "TIMEFRAME",
+        "STALE"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "8cb3838cb216740d473bac779e7d59aa0b004c92df6989329a96346a9f51de0d",
+      "lower": null,
+      "market": {
+        "ask": 47539.2,
+        "bid": 47539.1,
+        "depth": 43593.4464,
+        "listingAt": 1797232220846,
+        "observed": 1797232258246,
+        "quoteAt": 1797232260130,
+        "spread": 0.02103529406784615,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 86,
+      "observed": 1797232258510,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "BTC/USDT:USDT",
+      "tf": "12h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797232140000,
+      "codes": [
+        "TIMEFRAME",
+        "STALE",
+        "COST",
+        "RISK"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "498edd3d44f6b5bcd1df602992d5410c47d1a2574f79bdd11848a39c300b10c0",
+      "lower": null,
+      "market": {
+        "ask": 47539.2,
+        "bid": 47539.1,
+        "depth": 70215.3984,
+        "listingAt": 1797232220846,
+        "observed": 1797232259782,
+        "quoteAt": 1797232261270,
+        "spread": 0.02103529406784615,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 1000,
+      "observed": 1797232260045,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "RISK",
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1797172200000,
+      "symbol": "BTC/USDT:USDT",
+      "tf": "1m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797231900000,
+      "codes": [
+        "COST_DOMINATED",
+        "STALE",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "dd5f500bdc46b5cc127097a84fc161d48dbd76766efa9756f2938ea383f6cf08",
+      "lower": null,
+      "market": {
+        "ask": 47539.2,
+        "bid": 47539.1,
+        "depth": 67838.4384,
+        "listingAt": 1797232220846,
+        "observed": 1797232260763,
+        "quoteAt": 1797232261706,
+        "spread": 0.02103529406784615,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 1000,
+      "observed": 1797232261031,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1796932200000,
+      "symbol": "BTC/USDT:USDT",
+      "tf": "5m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797230700000,
+      "codes": [
+        "COST_DOMINATED",
+        "STALE",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "2a17a685f5f3d814c0eb894c78d31883a2206da5694624d95e733ea89db91db3",
+      "lower": null,
+      "market": {
+        "ask": 47543.3,
+        "bid": 47543.2,
+        "depth": 205624.77250000002,
+        "listingAt": 1797232220846,
+        "observed": 1797232261824,
+        "quoteAt": 1797232263598,
+        "spread": 0.021033480043080935,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 1000,
+      "observed": 1797232262092,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1796331600000,
+      "symbol": "BTC/USDT:USDT",
+      "tf": "15m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797228000000,
+      "codes": [],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "294876d07dcd31eef5858f0fcb4617210ff656fa10a1e7c1a365aae1769528f6",
+      "lower": -0.22206790949538216,
+      "market": {
+        "ask": 47543.3,
+        "bid": 47543.2,
+        "depth": 6798.6919,
+        "listingAt": 1797232220846,
+        "observed": 1797232262844,
+        "quoteAt": 1797232262920,
+        "spread": 0.021033480043080935,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 1000,
+      "observed": 1797232263076,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": "short",
+      "start": 1793631600000,
+      "symbol": "BTC/USDT:USDT",
+      "tf": "1h",
+      "tier": "Plan available (unvalidated, discretionary)"
+    },
+    {
+      "asOf": 1797206400000,
+      "codes": [
+        "STALE"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "db8f6f39a0c5e588289fad89790125ce486f60355daef4a5178d4eb24f248a5d",
+      "lower": null,
+      "market": {
+        "ask": 47543.3,
+        "bid": 47543.2,
+        "depth": 68890.0968,
+        "listingAt": 1797232220846,
+        "observed": 1797232263776,
+        "quoteAt": 1797232265630,
+        "spread": 0.021033480043080935,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 259,
+      "observed": 1797232264036,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "BTC/USDT:USDT",
+      "tf": "4h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797120000000,
+      "codes": [
+        "STALE"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "7f6a77e7e24ad2fbbc38a5bacdaad895090225e04b1229d75a30763d17bfed02",
+      "lower": null,
+      "market": {
+        "ask": 47543.3,
+        "bid": 47543.2,
+        "depth": 73977.21919999999,
+        "listingAt": 1797232220846,
+        "observed": 1797232264629,
+        "quoteAt": 1797232266371,
+        "spread": 0.021033480043080935,
+        "status": "TRADING",
+        "tick": 0.1
+      },
+      "n": 43,
+      "observed": 1797232264896,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "BTC/USDT:USDT",
+      "tf": "1d",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797231960000,
+      "codes": [
+        "TIMEFRAME",
+        "STALE",
+        "COST",
+        "RISK"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "6fb857b59a5654a8cd6bf4251aec3a4a4fee7ffe2e8385086fe1de33fafce5de",
+      "lower": null,
+      "market": {
+        "ask": 1486.58,
+        "bid": 1486.57,
+        "depth": 86960.47026,
+        "listingAt": 1797232220846,
+        "observed": 1797232268481,
+        "quoteAt": 1797232270245,
+        "spread": 0.06726872172605422,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232268720,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "RISK",
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1797052140000,
+      "symbol": "ETH/USDT:USDT",
+      "tf": "3m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797229800000,
+      "codes": [
+        "TIMEFRAME",
+        "STALE"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "cc54848b161cae5defc025d60757d0d358cb99e1085cdbb0e1857271a7d8b3a4",
+      "lower": null,
+      "market": {
+        "ask": 1486.55,
+        "bid": 1486.54,
+        "depth": 88475.88772,
+        "listingAt": 1797232220846,
+        "observed": 1797232270372,
+        "quoteAt": 1797232272125,
+        "spread": 0.06727007927772724,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232270619,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1795431600000,
+      "symbol": "ETH/USDT:USDT",
+      "tf": "30m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797220800000,
+      "codes": [
+        "TIMEFRAME",
+        "STALE"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "c10990ef4b221b73ef7fd519cc9f64bb979a5274840be767293cd7041de243aa",
+      "lower": null,
+      "market": {
+        "ask": 1486.55,
+        "bid": 1486.54,
+        "depth": 19134.742879999998,
+        "listingAt": 1797232220846,
+        "observed": 1797232271585,
+        "quoteAt": 1797232273429,
+        "spread": 0.06727007927772724,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 519,
+      "observed": 1797232271846,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "ETH/USDT:USDT",
+      "tf": "2h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797206400000,
+      "codes": [
+        "TIMEFRAME",
+        "STALE"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "73106785879605145e27e8f7aae04e9ee9e86eee98e3ebf032451a655265eead",
+      "lower": null,
+      "market": {
+        "ask": 1486.55,
+        "bid": 1486.54,
+        "depth": 50078.55952,
+        "listingAt": 1797232220846,
+        "observed": 1797232272745,
+        "quoteAt": 1797232274619,
+        "spread": 0.06727007927772724,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 173,
+      "observed": 1797232272991,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "ETH/USDT:USDT",
+      "tf": "6h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797163200000,
+      "codes": [
+        "TIMEFRAME",
+        "STALE"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "42364b9ba4cd7d0c990120749bb1fa1b8cefa2de89fc3adafcad5c778eced1ee",
+      "lower": null,
+      "market": {
+        "ask": 1486.55,
+        "bid": 1486.54,
+        "depth": 3279.3072399999996,
+        "listingAt": 1797232220846,
+        "observed": 1797232273892,
+        "quoteAt": 1797232275717,
+        "spread": 0.06727007927772724,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 86,
+      "observed": 1797232274141,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "ETH/USDT:USDT",
+      "tf": "12h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797232200000,
+      "codes": [
+        "TIMEFRAME",
+        "STALE",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "60966415d017efb2a8818e4086134cb228bc158737bc4844aef80109b035aae0",
+      "lower": null,
+      "market": {
+        "ask": 1486.24,
+        "bid": 1486.23,
+        "depth": 37488.917760000004,
+        "listingAt": 1797232220846,
+        "observed": 1797232275615,
+        "quoteAt": 1797232277280,
+        "spread": 0.06728411052081874,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232275860,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1797172260000,
+      "symbol": "ETH/USDT:USDT",
+      "tf": "1m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797231900000,
+      "codes": [
+        "COST_DOMINATED",
+        "STALE",
+        "COST",
+        "RISK"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "9c7e8c9308e5de53d5dbc07244039541880092d934d34ae6e21402cc00248432",
+      "lower": null,
+      "market": {
+        "ask": 1486.39,
+        "bid": 1486.38,
+        "depth": 6803.2070300000005,
+        "listingAt": 1797232220846,
+        "observed": 1797232276882,
+        "quoteAt": 1797232278619,
+        "spread": 0.06727732047881876,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232277142,
+      "rejected": [
+        [
+          "COST"
+        ],
+        [
+          "RISK",
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1796932200000,
+      "symbol": "ETH/USDT:USDT",
+      "tf": "5m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797230700000,
+      "codes": [
+        "COST_DOMINATED",
+        "STALE",
+        "COST"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "883e7eb8c0f816e03e0526db9e156bd9eb7d3b05c1951c6314031f47040652d5",
+      "lower": null,
+      "market": {
+        "ask": 1486.39,
+        "bid": 1486.38,
+        "depth": 66257.32064,
+        "listingAt": 1797232220846,
+        "observed": 1797232278147,
+        "quoteAt": 1797232280053,
+        "spread": 0.06727732047881876,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232278431,
+      "rejected": [
+        [],
+        [
+          "COST"
+        ]
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1796331600000,
+      "symbol": "ETH/USDT:USDT",
+      "tf": "15m",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797228000000,
+      "codes": [
+        "STALE"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "f9bf6d5fa0a7f4574a2113e56dbee74b68eb074ee98759baf8d7003d0516f83e",
+      "lower": null,
+      "market": {
+        "ask": 1486.5,
+        "bid": 1486.49,
+        "depth": 46640.11024,
+        "listingAt": 1797232220846,
+        "observed": 1797232279174,
+        "quoteAt": 1797232281046,
+        "spread": 0.06727234198561655,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 1000,
+      "observed": 1797232279401,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793631600000,
+      "symbol": "ETH/USDT:USDT",
+      "tf": "1h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797206400000,
+      "codes": [
+        "STALE"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "1630a6c0cf98785871edf1bf9bf7fc35530ae4d75be9385b58ba9fa47a949299",
+      "lower": null,
+      "market": {
+        "ask": 1486.39,
+        "bid": 1486.38,
+        "depth": 71701.48482,
+        "listingAt": 1797232220846,
+        "observed": 1797232280040,
+        "quoteAt": 1797232281904,
+        "spread": 0.06727732047881876,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 259,
+      "observed": 1797232280296,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "ETH/USDT:USDT",
+      "tf": "4h",
+      "tier": "No trade"
+    },
+    {
+      "asOf": 1797120000000,
+      "codes": [
+        "STALE"
+      ],
+      "development": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+      "engine": "be455cdb02d3d2ba",
+      "hash": "2299d92e3e61595c00f491078043d06cdf722c2b86156274062de72dd242487f",
+      "lower": null,
+      "market": {
+        "ask": 1486.39,
+        "bid": 1486.38,
+        "depth": 69714.19476000001,
+        "listingAt": 1797232280896,
+        "observed": 1797232280896,
+        "quoteAt": 1797232282916,
+        "spread": 0.06727732047881876,
+        "status": "TRADING",
+        "tick": 0.01
+      },
+      "n": 43,
+      "observed": 1797232281491,
+      "rejected": [
+        [],
+        []
+      ],
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "side": null,
+      "start": 1793491200000,
+      "symbol": "ETH/USDT:USDT",
+      "tf": "1d",
+      "tier": "No trade"
+    }
+  ],
+  "source": "Binance USD-M via /api/analyze in local Edge production preview"
+}
