@@ -100,7 +100,7 @@ class Source:
                 raise
             except Exception as e:
                 attempt += 1
-                delay = min(30.0, 0.5 * 2**attempt) * (0.5 + random.random() / 2)  # noqa: S311
+                delay = min(30.0, 0.5 * 2**min(attempt, 6)) * (0.5 + random.random() / 2)  # noqa: S311
                 self.status("reconnecting", f"{type(e).__name__}: {str(e)[:160]}; retry in {delay:.1f} s")
                 log.warning("relay source error", extra={"stream": self.stream, "error": str(e)[:200]})
                 await asyncio.sleep(delay)
@@ -171,7 +171,12 @@ class TradeSource(Source):
         asm = TradeBarAssembler(self.tf.ms)
         self.status("connecting")
         # Start the trade stream first so nothing is missed while the REST seed loads.
-        buffered = list(await self.pro.watch_trades(self.symbol))
+        # A silent upstream can leave the downstream socket healthy indefinitely.
+        async def next_trades():
+            async with asyncio.timeout(45):
+                return await self.pro.watch_trades(self.symbol)
+
+        buffered = list(await next_trades())
         rows = await self.p.fetch_latest(self.symbol, self.tf, 3)
         cut = max((int(t["timestamp"]) for t in buffered if t.get("timestamp") is not None), default=-1)
         asm.seed(rows, now_ms(), self.p.settle_ms, cut)
@@ -205,7 +210,7 @@ class TradeSource(Source):
         tick = asyncio.create_task(clock())
         try:
             while True:
-                trades = await self.pro.watch_trades(self.symbol)
+                trades = await next_trades()
                 events: list[BarEvent] = []
                 src: int | None = None
                 for t in trades:

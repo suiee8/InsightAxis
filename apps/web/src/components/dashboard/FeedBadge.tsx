@@ -21,7 +21,7 @@ function label(s: StreamStatus | undefined): { text: string; state: string } {
     case "loading":
       return { text: "Loading", state: "planned" };
     case "waiting":
-      if (s.cachedAt != null) return { text: `Cached · ${timeLabel(s.cachedAt)}`, state: "delayed" };
+      if (s.cachedAt != null) return { text: `Cached · ${timeLabel(s.cachedAt)}`, state: "stale" };
       return { text: s.delayed ? "Awaiting delayed feed" : "Awaiting exchange update", state: "planned" };
     case "live":
       if (s.delayed) return { text: "Delayed feed", state: "delayed" };

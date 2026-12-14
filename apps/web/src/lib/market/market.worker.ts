@@ -390,7 +390,8 @@ function onRelayMessage(raw: string, recvAt: number): void {
     deliver(ctx, [ev], recvAt, m.src_ts ?? null, false);
   } else if (m.type === "status" && m.state) {
     const state = relayState(m.state);
-    const displayed = state === "live" && m.transport !== "poll" && !freshExchangeEvent(ctx, recvAt) ? "waiting" : state;
+    const displayed = state === "live" && m.transport !== "poll" && !freshExchangeEvent(ctx, recvAt)
+      ? ctx.status.state === "stale" ? "stale" : "waiting" : state;
     ctx.remoteState = state;
     // Until history is on the chart the badge says "loading", whatever the source reports.
     setStatus(ctx, { state: ctx.live ? displayed : "loading", transport: m.transport ?? "relay", delayed: m.delayed ?? ctx.status.delayed, detail: m.detail ?? "" });
@@ -406,7 +407,7 @@ function onRelayMessage(raw: string, recvAt: number): void {
 function relayState(state: string): StreamStatus["state"] {
   switch (state) {
     case "waiting": case "closed": case "live": case "stale": case "reconnecting": return state;
-    case "connecting": return "loading";
+    case "connecting": return "waiting";
     default: return "error";
   }
 }
@@ -432,8 +433,8 @@ setInterval(() => {
   for (const ctx of streams.values()) {
     if (!ctx.live) continue;
     const quiet = exchangeAge(ctx, now);
-    if (ctx.status.state === "live" && ctx.status.transport !== "poll" && quiet > STREAM_STALE_MS) {
-      setStatus(ctx, { state: "stale", detail: `No update for ${Math.round(quiet / 1000)} s.` });
+    if (ctx.status.state === "live" && ctx.status.transport !== "poll" && Math.abs(quiet) > STREAM_STALE_MS) {
+      setStatus(ctx, { state: "stale", detail: quiet < 0 ? "Exchange timestamp ahead of clock." : `No update for ${Math.round(quiet / 1000)} s.` });
     }
     post({ type: "stream-status", status: { ...ctx.status } });
   }
@@ -452,10 +453,12 @@ function deliver(ctx: StreamCtx, events: BarEvent[], recvAt: number, exchTs: num
   const found = feedPatterns(ctx, updates);
   const ewFound = feedEw(ctx, updates);
   ctx.status.lastUpdateAt = recvAt;
-  if (exchTs !== null) ctx.status.dataTime = Math.max(ctx.status.dataTime ?? 0, exchTs);
-  const fresh = exchTs !== null && freshExchangeEvent(ctx, recvAt);
+  // Buffered frames can be old by the time a slow history request completes.
+  const exchangeNow = (replay ? epochNow() : recvAt) + (clock.venueOffsetMs[ctx.ref.venue] ?? 0);
+  const fresh = exchTs !== null && Math.abs(exchangeNow - exchTs) <= STREAM_STALE_MS;
+  if (fresh) ctx.status.dataTime = Math.max(ctx.status.dataTime ?? 0, exchTs);
   if (fresh && ctx.status.state !== "live" && ctx.status.transport !== "poll") {
-    setStatus(ctx, { state: "live", detail: "" });
+    setStatus(ctx, { state: "live", cachedAt: null, detail: "" });
   }
   post({ type: "updates", key: ctx.key, updates, recvAt, exchTs, replay });
   if (found && (found.reset || found.events.length)) post({ type: "patterns", key: ctx.key, events: found.events, reset: found.reset });
@@ -537,7 +540,8 @@ const lastMeta: Record<string, { source: string; delayed: boolean; stale: boolea
 
 async function loadHistory(ctx: StreamCtx): Promise<void> {
   try {
-    const initial = candles(ctx.ref, { limit: String(Math.min(PAGE, ctx.historyBars)) }, ctx.abort.signal);
+    const demo = process.env.NEXT_PUBLIC_APP_MODE === "demo";
+    const initial = candles(ctx.ref, { limit: demo ? "500" : String(Math.min(PAGE, ctx.historyBars)) }, ctx.abort.signal);
     // Start buffering early when possible. A slow or failed metadata request
     // must never block the same metadata delivered with the candles.
     const prepareFeed = ctx.inst ? Promise.resolve() : Promise.race([
@@ -584,16 +588,16 @@ async function loadHistory(ctx: StreamCtx): Promise<void> {
     ctx.bars = bars;
     ctx.asm?.seed(bars, ctx.maxSeq);
     const meta = { source: body.source, delayed: body.delayed, stale: body.stale, fetchedAt: body.fetched_at };
-    ctx.status.cachedAt = ctx.bars.at(-1)?.t ?? null;
+    ctx.status.cachedAt = body.stale ? ctx.bars.at(-1)?.t ?? null : null;
     lastMeta[ctx.key] = meta;
     snapshot(ctx, meta, 0);
     ctx.attempt = 0;
     ctx.live = true;
     setStatus(ctx, {
-      state: body.stale ? "stale" : ctx.remoteState && ctx.remoteState !== "live" ? ctx.remoteState :
+      state: body.stale || demo ? "stale" : ctx.remoteState && ctx.remoteState !== "live" ? ctx.remoteState :
         inst.transport === "poll" && ctx.remoteState === "live" ? "live" : "waiting",
       delayed: inst.delayed || body.delayed,
-      detail: body.stale ? "Upstream unavailable; showing stored history." : ctx.status.detail,
+      detail: demo ? "Read-only demonstration snapshot." : body.stale ? "Upstream unavailable; showing stored history." : ctx.status.detail,
     });
     if (ctx.route) replayRaw(ctx);
     else {
@@ -766,6 +770,7 @@ scope.onmessage = (ev: MessageEvent<ToWorker>) => {
     case "configure":
       apiUrl = m.apiUrl;
       wsUrls = m.wsUrls;
+      if (process.env.NEXT_PUBLIC_APP_MODE === "demo") break;
       void syncClock();
       setInterval(() => void syncClock(), 300_000);
       break;
