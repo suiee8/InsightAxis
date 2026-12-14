@@ -393,8 +393,18 @@ class CcxtProvider:
             depth=min(bid*float(quote["bidQty"]),ask*float(quote["askQty"]))
             if not (0<bid<=ask and math.isfinite(depth) and math.isfinite(ask)):
                 return {}
+            # Never move a venue timestamp backwards. Wait for a small clock lead
+            # within the frame deadline, otherwise leave the quote unavailable.
+            quote_at = int(quote["time"])
+            lead = quote_at - now_ms()
+            if lead > 2500:
+                return {}
+            if lead > 0:
+                await asyncio.sleep(lead / 1000)
+            if now_ms() < quote_at:
+                return {}
             return {"status":listing["status"],"observed":stamp,"listingAt":cached[0],
-                    "quoteAt":int(quote["time"]),"bid":bid,"ask":ask,"depth":depth,
+                    "quoteAt":quote_at,"bid":bid,"ask":ask,"depth":depth,
                     "tick":float(market["precision"]["price"]),"spread":20000*(ask-bid)/(ask+bid)}
         except Exception:
             log.warning("Perpetual market snapshot unavailable for %s",symbol)
