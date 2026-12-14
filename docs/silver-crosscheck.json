@@ -1,0 +1,232 @@
+{
+  "native": [
+    [
+      "https://fapi.binance.com/fapi/v1/klines?symbol=XAGUSDT&interval=3m&limit=1000&startTime=1797120000000&endTime=1797206399999",
+      "1bc935d3781404e584df6fdeb42b0aa00a13e622a676732564dd2f53d1bb0261"
+    ],
+    [
+      "https://fapi.binance.com/fapi/v1/klines?symbol=XAGUSDT&interval=5m&limit=1000&startTime=1797120000000&endTime=1797206399999",
+      "95d8acc124479e13b8648ddcc4c93d880bd368ab5f5f4808aaa2eb742324f821"
+    ]
+  ],
+  "observed": "2026-12-14T07:13:27.407308+00:00",
+  "parent": "17b3f359d66ecba305c10103d83e04b6ca2818368b7338f47af2dae758653dc2",
+  "results": [
+    {
+      "n": 3,
+      "native_match": true,
+      "sha256": "fb4b9122444e2e918f326df6fcdea1066146188fed8ef1cf8f40d642659717b9",
+      "t": 1797121620000,
+      "tf": "3m",
+      "url": "https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAGUSDT&startTime=1797121620000&endTime=1797121799999&limit=1000"
+    },
+    {
+      "n": 4,
+      "native_match": true,
+      "sha256": "364482c77a4e0b46986518bfd161d6ff1a48836176c61d0d37b850a537dcf6ca",
+      "t": 1797126300000,
+      "tf": "3m",
+      "url": "https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAGUSDT&startTime=1797126300000&endTime=1797126479999&limit=1000"
+    },
+    {
+      "n": 3,
+      "native_match": true,
+      "sha256": "30217349bb6a026e5c411c9fdd1c34d39ebc9b028999247122bb98720fd05f48",
+      "t": 1797126840000,
+      "tf": "3m",
+      "url": "https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAGUSDT&startTime=1797126840000&endTime=1797127019999&limit=1000"
+    },
+    {
+      "n": 6,
+      "native_match": true,
+      "sha256": "25507387ee7c68594fb74c9f2f65f80b310312350f15f19a305c22c06386ff0f",
+      "t": 1797128100000,
+      "tf": "3m",
+      "url": "https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAGUSDT&startTime=1797128100000&endTime=1797128279999&limit=1000"
+    },
+    {
+      "n": 6,
+      "native_match": true,
+      "sha256": "94a1f05fa72df5b7468f5548ceb346713be583c0d22c9895eff2637dc10c8f33",
+      "t": 1797128640000,
+      "tf": "3m",
+      "url": "https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAGUSDT&startTime=1797128640000&endTime=1797128819999&limit=1000"
+    },
+    {
+      "n": 3,
+      "native_match": true,
+      "sha256": "7af1801d7edf6358b98efce472947a2169ed5661a34507566562e6b4c5bf166a",
+      "t": 1797133680000,
+      "tf": "3m",
+      "url": "https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAGUSDT&startTime=1797133680000&endTime=1797133859999&limit=1000"
+    },
+    {
+      "n": 12,
+      "native_match": true,
+      "sha256": "834ea916d990efe3b643724b45be585253600481c89f2505b506728056a72c2e",
+      "t": 1797138900000,
+      "tf": "3m",
+      "url": "https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAGUSDT&startTime=1797138900000&endTime=1797139079999&limit=1000"
+    },
+    {
+      "n": 30,
+      "native_match": true,
+      "sha256": "d6f1e91663bcdbf703171282d612f9bf80bc85dbd43020560e01385e3e13a5f6",
+      "t": 1797141960000,
+      "tf": "3m",
+      "url": "https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAGUSDT&startTime=1797141960000&endTime=1797142139999&limit=1000"
+    },
+    {
+      "n": 15,
+      "native_match": true,
+      "sha256": "bf5f7f25e7e4068853136d97a15b8b12b4cb9ce9759f15de415f8ac446e00828",
+      "t": 1797147360000,
+      "tf": "3m",
+      "url": "https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAGUSDT&startTime=1797147360000&endTime=1797147539999&limit=1000"
+    },
+    {
+      "n": 11,
+      "native_match": true,
+      "sha256": "27f791b028b1f10e4e01c1abf2fed89d67d11ac6ea2a63c8ef70fda808146d4c",
+      "t": 1797152220000,
+      "tf": "3m",
+      "url": "https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAGUSDT&startTime=1797152220000&endTime=1797152399999&limit=1000"
+    },
+    {
+      "n": 2,
+      "native_match": true,
+      "sha256": "95eb6c573c74cd3916062a0be33c94b5e308c199782caa51a662abc21fd6cbaa",
+      "t": 1797165000000,
+      "tf": "3m",
+      "url": "https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAGUSDT&startTime=1797165000000&endTime=1797165179999&limit=1000"
+    },
+    {
+      "n": 5,
+      "native_match": true,
+      "sha256": "6094467ac6321076df349b88e5a6d7631b55a3ea7d3232cb686b4f3af40ce745",
+      "t": 1797171300000,
+      "tf": "3m",
+      "url": "https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAGUSDT&startTime=1797171300000&endTime=1797171479999&limit=1000"
+    },
+    {
+      "n": 10,
+      "native_match": true,
+      "sha256": "f7871dde5f9fd814d964a514c713b26f6bac6b731aaad2f28fd46aeb692a73b9",
+      "t": 1797171660000,
+      "tf": "3m",
+      "url": "https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAGUSDT&startTime=1797171660000&endTime=1797171839999&limit=1000"
+    },
+    {
+      "n": 5,
+      "native_match": true,
+      "sha256": "f80e65fbd6efc9b22377ccb6c07fa5288aec86e8cbcb12aff769f70960e84141",
+      "t": 1797172380000,
+      "tf": "3m",
+      "url": "https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAGUSDT&startTime=1797172380000&endTime=1797172559999&limit=1000"
+    },
+    {
+      "n": 6,
+      "native_match": true,
+      "sha256": "6795fbcb5aed27763293650a248d943c93ebd02baa717eef1e5baf7c2d1fa0a3",
+      "t": 1797181740000,
+      "tf": "3m",
+      "url": "https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAGUSDT&startTime=1797181740000&endTime=1797181919999&limit=1000"
+    },
+    {
+      "n": 5,
+      "native_match": true,
+      "sha256": "2602423166ae1b4c66c3792fd8149db0770d14524a16637ae53e64dcf273a36d",
+      "t": 1797184260000,
+      "tf": "3m",
+      "url": "https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAGUSDT&startTime=1797184260000&endTime=1797184439999&limit=1000"
+    },
+    {
+      "n": 8,
+      "native_match": true,
+      "sha256": "cf5cce474335f99b61fba373269fa35b428f609456ddf9b7e376e299eedb5d64",
+      "t": 1797186060000,
+      "tf": "3m",
+      "url": "https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAGUSDT&startTime=1797186060000&endTime=1797186239999&limit=1000"
+    },
+    {
+      "n": 32,
+      "native_match": true,
+      "sha256": "3a9f6c849fb41aed8d5281002248bedfd27d6929c6ef7944dfd2bec36034cd73",
+      "t": 1797191280000,
+      "tf": "3m",
+      "url": "https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAGUSDT&startTime=1797191280000&endTime=1797191459999&limit=1000"
+    },
+    {
+      "n": 8,
+      "native_match": true,
+      "sha256": "4633a96e852d589fb546201479be2a32661af4cad163bf703d5800a98cbfbf9d",
+      "t": 1797123000000,
+      "tf": "5m",
+      "url": "https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAGUSDT&startTime=1797123000000&endTime=1797123299999&limit=1000"
+    },
+    {
+      "n": 7,
+      "native_match": true,
+      "sha256": "fe7cf3915b90e83fed00816e201c67871ed8907038cfb99d6fb7e3f58a5dbb41",
+      "t": 1797125700000,
+      "tf": "5m",
+      "url": "https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAGUSDT&startTime=1797125700000&endTime=1797125999999&limit=1000"
+    },
+    {
+      "n": 8,
+      "native_match": true,
+      "sha256": "78a420c980bcddda68d7edbbf485ae77eb3dc7bbb9d3ccf39c779b3cbf8a407f",
+      "t": 1797126300000,
+      "tf": "5m",
+      "url": "https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAGUSDT&startTime=1797126300000&endTime=1797126599999&limit=1000"
+    },
+    {
+      "n": 11,
+      "native_match": true,
+      "sha256": "dddeea6d3cff5b5a724d73f45ac821aa6a06bf7b9c821116554f1d2d8100f34d",
+      "t": 1797126900000,
+      "tf": "5m",
+      "url": "https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAGUSDT&startTime=1797126900000&endTime=1797127199999&limit=1000"
+    },
+    {
+      "n": 13,
+      "native_match": true,
+      "sha256": "73cb1eed591116cd92e3dff20092c98e5a7669ad85dbbc0e3ab869286bb82be2",
+      "t": 1797128100000,
+      "tf": "5m",
+      "url": "https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAGUSDT&startTime=1797128100000&endTime=1797128399999&limit=1000"
+    },
+    {
+      "n": 36,
+      "native_match": true,
+      "sha256": "54332d8a7575bbf6b71a3021d25b43950367415fe11a5216ffa85dd99a5472f6",
+      "t": 1797138900000,
+      "tf": "5m",
+      "url": "https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAGUSDT&startTime=1797138900000&endTime=1797139199999&limit=1000"
+    },
+    {
+      "n": 8,
+      "native_match": true,
+      "sha256": "088896d9c0d195fc7515b5af6544bb7134cf583fe4fa276cea187a14c3baa650",
+      "t": 1797165000000,
+      "tf": "5m",
+      "url": "https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAGUSDT&startTime=1797165000000&endTime=1797165299999&limit=1000"
+    },
+    {
+      "n": 5,
+      "native_match": true,
+      "sha256": "6094467ac6321076df349b88e5a6d7631b55a3ea7d3232cb686b4f3af40ce745",
+      "t": 1797171300000,
+      "tf": "5m",
+      "url": "https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAGUSDT&startTime=1797171300000&endTime=1797171599999&limit=1000"
+    },
+    {
+      "n": 14,
+      "native_match": true,
+      "sha256": "cdee06ade89a1f8b667a05a81f8c6bce3c594319c19f8b8052c6de7fd1531800",
+      "t": 1797186000000,
+      "tf": "5m",
+      "url": "https://fapi.binance.com/fapi/v1/aggTrades?symbol=XAGUSDT&startTime=1797186000000&endTime=1797186299999&limit=1000"
+    }
+  ]
+}
