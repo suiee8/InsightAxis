@@ -52,6 +52,10 @@ export async function GET(req: Request): Promise<Response> {
   if (!activeMarket(q.get("venue") ?? "", q.get("symbol") ?? "")) {
     return NextResponse.json({ detail: "Market not supported." }, { status: 404 });
   }
+  if (preferWorker() && !workerUrl()) {
+    return NextResponse.json({ status: "unavailable", detail: "The local replay worker is disabled." },
+      { headers: { "cache-control": "no-store" } });
+  }
   if (preferWorker()) return proxy(req);
   const key = marketKey(q.get("venue") ?? "", q.get("symbol") ?? "", q.get("timeframe") ?? "");
   return NextResponse.json(jobs.byMarket.get(key) ?? { status: jobs.active ? "busy" : "idle" }, {

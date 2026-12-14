@@ -73,7 +73,7 @@ interface EvidenceStats {
   };
 }
 
-type ReplayJob = { status: "idle" | "busy" | "running" | "done" | "failed"; detail?: string; completed?: number; total?: number };
+type ReplayJob = { status: "idle" | "busy" | "running" | "done" | "failed" | "unavailable"; detail?: string; completed?: number; total?: number };
 type Snapshot = { key: string; data?: EvidenceStats; job?: ReplayJob; error?: string };
 
 async function readJson<T>(url: string, init?: RequestInit): Promise<T> {
@@ -90,7 +90,9 @@ function loadScope(key: string) {
   const signal = AbortSignal.timeout(10_000);
   const request = Promise.all([
     readJson<EvidenceStats>(`/api/v1/evidence/stats?${key}`, { signal }),
-    readJson<ReplayJob>(`/api/evidence/replay?${key}`, { signal }),
+    readJson<ReplayJob>(`/api/evidence/replay?${key}`, { signal }).catch((): ReplayJob => ({
+      status: "unavailable", detail: "Replay status unavailable. Saved statistics are shown separately.",
+    })),
   ]).finally(() => requests.delete(key));
   requests.set(key, request);
   return request;
@@ -254,7 +256,7 @@ export function EvidenceStatsPanel({ title = "Market evidence", browseArchive = 
               </details>
             ) : null}
             {!data.replay_id || job?.status === "failed" ? (
-              <button className="button mini-btn" type="button" disabled={command?.pending || job?.status === "running" || job?.status === "busy"} onClick={() => void submit("replay")}>Queue full-history replay</button>
+              <button className="button mini-btn" type="button" disabled={command?.pending || job?.status === "unavailable" || job?.status === "running" || job?.status === "busy"} onClick={() => void submit("replay")}>Queue full-history replay</button>
             ) : null}
             {job?.status === "running" || job?.status === "busy" ? <p className="ai-sub" role="status">{job.total ? `Replay decisions checkpointed: ${job.completed ?? 0} of ${job.total}.` : "One archive replay runs at a time."}</p> : null}
             {job?.detail ? <p className="ai-sub" role="status">{job.detail} <Link href="/data-health">View archive coverage</Link></p> : null}
