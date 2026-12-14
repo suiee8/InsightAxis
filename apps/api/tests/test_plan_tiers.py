@@ -29,6 +29,24 @@ def test_cells_and_session(tmp_path, monkeypatch):
     assert plan_cells.cell(metal, "4h", stamp(13, 22)) is None
 
 
+@pytest.mark.parametrize("symbol", ["XAU/USDT:USDT", "XAG/USDT:USDT"])
+def test_reference_calendar(symbol):
+    def status(utc):
+        stamp = int(datetime.fromisoformat(utc).replace(tzinfo=UTC).timestamp() * 1000)
+        return quant_routes.live_session(symbol, stamp)[0]
+
+    assert status("2026-12-24T15:00") is None
+    assert status("2026-12-28T15:00") is False
+    assert status("2027-01-18T17:00") is None
+    assert status("2027-01-19T22:00") is True
+    assert status("2027-01-19T23:00") is False
+    assert status("2027-06-06T21:59") is True
+    assert status("2027-06-06T22:00") is False
+    assert status("2027-06-07T21:00") is True
+    assert status("2027-12-24T17:00") is None
+    assert status("2028-01-04T17:00") is None
+
+
 @pytest.mark.parametrize("side,sign", [("long", 1), ("short", -1)])
 def test_selected_paper_only(tmp_path, monkeypatch, side, sign):
     studies = QuantStudies(tmp_path / "test.db")

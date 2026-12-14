@@ -25,17 +25,29 @@ router = APIRouter(prefix="/api/v1/learning/quant", dependencies=[Depends(requir
 Digest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 
 
+LIVE_CALENDAR = "dukascopy-ny-opm-2027-v1"
+# Observed US holidays (OPM) plus potential special sessions. Block uncertain
+# openings for the full local date instead of projecting the ordinary weekday.
+SPECIAL_SESSIONS = frozenset(date.fromisoformat(day) for day in (
+    "2026-12-24", "2026-12-25", "2026-12-31",
+    "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31",
+    "2027-06-18", "2027-07-02", "2027-07-05", "2027-09-06", "2027-10-11",
+    "2027-11-11", "2027-11-25", "2027-11-26", "2027-12-23", "2027-12-24", "2027-12-31",
+))
+
+
 def live_session(symbol: str, now: int) -> tuple[bool | None, str]:
     # Keep the frozen historical calendar separate. Do not extrapolate past holiday coverage.
     utc = datetime.fromtimestamp(now / 1000, UTC)
     if not symbol.startswith(("XAU/", "XAG/")) or utc.date() <= date(2026, 12, 12):
         return underlying_off_hours(symbol, now), CALENDAR
-    calendar = "dukascopy-winter-through-2026-12-23"
     local = utc.astimezone(NY)
     day = local.weekday()
     if day == 5 or (day == 6 and local.hour < 18) or (day == 4 and local.hour >= 17) or local.hour == 17:
-        return True, calendar
-    return (False if utc.date() <= date(2026, 12, 23) else None), calendar
+        return True, LIVE_CALENDAR
+    if local.year > 2027 or local.date() in SPECIAL_SESSIONS:
+        return None, LIVE_CALENDAR
+    return False, LIVE_CALENDAR
 
 
 class Candidate(BaseModel):
