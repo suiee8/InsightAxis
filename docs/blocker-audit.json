@@ -1,0 +1,889 @@
+{
+  "forward": [
+    {
+      "blocked_on_dec13": false,
+      "first": 1797811380000,
+      "first_settlement_end": 1797814320000,
+      "id": "14106d57442db221eca45693e8194c6e64392556933bd3c726bde433263f9cbe",
+      "receipt": "29030d76a73eb172918ea95a5cd1b5b8fa55031785006e4cd22dc901be24747e",
+      "review": 1828915200000,
+      "symbol": "BTCUSDT",
+      "tf": "1m"
+    },
+    {
+      "blocked_on_dec13": false,
+      "first": 1797816960000,
+      "first_settlement_end": 1797825780000,
+      "id": "bd79aaf11001da5198b2f1820880c0e35e2e2743909db1c3e32ca9b694d5cb62",
+      "receipt": "29030d76a73eb172918ea95a5cd1b5b8fa55031785006e4cd22dc901be24747e",
+      "review": 1828915200000,
+      "symbol": "BTCUSDT",
+      "tf": "3m"
+    },
+    {
+      "blocked_on_dec13": false,
+      "first": 1797852600000,
+      "first_settlement_end": 1797940800000,
+      "id": "057099a7ad9f9ed1b3c659ad2c973066d214ce556537ae7d13a9a199977e8bd0",
+      "receipt": "29030d76a73eb172918ea95a5cd1b5b8fa55031785006e4cd22dc901be24747e",
+      "review": 1828915200000,
+      "symbol": "BTCUSDT",
+      "tf": "30m"
+    },
+    {
+      "blocked_on_dec13": false,
+      "first": 1801058400000,
+      "first_settlement_end": 1801411200000,
+      "id": "34a5ac076251ece3386a170610c33f26dd94116d740f59cd954f75e536cfcf56",
+      "receipt": "29030d76a73eb172918ea95a5cd1b5b8fa55031785006e4cd22dc901be24747e",
+      "review": 1838851200000,
+      "symbol": "BTCUSDT",
+      "tf": "2h"
+    },
+    {
+      "blocked_on_dec13": false,
+      "first": 1815134400000,
+      "first_settlement_end": 1816192800000,
+      "id": "0b9a7bf22b7ca175036350cba3690ae090dd2b1a279b371528bb343b428c6157",
+      "receipt": "29030d76a73eb172918ea95a5cd1b5b8fa55031785006e4cd22dc901be24747e",
+      "review": 1929398400000,
+      "symbol": "BTCUSDT",
+      "tf": "6h"
+    },
+    {
+      "blocked_on_dec13": false,
+      "first": 1836777600000,
+      "first_settlement_end": 1838894400000,
+      "id": "8a276a68e23def52234ef1e4ba194b00233c37c60d9e9dbf34769247ef2654d2",
+      "receipt": "29030d76a73eb172918ea95a5cd1b5b8fa55031785006e4cd22dc901be24747e",
+      "review": 2065305600000,
+      "symbol": "BTCUSDT",
+      "tf": "12h"
+    },
+    {
+      "blocked_on_dec13": false,
+      "first": 1880064000000,
+      "first_settlement_end": 1884297600000,
+      "id": "811f6ae6d8a4c6d39087604002a4a1d0a905d82c7479c99010c4313137934c6f",
+      "receipt": "29030d76a73eb172918ea95a5cd1b5b8fa55031785006e4cd22dc901be24747e",
+      "review": 2337120000000,
+      "symbol": "BTCUSDT",
+      "tf": "1d"
+    },
+    {
+      "blocked_on_dec13": false,
+      "first": 1797811380000,
+      "first_settlement_end": 1797814320000,
+      "id": "6609b84e823725efbb3a052440b97e382c3e88683ab2ba9e962cfd56cc9c4338",
+      "receipt": "c413ad5ec2bbd49176f5aeac783cc36ef69ecf44fd7820bbbfcd735084a9b48c",
+      "review": 1828915200000,
+      "symbol": "ETHUSDT",
+      "tf": "1m"
+    },
+    {
+      "blocked_on_dec13": false,
+      "first": 1797816960000,
+      "first_settlement_end": 1797825780000,
+      "id": "e9b165c3eac9aa48b87059091d3e75f4333673014c0ca246308d80940f221593",
+      "receipt": "c413ad5ec2bbd49176f5aeac783cc36ef69ecf44fd7820bbbfcd735084a9b48c",
+      "review": 1828915200000,
+      "symbol": "ETHUSDT",
+      "tf": "3m"
+    },
+    {
+      "blocked_on_dec13": false,
+      "first": 1797852600000,
+      "first_settlement_end": 1797940800000,
+      "id": "cb7cb4d66a2c536e41b8bf3ed78d348cf090a175b4c47533a25410e5e7898022",
+      "receipt": "c413ad5ec2bbd49176f5aeac783cc36ef69ecf44fd7820bbbfcd735084a9b48c",
+      "review": 1828915200000,
+      "symbol": "ETHUSDT",
+      "tf": "30m"
+    },
+    {
+      "blocked_on_dec13": false,
+      "first": 1801058400000,
+      "first_settlement_end": 1801411200000,
+      "id": "c2397d5680a1d81dd4916bb4a6119b01d4a6b6347f28fe5d3696a2847d821a2a",
+      "receipt": "c413ad5ec2bbd49176f5aeac783cc36ef69ecf44fd7820bbbfcd735084a9b48c",
+      "review": 1838851200000,
+      "symbol": "ETHUSDT",
+      "tf": "2h"
+    },
+    {
+      "blocked_on_dec13": false,
+      "first": 1815134400000,
+      "first_settlement_end": 1816192800000,
+      "id": "f088c85a787d6874007e1377da97a4a1fa58a0b18943f5cfcc23c0c2ff6c75ef",
+      "receipt": "c413ad5ec2bbd49176f5aeac783cc36ef69ecf44fd7820bbbfcd735084a9b48c",
+      "review": 1929398400000,
+      "symbol": "ETHUSDT",
+      "tf": "6h"
+    },
+    {
+      "blocked_on_dec13": false,
+      "first": 1836777600000,
+      "first_settlement_end": 1838894400000,
+      "id": "9cb2f154ea22b5a114e29860b266ce6b26050fda6163b7380c7edb7c68973f0b",
+      "receipt": "c413ad5ec2bbd49176f5aeac783cc36ef69ecf44fd7820bbbfcd735084a9b48c",
+      "review": 2065305600000,
+      "symbol": "ETHUSDT",
+      "tf": "12h"
+    },
+    {
+      "blocked_on_dec13": false,
+      "first": 1880064000000,
+      "first_settlement_end": 1884297600000,
+      "id": "49d64098836c2d54c0d04002f1a584f56427370591927189338b768dd1e21aa9",
+      "receipt": "c413ad5ec2bbd49176f5aeac783cc36ef69ecf44fd7820bbbfcd735084a9b48c",
+      "review": 2337120000000,
+      "symbol": "ETHUSDT",
+      "tf": "1d"
+    },
+    {
+      "blocked_on_dec13": false,
+      "first": 1797811380000,
+      "first_settlement_end": 1797814320000,
+      "id": "bf7db24e41e7043bc65da2ea1be9a90d1d14615c112b4775152ff2184d70bb9f",
+      "receipt": "cc1ccd416085490408857bd5b77f5a546a0e357db9b5e3691b4f104787b71d9b",
+      "review": 1828915200000,
+      "symbol": "XAUUSDT",
+      "tf": "1m"
+    },
+    {
+      "blocked_on_dec13": false,
+      "first": 1797816960000,
+      "first_settlement_end": 1797825780000,
+      "id": "08ca3d2b45abd02376170152b1690d716c1f0c122630b5f4141d998f9c6aae02",
+      "receipt": "cc1ccd416085490408857bd5b77f5a546a0e357db9b5e3691b4f104787b71d9b",
+      "review": 1828915200000,
+      "symbol": "XAUUSDT",
+      "tf": "3m"
+    },
+    {
+      "blocked_on_dec13": false,
+      "first": 1797852600000,
+      "first_settlement_end": 1797940800000,
+      "id": "ce635ec0b4703294cc388afd57524c46f42f97cfeb9e8fad050f5a03524de1e2",
+      "receipt": "cc1ccd416085490408857bd5b77f5a546a0e357db9b5e3691b4f104787b71d9b",
+      "review": 1828915200000,
+      "symbol": "XAUUSDT",
+      "tf": "30m"
+    },
+    {
+      "blocked_on_dec13": false,
+      "first": 1797980400000,
+      "first_settlement_end": 1798156800000,
+      "id": "0edaa8711d2250463083781a34a9812822ec53eefc0c90bbbd167835c3fb1fe1",
+      "receipt": "cc1ccd416085490408857bd5b77f5a546a0e357db9b5e3691b4f104787b71d9b",
+      "review": 1828915200000,
+      "symbol": "XAUUSDT",
+      "tf": "1h"
+    },
+    {
+      "blocked_on_dec13": false,
+      "first": 1801058400000,
+      "first_settlement_end": 1801411200000,
+      "id": "a8351360d39985e4ea66580f7497ec4ba65231903ba2dcd8792d4fc176bd1eb0",
+      "receipt": "cc1ccd416085490408857bd5b77f5a546a0e357db9b5e3691b4f104787b71d9b",
+      "review": 1838851200000,
+      "symbol": "XAUUSDT",
+      "tf": "2h"
+    },
+    {
+      "blocked_on_dec13": false,
+      "first": 1807920000000,
+      "first_settlement_end": 1808625600000,
+      "id": "0cd02d6518ef7b9407574fec23462ea72f0b64f17ddd276764c23e867409bcdf",
+      "receipt": "cc1ccd416085490408857bd5b77f5a546a0e357db9b5e3691b4f104787b71d9b",
+      "review": 1884124800000,
+      "symbol": "XAUUSDT",
+      "tf": "4h"
+    },
+    {
+      "blocked_on_dec13": false,
+      "first": 1815134400000,
+      "first_settlement_end": 1816192800000,
+      "id": "e3f61168ea71e9bb34a53c5aec1e9f329a7760475967d0b0476d5966b726285e",
+      "receipt": "cc1ccd416085490408857bd5b77f5a546a0e357db9b5e3691b4f104787b71d9b",
+      "review": 1929398400000,
+      "symbol": "XAUUSDT",
+      "tf": "6h"
+    },
+    {
+      "blocked_on_dec13": false,
+      "first": 1836777600000,
+      "first_settlement_end": 1838894400000,
+      "id": "99b1a1d6ddeeeb57b85a72656cd979a0c8487792e2d76414e8aa28ef242e400b",
+      "receipt": "cc1ccd416085490408857bd5b77f5a546a0e357db9b5e3691b4f104787b71d9b",
+      "review": 2065305600000,
+      "symbol": "XAUUSDT",
+      "tf": "12h"
+    },
+    {
+      "blocked_on_dec13": false,
+      "first": 1880064000000,
+      "first_settlement_end": 1884297600000,
+      "id": "3d4e0d2c7da9d8d2133a5f0a1bd780635a35b9e65882bf0dbd2cb9e61afb6a89",
+      "receipt": "cc1ccd416085490408857bd5b77f5a546a0e357db9b5e3691b4f104787b71d9b",
+      "review": 2337120000000,
+      "symbol": "XAUUSDT",
+      "tf": "1d"
+    },
+    {
+      "blocked_on_dec13": true,
+      "first": 1797812220000,
+      "first_settlement_end": 1797815160000,
+      "id": "03eaf078a67a66dbbbc2d7e350e6d7dfd62dff7a27db96cc8eee56ea62d92b24",
+      "receipt": "97a1b36621a472a9d3c91b5fc137f08dafc27656b73a6aef2ee539bbfdfb55c5",
+      "review": 1828915200000,
+      "symbol": "XAGUSDT",
+      "tf": "1m"
+    },
+    {
+      "blocked_on_dec13": true,
+      "first": 1797811920000,
+      "first_settlement_end": 1797820740000,
+      "id": "e8508dafc9818b7a063f3e2e954300a018517a960871c9400701414c7a9ce215",
+      "receipt": "97a1b36621a472a9d3c91b5fc137f08dafc27656b73a6aef2ee539bbfdfb55c5",
+      "review": 1828915200000,
+      "symbol": "XAGUSDT",
+      "tf": "3m"
+    },
+    {
+      "blocked_on_dec13": true,
+      "first": 1799011800000,
+      "first_settlement_end": 1799100000000,
+      "id": "21d0b37925e0bcd79888b0a44c64f3757bbdb7c3db4296cf01b82586201a4e3a",
+      "receipt": "97a1b36621a472a9d3c91b5fc137f08dafc27656b73a6aef2ee539bbfdfb55c5",
+      "review": 1830038400000,
+      "symbol": "XAGUSDT",
+      "tf": "30m"
+    },
+    {
+      "blocked_on_dec13": true,
+      "first": 1800903600000,
+      "first_settlement_end": 1801080000000,
+      "id": "fa05fbf411a14cef3f0e232c8cc3cd499e84f6296c795fee907243e7be46aba7",
+      "receipt": "97a1b36621a472a9d3c91b5fc137f08dafc27656b73a6aef2ee539bbfdfb55c5",
+      "review": 1831852800000,
+      "symbol": "XAGUSDT",
+      "tf": "1h"
+    },
+    {
+      "blocked_on_dec13": true,
+      "first": 1804687200000,
+      "first_settlement_end": 1805040000000,
+      "id": "f9ddc9ad93d30474f645c53fe17d7ea19e279cc366611f5ea8b0b7962fe7a75e",
+      "receipt": "97a1b36621a472a9d3c91b5fc137f08dafc27656b73a6aef2ee539bbfdfb55c5",
+      "review": 1842480000000,
+      "symbol": "XAGUSDT",
+      "tf": "2h"
+    },
+    {
+      "blocked_on_dec13": true,
+      "first": 1811548800000,
+      "first_settlement_end": 1812254400000,
+      "id": "10fbe808874f1e7b7f1e5cec2f884bbc2ff6cf92276dc14947c99f998876d5a7",
+      "receipt": "97a1b36621a472a9d3c91b5fc137f08dafc27656b73a6aef2ee539bbfdfb55c5",
+      "review": 1887753600000,
+      "symbol": "XAGUSDT",
+      "tf": "4h"
+    },
+    {
+      "blocked_on_dec13": true,
+      "first": 1818763200000,
+      "first_settlement_end": 1819821600000,
+      "id": "dcb2c53369433f6d80c5a9dc17871a1b6ff4f8bbd8027a1f7b2a960ab438e5b0",
+      "receipt": "97a1b36621a472a9d3c91b5fc137f08dafc27656b73a6aef2ee539bbfdfb55c5",
+      "review": 1933027200000,
+      "symbol": "XAGUSDT",
+      "tf": "6h"
+    },
+    {
+      "blocked_on_dec13": true,
+      "first": 1840406400000,
+      "first_settlement_end": 1842523200000,
+      "id": "fa554e78adfb18fe6ef211e194eeeda9ea04c17f2632369a22521c6fdcfdb21f",
+      "receipt": "97a1b36621a472a9d3c91b5fc137f08dafc27656b73a6aef2ee539bbfdfb55c5",
+      "review": 2068934400000,
+      "symbol": "XAGUSDT",
+      "tf": "12h"
+    },
+    {
+      "blocked_on_dec13": true,
+      "first": 1883692800000,
+      "first_settlement_end": 1887926400000,
+      "id": "a66e6c8d76c94b38b98de106d1032cf751c33ee7875898724d29e094e5292dba",
+      "receipt": "97a1b36621a472a9d3c91b5fc137f08dafc27656b73a6aef2ee539bbfdfb55c5",
+      "review": 2340748800000,
+      "symbol": "XAGUSDT",
+      "tf": "1d"
+    }
+  ],
+  "funding": [
+    {
+      "marks": 0,
+      "n": 24,
+      "same_bytes": true,
+      "sha256": "72bd6759e62f959d43df50fc2aaa00699f908bf05334e8421ea63561a7fc12e8",
+      "source": "https://fapi.binance.com/fapi/v1/fundingRate?symbol=BTCUSDT&limit=1000&startTime=1676577600000&endTime=1677268799999"
+    },
+    {
+      "marks": 0,
+      "n": 24,
+      "same_bytes": true,
+      "sha256": "72939b653539a63dc198ab40fed1f12f9074d3dd999ff2158a3710600c60a50a",
+      "source": "https://fapi.binance.com/fapi/v1/fundingRate?symbol=BTCUSDT&limit=1000&startTime=1677283200000&endTime=1677974399999"
+    },
+    {
+      "marks": 0,
+      "n": 24,
+      "same_bytes": true,
+      "sha256": "02c04a257548f95aa7622a5fae838e5e5dbadb50e38f9b0e9f1764b07cc4b689",
+      "source": "https://fapi.binance.com/fapi/v1/fundingRate?symbol=BTCUSDT&limit=1000&startTime=1682928000000&endTime=1683619199999"
+    },
+    {
+      "marks": 0,
+      "n": 24,
+      "same_bytes": true,
+      "sha256": "2d7bc0fe58b38f68e07b436afd989bec9e56a1489ccb7aff80ae769cf7dcebea",
+      "source": "https://fapi.binance.com/fapi/v1/fundingRate?symbol=ETHUSDT&limit=1000&startTime=1674460800000&endTime=1675151999999"
+    },
+    {
+      "marks": 0,
+      "n": 24,
+      "same_bytes": true,
+      "sha256": "a470c34121a8244dae2e189411107b49ac18a133e873857ea84493d1009f15aa",
+      "source": "https://fapi.binance.com/fapi/v1/fundingRate?symbol=ETHUSDT&limit=1000&startTime=1676577600000&endTime=1677268799999"
+    },
+    {
+      "marks": 0,
+      "n": 24,
+      "same_bytes": true,
+      "sha256": "89e139d195eac6d602a2cb9caf8bc55bc4cf42c8f6c777dd1e227222b8cb596a",
+      "source": "https://fapi.binance.com/fapi/v1/fundingRate?symbol=ETHUSDT&limit=1000&startTime=1677283200000&endTime=1677974399999"
+    },
+    {
+      "marks": 0,
+      "n": 24,
+      "same_bytes": true,
+      "sha256": "51969d9c5af11fa9200cb597b8582c3f5a0317515e1b0614fb32dea5c8bbd9ca",
+      "source": "https://fapi.binance.com/fapi/v1/fundingRate?symbol=ETHUSDT&limit=1000&startTime=1684339200000&endTime=1685030399999"
+    }
+  ],
+  "observed": "2026-12-14T07:10:15.965505+00:00",
+  "quarantine": {
+    "BTCUSDT/2026-11-01": {
+      "derived": "4ca8fff9be93219a7d1332a58ff66133283bbf1ca12224afe08f7e5c2f619d5b",
+      "n": 288,
+      "reversed": true,
+      "sha256": "d093c27c80bc44881e248a57b36328b5190f052bbed85021727013059c9397dc",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-2026-11-01.zip"
+    },
+    "BTCUSDT/2026-11-02": {
+      "derived": "62795d1d7037da9c5f3318aa3cf371bd424e9b69c5bb0063725310132641a068",
+      "n": 288,
+      "reversed": true,
+      "sha256": "7cda16620689377816eb6f774049c6f156e9528ffdbb423ad25e4535ca8796d0",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-2026-11-02.zip"
+    },
+    "BTCUSDT/2026-11-03": {
+      "derived": "363edeb01480f4298eeb28efc11e54afa30cc19ffff861360adb246e7b2e5371",
+      "n": 288,
+      "reversed": true,
+      "sha256": "2d4d0dc076d1f1520bbf802d78b038667484cdb3f0c4c3b491a0a7194914a136",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-2026-11-03.zip"
+    },
+    "BTCUSDT/2026-11-04": {
+      "derived": "c299d84d49768114349dceb0e971f02d4fef703ee0610a31161b9402287417fd",
+      "n": 288,
+      "reversed": true,
+      "sha256": "07d263a7ce91c54e1f95e0daca46cc4187946a85e3c412570c1aef010fc9a445",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-2026-11-04.zip"
+    },
+    "BTCUSDT/2026-11-05": {
+      "derived": "074f890f5f7c3b0a7d5fa2a1df5ec01881003d52c5ceb0522e97850dc3641ecd",
+      "n": 288,
+      "reversed": true,
+      "sha256": "e6f82a426f535b4b2f91e799dde6ddd721fd5cd4876ebbe63ae41bffb0919a9f",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-2026-11-05.zip"
+    },
+    "BTCUSDT/2026-11-06": {
+      "derived": "187bfad51e124668fa7a45d6552bd711c83a7ba0e15188cfb6e5fa8b720be13b",
+      "n": 288,
+      "reversed": true,
+      "sha256": "39c0dacdb2597a93ebc04fdb771a66eb84475e5ee00c82f36d27a05df8c0ca0b",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-2026-11-06.zip"
+    },
+    "BTCUSDT/2026-11-07": {
+      "derived": "bcf570c72e669310269959cef4c34abd4a4a5b876c6f04c11857335975a726cd",
+      "n": 288,
+      "reversed": true,
+      "sha256": "e71a168b7c2c6d53fd6bcb54187758151c0e20fd618c93fa4faa6d3be3a5b9de",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-2026-11-07.zip"
+    },
+    "BTCUSDT/2026-11-08": {
+      "derived": "dfc7d2ea05eb227ebbaeda5fe74df46887e37fa540cec91507385b6c581a859a",
+      "n": 288,
+      "reversed": true,
+      "sha256": "c06b6ab64fd954b75674f64f0a4ecd7830e9a3d9ed0dc4222c3ac65bb4c4bd7b",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-2026-11-08.zip"
+    },
+    "BTCUSDT/2026-11-09": {
+      "derived": "e1f758ce0049c5f785715ee04ca8349b3d1d40f006e7d18e9fd9632e564e7343",
+      "n": 288,
+      "reversed": true,
+      "sha256": "28ffa40d89d8e3114a05b6d9b1b7b43907bb4f68cb2d7c6440b3b62a3f4c5b3d",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-2026-11-09.zip"
+    },
+    "BTCUSDT/2026-11-10": {
+      "derived": "d291cba923b5df12211c3ac6c09757058e66bfd9615a3909f46c9cf3f0a0f92c",
+      "n": 288,
+      "reversed": true,
+      "sha256": "ca6b3e372248ec3f47a19305f94913107116276682435dcb9ba886be69985edd",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-2026-11-10.zip"
+    },
+    "BTCUSDT/2026-11-11": {
+      "derived": "eef040e1488754a5536861aa196a2f1cf6ab4b3f7a04d4a895518605bfd499ca",
+      "n": 288,
+      "reversed": true,
+      "sha256": "3a0a3848019e547d1648eaf736dbb8db42441594dc4f901411b5ebc248836e9e",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-2026-11-11.zip"
+    },
+    "BTCUSDT/2026-11-12": {
+      "derived": "9f4142a9118f401e62497a391869f2ee5ba73fd21b492a277373f34d2d885430",
+      "n": 288,
+      "reversed": true,
+      "sha256": "eeefef2dca986ae6fc944b805221a0d42c877c71d7b0ded21366f2bf40e3b002",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/BTCUSDT-metrics-2026-11-12.zip"
+    },
+    "ETHUSDT/2026-11-01": {
+      "derived": "f0c7726a098f3f665d14f22ce67e733b755e2c1b3f9b73f93b776f9a607b6699",
+      "n": 288,
+      "reversed": true,
+      "sha256": "c15bb7078c024097d9b54eafce3e28fab2e1fc673209c4446019eb570074e629",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/ETHUSDT/ETHUSDT-metrics-2026-11-01.zip"
+    },
+    "ETHUSDT/2026-11-02": {
+      "derived": "7c0cf506cb6c9c73f1fc48956dde211c879c39f46e8d3d072450e8c0196db894",
+      "n": 288,
+      "reversed": true,
+      "sha256": "e3c20cd19b60e3ca25d1405e42ffafe99a8197fe3bb92f29064df033ea364b5b",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/ETHUSDT/ETHUSDT-metrics-2026-11-02.zip"
+    },
+    "ETHUSDT/2026-11-03": {
+      "derived": "3b52700615cdd04b394f0fb89eeb918c6163c47e7f1e277eaa2c4cb610d24e69",
+      "n": 288,
+      "reversed": true,
+      "sha256": "6021a5618102ef1bc97b51c5f899441ca9ade12b8711f6717538830e1dc55c3c",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/ETHUSDT/ETHUSDT-metrics-2026-11-03.zip"
+    },
+    "ETHUSDT/2026-11-04": {
+      "derived": "3f4f1ad48019ba667f821fa8c2f2b59f43ec32b909e766b578713c44cff69deb",
+      "n": 288,
+      "reversed": true,
+      "sha256": "5cf53f6e0fd57eb6a215200df81e2dc26ca0c1c06487c5b7be896e26b7187a7b",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/ETHUSDT/ETHUSDT-metrics-2026-11-04.zip"
+    },
+    "ETHUSDT/2026-11-05": {
+      "derived": "fb38bc6e237957232341ef6195c7bd63dabb1e0c497b88c4327c842124d4ca5d",
+      "n": 288,
+      "reversed": true,
+      "sha256": "d35c7b3df978704b872afedec8bad53d1d13a549da21699ca3b0ddf4b1312ee5",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/ETHUSDT/ETHUSDT-metrics-2026-11-05.zip"
+    },
+    "ETHUSDT/2026-11-06": {
+      "derived": "b87b247e325b368bfbafd07b72bd99a937fad70177d0c06095368e00b31082d2",
+      "n": 288,
+      "reversed": true,
+      "sha256": "6b31f01ddd59e4bc9aee29f8abf6a49b5336a0f7cfee28abbc2c82f7a74346db",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/ETHUSDT/ETHUSDT-metrics-2026-11-06.zip"
+    },
+    "ETHUSDT/2026-11-07": {
+      "derived": "ba3d62167c9610b556344122cf59bdf06f3e4dda9a067f74abb617bff1d81431",
+      "n": 288,
+      "reversed": true,
+      "sha256": "911be0738cbd77618670fc4546bc7b64a497d14ec60fa7a849dbd33c854ad966",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/ETHUSDT/ETHUSDT-metrics-2026-11-07.zip"
+    },
+    "ETHUSDT/2026-11-08": {
+      "derived": "c8458cdb1f95372916d24e1693ed9d4682d12ec8a8958aada31e1650a38eae6e",
+      "n": 288,
+      "reversed": true,
+      "sha256": "1f506297104dd1beda48e086a1f7cd1efc1dd8246f61c891cfc229703d098cc1",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/ETHUSDT/ETHUSDT-metrics-2026-11-08.zip"
+    },
+    "ETHUSDT/2026-11-09": {
+      "derived": "d098375596a8286b6d03af378567ed8f8fe19ce734c851423c219fa0ddaa1734",
+      "n": 288,
+      "reversed": true,
+      "sha256": "2b2d42987f57589b72fc2e2b520c1957b87152097092fd9df6f4a0abc0e620e8",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/ETHUSDT/ETHUSDT-metrics-2026-11-09.zip"
+    },
+    "ETHUSDT/2026-11-10": {
+      "derived": "b3da9720e6b45bfda88f28743143a91b3ee7604800eb20698e251fd506877188",
+      "n": 288,
+      "reversed": true,
+      "sha256": "3706d42f35a010c5b6b75ab3b17bbc971a7b7ea8c15a98170783189327e8e9c0",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/ETHUSDT/ETHUSDT-metrics-2026-11-10.zip"
+    },
+    "ETHUSDT/2026-11-11": {
+      "derived": "95fbac6cfd168f21a92e3e13abcf5e8d01767a745ee36fbd58c8dcb9e4031167",
+      "n": 288,
+      "reversed": true,
+      "sha256": "3086d3a729eaa59cff26f390834fac5f8d473899f9404f294ecda03f385c6311",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/ETHUSDT/ETHUSDT-metrics-2026-11-11.zip"
+    },
+    "ETHUSDT/2026-11-12": {
+      "derived": "568d3bb728aebcf6147e64be6cccc27c6181311e67be8f9760ebd4f8ff40724e",
+      "n": 288,
+      "reversed": true,
+      "sha256": "ca1594e3a9329473dfa1dd15ef8b5c9bde69601a947c3280342c5ef126d1a389",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/ETHUSDT/ETHUSDT-metrics-2026-11-12.zip"
+    },
+    "XAGUSDT/2026-11-01": {
+      "derived": "fa641de4c41298e762e7e3f7cac651e0fee47b82f8e9d7876eb7ba803a08530b",
+      "n": 288,
+      "reversed": true,
+      "sha256": "ee1c9362e6590dff0b8dccc1472798398c4f165a80864dc50b41c4a5704d4b12",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/XAGUSDT/XAGUSDT-metrics-2026-11-01.zip"
+    },
+    "XAGUSDT/2026-11-02": {
+      "derived": "726c1b07c819bdf361e3eb7a468fefb1561f642e2392d5f96d52c13d86a75a0d",
+      "n": 288,
+      "reversed": true,
+      "sha256": "bd2d87ba400ae45ed2b6a21b72ab8aa9b9ea8968ff6688b807fbc37881048249",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/XAGUSDT/XAGUSDT-metrics-2026-11-02.zip"
+    },
+    "XAGUSDT/2026-11-03": {
+      "derived": "8f80ce22c554fa565c04cd8022e45bee6878ba6b0ffc3d63c0984d2d77237151",
+      "n": 288,
+      "reversed": true,
+      "sha256": "e5f9fc44c0a99bfcce7d0c5c9c7456aa02b97714df25ff0f54dad085c5b4c322",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/XAGUSDT/XAGUSDT-metrics-2026-11-03.zip"
+    },
+    "XAGUSDT/2026-11-04": {
+      "derived": "2b226046a32c4f45697f50e685e4bad3913cb0ca979fa2cfd71cac462335c2db",
+      "n": 288,
+      "reversed": true,
+      "sha256": "66ea446433a7334f507a0dba56a555f32bab97dbe7752d6d6c531463a3249931",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/XAGUSDT/XAGUSDT-metrics-2026-11-04.zip"
+    },
+    "XAGUSDT/2026-11-05": {
+      "derived": "9be5de90b4e71e74500ad3cea2a3f7b5928b185118b8c5dda7164c374d0f16f6",
+      "n": 288,
+      "reversed": true,
+      "sha256": "30ab2256a09d119638b1fca3cfccf9571abbc987d0643fc3b983679590fe54c2",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/XAGUSDT/XAGUSDT-metrics-2026-11-05.zip"
+    },
+    "XAGUSDT/2026-11-06": {
+      "derived": "0df5c6b62fa1d6f321626daaa5cea6dd562c989b70c80b3207375ce6999abab4",
+      "n": 288,
+      "reversed": true,
+      "sha256": "b360ad00e043b5dcfb9c11a8568e14403a4c1fce52dfa9170bed75db2678a68b",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/XAGUSDT/XAGUSDT-metrics-2026-11-06.zip"
+    },
+    "XAGUSDT/2026-11-07": {
+      "derived": "e50c6c22a5816dd911a58081ea96523125c6977309e79eae6991620b8d79ac7b",
+      "n": 288,
+      "reversed": true,
+      "sha256": "79ff08ccc6f87df1226835a8264d8d6c801b46dc13a941ad680a590694b15be1",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/XAGUSDT/XAGUSDT-metrics-2026-11-07.zip"
+    },
+    "XAGUSDT/2026-11-08": {
+      "derived": "805baf03aff5ea75f0fdcbb68be80e4a35d05fcbd123232bcf120c3026a2fd80",
+      "n": 288,
+      "reversed": true,
+      "sha256": "91ab8f2d649ebcbc2718daacb2d78a288f32f294cd8ea1ada6b54401f5da9c30",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/XAGUSDT/XAGUSDT-metrics-2026-11-08.zip"
+    },
+    "XAGUSDT/2026-11-09": {
+      "derived": "a08f8edfd65380f4acf737d73716a42546a478bd8b4773a196d6b3985b9a1842",
+      "n": 288,
+      "reversed": true,
+      "sha256": "1b976b788314eb7bd8cea4022fb889a3fd565b42237c164c0118f62c7351e8c9",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/XAGUSDT/XAGUSDT-metrics-2026-11-09.zip"
+    },
+    "XAGUSDT/2026-11-10": {
+      "derived": "c58afb95600cdb12de958515c4e3ceb889a77c4c6083e129114bf60586ee67de",
+      "n": 288,
+      "reversed": true,
+      "sha256": "b8b6fadb5ad67e1696938c9508b9a7b112d9234fb8e2027d9396a1c8e5cea9f9",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/XAGUSDT/XAGUSDT-metrics-2026-11-10.zip"
+    },
+    "XAGUSDT/2026-11-11": {
+      "derived": "ee577340ea9d4f4f8f5192f3a558ce7448aec8d66e12040458e6973cc955512c",
+      "n": 288,
+      "reversed": true,
+      "sha256": "051b36c4e1af57ccf6305246ca12c04dbcd38620ca78638643185016e4f87ff7",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/XAGUSDT/XAGUSDT-metrics-2026-11-11.zip"
+    },
+    "XAGUSDT/2026-11-12": {
+      "derived": "361adb13ed8c731ff8c3c85a080ce90007380e79f4f490aca07958081da552a5",
+      "n": 288,
+      "reversed": true,
+      "sha256": "bcc43c1768d54d3f2307b31dc79d502169f640e6cf9a42a3845ed9a2a200ae22",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/XAGUSDT/XAGUSDT-metrics-2026-11-12.zip"
+    },
+    "XAGUSDT/2026-12-12": {
+      "derived": "f85cf029565f3850d276d862b1eeb74e8aac2bc548a2684b536153cfb271a87d",
+      "n": 288,
+      "reversed": true,
+      "sha256": "3d8b41c488af5ac06f97807d0543ac4fbb2b724303509cb0f166ed8c787495d2",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/XAGUSDT/XAGUSDT-metrics-2026-12-12.zip"
+    },
+    "XAUUSDT/2026-11-01": {
+      "derived": "f373e0fc1aa6522db5fb4a58b3f4b5572e0f00600c4db777f7df3b38bab3cdfe",
+      "n": 288,
+      "reversed": true,
+      "sha256": "f8a0265e78ce49bb4190c4a118e76ad9a7336bcc7a15d8b2ca926c8145555969",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/XAUUSDT/XAUUSDT-metrics-2026-11-01.zip"
+    },
+    "XAUUSDT/2026-11-02": {
+      "derived": "8c4510e7e5e4689a4426f71a74e5586c701b55ba8c835a926bc9c465cfe37e85",
+      "n": 288,
+      "reversed": true,
+      "sha256": "05195ba5af691af4a9c5d3a8f4f9dac6109c1084aa8b599f41b74ee6db2f8dc9",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/XAUUSDT/XAUUSDT-metrics-2026-11-02.zip"
+    },
+    "XAUUSDT/2026-11-03": {
+      "derived": "a820736ab88ac7fe9f2e1914725bde73ffda0ad788d5b12be17ce4680ec649c7",
+      "n": 288,
+      "reversed": true,
+      "sha256": "b06e08fe368601b449286e87ccc611cdeb38f616ed438681a295d091013e1193",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/XAUUSDT/XAUUSDT-metrics-2026-11-03.zip"
+    },
+    "XAUUSDT/2026-11-04": {
+      "derived": "6e014f4f717ac91642c37ffc52b56f19f3754260bd3c60858d23bdec6c4026a9",
+      "n": 288,
+      "reversed": true,
+      "sha256": "759815220ab3d9845e4b32f7f8b8b862a2a8515d2b4acc2a2a1541ec4b513d46",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/XAUUSDT/XAUUSDT-metrics-2026-11-04.zip"
+    },
+    "XAUUSDT/2026-11-05": {
+      "derived": "6a0cdeb6a33cf51095783cb6afe61ef3bab9fc93a4c451f30a0c5ecc3e1b914a",
+      "n": 288,
+      "reversed": true,
+      "sha256": "1c157d04bb1d97a19bf5cbfec4ea342d8647c1cc0defd4a79e5f3f42ed7dd4da",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/XAUUSDT/XAUUSDT-metrics-2026-11-05.zip"
+    },
+    "XAUUSDT/2026-11-06": {
+      "derived": "2643bfa45ebe24fc3a6725a03d855ea0e152641b0a887ef4eec19c740c23eb2d",
+      "n": 288,
+      "reversed": true,
+      "sha256": "b5821a8f3d164c1bd5b8cbbbfdb36b7f7f2834123f64dbd40b98f1f106b6568d",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/XAUUSDT/XAUUSDT-metrics-2026-11-06.zip"
+    },
+    "XAUUSDT/2026-11-07": {
+      "derived": "b394650eab345aa6349d4237431a6a756b2ec8e084977f205f9275be8820d06f",
+      "n": 288,
+      "reversed": true,
+      "sha256": "0ad846715b9d6b3e73576ba33209286cba3dfef9be6409fca72043044e3c0da7",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/XAUUSDT/XAUUSDT-metrics-2026-11-07.zip"
+    },
+    "XAUUSDT/2026-11-08": {
+      "derived": "e0a2eb201bcac483cd3b2b68a0bd00360afac10b2ae3b9357b30606a96c48d5d",
+      "n": 288,
+      "reversed": true,
+      "sha256": "d5a4199a21159678110a95982bff5a5475ae9b20858eb603cca486e402008eb7",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/XAUUSDT/XAUUSDT-metrics-2026-11-08.zip"
+    },
+    "XAUUSDT/2026-11-09": {
+      "derived": "138c0efafe75ba8cfcc62778769b8c9c393d59a05d8ffd0b345eaaba7fe2c3df",
+      "n": 288,
+      "reversed": true,
+      "sha256": "91c955d0457b7d23b4ae27b73b923966494efe7de0f5cc0c736a47f9ad7537fb",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/XAUUSDT/XAUUSDT-metrics-2026-11-09.zip"
+    },
+    "XAUUSDT/2026-11-10": {
+      "derived": "d7ec1f2a8f5920683fa082abbe9f0c7ce163a92f72dd8a1b53b610a9a25e3245",
+      "n": 288,
+      "reversed": true,
+      "sha256": "a9d37142a04f651d54c8c8abd52dd01f71596c0587a7543b85fac0941e032cdf",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/XAUUSDT/XAUUSDT-metrics-2026-11-10.zip"
+    },
+    "XAUUSDT/2026-11-11": {
+      "derived": "a4195bdc21b404b64e5e48d423681686444b1cf28623085ed56e1c10c34815eb",
+      "n": 288,
+      "reversed": true,
+      "sha256": "e52aa21236a459e3765b70b42ffa5b6f73eebb28e6c2ebaf46fbc3b5c305c39d",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/XAUUSDT/XAUUSDT-metrics-2026-11-11.zip"
+    },
+    "XAUUSDT/2026-11-12": {
+      "derived": "5257a2e0c91cec75db39739b29be01539b7b9004117ff34178dce2f60a71b954",
+      "n": 288,
+      "reversed": true,
+      "sha256": "2f6d51b271aae839a53623d0c7f49099c0a45653900c2c75770dfd8df6626305",
+      "source": "https://data.binance.vision/data/futures/um/daily/metrics/XAUUSDT/XAUUSDT-metrics-2026-11-12.zip"
+    }
+  },
+  "registration": "962f8f0027ed3449a8cc75beec6e37f288bd8cb2edf62f36c19348fd41256079",
+  "silver": {
+    "differences": {
+      "3m": {
+        "conflicts": [
+          {
+            "empty_minutes": 2,
+            "t": 1797121620000,
+            "traded_only_matches": true
+          },
+          {
+            "empty_minutes": 1,
+            "t": 1797126300000,
+            "traded_only_matches": true
+          },
+          {
+            "empty_minutes": 2,
+            "t": 1797126840000,
+            "traded_only_matches": true
+          },
+          {
+            "empty_minutes": 1,
+            "t": 1797128100000,
+            "traded_only_matches": true
+          },
+          {
+            "empty_minutes": 1,
+            "t": 1797128640000,
+            "traded_only_matches": true
+          },
+          {
+            "empty_minutes": 2,
+            "t": 1797133680000,
+            "traded_only_matches": true
+          },
+          {
+            "empty_minutes": 1,
+            "t": 1797138900000,
+            "traded_only_matches": true
+          },
+          {
+            "empty_minutes": 1,
+            "t": 1797141960000,
+            "traded_only_matches": true
+          },
+          {
+            "empty_minutes": 1,
+            "t": 1797147360000,
+            "traded_only_matches": true
+          },
+          {
+            "empty_minutes": 1,
+            "t": 1797152220000,
+            "traded_only_matches": true
+          },
+          {
+            "empty_minutes": 1,
+            "t": 1797165000000,
+            "traded_only_matches": true
+          },
+          {
+            "empty_minutes": 1,
+            "t": 1797171300000,
+            "traded_only_matches": true
+          },
+          {
+            "empty_minutes": 1,
+            "t": 1797171660000,
+            "traded_only_matches": true
+          },
+          {
+            "empty_minutes": 1,
+            "t": 1797172380000,
+            "traded_only_matches": true
+          },
+          {
+            "empty_minutes": 1,
+            "t": 1797181740000,
+            "traded_only_matches": true
+          },
+          {
+            "empty_minutes": 1,
+            "t": 1797184260000,
+            "traded_only_matches": true
+          },
+          {
+            "empty_minutes": 1,
+            "t": 1797186060000,
+            "traded_only_matches": true
+          },
+          {
+            "empty_minutes": 1,
+            "t": 1797191280000,
+            "traded_only_matches": true
+          }
+        ],
+        "n": 480
+      },
+      "5m": {
+        "conflicts": [
+          {
+            "empty_minutes": 1,
+            "t": 1797123000000,
+            "traded_only_matches": true
+          },
+          {
+            "empty_minutes": 3,
+            "t": 1797125700000,
+            "traded_only_matches": true
+          },
+          {
+            "empty_minutes": 1,
+            "t": 1797126300000,
+            "traded_only_matches": true
+          },
+          {
+            "empty_minutes": 1,
+            "t": 1797126900000,
+            "traded_only_matches": true
+          },
+          {
+            "empty_minutes": 1,
+            "t": 1797128100000,
+            "traded_only_matches": true
+          },
+          {
+            "empty_minutes": 1,
+            "t": 1797138900000,
+            "traded_only_matches": true
+          },
+          {
+            "empty_minutes": 2,
+            "t": 1797165000000,
+            "traded_only_matches": true
+          },
+          {
+            "empty_minutes": 3,
+            "t": 1797171300000,
+            "traded_only_matches": true
+          },
+          {
+            "empty_minutes": 2,
+            "t": 1797186000000,
+            "traded_only_matches": true
+          }
+        ],
+        "n": 288
+      }
+    },
+    "receipts": [
+      [
+        "https://fapi.binance.com/fapi/v1/klines?symbol=XAGUSDT&interval=1m&limit=1000&startTime=1797120000000&endTime=1797206399999",
+        "ebdbec17efa1bd6b141f845d4a412098383d55c87e2c87d9bcadc5306bb2ff44"
+      ],
+      [
+        "https://fapi.binance.com/fapi/v1/klines?symbol=XAGUSDT&interval=1m&limit=1000&startTime=1797180000000&endTime=1797206399999",
+        "bea6dda5bf24fbd5f9eb8ef73f9796ec66d241862737aa44afbbb51fc4d2f739"
+      ],
+      [
+        "https://fapi.binance.com/fapi/v1/klines?symbol=XAGUSDT&interval=3m&limit=1000&startTime=1797120000000&endTime=1797206399999",
+        "1bc935d3781404e584df6fdeb42b0aa00a13e622a676732564dd2f53d1bb0261"
+      ],
+      [
+        "https://fapi.binance.com/fapi/v1/klines?symbol=XAGUSDT&interval=5m&limit=1000&startTime=1797120000000&endTime=1797206399999",
+        "95d8acc124479e13b8648ddcc4c93d880bd368ab5f5f4808aaa2eb742324f821"
+      ]
+    ]
+  }
+}
