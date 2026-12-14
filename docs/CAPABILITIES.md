@@ -1,9 +1,10 @@
-# Phase 27 capabilities
+# Phase 28 capabilities
 
 **Unvalidated · paper trading only** · [Approved input recovery](APPROVED-RECOVERY.md) · [Earlier blocker review](BLOCKER-REVIEW.md) · [Phase 27 results](PHASE27.md) · [Previous push audit](PHASE27-PUSH-AUDIT.md)
 
 | Surface | Available | Boundary |
 | --- | --- | --- |
+| [Autonomous learning](PHASE28.md) | Scheduled Binance collection, daily descriptive updates, archive checks, weekly and monthly summaries, health, pause, resume and queued refresh | Four exact perpetuals only. Requires an awake, signed-in Windows host. No automatic qualification or live execution. |
 | Analyze | BTC, ETH, gold and silver Binance USD-M perpetuals, 11 intervals from 1m through 1d | Spot analysis remains separate. Discretionary plans only on BTC/ETH 1h, 4h and 1d and metals 4h and 1d. |
 | Tiers | Evidence-qualified, Plan available (unvalidated, discretionary), No trade with codes | No qualified policy in this release. Neither descriptive outcomes nor owner settings can activate one. |
 | Chart | Selected plan with entry, stop, three targets and risk/reward shading. Available context includes levels, channels, volume, Elliott Wave, patterns and EWMA. | Short histories may lack indicators. A missing frame cannot support chart overlays. |

@@ -1,5 +1,7 @@
 # InsightAxis
 
+[Autonomous paper research on Windows](docs/PHASE28.md) covers installation, health checks, recovery, and the latest [44 Analyze results](docs/phase28-verification.json).
+
 InsightAxis is a local-first market charting and research workspace for BTC and ETH spot and BTC, ETH, gold and silver USDT perpetuals on Binance. It combines exchange charts, deterministic technical analysis, historical replay, and paper trading. Optional AI providers explain results grounded in the analysis engine's output.
 
 Open Trading, select a **USDT perpetual** and click **Analyze** after the background refresh. [Phase 27](docs/PHASE27.md) separates structural plan quality from evidence of an edge across 11 intervals. [Available features](docs/CAPABILITIES.md) include discretionary paper plans on 1h, 4h and 1d for crypto and 4h and 1d for metals when checks pass. **Paper-trade this plan** creates a tier-labelled simulation. All current plans remain unvalidated. No policy is evidence-qualified.

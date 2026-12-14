@@ -1,0 +1,3052 @@
+{
+  "source": "Binance USD-M public REST and daily archives. Epoch times in milliseconds UTC. Cutoff exclusive.",
+  "snapshot": "1f6af794f7938b0cbff1c59b1d685919c9f15ff68914f4475f2f7dd829ad51d5",
+  "slot": "current",
+  "parent": "5cb93af0a2a7ad1765efa70379481797c80298592d2290e3546415a540f5861a",
+  "start": 1797033600000,
+  "cutoff": 1797206400000,
+  "generator": "88b6562ac31382765efd4aba70ef352daa3a36b9ab2ba29830c81aa16b23c621",
+  "published": 1797245934425,
+  "daily": [
+    {
+      "day": "2026-12-12",
+      "sha": "e381f0b1c19838ce24c3e572a5b2db036f6e4ab4db64adce686bb7e7768ed0c1",
+      "symbol": "BTCUSDT"
+    },
+    {
+      "day": "2026-12-13",
+      "sha": "c4ff25557f3e5aee1712cb1e8db2ea357637e8991c532fa913a3aa9eb3e59a91",
+      "symbol": "BTCUSDT"
+    },
+    {
+      "day": "2026-12-12",
+      "sha": "85f5595652db5233ed94bdff25aaa85ec81598352c45135c544c964122696c4b",
+      "symbol": "ETHUSDT"
+    },
+    {
+      "day": "2026-12-13",
+      "sha": "a6cfe5f92b3c002ff2d1698db2026c655aeedfa7a6179591087e8489bb2ecf12",
+      "symbol": "ETHUSDT"
+    },
+    {
+      "day": "2026-12-12",
+      "sha": "86dab0333e9a1c4a95e504a25b2e213e7d50df855e23a820a19db6dc17ad9c53",
+      "symbol": "XAGUSDT"
+    },
+    {
+      "day": "2026-12-13",
+      "sha": "6f5cddcd5d77949ca09c16b6114cfde55a51fcbad351dc07e710c2e3a436df02",
+      "symbol": "XAGUSDT"
+    },
+    {
+      "day": "2026-12-12",
+      "sha": "133bb4dca125f2a9ee99ac5ece85cde6ffc4c407dd99e731b666f9b888f2c9e6",
+      "symbol": "XAUUSDT"
+    },
+    {
+      "day": "2026-12-13",
+      "sha": "cbd7e4e2866e5a1b3295df570c75fdc05f65b3f4c2f5504dfdff6dd87da121a4",
+      "symbol": "XAUUSDT"
+    }
+  ],
+  "archives": [
+    {
+      "day": "2026-12-12",
+      "kind": "aggTrades",
+      "n": 1207971,
+      "observed": 1797245191499,
+      "sha": "f39d25d3c5ccc0c12cdff17a5efb6c92484116dc428eebb7af3e82fe748fdbe0",
+      "source": "archive",
+      "symbol": "BTCUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/aggTrades/BTCUSDT/BTCUSDT-aggTrades-2026-12-12.zip"
+    },
+    {
+      "day": "2026-12-12",
+      "kind": "bookDepth",
+      "n": 34560,
+      "observed": 1797245181389,
+      "sha": "36725ccfa9a0a4ab523d6dd6d78a87cdc8bc26f1a92dd4217eb80c6e52448139",
+      "source": "archive",
+      "symbol": "BTCUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/bookDepth/BTCUSDT/BTCUSDT-bookDepth-2026-12-12.zip"
+    },
+    {
+      "day": "2026-12-12",
+      "kind": "indexPriceKlines",
+      "n": 288,
+      "observed": 1797245177599,
+      "sha": "546fd9e28ea29c0c6afab708ea8c250931902c10bec9d0814835dd9741485879",
+      "source": "archive",
+      "symbol": "BTCUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/indexPriceKlines/BTCUSDT/5m/BTCUSDT-5m-2026-12-12.zip"
+    },
+    {
+      "day": "2026-12-12",
+      "kind": "markPriceKlines",
+      "n": 288,
+      "observed": 1797245174458,
+      "sha": "808fd6949497f71a724f4401311df12a948570af68f1d1fdcf43615062f1aa0e",
+      "source": "archive",
+      "symbol": "BTCUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/markPriceKlines/BTCUSDT/5m/BTCUSDT-5m-2026-12-12.zip"
+    },
+    {
+      "day": "2026-12-13",
+      "kind": "aggTrades",
+      "n": 1263228,
+      "observed": 1797245216490,
+      "sha": "f6def14d828a9f87b5fb6006ea11890e8fdb913cf9c79529368e5908aa31b471",
+      "source": "archive",
+      "symbol": "BTCUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/aggTrades/BTCUSDT/BTCUSDT-aggTrades-2026-12-13.zip"
+    },
+    {
+      "day": "2026-12-13",
+      "kind": "bookDepth",
+      "n": 34560,
+      "observed": 1797245206155,
+      "sha": "fd03fd7575270b449c83c89f6b7ff8a2cbee178bc9e140fb8b74a8adc68a3450",
+      "source": "archive",
+      "symbol": "BTCUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/bookDepth/BTCUSDT/BTCUSDT-bookDepth-2026-12-13.zip"
+    },
+    {
+      "day": "2026-12-13",
+      "kind": "indexPriceKlines",
+      "n": 288,
+      "observed": 1797245201888,
+      "sha": "8e7b09034c95fc6c8f37f83729be95ca6472f0028ec8679ff6f8196740f6c17e",
+      "source": "archive",
+      "symbol": "BTCUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/indexPriceKlines/BTCUSDT/5m/BTCUSDT-5m-2026-12-13.zip"
+    },
+    {
+      "day": "2026-12-13",
+      "kind": "markPriceKlines",
+      "n": 288,
+      "observed": 1797245198810,
+      "sha": "f7a2a80d05ea05a8673a9d9752da0e319c3890574f95788da44ce69e80e062c3",
+      "source": "archive",
+      "symbol": "BTCUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/markPriceKlines/BTCUSDT/5m/BTCUSDT-5m-2026-12-13.zip"
+    },
+    {
+      "day": "2026-12-12",
+      "kind": "aggTrades",
+      "n": 591836,
+      "observed": 1797245195257,
+      "sha": "f9dcc390de6e37feede059302ef1c9e049ab3a6e5fb33dc0ad82a0d9646ecb6c",
+      "source": "archive",
+      "symbol": "ETHUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/aggTrades/ETHUSDT/ETHUSDT-aggTrades-2026-12-12.zip"
+    },
+    {
+      "day": "2026-12-12",
+      "kind": "bookDepth",
+      "n": 34560,
+      "observed": 1797245182645,
+      "sha": "2428d234d48a691ac495eb477db893996318a6700f508532ad4ed8b993b81367",
+      "source": "archive",
+      "symbol": "ETHUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/bookDepth/ETHUSDT/ETHUSDT-bookDepth-2026-12-12.zip"
+    },
+    {
+      "day": "2026-12-12",
+      "kind": "indexPriceKlines",
+      "n": 288,
+      "observed": 1797245178238,
+      "sha": "8b5da18fe1e24f7f02606ed05e8954713a4d74a324c8d1d8cabccc2ce19d4e65",
+      "source": "archive",
+      "symbol": "ETHUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/indexPriceKlines/ETHUSDT/5m/ETHUSDT-5m-2026-12-12.zip"
+    },
+    {
+      "day": "2026-12-12",
+      "kind": "markPriceKlines",
+      "n": 288,
+      "observed": 1797245175451,
+      "sha": "227cb14d58700cefd982c2ff16d62f4516478e5d2f215fed70b4da13b2d3400d",
+      "source": "archive",
+      "symbol": "ETHUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/markPriceKlines/ETHUSDT/5m/ETHUSDT-5m-2026-12-12.zip"
+    },
+    {
+      "day": "2026-12-13",
+      "kind": "aggTrades",
+      "n": 686581,
+      "observed": 1797245220457,
+      "sha": "c8f94df4d036cd0fa1c38907f7c6fe5f960510f25945f5069d46231308ce667a",
+      "source": "archive",
+      "symbol": "ETHUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/aggTrades/ETHUSDT/ETHUSDT-aggTrades-2026-12-13.zip"
+    },
+    {
+      "day": "2026-12-13",
+      "kind": "bookDepth",
+      "n": 34560,
+      "observed": 1797245207610,
+      "sha": "406180799bd3018ecaef66643a7039f3abe7fdabff4dd2c64cbf880626dd1085",
+      "source": "archive",
+      "symbol": "ETHUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/bookDepth/ETHUSDT/ETHUSDT-bookDepth-2026-12-13.zip"
+    },
+    {
+      "day": "2026-12-13",
+      "kind": "indexPriceKlines",
+      "n": 288,
+      "observed": 1797245202591,
+      "sha": "e3d5370485e8e2b9000729ab4ddc3ba8579c6eac5da4514945b4d06a27938ace",
+      "source": "archive",
+      "symbol": "ETHUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/indexPriceKlines/ETHUSDT/5m/ETHUSDT-5m-2026-12-13.zip"
+    },
+    {
+      "day": "2026-12-13",
+      "kind": "markPriceKlines",
+      "n": 288,
+      "observed": 1797245199444,
+      "sha": "0f51c3512caebbe752cdcf85c00b4eabcd356ecdd7d0ec72024a10d516c6deae",
+      "source": "archive",
+      "symbol": "ETHUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/markPriceKlines/ETHUSDT/5m/ETHUSDT-5m-2026-12-13.zip"
+    },
+    {
+      "day": "2026-12-12",
+      "kind": "aggTrades",
+      "n": 10504,
+      "observed": 1797245198159,
+      "sha": "bef7ba8c3b23b26dd2165d80f374de982c267e045b82652f72b8354902bf69a2",
+      "source": "archive",
+      "symbol": "XAGUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/aggTrades/XAGUSDT/XAGUSDT-aggTrades-2026-12-12.zip"
+    },
+    {
+      "day": "2026-12-12",
+      "kind": "bookDepth",
+      "n": 34560,
+      "observed": 1797245185505,
+      "sha": "128123d8534812b9931a39f7bfcafa39213cd836ae106eb5215c490f91bb9283",
+      "source": "archive",
+      "symbol": "XAGUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/bookDepth/XAGUSDT/XAGUSDT-bookDepth-2026-12-12.zip"
+    },
+    {
+      "day": "2026-12-12",
+      "kind": "indexPriceKlines",
+      "n": 288,
+      "observed": 1797245180037,
+      "sha": "a5f4be5684da392dfd864a2c022aa8ae9e171a099c11af925add5a52e754b60f",
+      "source": "archive",
+      "symbol": "XAGUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/indexPriceKlines/XAGUSDT/5m/XAGUSDT-5m-2026-12-12.zip"
+    },
+    {
+      "day": "2026-12-12",
+      "kind": "markPriceKlines",
+      "n": 288,
+      "observed": 1797245176962,
+      "sha": "b5a0e80bbc7b5ef38a25fdd5a46d67896772e2f8c9193f08f5aabef0857f4eac",
+      "source": "archive",
+      "symbol": "XAGUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/markPriceKlines/XAGUSDT/5m/XAGUSDT-5m-2026-12-12.zip"
+    },
+    {
+      "day": "2026-12-13",
+      "kind": "aggTrades",
+      "n": 12315,
+      "observed": 1797245223255,
+      "sha": "1f6fa6a8e151030119dad09ddda81f83d30fe728938639d0289304fafe16769d",
+      "source": "archive",
+      "symbol": "XAGUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/aggTrades/XAGUSDT/XAGUSDT-aggTrades-2026-12-13.zip"
+    },
+    {
+      "day": "2026-12-13",
+      "kind": "bookDepth",
+      "n": 34560,
+      "observed": 1797245210450,
+      "sha": "9e7b6472ec3dda5fe961cc74a08c54352531302f067a8972bfeb9df82db347a4",
+      "source": "archive",
+      "symbol": "XAGUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/bookDepth/XAGUSDT/XAGUSDT-bookDepth-2026-12-13.zip"
+    },
+    {
+      "day": "2026-12-13",
+      "kind": "indexPriceKlines",
+      "n": 288,
+      "observed": 1797245204570,
+      "sha": "ff25795400dbd7a1e82d10644ea1e59141a115290bed146b724dca6ec1af9ec4",
+      "source": "archive",
+      "symbol": "XAGUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/indexPriceKlines/XAGUSDT/5m/XAGUSDT-5m-2026-12-13.zip"
+    },
+    {
+      "day": "2026-12-13",
+      "kind": "markPriceKlines",
+      "n": 288,
+      "observed": 1797245201194,
+      "sha": "856cb6ea49db573104bd295aca5497ad4571e86baed9670485b317a6ad74333e",
+      "source": "archive",
+      "symbol": "XAGUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/markPriceKlines/XAGUSDT/5m/XAGUSDT-5m-2026-12-13.zip"
+    },
+    {
+      "day": "2026-12-12",
+      "kind": "aggTrades",
+      "n": 41987,
+      "observed": 1797245196821,
+      "sha": "42b5a0dac3850a5d49db8c0abb8f2d3da597dd420f62843dd8f2fdc6f6dd5215",
+      "source": "archive",
+      "symbol": "XAUUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/aggTrades/XAUUSDT/XAUUSDT-aggTrades-2026-12-12.zip"
+    },
+    {
+      "day": "2026-12-12",
+      "kind": "bookDepth",
+      "n": 34560,
+      "observed": 1797245183930,
+      "sha": "a7ff4a200808259455381f56fdfd903d3849e7144c3f560eda0fee8fe78c9c82",
+      "source": "archive",
+      "symbol": "XAUUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/bookDepth/XAUUSDT/XAUUSDT-bookDepth-2026-12-12.zip"
+    },
+    {
+      "day": "2026-12-12",
+      "kind": "indexPriceKlines",
+      "n": 288,
+      "observed": 1797245178889,
+      "sha": "e27d442a86841c3baa2b823ffd83e2bdae398a0433810ef70a9abb3ead1f17f1",
+      "source": "archive",
+      "symbol": "XAUUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/indexPriceKlines/XAUUSDT/5m/XAUUSDT-5m-2026-12-12.zip"
+    },
+    {
+      "day": "2026-12-12",
+      "kind": "markPriceKlines",
+      "n": 288,
+      "observed": 1797245176196,
+      "sha": "911bfffb78eb467ff57eb20b5399da041ed557151d91d07391a7d38f313b22e5",
+      "source": "archive",
+      "symbol": "XAUUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/markPriceKlines/XAUUSDT/5m/XAUUSDT-5m-2026-12-12.zip"
+    },
+    {
+      "day": "2026-12-13",
+      "kind": "aggTrades",
+      "n": 62586,
+      "observed": 1797245222281,
+      "sha": "8c669a97ae8fa10c38104d3ea0f0d0d16c2886f647eedce51872a82975a57d8c",
+      "source": "archive",
+      "symbol": "XAUUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/aggTrades/XAUUSDT/XAUUSDT-aggTrades-2026-12-13.zip"
+    },
+    {
+      "day": "2026-12-13",
+      "kind": "bookDepth",
+      "n": 34560,
+      "observed": 1797245208889,
+      "sha": "b0d7065b4dbf9b45aa43c1a2e2d3f3a1fb3d76c8bfb2c4aa8395280b7e9d1087",
+      "source": "archive",
+      "symbol": "XAUUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/bookDepth/XAUUSDT/XAUUSDT-bookDepth-2026-12-13.zip"
+    },
+    {
+      "day": "2026-12-13",
+      "kind": "indexPriceKlines",
+      "n": 288,
+      "observed": 1797245203550,
+      "sha": "0ba19356c90eee4f9b0f84d2925e11cc32ee6c080c9d46fc50a8abc563589c54",
+      "source": "archive",
+      "symbol": "XAUUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/indexPriceKlines/XAUUSDT/5m/XAUUSDT-5m-2026-12-13.zip"
+    },
+    {
+      "day": "2026-12-13",
+      "kind": "markPriceKlines",
+      "n": 288,
+      "observed": 1797245200359,
+      "sha": "a19478ad5d7e0a26d1d5ae9f65bee283e05cdff7281d4f6116eeb28d9f12a397",
+      "source": "archive",
+      "symbol": "XAUUSDT",
+      "url": "https://data.binance.vision/data/futures/um/daily/markPriceKlines/XAUUSDT/5m/XAUUSDT-5m-2026-12-13.zip"
+    }
+  ],
+  "fundingRetry": {
+    "day": "2026-12-14",
+    "probes": [
+      {
+        "changed": false,
+        "hi": 1677268800000,
+        "lo": 1676577600000,
+        "marks": 0,
+        "n": 24,
+        "sha": "72bd6759e62f959d43df50fc2aaa00699f908bf05334e8421ea63561a7fc12e8",
+        "symbol": "BTCUSDT"
+      },
+      {
+        "changed": false,
+        "hi": 1677974400000,
+        "lo": 1677283200000,
+        "marks": 0,
+        "n": 24,
+        "sha": "72939b653539a63dc198ab40fed1f12f9074d3dd999ff2158a3710600c60a50a",
+        "symbol": "BTCUSDT"
+      },
+      {
+        "changed": false,
+        "hi": 1683619200000,
+        "lo": 1682928000000,
+        "marks": 0,
+        "n": 24,
+        "sha": "02c04a257548f95aa7622a5fae838e5e5dbadb50e38f9b0e9f1764b07cc4b689",
+        "symbol": "BTCUSDT"
+      },
+      {
+        "changed": false,
+        "hi": 1675152000000,
+        "lo": 1674460800000,
+        "marks": 0,
+        "n": 24,
+        "sha": "2d7bc0fe58b38f68e07b436afd989bec9e56a1489ccb7aff80ae769cf7dcebea",
+        "symbol": "ETHUSDT"
+      },
+      {
+        "changed": false,
+        "hi": 1677268800000,
+        "lo": 1676577600000,
+        "marks": 0,
+        "n": 24,
+        "sha": "a470c34121a8244dae2e189411107b49ac18a133e873857ea84493d1009f15aa",
+        "symbol": "ETHUSDT"
+      },
+      {
+        "changed": false,
+        "hi": 1677974400000,
+        "lo": 1677283200000,
+        "marks": 0,
+        "n": 24,
+        "sha": "89e139d195eac6d602a2cb9caf8bc55bc4cf42c8f6c777dd1e227222b8cb596a",
+        "symbol": "ETHUSDT"
+      },
+      {
+        "changed": false,
+        "hi": 1685030400000,
+        "lo": 1684339200000,
+        "marks": 0,
+        "n": 24,
+        "sha": "51969d9c5af11fa9200cb597b8582c3f5a0317515e1b0614fb32dea5c8bbd9ca",
+        "symbol": "ETHUSDT"
+      }
+    ]
+  },
+  "forward": {
+    "amendments": [
+      {
+        "day": "2026-12-13",
+        "n": 27,
+        "session": "1c9034dd3377555523c3dfe2a8a4d30a9cc5ed404a441f0671b38c7075f1206e",
+        "sources": "a749689762b1fe43b0cc60b55f6723e2bf27be32bdab00d70b5e4ea75eaf1c1e",
+        "tape": "1a39b7953af2542c56269aa47433d6c3357a69adad5f73a745731f37daf1a4e2",
+        "version": "XAG-v1"
+      }
+    ],
+    "at": "2026-12-14T10:58:48.700764+00:00",
+    "family": "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3",
+    "sessions": 4,
+    "trials": [
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "14106d57442db221eca45693e8194c6e64392556933bd3c726bde433263f9cbe",
+        "missed": 0,
+        "next_slot": "2026-12-21T00:03:00+00:00",
+        "settled": 0,
+        "symbol": "BTCUSDT",
+        "tf": "1m"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "bd79aaf11001da5198b2f1820880c0e35e2e2743909db1c3e32ca9b694d5cb62",
+        "missed": 0,
+        "next_slot": "2026-12-21T01:36:00+00:00",
+        "settled": 0,
+        "symbol": "BTCUSDT",
+        "tf": "3m"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "057099a7ad9f9ed1b3c659ad2c973066d214ce556537ae7d13a9a199977e8bd0",
+        "missed": 0,
+        "next_slot": "2026-12-21T11:30:00+00:00",
+        "settled": 0,
+        "symbol": "BTCUSDT",
+        "tf": "30m"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "34a5ac076251ece3386a170610c33f26dd94116d740f59cd954f75e536cfcf56",
+        "missed": 0,
+        "next_slot": "2027-01-27T14:00:00+00:00",
+        "settled": 0,
+        "symbol": "BTCUSDT",
+        "tf": "2h"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "0b9a7bf22b7ca175036350cba3690ae090dd2b1a279b371528bb343b428c6157",
+        "missed": 0,
+        "next_slot": "2027-07-09T12:00:00+00:00",
+        "settled": 0,
+        "symbol": "BTCUSDT",
+        "tf": "6h"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "8a276a68e23def52234ef1e4ba194b00233c37c60d9e9dbf34769247ef2654d2",
+        "missed": 0,
+        "next_slot": "2028-03-16T00:00:00+00:00",
+        "settled": 0,
+        "symbol": "BTCUSDT",
+        "tf": "12h"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "811f6ae6d8a4c6d39087604002a4a1d0a905d82c7479c99010c4313137934c6f",
+        "missed": 0,
+        "next_slot": "2029-07-30T00:00:00+00:00",
+        "settled": 0,
+        "symbol": "BTCUSDT",
+        "tf": "1d"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "6609b84e823725efbb3a052440b97e382c3e88683ab2ba9e962cfd56cc9c4338",
+        "missed": 0,
+        "next_slot": "2026-12-21T00:03:00+00:00",
+        "settled": 0,
+        "symbol": "ETHUSDT",
+        "tf": "1m"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "e9b165c3eac9aa48b87059091d3e75f4333673014c0ca246308d80940f221593",
+        "missed": 0,
+        "next_slot": "2026-12-21T01:36:00+00:00",
+        "settled": 0,
+        "symbol": "ETHUSDT",
+        "tf": "3m"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "cb7cb4d66a2c536e41b8bf3ed78d348cf090a175b4c47533a25410e5e7898022",
+        "missed": 0,
+        "next_slot": "2026-12-21T11:30:00+00:00",
+        "settled": 0,
+        "symbol": "ETHUSDT",
+        "tf": "30m"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "c2397d5680a1d81dd4916bb4a6119b01d4a6b6347f28fe5d3696a2847d821a2a",
+        "missed": 0,
+        "next_slot": "2027-01-27T14:00:00+00:00",
+        "settled": 0,
+        "symbol": "ETHUSDT",
+        "tf": "2h"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "f088c85a787d6874007e1377da97a4a1fa58a0b18943f5cfcc23c0c2ff6c75ef",
+        "missed": 0,
+        "next_slot": "2027-07-09T12:00:00+00:00",
+        "settled": 0,
+        "symbol": "ETHUSDT",
+        "tf": "6h"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "9cb2f154ea22b5a114e29860b266ce6b26050fda6163b7380c7edb7c68973f0b",
+        "missed": 0,
+        "next_slot": "2028-03-16T00:00:00+00:00",
+        "settled": 0,
+        "symbol": "ETHUSDT",
+        "tf": "12h"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "49d64098836c2d54c0d04002f1a584f56427370591927189338b768dd1e21aa9",
+        "missed": 0,
+        "next_slot": "2029-07-30T00:00:00+00:00",
+        "settled": 0,
+        "symbol": "ETHUSDT",
+        "tf": "1d"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "bf7db24e41e7043bc65da2ea1be9a90d1d14615c112b4775152ff2184d70bb9f",
+        "missed": 0,
+        "next_slot": "2026-12-21T00:03:00+00:00",
+        "settled": 0,
+        "symbol": "XAUUSDT",
+        "tf": "1m"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "08ca3d2b45abd02376170152b1690d716c1f0c122630b5f4141d998f9c6aae02",
+        "missed": 0,
+        "next_slot": "2026-12-21T01:36:00+00:00",
+        "settled": 0,
+        "symbol": "XAUUSDT",
+        "tf": "3m"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "ce635ec0b4703294cc388afd57524c46f42f97cfeb9e8fad050f5a03524de1e2",
+        "missed": 0,
+        "next_slot": "2026-12-21T11:30:00+00:00",
+        "settled": 0,
+        "symbol": "XAUUSDT",
+        "tf": "30m"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "0edaa8711d2250463083781a34a9812822ec53eefc0c90bbbd167835c3fb1fe1",
+        "missed": 0,
+        "next_slot": "2026-12-22T23:00:00+00:00",
+        "settled": 0,
+        "symbol": "XAUUSDT",
+        "tf": "1h"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "a8351360d39985e4ea66580f7497ec4ba65231903ba2dcd8792d4fc176bd1eb0",
+        "missed": 0,
+        "next_slot": "2027-01-27T14:00:00+00:00",
+        "settled": 0,
+        "symbol": "XAUUSDT",
+        "tf": "2h"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "0cd02d6518ef7b9407574fec23462ea72f0b64f17ddd276764c23e867409bcdf",
+        "missed": 0,
+        "next_slot": "2027-04-17T00:00:00+00:00",
+        "settled": 0,
+        "symbol": "XAUUSDT",
+        "tf": "4h"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "e3f61168ea71e9bb34a53c5aec1e9f329a7760475967d0b0476d5966b726285e",
+        "missed": 0,
+        "next_slot": "2027-07-09T12:00:00+00:00",
+        "settled": 0,
+        "symbol": "XAUUSDT",
+        "tf": "6h"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "99b1a1d6ddeeeb57b85a72656cd979a0c8487792e2d76414e8aa28ef242e400b",
+        "missed": 0,
+        "next_slot": "2028-03-16T00:00:00+00:00",
+        "settled": 0,
+        "symbol": "XAUUSDT",
+        "tf": "12h"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "3d4e0d2c7da9d8d2133a5f0a1bd780635a35b9e65882bf0dbd2cb9e61afb6a89",
+        "missed": 0,
+        "next_slot": "2029-07-30T00:00:00+00:00",
+        "settled": 0,
+        "symbol": "XAUUSDT",
+        "tf": "1d"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "03eaf078a67a66dbbbc2d7e350e6d7dfd62dff7a27db96cc8eee56ea62d92b24",
+        "missed": 0,
+        "next_slot": "2026-12-21T00:17:00+00:00",
+        "settled": 0,
+        "symbol": "XAGUSDT",
+        "tf": "1m"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "e8508dafc9818b7a063f3e2e954300a018517a960871c9400701414c7a9ce215",
+        "missed": 0,
+        "next_slot": "2026-12-21T00:12:00+00:00",
+        "settled": 0,
+        "symbol": "XAGUSDT",
+        "tf": "3m"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "21d0b37925e0bcd79888b0a44c64f3757bbdb7c3db4296cf01b82586201a4e3a",
+        "missed": 0,
+        "next_slot": "2027-01-03T21:30:00+00:00",
+        "settled": 0,
+        "symbol": "XAGUSDT",
+        "tf": "30m"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "fa05fbf411a14cef3f0e232c8cc3cd499e84f6296c795fee907243e7be46aba7",
+        "missed": 0,
+        "next_slot": "2027-01-25T19:00:00+00:00",
+        "settled": 0,
+        "symbol": "XAGUSDT",
+        "tf": "1h"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "f9ddc9ad93d30474f645c53fe17d7ea19e279cc366611f5ea8b0b7962fe7a75e",
+        "missed": 0,
+        "next_slot": "2027-03-10T14:00:00+00:00",
+        "settled": 0,
+        "symbol": "XAGUSDT",
+        "tf": "2h"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "10fbe808874f1e7b7f1e5cec2f884bbc2ff6cf92276dc14947c99f998876d5a7",
+        "missed": 0,
+        "next_slot": "2027-05-29T00:00:00+00:00",
+        "settled": 0,
+        "symbol": "XAGUSDT",
+        "tf": "4h"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "dcb2c53369433f6d80c5a9dc17871a1b6ff4f8bbd8027a1f7b2a960ab438e5b0",
+        "missed": 0,
+        "next_slot": "2027-08-20T12:00:00+00:00",
+        "settled": 0,
+        "symbol": "XAGUSDT",
+        "tf": "6h"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "fa554e78adfb18fe6ef211e194eeeda9ea04c17f2632369a22521c6fdcfdb21f",
+        "missed": 0,
+        "next_slot": "2028-04-27T00:00:00+00:00",
+        "settled": 0,
+        "symbol": "XAGUSDT",
+        "tf": "12h"
+      },
+      {
+        "blocked": {},
+        "captured": 0,
+        "id": "a66e6c8d76c94b38b98de106d1032cf751c33ee7875898724d29e094e5292dba",
+        "missed": 0,
+        "next_slot": "2029-09-10T00:00:00+00:00",
+        "settled": 0,
+        "symbol": "XAGUSDT",
+        "tf": "1d"
+      }
+    ]
+  },
+  "coverage": {
+    "BTCUSDT/12h": {
+      "bars": 4,
+      "funding": 6,
+      "gaps": [],
+      "hash": "b82d2e9cd8ac48ef6cd68ecc2bcd53ce18e5088810e52fdcf9ca79126f86ce8f",
+      "oi": 576,
+      "total": 5306,
+      "cumulativeN": {
+        "long": 104,
+        "short": 102
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "BTCUSDT/15m": {
+      "bars": 192,
+      "funding": 6,
+      "gaps": [],
+      "hash": "f44f47f74748fefa1d5185640fa3450c72c36f02fec7a7938e8c3e567fb2e14b",
+      "oi": 576,
+      "total": 254688,
+      "cumulativeN": {
+        "long": 49,
+        "short": 52
+      },
+      "extensionN": {
+        "long": 1,
+        "short": 0
+      }
+    },
+    "BTCUSDT/1d": {
+      "bars": 2,
+      "funding": 6,
+      "gaps": [],
+      "hash": "fa311f38514bf398bc26cad3ed19cd4967130c7fd86bc409cd566cb343bf883a",
+      "oi": 576,
+      "total": 2653,
+      "cumulativeN": {
+        "long": 52,
+        "short": 51
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "BTCUSDT/1h": {
+      "bars": 48,
+      "funding": 6,
+      "gaps": [],
+      "hash": "f0647ad38a7c5b4b614549fbffa748c1181c0ab13dec524c9df33e4d9d2a907c",
+      "oi": 576,
+      "total": 63672,
+      "cumulativeN": {
+        "long": 97,
+        "short": 88
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "BTCUSDT/1m": {
+      "bars": 2880,
+      "funding": 6,
+      "gaps": [],
+      "hash": "1fb14b608d8ece368c0597544e60e4aac48c7de23a7a7fada0436777b2556ffb",
+      "oi": 576,
+      "total": 61920,
+      "cumulativeN": {
+        "long": 7,
+        "short": 8
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "BTCUSDT/2h": {
+      "bars": 24,
+      "funding": 6,
+      "gaps": [],
+      "hash": "5a8ccd8cfbb1d14b6964d7a6552202642f66ea5a3cd60d8183fad19a69d08531",
+      "oi": 576,
+      "total": 31836,
+      "cumulativeN": {
+        "long": 91,
+        "short": 88
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "BTCUSDT/30m": {
+      "bars": 96,
+      "funding": 6,
+      "gaps": [],
+      "hash": "834f7e7c21cb3cb9f284191d181c6b00bdaefbeb4beaeb1604365a5295f27919",
+      "oi": 576,
+      "total": 127344,
+      "cumulativeN": {
+        "long": 89,
+        "short": 74
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "BTCUSDT/3m": {
+      "bars": 960,
+      "funding": 6,
+      "gaps": [],
+      "hash": "649d48b9e954d1331dfd263279df43c737ab1999e6b088980eb75f5354f92c33",
+      "oi": 576,
+      "total": 20640,
+      "cumulativeN": {
+        "long": 15,
+        "short": 15
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "BTCUSDT/4h": {
+      "bars": 12,
+      "funding": 6,
+      "gaps": [],
+      "hash": "a4d053e4a6ed3ae1fd6310f8366a7723c7e2ce5e5c864124c43c7ddd11cce080",
+      "oi": 576,
+      "total": 15918,
+      "cumulativeN": {
+        "long": 105,
+        "short": 105
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "BTCUSDT/5m": {
+      "bars": 576,
+      "funding": 6,
+      "gaps": [],
+      "hash": "d408c2ff4e0ef43433a74882ca424fda785f313af9bfa0511896a3ab37a5938a",
+      "oi": 576,
+      "total": 764064,
+      "cumulativeN": {
+        "long": 31,
+        "short": 35
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "BTCUSDT/6h": {
+      "bars": 8,
+      "funding": 6,
+      "gaps": [],
+      "hash": "5742f825a53bf95ba4a6be7108c0e330751b49ca6411c10d9767e0a67b2bbd8f",
+      "oi": 576,
+      "total": 10612,
+      "cumulativeN": {
+        "long": 105,
+        "short": 104
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "ETHUSDT/12h": {
+      "bars": 4,
+      "funding": 6,
+      "gaps": [],
+      "hash": "2a9bb7b4caffb276f0ddf42f1ab4611f027b70e80682102e403928274852e01c",
+      "oi": 576,
+      "total": 5146,
+      "cumulativeN": {
+        "long": 102,
+        "short": 102
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "ETHUSDT/15m": {
+      "bars": 192,
+      "funding": 6,
+      "gaps": [],
+      "hash": "dc0be022043b13188578d39b435cd2c693623db3da5d4680b17a74e2f2bbf431",
+      "oi": 576,
+      "total": 247008,
+      "cumulativeN": {
+        "long": 129,
+        "short": 131
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "ETHUSDT/1d": {
+      "bars": 2,
+      "funding": 6,
+      "gaps": [],
+      "hash": "1924b1fd386ee86c3a4843969f8ae42d5c03a23a2bb974e656db92b2d2a813f7",
+      "oi": 576,
+      "total": 2573,
+      "cumulativeN": {
+        "long": 51,
+        "short": 51
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "ETHUSDT/1h": {
+      "bars": 48,
+      "funding": 6,
+      "gaps": [],
+      "hash": "fd7e37cd8973dfeb41b31cf4f7dd9bd5871b0cd50cbf4188cb3fdf69e8c7cddf",
+      "oi": 576,
+      "total": 61752,
+      "cumulativeN": {
+        "long": 119,
+        "short": 129
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "ETHUSDT/1m": {
+      "bars": 2880,
+      "funding": 6,
+      "gaps": [],
+      "hash": "93afa74c5fbb7115a791a36260da32814f89416049e0e0d4118df1d53a0c10e1",
+      "oi": 576,
+      "total": 61920,
+      "cumulativeN": {
+        "long": 2,
+        "short": 5
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "ETHUSDT/2h": {
+      "bars": 24,
+      "funding": 6,
+      "gaps": [],
+      "hash": "49a5755cf7c06ad4d4a7e525f7c1c302f9c73d4a9da751dc9c1925d0eccae5a4",
+      "oi": 576,
+      "total": 30876,
+      "cumulativeN": {
+        "long": 97,
+        "short": 100
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "ETHUSDT/30m": {
+      "bars": 96,
+      "funding": 6,
+      "gaps": [],
+      "hash": "1e4f56227c7acf3c9309cf586b603805f39cfa5658acc116be36b8e2eb94655c",
+      "oi": 576,
+      "total": 123504,
+      "cumulativeN": {
+        "long": 154,
+        "short": 153
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "ETHUSDT/3m": {
+      "bars": 960,
+      "funding": 6,
+      "gaps": [],
+      "hash": "91fcb37dd11f57054cb48c535adeb108b3d10876af7105d7976df241e5a29981",
+      "oi": 576,
+      "total": 20640,
+      "cumulativeN": {
+        "long": 15,
+        "short": 12
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "ETHUSDT/4h": {
+      "bars": 12,
+      "funding": 6,
+      "gaps": [],
+      "hash": "36044b483f97147e9c731deeb155379bb62e1e6af871f7a6338126e04161ea51",
+      "oi": 576,
+      "total": 15438,
+      "cumulativeN": {
+        "long": 104,
+        "short": 104
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "ETHUSDT/5m": {
+      "bars": 576,
+      "funding": 6,
+      "gaps": [],
+      "hash": "d45ad6c6f67fdf7f4dfd75fad2355aa7408dc444b6d707a6d3fd4fcc29962cbd",
+      "oi": 576,
+      "total": 741024,
+      "cumulativeN": {
+        "long": 70,
+        "short": 65
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "ETHUSDT/6h": {
+      "bars": 8,
+      "funding": 6,
+      "gaps": [],
+      "hash": "e68460bb6c4776d372042e1b2aff184514207d210386cfca62264a84d5dbffa9",
+      "oi": 576,
+      "total": 10292,
+      "cumulativeN": {
+        "long": 105,
+        "short": 105
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "XAGUSDT/12h": {
+      "bars": 2,
+      "funding": 12,
+      "gaps": [
+        "2026-12-12"
+      ],
+      "hash": "c900aa9e8534a009ce6a764fa8e89b3125b66aceb8b56add0fddf5ce883ade43",
+      "oi": 576,
+      "total": 676,
+      "cumulativeN": {
+        "long": 11,
+        "short": 11
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "XAGUSDT/15m": {
+      "bars": 96,
+      "funding": 12,
+      "gaps": [
+        "2026-12-12"
+      ],
+      "hash": "737218b6e3b6d5c8ecb821979270f0beeb49ca1f0742b2d0e0b332f5ce83ce12",
+      "oi": 576,
+      "total": 32448,
+      "cumulativeN": {
+        "long": 118,
+        "short": 110
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "XAGUSDT/1d": {
+      "bars": 1,
+      "funding": 12,
+      "gaps": [
+        "2026-12-12"
+      ],
+      "hash": "8bcd126fb2defb8710682907a73b27940e7fef0a314ff44982d64747c19cfedd",
+      "oi": 576,
+      "total": 338,
+      "cumulativeN": {
+        "long": 5,
+        "short": 5
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "XAGUSDT/1h": {
+      "bars": 24,
+      "funding": 12,
+      "gaps": [
+        "2026-12-12"
+      ],
+      "hash": "0ba376ae55eb575df1fd7b90f602031365dd29209ab2c90d456885ce4720fea1",
+      "oi": 576,
+      "total": 8112,
+      "cumulativeN": {
+        "long": 92,
+        "short": 95
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "XAGUSDT/1m": {
+      "bars": 1440,
+      "funding": 12,
+      "gaps": [
+        "2026-12-12"
+      ],
+      "hash": "772573698d1a673b881a91500c185d7fccd8921f77f02365fa7be02000298aef",
+      "oi": 576,
+      "total": 59040,
+      "cumulativeN": {
+        "long": 1,
+        "short": 1
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "XAGUSDT/2h": {
+      "bars": 12,
+      "funding": 12,
+      "gaps": [
+        "2026-12-12"
+      ],
+      "hash": "10c45699faa70a2357bf70ffa4d47e2ba2347fb9cfdd2894d73ee5ddfd84c11b",
+      "oi": 576,
+      "total": 4056,
+      "cumulativeN": {
+        "long": 68,
+        "short": 62
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "XAGUSDT/30m": {
+      "bars": 48,
+      "funding": 12,
+      "gaps": [
+        "2026-12-12"
+      ],
+      "hash": "086c5909d3cf5e2824d828e23e76d41c52eff3ed3b220a2efed7211a440463af",
+      "oi": 576,
+      "total": 16224,
+      "cumulativeN": {
+        "long": 119,
+        "short": 108
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "XAGUSDT/3m": {
+      "bars": 480,
+      "funding": 12,
+      "gaps": [
+        "2026-12-12"
+      ],
+      "hash": "b4c8770d63a1edb01a6d4efa8212b250384e44ed6b926092e5a22b58e563bcd0",
+      "oi": 576,
+      "total": 18720,
+      "cumulativeN": {
+        "long": 4,
+        "short": 1
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "XAGUSDT/4h": {
+      "bars": 6,
+      "funding": 12,
+      "gaps": [
+        "2026-12-12"
+      ],
+      "hash": "b6f6785d58c36730eabf44f3f77019c8ab2f64a425f7bacfb4f13bce8b0be755",
+      "oi": 576,
+      "total": 2028,
+      "cumulativeN": {
+        "long": 38,
+        "short": 36
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "XAGUSDT/5m": {
+      "bars": 288,
+      "funding": 12,
+      "gaps": [
+        "2026-12-12"
+      ],
+      "hash": "b0c64a7e5e0158c94467c1c318952d5668f0114c7349f37ba4e335916f0faede",
+      "oi": 576,
+      "total": 97344,
+      "cumulativeN": {
+        "long": 75,
+        "short": 77
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "XAGUSDT/6h": {
+      "bars": 4,
+      "funding": 12,
+      "gaps": [
+        "2026-12-12"
+      ],
+      "hash": "0e956707468c2602263f328d42e8dfc42449c6e1f17ac6660e2607b7e8dee7c5",
+      "oi": 576,
+      "total": 1352,
+      "cumulativeN": {
+        "long": 24,
+        "short": 26
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "XAUUSDT/12h": {
+      "bars": 4,
+      "funding": 12,
+      "gaps": [],
+      "hash": "1d21abeff3a39a126951326c4fdd21141945ea7591a9d1ec277bdf206a37194f",
+      "oi": 576,
+      "total": 694,
+      "cumulativeN": {
+        "long": 13,
+        "short": 13
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "XAUUSDT/15m": {
+      "bars": 192,
+      "funding": 12,
+      "gaps": [],
+      "hash": "7cd58cf08c2a82efd84bd996871b0712c11191f0d31dda4d5504ae14f1b91f25",
+      "oi": 576,
+      "total": 33312,
+      "cumulativeN": {
+        "long": 10,
+        "short": 12
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "XAUUSDT/1d": {
+      "bars": 2,
+      "funding": 12,
+      "gaps": [],
+      "hash": "8b4287b2d6f125257d44247d7a3c97611ed9bd2e431db6bcd422291215d32ffa",
+      "oi": 576,
+      "total": 347,
+      "cumulativeN": {
+        "long": 6,
+        "short": 6
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "XAUUSDT/1h": {
+      "bars": 48,
+      "funding": 12,
+      "gaps": [],
+      "hash": "34e2d72072beba573578476ad6af8f2b156b3df0da3f72f960bc47bf2cd776ba",
+      "oi": 576,
+      "total": 8328,
+      "cumulativeN": {
+        "long": 21,
+        "short": 18
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "XAUUSDT/1m": {
+      "bars": 2880,
+      "funding": 12,
+      "gaps": [],
+      "hash": "b2beb4792b75cee0cc72e284e9f21a2cc594c56f9f241c32c6dc2db110b89e9a",
+      "oi": 576,
+      "total": 61920,
+      "cumulativeN": {
+        "long": 0,
+        "short": 0
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "XAUUSDT/2h": {
+      "bars": 24,
+      "funding": 12,
+      "gaps": [],
+      "hash": "916cbca3adf09ce4e572909ca8cf8dc572f990197e2a46aab452915046817d55",
+      "oi": 576,
+      "total": 4164,
+      "cumulativeN": {
+        "long": 30,
+        "short": 28
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "XAUUSDT/30m": {
+      "bars": 96,
+      "funding": 12,
+      "gaps": [],
+      "hash": "14257eaf9b49650dfc3dda577e392705da068d8d20a9ec1c9071f6d80700bbe7",
+      "oi": 576,
+      "total": 16656,
+      "cumulativeN": {
+        "long": 18,
+        "short": 19
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "XAUUSDT/3m": {
+      "bars": 960,
+      "funding": 12,
+      "gaps": [],
+      "hash": "7a0e50dee00e95ae0b397b626e85f82ade924bf61e79edbc0763c044c5597cb1",
+      "oi": 576,
+      "total": 20640,
+      "cumulativeN": {
+        "long": 0,
+        "short": 0
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "XAUUSDT/4h": {
+      "bars": 12,
+      "funding": 12,
+      "gaps": [],
+      "hash": "bb94b4f55124b86a212db1ff817fe5470e72171749213a4f0436c308a6c378d7",
+      "oi": 576,
+      "total": 2082,
+      "cumulativeN": {
+        "long": 29,
+        "short": 25
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "XAUUSDT/5m": {
+      "bars": 576,
+      "funding": 12,
+      "gaps": [],
+      "hash": "e00c8740b28b4b243a1c6a7bdd1b8fd15c6437789f7e2ab21e56b3d2f59eee03",
+      "oi": 576,
+      "total": 99936,
+      "cumulativeN": {
+        "long": 8,
+        "short": 8
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    },
+    "XAUUSDT/6h": {
+      "bars": 8,
+      "funding": 12,
+      "gaps": [],
+      "hash": "370eb7b3a8bcb32957a4047568585a4eb265bb3b863dabace40d8ff96129f441",
+      "oi": 576,
+      "total": 1388,
+      "cumulativeN": {
+        "long": 26,
+        "short": 23
+      },
+      "extensionN": {
+        "long": 0,
+        "short": 0
+      }
+    }
+  },
+  "resolved": {
+    "BTCUSDT/15m": {
+      "long": {
+        "avgLoss": -1.1383144193645172,
+        "avgWin": null,
+        "belowPeak": 1.1383144193645172,
+        "comparable": 1,
+        "drawdown": 1.1383144193645172,
+        "entryMove": 0.11682859541801721,
+        "excluded": {
+          "costOrStop": 2
+        },
+        "losses": 1,
+        "mae": 1.118867698212784,
+        "meanCost": 0.1384427491903555,
+        "meanNet": -1.1383144193645172,
+        "mfe": 0.19803286553916,
+        "n": 1,
+        "regimes": {
+          "OI falling": {
+            "meanNet": -1.1383144193645172,
+            "n": 1
+          },
+          "aligned": {
+            "meanNet": -1.1383144193645172,
+            "n": 1
+          },
+          "basis nonpositive": {
+            "meanNet": -1.1383144193645172,
+            "n": 1
+          },
+          "depth bid heavy": {
+            "meanNet": -1.1383144193645172,
+            "n": 1
+          },
+          "higher up": {
+            "meanNet": -1.1383144193645172,
+            "n": 1
+          },
+          "takers buy": {
+            "meanNet": -1.1383144193645172,
+            "n": 1
+          }
+        },
+        "stopATR": 5.319629531091353,
+        "wins": 0
+      }
+    }
+  },
+  "browser": "scripts/e2e/analyze-matrix.mjs --perps, before final diagnostics refresh. All 88 side estimates checked equal after refresh.",
+  "matrix": [
+    {
+      "symbol": "XAU/USDT:USDT",
+      "tf": "3m",
+      "tier": "No trade",
+      "codes": [
+        "COST_DOMINATED",
+        "COST"
+      ],
+      "asOf": 1797245460000,
+      "hash": "798be769933d79d8a154de0f83561184f0b0fed049d9308de471f4531d42c289",
+      "n": 1000,
+      "observed": 1797245651427,
+      "start": 1797065640000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "XAU/USDT:USDT",
+      "tf": "30m",
+      "tier": "No trade",
+      "codes": [
+        "COST_DOMINATED",
+        "RISK",
+        "COST"
+      ],
+      "asOf": 1797242400000,
+      "hash": "a7400f8d5252506e3363df06c91660a944935c5ea881d5b6c7bd31a92c7c9bb4",
+      "n": 1000,
+      "observed": 1797245655919,
+      "start": 1795444200000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "XAU/USDT:USDT",
+      "tf": "2h",
+      "tier": "No trade",
+      "codes": [
+        "TIMEFRAME",
+        "COST",
+        "RISK"
+      ],
+      "asOf": 1797235200000,
+      "hash": "a70ca21454155f0a5c351b7318f4913dbe6a163ae6392e12d48985c723bb72f9",
+      "n": 521,
+      "observed": 1797245659583,
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "XAU/USDT:USDT",
+      "tf": "6h",
+      "tier": "No trade",
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "asOf": 1797206400000,
+      "hash": "df83f20fddd800ebabf40b581278d87d13155aa0a12115ea40f811255e8a13ce",
+      "n": 173,
+      "observed": 1797245663107,
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "XAU/USDT:USDT",
+      "tf": "12h",
+      "tier": "No trade",
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "asOf": 1797163200000,
+      "hash": "d8c936912f8dcc1d2d708c017894b1236b4760b89dcba8c18f760ec4b7ad79c2",
+      "n": 86,
+      "observed": 1797245666501,
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "XAU/USDT:USDT",
+      "tf": "1m",
+      "tier": "No trade",
+      "codes": [
+        "COST_DOMINATED",
+        "COST"
+      ],
+      "asOf": 1797245580000,
+      "hash": "0d8c30fcd78106f8ccb19d664382da45a7bf6f3083e529d797efff96b2bf9d83",
+      "n": 1000,
+      "observed": 1797245669937,
+      "start": 1797185640000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "XAU/USDT:USDT",
+      "tf": "5m",
+      "tier": "No trade",
+      "codes": [
+        "COST_DOMINATED",
+        "COST"
+      ],
+      "asOf": 1797245100000,
+      "hash": "2f369fdb881b9b25bd862d8f17e4c3fcf2fd8b70f0b38512f0192f8614a61ca3",
+      "n": 1000,
+      "observed": 1797245673685,
+      "start": 1796945400000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "XAU/USDT:USDT",
+      "tf": "15m",
+      "tier": "No trade",
+      "codes": [
+        "COST_DOMINATED",
+        "COST"
+      ],
+      "asOf": 1797244200000,
+      "hash": "28a01be81e70b915e7a4dc36b65a26750e50c7acdf4fb4ad39af26ae878b6e8f",
+      "n": 1000,
+      "observed": 1797245677169,
+      "start": 1796345100000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "XAU/USDT:USDT",
+      "tf": "1h",
+      "tier": "No trade",
+      "codes": [
+        "COST_DOMINATED",
+        "COST",
+        "RISK"
+      ],
+      "asOf": 1797238800000,
+      "hash": "e02dd7c759408a701dfdf241ecb376fdd610e9532aef3224d98c165a1dbf056a",
+      "n": 1000,
+      "observed": 1797245680470,
+      "start": 1793642400000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "XAU/USDT:USDT",
+      "tf": "4h",
+      "tier": "Plan available (unvalidated, discretionary)",
+      "codes": [],
+      "asOf": 1797220800000,
+      "hash": "a8fe8bd8e53d41dd37605fe73052694298d0749716a59fd59a1fdae09d240c4c",
+      "n": 260,
+      "observed": 1797245683841,
+      "start": 1793491200000,
+      "side": "long",
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba",
+      "lower": -0.8535330674475636
+    },
+    {
+      "symbol": "XAU/USDT:USDT",
+      "tf": "1d",
+      "tier": "Plan available (unvalidated, discretionary)",
+      "codes": [],
+      "asOf": 1797120000000,
+      "hash": "4102d7df71a14a62ec683352d94bda046807f56f7353b2f20984587391b537fb",
+      "n": 43,
+      "observed": 1797245687121,
+      "start": 1793491200000,
+      "side": "short",
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba",
+      "lower": -0.6332250620830403
+    },
+    {
+      "symbol": "XAG/USDT:USDT",
+      "tf": "3m",
+      "tier": "No trade",
+      "codes": [
+        "COST_DOMINATED",
+        "COST"
+      ],
+      "asOf": 1797245460000,
+      "hash": "15e95816a8a5bbeb98b7dd0f955cdffa8ea17de3afac82e430de35787e6785c2",
+      "n": 1000,
+      "observed": 1797245691219,
+      "start": 1797065640000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "XAG/USDT:USDT",
+      "tf": "30m",
+      "tier": "No trade",
+      "codes": [
+        "COST_DOMINATED"
+      ],
+      "asOf": 1797242400000,
+      "hash": "685dfd55c327dbe7dedaa03e407c373206d200950544e36e29bf68ee422dd36e",
+      "n": 1000,
+      "observed": 1797245694886,
+      "start": 1795444200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "XAG/USDT:USDT",
+      "tf": "2h",
+      "tier": "No trade",
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "asOf": 1797235200000,
+      "hash": "a9ecdea8c4410e520baa81cca6357722b18347ecdabf4be8c349c2304c5be726",
+      "n": 521,
+      "observed": 1797245698886,
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "XAG/USDT:USDT",
+      "tf": "6h",
+      "tier": "No trade",
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "asOf": 1797206400000,
+      "hash": "2c02aec15373959d65dd51061cb5ef16fbab94fda5c3ac7563f7f97371730099",
+      "n": 173,
+      "observed": 1797245702503,
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "XAG/USDT:USDT",
+      "tf": "12h",
+      "tier": "No trade",
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "asOf": 1797163200000,
+      "hash": "eabce4c005cbb237991072cc8ab0673c04d43b335bc0c2f6cf64e0db244e2f38",
+      "n": 86,
+      "observed": 1797245705754,
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "XAG/USDT:USDT",
+      "tf": "1m",
+      "tier": "No trade",
+      "codes": [
+        "COST_DOMINATED",
+        "COST"
+      ],
+      "asOf": 1797245640000,
+      "hash": "397bbc91f9964cefcb90d644ebc12c0d8ffc2dcc19541a5e1ce1ce241f8f2430",
+      "n": 1000,
+      "observed": 1797245709401,
+      "start": 1797185700000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "XAG/USDT:USDT",
+      "tf": "5m",
+      "tier": "No trade",
+      "codes": [
+        "COST_DOMINATED",
+        "COST"
+      ],
+      "asOf": 1797245400000,
+      "hash": "b757c0ac7171084681bc757dcaef2375933e6ffa404bf09e4f0266829b586770",
+      "n": 1000,
+      "observed": 1797245713307,
+      "start": 1796945700000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "XAG/USDT:USDT",
+      "tf": "15m",
+      "tier": "No trade",
+      "codes": [
+        "COST_DOMINATED",
+        "COST"
+      ],
+      "asOf": 1797244200000,
+      "hash": "eb18f80eab3729249d4dc02c56cefcea4f1a71616775d1779da5f75dae13fca7",
+      "n": 1000,
+      "observed": 1797245716770,
+      "start": 1796345100000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "XAG/USDT:USDT",
+      "tf": "1h",
+      "tier": "No trade",
+      "codes": [
+        "COST_DOMINATED"
+      ],
+      "asOf": 1797238800000,
+      "hash": "423c2e7650b98e80940d2ac87c258195f3d349dfe94dbb28f9cc5eeb71235c38",
+      "n": 1000,
+      "observed": 1797245720318,
+      "start": 1793642400000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "XAG/USDT:USDT",
+      "tf": "4h",
+      "tier": "Plan available (unvalidated, discretionary)",
+      "codes": [],
+      "asOf": 1797220800000,
+      "hash": "3c39e2af39faa826abbcb19ebc96ba362ff71ba002cbc9a92f0ff1cffb6ef03f",
+      "n": 260,
+      "observed": 1797245723754,
+      "start": 1793491200000,
+      "side": "short",
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba",
+      "lower": -0.47536715985173683
+    },
+    {
+      "symbol": "XAG/USDT:USDT",
+      "tf": "1d",
+      "tier": "Plan available (unvalidated, discretionary)",
+      "codes": [],
+      "asOf": 1797120000000,
+      "hash": "cf7398a5af9f6cdff4dcffa3d282a52b30441c47060b34d3f51d7d3a78a8ed32",
+      "n": 43,
+      "observed": 1797245727137,
+      "start": 1793491200000,
+      "side": "long",
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba",
+      "lower": -0.9135050482228334
+    },
+    {
+      "symbol": "BTC/USDT:USDT",
+      "tf": "3m",
+      "tier": "No trade",
+      "codes": [
+        "TIMEFRAME",
+        "COST"
+      ],
+      "asOf": 1797245460000,
+      "hash": "440ede9f80132254878bb75b25e979e662bc807cffb54651416fbfe38ccebab8",
+      "n": 1000,
+      "observed": 1797245732253,
+      "start": 1797065640000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "BTC/USDT:USDT",
+      "tf": "30m",
+      "tier": "No trade",
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "asOf": 1797242400000,
+      "hash": "719b18f2c848451fbe0eb52f285bdde217afed97f34afb20722e90d5d2f31faf",
+      "n": 1000,
+      "observed": 1797245735755,
+      "start": 1795444200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "BTC/USDT:USDT",
+      "tf": "2h",
+      "tier": "No trade",
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "asOf": 1797235200000,
+      "hash": "02a453e4b066e888a1e338a4c54c07efb4c27ff3a2a86d203b34418b1bee6393",
+      "n": 521,
+      "observed": 1797245738420,
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "BTC/USDT:USDT",
+      "tf": "6h",
+      "tier": "No trade",
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "asOf": 1797206400000,
+      "hash": "c8ff78a047493aef97caf2a3a1135dc97bedcc4b40bc6e013c9725afa3d77b7a",
+      "n": 173,
+      "observed": 1797245741770,
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "BTC/USDT:USDT",
+      "tf": "12h",
+      "tier": "No trade",
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "asOf": 1797163200000,
+      "hash": "c476327e8f8a0ef5641014cc0c3febd3cfc728bb9168f4b773a153f70e8bf972",
+      "n": 86,
+      "observed": 1797245744856,
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "BTC/USDT:USDT",
+      "tf": "1m",
+      "tier": "No trade",
+      "codes": [
+        "TIMEFRAME",
+        "COST"
+      ],
+      "asOf": 1797245640000,
+      "hash": "c58c759362097d4ac294a6889e70851beb68631f6bda74d42837d4f131e840c8",
+      "n": 1000,
+      "observed": 1797245748772,
+      "start": 1797185700000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "BTC/USDT:USDT",
+      "tf": "5m",
+      "tier": "No trade",
+      "codes": [
+        "COST_DOMINATED",
+        "COST"
+      ],
+      "asOf": 1797245400000,
+      "hash": "52781df6f5c389813b52f5a876174a9ec28bb1db642ee7918497131cc1598520",
+      "n": 1000,
+      "observed": 1797245752153,
+      "start": 1796945700000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "BTC/USDT:USDT",
+      "tf": "15m",
+      "tier": "No trade",
+      "codes": [
+        "COST_DOMINATED",
+        "COST"
+      ],
+      "asOf": 1797244200000,
+      "hash": "c1b5eae7bf821f30ad9682b8d135c2282390255d25355edbbb33725ea3d6b48b",
+      "n": 1000,
+      "observed": 1797245755288,
+      "start": 1796345100000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "BTC/USDT:USDT",
+      "tf": "1h",
+      "tier": "Plan available (unvalidated, discretionary)",
+      "codes": [],
+      "asOf": 1797238800000,
+      "hash": "0831f76b715ad19d2cf687a4430318062fe7599fc906fa20741343efa9bba781",
+      "n": 1000,
+      "observed": 1797245758203,
+      "start": 1793642400000,
+      "side": "short",
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba",
+      "lower": -0.22206298172280312
+    },
+    {
+      "symbol": "BTC/USDT:USDT",
+      "tf": "4h",
+      "tier": "Plan available (unvalidated, discretionary)",
+      "codes": [],
+      "asOf": 1797220800000,
+      "hash": "4bdbd58460b7c68da9342c3f7ba326218e96d27468166efa6ee744414f37d288",
+      "n": 260,
+      "observed": 1797245761004,
+      "start": 1793491200000,
+      "side": "short",
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba",
+      "lower": -0.29125581870844747
+    },
+    {
+      "symbol": "BTC/USDT:USDT",
+      "tf": "1d",
+      "tier": "Plan available (unvalidated, discretionary)",
+      "codes": [],
+      "asOf": 1797120000000,
+      "hash": "47155e91fb9b7108399d32718d10bbcf33e42eaa1df4bbe7bc8cae633ad9a48c",
+      "n": 43,
+      "observed": 1797245764590,
+      "start": 1793491200000,
+      "side": "short",
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba",
+      "lower": -0.33994202591669953
+    },
+    {
+      "symbol": "ETH/USDT:USDT",
+      "tf": "3m",
+      "tier": "No trade",
+      "codes": [
+        "TIMEFRAME",
+        "COST"
+      ],
+      "asOf": 1797245460000,
+      "hash": "49a6c8e7864144a00390eea3787defe13108a6d959b3548bb7bcf785452db818",
+      "n": 1000,
+      "observed": 1797245769957,
+      "start": 1797065640000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "ETH/USDT:USDT",
+      "tf": "30m",
+      "tier": "No trade",
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "asOf": 1797242400000,
+      "hash": "23e4c242350a976ce0e7b2a3403d6d07f6c54493d7981aae17ced476e51bb4e3",
+      "n": 1000,
+      "observed": 1797245774036,
+      "start": 1795444200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "ETH/USDT:USDT",
+      "tf": "2h",
+      "tier": "No trade",
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "asOf": 1797235200000,
+      "hash": "1e6f6941c539d41ca5f6e03b07f715a8f6565381f641ab08fcca50dee633b902",
+      "n": 521,
+      "observed": 1797245777404,
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "ETH/USDT:USDT",
+      "tf": "6h",
+      "tier": "No trade",
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "asOf": 1797206400000,
+      "hash": "b82bc9b521b45f1518003d13aa4e3668cfe14dbac1738c612c3e4d3df13d5024",
+      "n": 173,
+      "observed": 1797245780471,
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "ETH/USDT:USDT",
+      "tf": "12h",
+      "tier": "No trade",
+      "codes": [
+        "TIMEFRAME"
+      ],
+      "asOf": 1797163200000,
+      "hash": "ff097a9357f993470b89ecfe2a932b4d1f030a4de26e426425a14e6311d1143e",
+      "n": 86,
+      "observed": 1797245783765,
+      "start": 1793491200000,
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "ETH/USDT:USDT",
+      "tf": "1m",
+      "tier": "No trade",
+      "codes": [
+        "TIMEFRAME",
+        "COST",
+        "RISK"
+      ],
+      "asOf": 1797245700000,
+      "hash": "acb0bfff9fd5d7c68ff0aa5e3af4b3dafa8b5e4f3ec125ec76a8cfc4cc764ec2",
+      "n": 1000,
+      "observed": 1797245787566,
+      "start": 1797185760000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "ETH/USDT:USDT",
+      "tf": "5m",
+      "tier": "No trade",
+      "codes": [
+        "COST_DOMINATED",
+        "COST"
+      ],
+      "asOf": 1797245400000,
+      "hash": "446512e7c333220b5644d03e66c8f92f8031cf2dd9c565e89fab1bb338a3b4c0",
+      "n": 1000,
+      "observed": 1797245790638,
+      "start": 1796945700000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "ETH/USDT:USDT",
+      "tf": "15m",
+      "tier": "No trade",
+      "codes": [
+        "COST_DOMINATED",
+        "COST"
+      ],
+      "asOf": 1797244200000,
+      "hash": "45ed7e88a3fe8915da1f6f6a2fd653c0202447823af06f6c15940510daf6b7f0",
+      "n": 1000,
+      "observed": 1797245793877,
+      "start": 1796345100000,
+      "strict": [
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Costs above 25%",
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba"
+    },
+    {
+      "symbol": "ETH/USDT:USDT",
+      "tf": "1h",
+      "tier": "Plan available (unvalidated, discretionary)",
+      "codes": [],
+      "asOf": 1797238800000,
+      "hash": "3054fef0a641d2e11bca175d2db07a87bc199e8e67a93dd8bd91a0a013e601fe",
+      "n": 1000,
+      "observed": 1797245796830,
+      "start": 1793642400000,
+      "side": "short",
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba",
+      "lower": -0.3174213491259558
+    },
+    {
+      "symbol": "ETH/USDT:USDT",
+      "tf": "4h",
+      "tier": "Plan available (unvalidated, discretionary)",
+      "codes": [],
+      "asOf": 1797220800000,
+      "hash": "a99a5f1b46562c14b1364812e78f139fb14b267126bd022dcb9c964fa55c066a",
+      "n": 260,
+      "observed": 1797245800204,
+      "start": 1793491200000,
+      "side": "short",
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba",
+      "lower": -0.4159298698300835
+    },
+    {
+      "symbol": "ETH/USDT:USDT",
+      "tf": "1d",
+      "tier": "Plan available (unvalidated, discretionary)",
+      "codes": [],
+      "asOf": 1797120000000,
+      "hash": "8bac22eb8f29e97e6e3857a3b7ac270ba88d9eda32dbc5e9deef532744493a42",
+      "n": 43,
+      "observed": 1797245803421,
+      "start": 1793491200000,
+      "side": "long",
+      "strict": [
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ],
+        [
+          "Stop inside forecast distance",
+          "Calibrated evidence unavailable",
+          "Verified barrier history unavailable",
+          "No qualified paired replay"
+        ]
+      ],
+      "development": "aa3213663d535982ff25779c41be61aabbc389ac404990e54cf089502f6bf389",
+      "report": "b6a7d113638f0276793ed06dca009b2285a2fea7e31bb62d39981e88128c0cdb",
+      "engine": "be455cdb02d3d2ba",
+      "lower": 0.06464993434860171
+    }
+  ]
+}
