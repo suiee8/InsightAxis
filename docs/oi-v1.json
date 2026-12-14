@@ -1,0 +1,28 @@
+{
+  "version": "OI-v1",
+  "start": "2026-11-01",
+  "exclusive": "2026-12-13",
+  "audit": "17b3f359d66ecba305c10103d83e04b6ca2818368b7338f47af2dae758653dc2",
+  "series": {
+    "BTCUSDT": {
+      "n": 12096,
+      "base": "e9ab9b2671317ceb309ca537996ea693597b1a98b03d5610d6fc1e2ef4d99b71",
+      "sha256": "0569ec9507e7caa25c97fcc285dd81f4f6aa8a8abe2f97544c88d7a17912c5b6"
+    },
+    "ETHUSDT": {
+      "n": 12096,
+      "base": "ab22d05f9f658944f1339117115c2285d23c5724dd26b079b3d3c531daca6d85",
+      "sha256": "5ad38973d96e5d143fd95c2eb26c4908d9c548b951361b946dd45dccf5e01630"
+    },
+    "XAUUSDT": {
+      "n": 12096,
+      "base": "3163c53818fbaf506028d68488c0b92341ceae073ecf25befdd2a509a7bd55cb",
+      "sha256": "e39cde570ee91138e82d45d4ac9fab2461834702edb532f51dfeb1bb337a2bb4"
+    },
+    "XAGUSDT": {
+      "n": 12096,
+      "base": "4c433b0113df42cac484a8ff0166c2df1e0abc58dd702bf4d56594372da1ba18",
+      "sha256": "905b67f3ac3b6140fea0518e3b101baae9abbc454017510fb097dc6303e04d75"
+    }
+  }
+}
