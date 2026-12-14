@@ -15,6 +15,7 @@ from insightaxis_api.ledger.automation import (
     encode,
     now,
     put,
+    read,
     sha,
     snapshot,
 )
@@ -36,6 +37,7 @@ class Window:
         self.bars = deque(maxlen=70)
         self.atr = 0
         self.refs = deque(maxlen=50)
+        self.features = deque(maxlen=50)
         self.i = 0
         self.events.clear()
 
@@ -58,6 +60,7 @@ class Window:
                 )
             self.bars.append(bar)
             self.refs.append(self.atr)
+            self.features.append(context_at(doc, self.step, bar[0] + self.step))
             if self.i >= 70 and (self.i - 70) % 49 == 0:
                 for side, sign in (("long", 1), ("short", -1)):
                     self.observe(side, sign)
@@ -135,10 +138,56 @@ class Window:
                     cost,
                     move,
                     distance / ref,
+                    self.features[0],
                 )
             )
             return
         reject["timeout"] += 1
+
+
+def context_at(doc, step, t):
+    """Lag contextual measurements to completed buckets. Never change an entry."""
+    if "1m" not in doc["bars"]:
+        return {}
+    offset = t - doc["bars"]["1m"][0][0]
+    idx = offset // 300000 - 1
+    tags = {}
+    interest = doc.get("oi", [])
+    if idx > 0 and interest:
+        tags["OI"] = (
+            "rising"
+            if interest[idx] > interest[idx - 1]
+            else "falling"
+            if interest[idx] < interest[idx - 1]
+            else "flat"
+        )
+    for minutes in sorted(MINUTES.values()):
+        if minutes * 60000 <= step or minutes * 60000 % step:
+            continue
+        key = next(k for k, m in MINUTES.items() if m == minutes)
+        pos = offset // (minutes * 60000) - 1
+        if pos >= 0 and key not in doc["gaps"] and key in doc["bars"]:
+            higher = doc["bars"][key][pos]
+            tags["higher"] = (
+                "up"
+                if higher[4] > higher[1]
+                else "down"
+                if higher[4] < higher[1]
+                else "flat"
+            )
+        break
+    extras = doc.get("context", {})
+    depth = extras.get("bookDepth", {}).get(str(idx), {})
+    if "-0.2" in depth and "0.2" in depth:
+        tags["depth"] = "bid heavy" if depth["-0.2"] > depth["0.2"] else "ask or equal"
+    tape = extras.get("aggTrades", {}).get(str(offset // 60000 - 1))
+    if tape:
+        tags["takers"] = "buy" if tape[2] * 2 > tape[1] else "sell or equal"
+    mark = extras.get("markPriceKlines", {}).get(str(idx))
+    index = extras.get("indexPriceKlines", {}).get(str(idx))
+    if mark and index:
+        tags["basis"] = "positive" if mark > index else "nonpositive"
+    return tags
 
 
 def mean(rows):
@@ -182,6 +231,8 @@ def diagnostics(rows, rejected):
         peak = max(peak, total)
         dd = max(dd, peak - total)
         groups[r[6]].append(r[3])
+        for kind, label in r[10].items():
+            groups[kind + " " + label].append(r[3])
     return {
         "n": len(rows),
         "comparable": len(net),
@@ -221,6 +272,32 @@ def build(end):
             if not doc:
                 raise ValueError("Missing day")
             receipts.append(sha(encode(doc)))
+            if symbol == "XAGUSDT" and day == START and not doc["oi"]:
+                import json
+
+                from oi_v1 import AUDIT, pinned, recovered
+
+                source = json.loads(pinned(Path("docs/blocker-audit.json"), AUDIT))
+                receipt = source["quarantine"][f"{symbol}/{day}"]
+                doc["oi"] = [x[1] for x in recovered(symbol, day, receipt)]
+                receipts.append(receipt["derived"])
+            doc["context"] = {}
+            for kind in (
+                "markPriceKlines",
+                "indexPriceKlines",
+                "bookDepth",
+                "aggTrades",
+            ):
+                extra = read(ROOT / "context" / symbol / f"{day}-{kind}.json")
+                if extra and extra["source"] == "archive":
+                    if (extra["symbol"], extra["day"], extra["kind"]) != (
+                        symbol,
+                        str(day),
+                        kind,
+                    ):
+                        raise ValueError("Wrong archive identity")
+                    doc["context"][kind] = extra["values"]
+                    receipts.append(sha(encode(extra)))
             funding_n += len(doc["events"])
             oi_n += len(doc["oi"])
             for tf, w in windows.items():
@@ -286,6 +363,9 @@ def publish(folder, doc):
         raise ValueError("Invalid update time")
     if (
         old
+        and old[2] == "current"
+        and old[0].get("metrics") == doc.get("metrics")
+        and old[0].get("coverage") == doc.get("coverage")
         and old[0]["cutoff"] == doc["cutoff"]
         and old[0]["cells"] == doc["cells"]
         and old[0]["generator"] == doc["generator"]

@@ -140,6 +140,18 @@ def backup(today):
         tmp.replace(path)
         for old in sorted(folder.glob("????-??-??.sqlite"))[:-3]:
             old.unlink()
+    metadata = folder / f"{today}.json"
+    if not metadata.exists():
+        files = [
+            OLD / "last-collection.json",
+            OLD / "progress.json",
+            ROOT / "forward.json",
+            ROOT / "current.json",
+            ROOT / "history.json",
+        ]
+        put(metadata, {f.name: json.loads(f.read_bytes()) for f in files if f.exists()})
+        for expired in sorted(folder.glob("????-??-??.json"))[:-3]:
+            expired.unlink()
 
 
 def reconcile(today, info):
@@ -289,8 +301,13 @@ def batch():
             hourly(status)
         except (OSError, ValueError, sqlite3.Error) as exc:
             status["problems"].append("Hourly check " + type(exc).__name__)
+    snap = snapshot(ROOT, now())
     if not status["backlog"] and (
-        force or status.get("day") != str(today) or not snapshot(ROOT, now())
+        force
+        or status.get("day") != str(today)
+        or not snap
+        or snap[2] != "current"
+        or status.get("publishedContext") != status.get("context", {})
     ):
         from phase28_learning import build, publish
 
@@ -298,7 +315,11 @@ def batch():
         receipt = publish(ROOT, doc)
         summary(doc, receipt, status, today)
         status.update(day=str(today), handled=now(), version=receipt)
-    if status.get("backupDay") != str(today):
+        status["publishedContext"] = dict(status.get("context", {}))
+    if (
+        status.get("backupDay") != str(today)
+        or not (ROOT / "backups" / f"{today}.json").exists()
+    ):
         backup(today)
         status["backupDay"] = str(today)
     # A hard failure in optional enrichment must not suppress a verified learning update.

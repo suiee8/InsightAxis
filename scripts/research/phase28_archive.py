@@ -135,5 +135,7 @@ def enrich(s, day, kind):
             "sha": log[0][1],
         }
     record.update(day=str(day), symbol=s, kind=kind, observed=now())
+    if isinstance(record["values"], dict):
+        record["values"] = {str(k): v for k, v in record["values"].items()}
     put(path, record)
     return record
