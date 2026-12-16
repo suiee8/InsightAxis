@@ -217,7 +217,6 @@ function PaperResult({ paper, verdict }: { paper: PaperAssessment | null; verdic
     {context && !context.status ? <details><summary>Market context</summary><p>
       20-bar return {metric("market_return", 100)}% · Relative return {metric("relative_return", 100)}% · Volume ratio {metric("volume_ratio")} · Taker imbalance {metric("taker_imbalance", 100)}% · Funding {metric("funding_pct")}% · Open interest {metric("open_interest")}
     </p></details> : null}
-    {paper?.trial ? <p>Trial {paper.trial.slice(0, 12)}</p> : null}
   </section>;
 }
 
@@ -312,7 +311,7 @@ function Result({ v }: { v: DisplayVerdict }) {
 
       {v.confidence === "high" && !gate?.open ? (
         <p className="vd-note vd-gate" role="note">
-          Strong is locked. {gate ? gate.reason : "The ledger could not be read"}. See Collection &gt; Verdict ledger.
+          The Strong rating is unavailable. {gate ? gate.reason : "The ledger could not be read"}. Review past outcomes in Collection.
         </p>
       ) : null}
 

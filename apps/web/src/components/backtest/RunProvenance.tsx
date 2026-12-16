@@ -6,13 +6,12 @@ export interface Provenance {
   random_seed: number;
 }
 
-export function RunProvenance({ run, data }: { run?: string | undefined; data?: Provenance | undefined }) {
+export function RunProvenance({ data }: { run?: string | undefined; data?: Provenance | undefined }) {
   if (!data) return null;
   return (
     <details className="ai-block">
-      <summary>Run provenance</summary>
+      <summary>Reproduction details</summary>
       <dl className="bt-metrics" style={{ overflowWrap: "anywhere" }}>
-        {run ? <><dt>Run ID</dt><dd><code>{run}</code></dd></> : null}
         <dt>Data SHA-256</dt><dd><code>{data.data_sha256}</code></dd>
         <dt>Code commit</dt><dd><code>{data.code_commit ?? "Unavailable"}</code></dd>
         <dt>Code SHA-256</dt><dd><code>{data.code_sha256}</code></dd>

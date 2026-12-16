@@ -25,7 +25,7 @@ export function ArchiveInventory() {
     return () => controller.abort();
   }, [revision]);
   const data = state?.value;
-  const error = state?.error ?? (data?.status === "unavailable" ? "A verified evidence folder is required. Check the API archive setup." : null);
+  const error = state?.error ?? (data?.status === "unavailable" ? "Verified history is unavailable. Check service status or contact your host operator." : null);
   return (
     <section className="evidence-panel" aria-labelledby="coverage-heading">
       <h2 id="coverage-heading">Archive coverage</h2>

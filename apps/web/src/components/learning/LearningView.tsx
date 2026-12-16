@@ -106,7 +106,7 @@ export function LearningView() {
         {quant.data.studies.map(row => <div key={`${row.study}/${row.symbol}`}>
           <dt>{row.symbol} · {row.timeframe}</dt>
           <dd>{number(row.captured)} captured · {number(row.settled)} settled · {number(row.paper_trades ?? 0)} challenger trades · {number(row.missed)} late or missed</dd>
-          <dd>{row.trial ? `${labels(row.trial.status)} · ${row.trial.id.slice(0, 12)} · ${row.trial.counts.join(" / ")} per fold` :
+          <dd>{row.trial ? `${labels(row.trial.status)} · ${row.trial.counts.join(" / ")} per fold` :
             `Collecting evidence · Fit ${row.fold_counts?.[0] ?? 0}/30 · Calibration ${row.fold_counts?.[1] ?? 0}/60 · Validation ${row.fold_counts?.[2] ?? 0}/30`}</dd>
           {row.earliest_pending_settlement ? <dd>Earliest pending settlement {new Date(row.earliest_pending_settlement).toLocaleString()}</dd> : null}
           {row.trial?.validation ? <dd>Validation · Brier {row.trial.validation.point_brier.toFixed(3)} · Base rate {row.trial.validation.base_brier.toFixed(3)}
@@ -191,7 +191,7 @@ function ResearchCoverage() {
           <div key={timeframe}><dt>{timeframe}</dt><dd>{number(count)} complete candles</dd></div>)}</dl>
       </details>) : <p>Archive receipts become available after the local import.</p>}
       {research.data.report ? <details>
-        <summary>Forecast report {research.data.report.slice(0, 12)}</summary>
+        <summary>Forecast report</summary>
         <dl className="phase12-measures">{research.data.forecasts.map(row => <div key={`${row.symbol}/${row.timeframe}`}>
           <dt>{row.symbol} · {row.timeframe}</dt>
           <dd>{number(row.bars)} contiguous candles · {row.status === "offline_only" ?

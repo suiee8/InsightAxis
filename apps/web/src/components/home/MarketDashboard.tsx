@@ -27,7 +27,7 @@ export function MarketDashboard() {
         <header className="section-heading"><h2 id="research-title">Research and operations</h2></header>
         <div className="project-research-grid">
           <article className="project-summary panel">
-            <h3>Engine validation</h3>
+            <h3>Performance review</h3>
             <EdgeStatusLabel />
             <p>Review archived replay results, execution costs, and the criteria used to judge performance.</p>
             <IntentLink href="/evidence">Review evidence</IntentLink>
@@ -40,14 +40,14 @@ export function MarketDashboard() {
                 <div><dt>Open positions</dt><dd>{index.paper.open ?? "Unrecorded"}</dd></div>
               </dl>
               <p>Published {timeLabel(index.updated)}</p>
-            </> : research.error ? <p>Paper statistics could not be refreshed.</p> :
+            </> : research.error ? <p>{demo ? "This snapshot has no paper trade results." : "Paper trade results are temporarily unavailable."}</p> :
               research.data ? <p>Paper tracking results will appear after the first statistics publication.</p> :
               <p role="status">Checking paper tracking…</p>}
-            {research.error && <button type="button" className="button mini-btn" onClick={research.retry}>Retry statistics</button>}
+            {research.error && !demo && <button type="button" className="button mini-btn" onClick={research.retry}>Retry statistics</button>}
             <IntentLink href="/evidence#forward-paper">View paper watches</IntentLink>
           </article>
           <article className="project-summary panel">
-            <h3>Project and services</h3>
+            <h3>Workspace services</h3>
             <p>Review data freshness, archive coverage, and the services supporting this workspace.</p>
             <nav aria-label="Project services">
               <IntentLink href="/status">Service status</IntentLink>

@@ -43,8 +43,8 @@ export function SavedAnalyses() {
       .then((j: { verdicts: SavedVerdict[] }) => {
         if (!stop) setRows(j.verdicts);
       })
-      .catch((e: unknown) => {
-        if (!stop) setError(e instanceof Error ? e.message : "Could not load.");
+      .catch(() => {
+        if (!stop) setError("Saved analyses are unavailable. Check your connection and refresh this page.");
       });
     return () => {
       stop = true;
@@ -86,14 +86,14 @@ export function SavedAnalyses() {
     router.push("/trading");
   };
 
-  if (error) return <p className="vd-error">Could not load saved analyses ({error}).</p>;
+  if (error) return <p role="alert" className="vd-error">{error}</p>;
   if (rows === null) return <p className="ai-sub loading-block">Loading saved analyses…</p>;
 
   if (rows.length === 0) {
     return (
       <div className="empty" data-build="panel">
         <h3>No saved analyses</h3>
-        <p>Saved verdicts and trade plans appear here.</p>
+        <p>Open a chart in Trading and select Analyze to start your collection.</p>
         <Link className="button primary" href="/trading">
           <Icon name="grid" />
           Open Trading
@@ -248,9 +248,9 @@ export function SavedAnalyses() {
                       type="button"
                       className="dossier-hash-btn"
                       onClick={() => copyHash(v.packetHash, v.id)}
-                      title="Copy full packet hash"
+                      title="Copy analysis reference"
                     >
-                      {isCopied ? "Copied" : `#${v.packetHash.slice(0, 8)}`}
+                      {isCopied ? "Copied" : "Copy reference"}
                     </button>
                     <button
                       type="button"

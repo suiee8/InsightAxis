@@ -13,7 +13,13 @@ export function BullStage() {
 
   useEffect(() => {
     const element = stage.current;
-    if (!element) return;
+    if (!element || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Touch screens keep the poster until the visitor interacts with the sculpture.
+    if (matchMedia("(pointer: coarse), (max-width: 760px)").matches) {
+      const activate = () => setStartModel(true);
+      element.addEventListener("pointerdown", activate, { once: true });
+      return () => element.removeEventListener("pointerdown", activate);
+    }
     let frame = 0;
     let fallback = 0;
     let paint: PerformanceObserver | undefined;
@@ -53,7 +59,7 @@ export function BullStage() {
 
   return (
     <figure ref={stage} className="bull-stage" data-model-ready={ready}>
-      <Image src="/atlas-bull.webp" alt="Graphite charging bull sculpture" width={640} height={580} loading="eager" unoptimized />
+      <Image src="/atlas-bull.webp" alt="Graphite charging bull sculpture" width={640} height={580} loading="eager" fetchPriority="high" unoptimized />
       {startModel && <BullCanvas onReady={setReady} />}
     </figure>
   );

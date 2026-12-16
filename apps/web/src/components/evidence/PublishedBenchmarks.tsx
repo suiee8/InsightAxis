@@ -34,8 +34,8 @@ export function PublishedBenchmarks({ records }: { records: Benchmark[] }) {
         <summary>Limits of the archived comparison</summary>
         <ul>
           <li>The original raw ZIP collection and original strategy-run access log are incomplete. The recorded A1 rerun is the source for this table.</li>
-          <li>Phase 11 stores whole-window B0 and B1 comparisons. Their saved summaries lack the detailed records needed for matching regime and early-window splits.</li>
-          <li>B2 and B3 appear in Phase 10. Matching Phase 11 results for those references are unavailable.</li>
+          <li>B0 and B1 cover the full period. The summaries have too little detail to compare individual market conditions or earlier periods.</li>
+          <li>B2 and B3 were measured in an earlier study. Comparable results are unavailable for this period.</li>
           <li>Pre-holdout matched comparisons provided no evidence of risk-adjusted outperformance over both B0 and B1 at any tested cost setting. Application replay omitted perpetual funding.</li>
         </ul>
         <p className="ai-sub">See <a href="/methodology">Methodology</a> for study provenance and publication criteria.</p>

@@ -10,6 +10,8 @@ export function SearchLauncher() {
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing || event.repeat ||
+          (!open && document.querySelector("dialog[open]"))) return;
       const target = event.target;
       const typing = target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
       if (event.key.toLowerCase() === "k" && (event.ctrlKey || event.metaKey)) {
@@ -20,8 +22,13 @@ export function SearchLauncher() {
         setOpen(true);
       }
     }
+    const launch = () => setOpen(true);
+    window.addEventListener("ia:search", launch);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("ia:search", launch);
+      window.removeEventListener("keydown", onKey);
+    };
   }, [open]);
 
   // Keep the dialog mounted after its first use so browsing preserves the query and filters.

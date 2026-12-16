@@ -7,6 +7,7 @@ import { Footer, Mast } from "@/components/shell";
 import { DESIGN_TOKENS } from "@/lib/design-tokens";
 import "./globals.css";
 import "./workspace.css";
+import "./finish.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_ORIGIN ?? "http://localhost:3000"),

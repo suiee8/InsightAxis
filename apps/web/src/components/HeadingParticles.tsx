@@ -75,7 +75,7 @@ export function HeadingParticles({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     const root = holder.current;
     const canvas = surface.current;
-    if (!root || !canvas || motionDisabled() || document.hidden) return;
+    if (!root || !canvas || motionDisabled() || document.hidden || matchMedia("(max-width: 760px)").matches) return;
     const intro = root.querySelector(".starfield-sparks")?.getAnimations()[0];
     // The CSS burst has already played if hydration arrived late.
     if (intro?.playState === "finished" || (typeof intro?.currentTime === "number" && intro.currentTime > 140)) return;

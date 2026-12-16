@@ -209,8 +209,8 @@ export function LedgerView({ onCalibration }: { onCalibration: (calibration: Cal
       const j = (await res.json()) as { checked: number; resolved: number; errors: number };
       await loadLedger();
       setNote(`Checked ${j.checked} open verdict${j.checked === 1 ? "" : "s"}: ${j.resolved} resolved, ${j.errors} could not be checked.`);
-    } catch (e) {
-      setNote(e instanceof Error ? `Could not complete the ledger refresh (${e.message}).` : "Could not complete the ledger refresh.");
+    } catch {
+      setNote("Could not refresh outcomes. Check your connection and try again.");
     } finally {
       setBusy(false);
     }
@@ -398,7 +398,6 @@ export function LedgerView({ onCalibration }: { onCalibration: (calibration: Cal
                           setRows((existing) => existing?.map((row) => row.verdict_id === r.verdict_id ? { ...row, annotation } : row) ?? null)} /> : null}
                         <details><summary>Provenance</summary>
                           <small className="ai-meta">{r.venue} · {r.setup ?? "No setup"} · {r.source}</small>
-                          <small className="ai-meta">Verdict {r.verdict_id}</small>
                           <small className="ai-meta">Packet {r.packet_hash || "Unrecorded"}</small>
                           <small className="ai-meta">Engine {r.engine_fingerprint ?? "Unrecorded"}</small>
                           <a className="phase12-cell-line" href={`/api/v1/verdicts/${encodeURIComponent(r.verdict_id)}?export=json`} download>Download analysis record</a>

@@ -1,5 +1,22 @@
 # InsightAxis
 
+[Release notes](docs/RELEASE-NOTES.md) | [Changes](CHANGELOG.md) | [Performance](docs/PERFORMANCE.md) | [Contributing](CONTRIBUTING.md) | [Security](SECURITY.md) | [MIT license](LICENSE)
+
+Start with **Take a tour** on the dashboard. Use **/** to find a market and
+**?** for keyboard help. Open **Settings** for chart time, alerts, optional
+providers and privacy controls. The public demo is read-only.
+
+![InsightAxis dashboard with four synthetic market quotes](docs/screenshots/dashboard.png)
+
+<details>
+<summary>Mobile settings preview</summary>
+
+<img src="docs/screenshots/settings.png" width="390" alt="Mobile settings with the workspace tour and release information" />
+</details>
+
+These screenshots use demonstration values. They show no live prices, account
+details or published research results.
+
 [Autonomous paper research on Windows](docs/PHASE28.md) covers installation, health checks, recovery, and the latest [44 Analyze results](docs/phase28-verification.json).
 
 InsightAxis is a local-first market charting and research workspace for BTC and ETH spot and BTC, ETH, gold and silver USDT perpetuals on Binance. It combines exchange charts, deterministic technical analysis, historical replay, and paper trading. Optional AI providers explain results grounded in the analysis engine's output.

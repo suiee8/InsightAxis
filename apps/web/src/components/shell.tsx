@@ -1,5 +1,6 @@
 "use client";
 
+import { WorkspaceGuide } from "./WorkspaceGuide";
 import { AccountControls } from "./AccountControls";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -27,6 +28,8 @@ export function Mast() {
           <ProjectName />
         </IntentLink>
         <nav className="site-navigation" aria-label="Workspace">
+          <button type="button" className="market-search-launch" aria-haspopup="dialog"
+            aria-keyshortcuts="Control+k Meta+k" onClick={() => window.dispatchEvent(new Event("ia:search"))}>Search <kbd>/</kbd></button>
           {sections.map(({ href, label }) => {
             const active = path === href || (href !== "/" && path.startsWith(`${href}/`));
             return <IntentLink key={href} href={href} aria-current={active ? "page" : undefined}>{label}</IntentLink>;
@@ -34,7 +37,7 @@ export function Mast() {
         </nav>
         <nav className="site-utility" aria-label="Account and services">
           <IntentLink href="/status" aria-current={path === "/status" ? "page" : undefined}>Status</IntentLink>
-          {PUBLIC_MODE !== "demo" && <IntentLink href="/settings/ai" aria-current={path.startsWith("/settings/") ? "page" : undefined}>Settings</IntentLink>}
+          <IntentLink href="/settings" aria-current={path === "/settings" || path.startsWith("/settings/") ? "page" : undefined}>Settings</IntentLink>
           {PUBLIC_MODE === "private-host" &&
             <AccountControls />}
         </nav>
@@ -48,6 +51,7 @@ export function Footer() {
     <footer className="site-footer facet-wrap">
       <ProjectName />
       <nav className="footer-links" aria-label="Project and policies">
+        <WorkspaceGuide shortcuts />
         <Link href="/about" prefetch={false}>About</Link>
         <Link href="/methodology" prefetch={false}>Methodology</Link>
         <Link href="/data-health" prefetch={false}>Data coverage</Link>

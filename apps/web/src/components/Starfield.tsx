@@ -6,7 +6,7 @@ const shades = [.26, .42, .6, .78, .94];
 
 function starPaths(seed: number, count: number, width: number, height: number, scale: number) {
   const rand = seededRandom(seed);
-  const paths = shades.map(() => "");
+  const paths = [...shades, 1].map(() => "");
   for (let i = 0; i < count; i++) {
     const x = Math.round(rand() * width);
     const y = Math.round(rand() * height);
@@ -14,10 +14,11 @@ function starPaths(seed: number, count: number, width: number, height: number, s
     const size = ((glint ? 1.4 : .5) + rand() ** 2 * .85) * scale;
     const radius = size.toFixed(1);
     const vertical = (size * 2.6).toFixed(1);
-    const shade = glint ? 4 : Math.floor(rand() ** 1.7 * shades.length);
+    const shade = glint ? shades.length : Math.floor(rand() ** 1.7 * shades.length);
+    // Round caps paint a point without two arc commands per star.
     paths[shade] += glint
       ? `M${x} ${y}q${radius} 0 ${radius} -${vertical}q0 ${vertical} ${radius} ${vertical}q-${radius} 0 -${radius} ${vertical}q0 -${vertical} -${radius} -${vertical}z`
-      : `M${x} ${y}a${radius} ${radius} 0 1 0 ${(2 * size).toFixed(1)} 0a${radius} ${radius} 0 1 0 -${(2 * size).toFixed(1)} 0z`;
+      : `M${x} ${y}h0`;
   }
   return paths;
 }
@@ -28,7 +29,10 @@ const entrance = [1613, 2099, 8677].map(seed => starPaths(seed, 124, 640, 280, 1
 function StarLayer({ paths, viewBox, className }: { paths: string[]; viewBox: string; className: string }) {
   return (
     <svg className={className} viewBox={viewBox} preserveAspectRatio="xMidYMid slice" fill="white">
-      {paths.map((path, index) => <path key={index} d={path} opacity={shades[index]} />)}
+      {paths.map((path, index) => index === shades.length
+        ? <path key={index} d={path} />
+        : <path key={index} d={path} opacity={shades[index]} stroke="white"
+            strokeWidth={1.1 + index * .3} strokeLinecap="round" />)}
     </svg>
   );
 }

@@ -34,7 +34,7 @@ export function DemoBanner() {
 export function StatusChip() {
   const state = useStatus(0, true);
   const data = state?.data;
-  const label = PUBLIC_MODE === "demo" ? "Demo data" : state?.error || (data && !data.api) ? "API offline"
+  const label = PUBLIC_MODE === "demo" ? "Demo data" : state?.error || (data && !data.api) ? "Service offline"
     : data ? (data.api?.freshness.some(m => m.last_close != null && data.checked - m.last_close <= 8*3_600_000) ? "Data ready" : "Data status") : "Checking";
   return <Link href="/status" className="mast-control status-chip" aria-label={`Service status, ${label}`}>{label}</Link>;
 }
@@ -42,7 +42,7 @@ export function StatusDetails() {
   const [refresh,setRefresh] = useState(0);
   const state = useStatus(refresh);
   if (!state) return <p role="status">Checking service status…</p>;
-  if (!state.data) return <p role="alert">System status is unavailable. Retry this read safely. <button type="button" className="button mini-btn" onClick={() => setRefresh(v=>v+1)}>Retry</button></p>;
+  if (!state.data) return <p role="alert">Service status is unavailable. Try again in a moment. <button type="button" className="button mini-btn" onClick={() => setRefresh(v=>v+1)}>Retry</button></p>;
   const d = state.data;
   const demo = d.mode === "demo";
   const rec = d.recorder;
@@ -58,11 +58,11 @@ export function StatusDetails() {
       {row("Market feed", demo ? "Demo snapshot" : fresh ? "Recent exchange candles" : cached ? "Cached exchange history" : "Unavailable",
         d.api ? Math.max(...d.api.freshness.map(m=>m.last_close ?? 0)) || null : null, "Open Trading to see the current stream status.")}
       {row("Statistics publication", d.stats ? (d.checked-d.stats>3_600_000 ? "Last publication is over one hour old" : "Published") : "No publication available",
-        d.stats, "Check the statistics publisher and refresh this page.")}
-      {row("Evidence store", d.api?.evidence_configured ? (d.archive == null ? "Configured. Verification unavailable." : `${d.archive} verified series`) : "Unavailable or unconfigured", d.archive == null ? null : d.checked,
-        "Configure a receipt-backed archive in the API service.")}
-      {row("Forward recorder", rec ? `${d.checked-rec.updated<600_000 ? "Reporting" : "Health report is stale"} · gaps ${rec.gaps ?? "not recorded"} · uptime ${rec.started ? Math.max(0, Math.floor((rec.updated-rec.started)/60000))+" min" : "not recorded"}` : "No health report configured",
-        rec?.written, "The recorder is optional. Point the server at its health report when enabled.")}
+        d.stats, "Refresh to check for new results.")}
+      {row("Market archive", d.api?.evidence_configured ? (d.archive == null ? "Configured. Verification unavailable." : `${d.archive} verified series`) : "Unavailable or unconfigured", d.archive == null ? null : d.checked,
+        "Open Data coverage to review verified history.")}
+      {row("Market recording", rec ? `${d.checked-rec.updated<600_000 ? "Reporting" : "Health report is stale"} · gaps ${rec.gaps ?? "not recorded"} · uptime ${rec.started ? Math.max(0, Math.floor((rec.updated-rec.started)/60000))+" min" : "not recorded"}` : "No recent health report",
+        rec?.written, "Ask your host operator about gaps in market history.")}
       {row("Paper learning", learning ? !learning.enabled ? "Paused" : learning.capture_paused ? "Storage limit reached" :
         `${learning.pending} pending · ${learning.data_issues} data issues` : "Unavailable", learning?.last_capture,
         learning?.oldest_pending ? `Oldest observation starts ${timeLabel(learning.oldest_pending)}.` : "Waiting for observations.")}

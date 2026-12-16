@@ -1,0 +1,105 @@
+.preferences, .view-loading, .missing-page { padding-block: clamp(var(--space-8), 6vw, var(--space-16)); }
+.preferences { max-width: 68rem; }
+.preferences header { margin-block-end: var(--space-8); }
+.preferences :is(h2, p), .guide-dialog :is(h2, p, dl, dd) { margin: 0; }
+.preferences :is(article, header) p, .guide-dialog p {
+  color: var(--muted);
+  line-height: 1.6;
+  max-width: 56ch;
+}
+.preferences header > p { margin-block-start: var(--space-3); }
+.preferences section, .view-loading {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: var(--space-4);
+}
+.preferences article {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: clamp(var(--space-5), 3vw, var(--space-8));
+  border-radius: var(--radius-large);
+  background: linear-gradient(125deg,var(--surface-raised),var(--surface));
+  border: 1px solid var(--line);
+}
+.preferences h2, .guide-dialog h2 {
+  font: 600 var(--text-xl)/1.2 var(--workspace-display);
+  letter-spacing: -.025em;
+}
+.preferences article > p { flex: 1; margin-bottom: var(--space-3); }
+.preferences article > a, .guide-dialog a { color: var(--workspace-accent); font-weight: 600; }
+.preferences article > a:hover, .guide-dialog a:hover, .guide-link:hover { text-decoration: underline; }
+.guide-link, .market-search-launch, .palette-links button, .guide-top button {
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.market-search-launch, .palette-links button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+.palette-links { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-3); }
+.palette-links button:hover { background: var(--hover); color: var(--white); }
+.guide-dialog {
+  background: var(--surface);
+  color: var(--ink);
+  margin: auto;
+  max-height: 90dvh;
+  width: min(30rem, 92vw);
+  padding: clamp(var(--space-5), 4vw, var(--space-8));
+  border: 1px solid var(--line);
+  border-radius: var(--radius-large);
+  box-shadow: var(--shadow-dialog);
+  text-align: left;
+  font: var(--text-base)/1.5 var(--sans);
+}
+.guide-dialog::backdrop { background: color-mix(in srgb, var(--canvas) 78%, transparent); }
+.guide-top, .guide-actions, .guide-dialog dl div, .guide-progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.guide-top { color: var(--workspace-accent); font-size: var(--text-sm); }
+.guide-top button { min-height: 40px; }
+.guide-progress span { height: 3px; flex: 1; background: var(--line); }
+.guide-progress [data-current=true] { background: var(--workspace-accent); }
+.guide-dialog h2 { margin-block: var(--space-6) var(--space-3); font-size: 1.6rem; }
+.guide-dialog p { margin-bottom: var(--space-5); }
+.guide-actions { margin-top: var(--space-8); }
+.guide-dialog dl div { border-top: 1px solid var(--line); padding-block: var(--space-3); }
+.guide-dialog kbd, .market-search-launch kbd { font: var(--text-sm) var(--mono); color: var(--workspace-accent); }
+.view-loading > div { height: 13rem; }
+.view-loading > div:first-child { grid-column: 1/-1; width: 60%; height: 3rem; }
+.market-card .quote-placeholder { display: inline-block; width: 8rem; height: 1.5rem; color: transparent; }
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after { animation: none; }
+}
+@media (max-width: 760px) {
+  .starfield-entrance, .starfield-layer:not(:first-child) { display: none; }
+  .starfield-surface { animation: none; will-change: auto; }
+  .starfield-layer { transition: none; }
+}
+@media (max-width: 1220px) {
+  .site-mast-inner { grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-2); }
+  .site-mast-inner > .facet-wordmark { padding-block: var(--space-3); }
+  .site-navigation { grid-column: 1/-1; grid-row: 2; justify-content: start; flex-wrap: wrap; padding-bottom: var(--space-2); }
+  .site-utility { grid-column: 2; grid-row: 1; }
+}
+@media (max-width: 680px) {
+  .preferences section, .view-loading { grid-template-columns: minmax(0,1fr); }
+  .market-search-launch { padding: var(--space-2); font-size: var(--text-xs); }
+  .market-search-launch kbd { display: none; }
+}
+@media (max-width: 420px) {
+  .site-mast-inner { display: flex; flex-wrap: wrap; justify-content: space-between; }
+  .site-navigation { order: 3; }
+}

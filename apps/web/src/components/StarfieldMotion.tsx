@@ -9,7 +9,7 @@ export function StarfieldMotion({ children }: { children: ReactNode }) {
   const field = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const root = field.current;
-    if (!root) return;
+    if (!root || matchMedia("(max-width: 760px)").matches) return;
     const layers = root.querySelectorAll<HTMLElement>(".starfield-layer");
     const listeners = new AbortController();
     const passive = { signal: listeners.signal, passive: true };

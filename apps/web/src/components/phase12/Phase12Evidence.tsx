@@ -157,7 +157,7 @@ function TrustProgress({ replay, index }: { replay: ScopeSummary | null; index: 
   return (
     <section id="validation" className="evidence-panel" aria-labelledby="phase12-gate-title">
       <h2 id="phase12-gate-title">Evidence requirements and progress</h2>
-      <p>Exploratory, not tested. These saved observations are outside the approved trust gate. The final holdout remains sealed.</p>
+      <p>These results are exploratory. They do not meet the requirements for independent validation.</p>
       {replay && <Provenance receipt={replay.meta} />}
       <dl className="phase12-measures">
         <div><dt>300 holdout trades</dt><dd>{primary ? `${primary.resolved} replay trades` : "No selected replay"}</dd></div>

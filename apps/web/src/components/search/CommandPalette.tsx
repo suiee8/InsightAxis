@@ -151,7 +151,7 @@ export function CommandPalette({ open, setOpen }: { open: boolean; setOpen(open:
       onClose={() => setOpen(false)}
       onKeyDown={(event) => {
         if (event.key !== "Tab") return;
-        const controls = event.currentTarget.querySelectorAll<HTMLElement>("input, button:not(:disabled)");
+        const controls = event.currentTarget.querySelectorAll<HTMLElement>("input, button:not(:disabled), a[href]");
         const first = controls[0];
         const last = controls[controls.length - 1];
         if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
@@ -252,8 +252,12 @@ export function CommandPalette({ open, setOpen }: { open: boolean; setOpen(open:
               </li>
             );
           })}
-          {!rows.length && !busy && !response?.error ? <li className="palette-empty">{query ? "No matches in this category." : "No saved markets in this category. Search to find one."}</li> : null}
+          {!rows.length && !busy && !response?.error ? <li className="palette-empty">{query ? "Try another category or search by symbol, such as BTC." : "No saved markets in this category. Search to find one."}</li> : null}
         </ul>
+        {!query && <nav aria-label="Quick links" className="palette-links">
+          {([["/atlas","Markets"],["/planner","Planner"],["/settings","Settings"]] as const).map(([route,label]) =>
+            <button type="button" key={route} onClick={() => { setOpen(false); router.push(route); }}>{label} &nearr;</button>)}
+        </nav>}
         <p className="palette-foot">
           <kbd>↑</kbd> <kbd>↓</kbd> move · <kbd>Enter</kbd> open · <kbd>Alt</kbd>+<kbd>Enter</kbd> add to watchlist
         </p>

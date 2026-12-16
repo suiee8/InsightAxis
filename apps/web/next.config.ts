@@ -19,6 +19,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  experimental: { turbopackScopeHoisting: false, turbopackChunking: { maxChunkSize: 175000 } },
   poweredByHeader: false,
   output: process.env.VERCEL ? undefined : "standalone",
   outputFileTracingIncludes: process.env.APP_MODE === "demo" ? { "/*": ["./public-demo.json"] } : {},
@@ -27,6 +28,8 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@insightaxis/indicators", "@insightaxis/patterns", "@insightaxis/ew-engine", "@insightaxis/agent"],
   turbopack: {
     root: monorepoRoot,
+    // Split the renderer at source module boundaries instead of bundling its monolithic distribution.
+    resolveAlias: { three: "three/src/Three.js" },
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],

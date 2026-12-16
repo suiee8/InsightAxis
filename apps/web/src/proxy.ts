@@ -15,6 +15,7 @@ function render(request: NextRequest) {
     "style-src-attr 'unsafe-inline'", // React positioning and chart dimensions
     "img-src 'self' data: blob:",
     "font-src 'self'",
+    "manifest-src 'self'",
     "connect-src 'self' wss://stream.binance.com:9443 wss://fstream.binance.com wss://stream.bybit.com wss://data-stream.binance.vision" +
       (development ? " ws://localhost:* ws://127.0.0.1:*" : ""),
     "worker-src 'self' blob:",
@@ -35,7 +36,7 @@ function render(request: NextRequest) {
 // Navigation only. API routes and actions enforce their own policy.
 export async function proxy(request: NextRequest) {
   const path=request.nextUrl.pathname;
-  if (appMode()!=="private-host" || ["/signin","/health","/privacy","/terms","/risk-disclaimer"].includes(path) ||
+  if (appMode()!=="private-host" || ["/signin","/health","/manifest.webmanifest","/icon.png","/opengraph-image","/app-192.png","/app-512.png","/privacy","/terms","/risk-disclaimer"].includes(path) ||
       path.startsWith("/auth/") || path.startsWith("/api/")) return render(request);
   const handle=sessionHandle(request);
   if (!handle || !await command("check",{handle}))

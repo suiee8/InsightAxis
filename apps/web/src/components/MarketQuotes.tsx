@@ -40,7 +40,7 @@ export function MarketQuotes({ marketId, headingLevel = 2 }: { marketId?: string
               </div>
               <div className="market-card-value">
                 {quote ? <><strong><AnimatedPrice value={quote.last} animate={!demo && !quote.stored} /></strong> <small>USDT</small></> :
-                  <span>{data || error ? "Quote unavailable" : "Checking quote…"}</span>}
+                  <span className={data || error ? undefined : "skeleton quote-placeholder"}>{data || error ? "Quote unavailable" : "Checking quote…"}</span>}
               </div>
               <div className="market-card-meta">
                 {change != null && <span className="market-change" data-dir={change >= 0 ? "up" : "down"}>
