@@ -1,8 +1,8 @@
 import numpy as np
-import orjson
 import pytest
 from fastapi import HTTPException
 
+from insightaxis_api import record_json
 from insightaxis_api.ledger.manual_perp import finish, mean_interval, pending, record, resolve_manual, results
 from insightaxis_api.ledger.quant_studies import QuantStudies
 from insightaxis_api.store import Bars
@@ -50,7 +50,7 @@ def test_manual_isolation(tmp_path, side, sign):
     with store.connect() as db:
         db.execute(
             "INSERT INTO perp_journal VALUES(?,?,?,?,?,NULL,NULL)",
-            (receipt, "BTC/USDT:USDT", "5m", now, orjson.dumps(packet)),
+            (receipt, "BTC/USDT:USDT", "5m", now, record_json.dumps(packet)),
         )
     with pytest.raises(HTTPException):
         record(store, receipt, "c" * 64, now)
@@ -59,7 +59,7 @@ def test_manual_isolation(tmp_path, side, sign):
     key = record(store, receipt, candidate, now)["id"]
     assert record(store, receipt, candidate, now)["id"] == key
     assert not pending(store, now)
-    doc = orjson.loads(pending(store, now + 50 * tf.ms)[0]["dossier"])
+    doc = record_json.loads(pending(store, now + 50 * tf.ms)[0]["dossier"])
     assert doc["start"] == now - 1000 + tf.ms
     bars = Bars(
         doc["start"] + np.arange(48) * tf.ms, *[np.full(48, x, dtype=float) for x in (100, 101, 99, 100, 1)]

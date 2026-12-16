@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
-import orjson
+from insightaxis_api import record_json
 import talib
 from ma1_barriers import funding
 from phase25_data import (
@@ -47,7 +47,7 @@ def now():
 
 def atomic(path, data):
     temp = path.with_suffix(".tmp")
-    temp.write_bytes(orjson.dumps({"hash": fingerprint(data), "data": data}))
+    temp.write_bytes(record_json.dumps({"hash": fingerprint(data), "data": data}))
     temp.replace(path)
 
 
@@ -220,16 +220,16 @@ def settle_record(spec, d):
         "ranges": [[lo, hi]] if events else [],
     }
     arms = resolve(s, tf, d, np.asarray(bars), funding(ctx, t + step, end))
-    return orjson.loads(
-        orjson.dumps(
+    return record_json.loads(
+        record_json.dumps(
             {"arms": arms, "receipts": log + [r["sha256"]]},
-            option=orjson.OPT_SERIALIZE_NUMPY,
+            numpy=True,
         )
     )
 
 
 def record(db, key, t, kind, data):
-    payload = orjson.dumps(data)
+    payload = record_json.dumps(data)
     db.execute(
         "INSERT INTO journal VALUES (?,?,?,?,?)",
         (key, t, kind, payload, fingerprint([key, t, kind, data])),

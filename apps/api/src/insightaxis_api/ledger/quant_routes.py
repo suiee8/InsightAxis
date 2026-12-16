@@ -6,9 +6,10 @@ from datetime import UTC, date, datetime
 from typing import Annotated, Literal
 
 import numpy as np
-import orjson
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from insightaxis_api import record_json
 
 from ..ai.routes import Guard
 from ..feed_integrity import HOLDOUT_END_MS, valid_ohlcv
@@ -338,7 +339,7 @@ def save_snapshot(request: Request, row: JournalSnapshot):
     ):
         # No eligible trial in this frozen report. Reject even a forged positive score.
         raise HTTPException(422, "This model family has no eligible plans.")
-    body = orjson.dumps(row.body)
+    body = record_json.dumps(row.body)
     if len(body) > 131072:
         raise HTTPException(422, "Plan too large.")
     with request.app.state.quant.connect() as db:
@@ -368,7 +369,7 @@ def track(request: Request, receipt: Digest):
         if row["tracked"] is None:
             if now - row["captured"] >= Timeframe(row["timeframe"]).ms:
                 raise HTTPException(409, "Analyze a current candle before tracking.")
-            outcome = None if orjson.loads(row["body"])["chosen"] else orjson.dumps({"status": "abstained"})
+            outcome = None if record_json.loads(row["body"])["chosen"] else record_json.dumps({"status": "abstained"})
             db.execute(
                 "UPDATE perp_journal SET tracked=?,outcome=? WHERE id=? AND tracked IS NULL",
                 (now, outcome, receipt),
@@ -397,8 +398,8 @@ def journal(request: Request):
                 "symbol": row["symbol"],
                 "timeframe": row["timeframe"],
                 "tracked": row["tracked"],
-                "decision": orjson.loads(row["body"])["verdict"],
-                "outcome": orjson.loads(row["outcome"]) if row["outcome"] else None,
+                "decision": record_json.loads(row["body"])["verdict"],
+                "outcome": record_json.loads(row["outcome"]) if row["outcome"] else None,
             }
             for row in db.execute(
                 "SELECT * FROM perp_journal WHERE tracked IS NOT NULL ORDER BY tracked DESC LIMIT 50"

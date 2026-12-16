@@ -11,8 +11,9 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-import orjson
 from fastapi import HTTPException
+
+from insightaxis_api import record_json
 
 from .ledger.risk import BOOTSTRAP_SEED
 from .store import Bars
@@ -21,7 +22,7 @@ COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 
 
 def json_sha256(value: object) -> str:
-    return hashlib.sha256(orjson.dumps(value, option=orjson.OPT_SORT_KEYS)).hexdigest()
+    return hashlib.sha256(record_json.dumps(value, sort_keys=True)).hexdigest()
 
 
 def candles_sha256(bars: Bars) -> str:

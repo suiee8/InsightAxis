@@ -8,8 +8,9 @@ import re
 import time
 from typing import Any, Literal
 
-import orjson
 from pydantic import BaseModel, ConfigDict, Field
+
+from insightaxis_api import record_json
 
 from ..ai.service import AiService
 from ..market_scope import MARKETS
@@ -118,7 +119,7 @@ async def run_weekly_provider_review(store: LedgerStore, ai: AiService, now: int
              "cost_pressure, stop_width, trend_alignment, volatility_shift, data_quality. Measures: paired_net_r, "
              "target_before_stop, stop_out_then_target, missing_data. Use only supplied evidence. Omit hypotheses that lack "
              "both supporting and contradicting evidence. Do not generate values, prose, trading instructions, or parameters."},
-            {"role": "user", "content": orjson.dumps(facts).decode()},
+            {"role": "user", "content": record_json.dumps(facts).decode()},
         ]
         completion = await ai.complete(messages, None, "post_trade_review", review=lambda answer: validate_review(answer, facts))
         if not completion["ok"]:

@@ -7,7 +7,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import numpy as np
-import orjson
+from insightaxis_api import record_json
 import talib
 from audit_stop_replay import FAMILY
 from insightaxis_api.ledger.perp_models import settle
@@ -220,10 +220,10 @@ def replay(spec, original):
             previous = None
             if original is not None:
                 legacy = original[t]
-                arms = orjson.loads(
-                    orjson.dumps(
+                arms = record_json.loads(
+                    record_json.dumps(
                         [resolve(ref), resolve(variant), resolve(None)],
-                        option=orjson.OPT_SERIALIZE_NUMPY,
+                        numpy=True,
                     )
                 )
                 if arms != legacy["arms"] or bool(variant) != legacy["stop_valid"]:
@@ -260,7 +260,7 @@ def replay(spec, original):
             )
     if original is not None and len(rows) != len(original):
         raise ValueError("legacy count changed")
-    return longest, orjson.loads(orjson.dumps(rows, option=orjson.OPT_SERIALIZE_NUMPY))
+    return longest, record_json.loads(record_json.dumps(rows, numpy=True))
 
 
 def results(s, rows, longest):
@@ -329,7 +329,7 @@ def main():
             store.finish_learning_trial(k, r)
             if store.learning_trial(k)[1] != r:
                 raise ValueError("rerun mismatch")
-            (CACHE / (k + ".json")).write_bytes(orjson.dumps(rows))
+            (CACHE / (k + ".json")).write_bytes(record_json.dumps(rows))
             report.append({"id": k, "spec": s, "result": r})
             trace.extend(
                 {"trial": k, "decision": row["decision_at"], **row["previous"]}

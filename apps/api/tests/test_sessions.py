@@ -98,9 +98,9 @@ def test_limits_and_removal(store):
 
 
 def test_private_boundary_and_signed_session_commands(store):
-    import orjson
     from fastapi import FastAPI
 
+    from insightaxis_api import record_json
     from insightaxis_api.boundary import Boundary
     from insightaxis_api.config import Settings
     from insightaxis_api.private_host import PrivateHostMiddleware
@@ -125,7 +125,7 @@ def test_private_boundary_and_signed_session_commands(store):
             )
 
         def payload(op, **extra):
-            return orjson.dumps(dict(op=op, at=int(time.time()), request=secrets.token_hex(24), **extra))
+            return record_json.dumps(dict(op=op, at=int(time.time()), request=secrets.token_hex(24), **extra))
 
         assert c.get("/api/v1/ledger").status_code == 401
         state = secrets.token_hex(32)

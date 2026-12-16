@@ -8,7 +8,7 @@ from datetime import date
 from pathlib import Path
 
 import numpy as np
-import orjson
+from insightaxis_api import record_json
 import talib
 from insightaxis_api.ledger.perp_models import settle
 from insightaxis_api.ledger.store import LedgerStore
@@ -306,7 +306,7 @@ def run():
             rows = []
             for fine in np.split(data, np.flatnonzero(np.diff(data[:, 0]) != STEP) + 1):
                 rows.extend(score_segment(a, fine, spec))
-            rows = orjson.loads(orjson.dumps(rows, option=orjson.OPT_SERIALIZE_NUMPY))
+            rows = record_json.loads(record_json.dumps(rows, numpy=True))
             first = spec["boundaries"][0]
             result = {
                 "n": len(rows),

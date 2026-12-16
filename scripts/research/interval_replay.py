@@ -7,7 +7,7 @@ from datetime import date
 from pathlib import Path
 
 import numpy as np
-import orjson
+from insightaxis_api import record_json
 import talib
 from insightaxis_api.ledger.perp_models import settle
 from insightaxis_api.ledger.store import LedgerStore
@@ -240,7 +240,7 @@ def score(spec, doc):
                     "sigma": vol,
                 }
             )
-    return spans, orjson.loads(orjson.dumps(rows, option=orjson.OPT_SERIALIZE_NUMPY))
+    return spans, record_json.loads(record_json.dumps(rows, numpy=True))
 
 
 def compare(rows, edges, arm):
@@ -325,7 +325,7 @@ def main():
             store.finish_learning_trial(k, result)
             if store.learning_trial(k)[1] != result:
                 raise ValueError("changed outcome")
-            (ROOT / (k + ".json")).write_bytes(orjson.dumps(rows))
+            (ROOT / (k + ".json")).write_bytes(record_json.dumps(rows))
             trials.append({"id": k, "spec": spec, "result": result})
             print(
                 spec["symbol"],

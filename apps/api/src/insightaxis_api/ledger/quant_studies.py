@@ -9,7 +9,7 @@ from contextlib import closing, contextmanager
 from pathlib import Path
 from typing import Any
 
-import orjson
+from insightaxis_api import record_json
 
 from ..market_scope import MARKETS
 from ..provenance import json_sha256
@@ -54,7 +54,7 @@ CREATE TABLE IF NOT EXISTS quant_progress (
 
 
 def decode(value: bytes | None) -> Any:
-    return orjson.loads(value) if value else None
+    return record_json.loads(value) if value else None
 
 
 def settlement_time(captured_at: int, timeframe: Timeframe) -> int:
@@ -140,7 +140,7 @@ class QuantStudies:
                 adaptive.record(db, row["engine"], timeframe.value, row["symbol"], body, now)
             earliest = settlement_time(now, timeframe)
             db.execute("""UPDATE quant_observations SET lease=NULL,captured_at=?,retry_at=?,data=?,detail=?
-                WHERE lease=?""", (now, earliest, orjson.dumps(body | {"assessment": assessment}),
+                WHERE lease=?""", (now, earliest, record_json.dumps(body | {"assessment": assessment}),
                                     "on_time" if on_time else "late", lease))
             return True
 
@@ -196,7 +196,7 @@ class QuantStudies:
         with self.connect() as db:
             db.execute("""UPDATE quant_observations SET retry_at=?,settled_at=?,outcome=?
                 WHERE study=? AND symbol=? AND close_at=? AND settled_at IS NULL""",
-                (now + 900_000, now if outcome else None, orjson.dumps(outcome) if outcome else None,
+                (now + 900_000, now if outcome else None, record_json.dumps(outcome) if outcome else None,
                  row["study"], row["symbol"], row["close_at"]))
 
 

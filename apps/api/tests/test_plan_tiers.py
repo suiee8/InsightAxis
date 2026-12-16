@@ -2,10 +2,10 @@ from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import numpy as np
-import orjson
 import pytest
 from fastapi import HTTPException
 
+from insightaxis_api import record_json
 from insightaxis_api.ledger import manual_perp as paper
 from insightaxis_api.ledger import plan_cells, quant_routes
 from insightaxis_api.ledger.quant_studies import QuantStudies
@@ -74,7 +74,7 @@ def test_selected_paper_only(tmp_path, monkeypatch, side, sign):
     key = paper.record(studies, receipt, plan["id"], now)["id"]
     group = paper.results(studies)["tiers"][paper.DISCRETIONARY]
     assert group["logged"] == group["observations"] == 1
-    doc = orjson.loads(paper.pending(studies, group["nextDue"] + 1)[0]["dossier"])
+    doc = record_json.loads(paper.pending(studies, group["nextDue"] + 1)[0]["dossier"])
     bars = Bars(doc["start"] + np.arange(48) * tf.ms,
                 *[np.full(48, x, dtype=float) for x in (100, 101, 99, 100, 1)])
     bars.o[0] = plan["stop"]

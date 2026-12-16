@@ -6,7 +6,8 @@ import time
 from collections import defaultdict
 
 import numpy as np
-import orjson
+
+from insightaxis_api import record_json
 
 from ..feed_integrity import valid_ohlcv
 from ..provenance import json_sha256
@@ -37,7 +38,7 @@ VERSION = 1
 def state(db, scope):
     row = db.execute("SELECT body FROM adaptive_state WHERE scope=?", (scope,)).fetchone()
     return (
-        orjson.loads(row[0])
+        record_json.loads(row[0])
         if row
         else {
             "samples": 0,
@@ -54,13 +55,13 @@ def state(db, scope):
 
 
 def save(db, scope, s):
-    db.execute("INSERT OR REPLACE INTO adaptive_state VALUES(?,?)", (scope, orjson.dumps(s)))
+    db.execute("INSERT OR REPLACE INTO adaptive_state VALUES(?,?)", (scope, record_json.dumps(s)))
 
 
 def event(db, scope, action, body):
     db.execute(
         "INSERT INTO adaptive_events VALUES(?,?,?,?)",
-        (int(time.time() * 1000), scope, action, orjson.dumps(body)),
+        (int(time.time() * 1000), scope, action, record_json.dumps(body)),
     )
 
 
@@ -77,7 +78,7 @@ def control(studies, action):
             )
         if action in ("restore", "rollback"):
             for scope, blob in db.execute("SELECT * FROM adaptive_state").fetchall():
-                s = orjson.loads(blob)
+                s = record_json.loads(blob)
                 s.pop("queued", None)
                 s.update(
                     active=BASE if action == "restore" else s["previous"],
@@ -144,7 +145,7 @@ def model(db, scope, key):
     if key == BASE:
         return None
     row = db.execute("SELECT body FROM adaptive_models WHERE id=? AND scope=?", (key, scope)).fetchone()
-    m = orjson.loads(row[0]) if row else {}
+    m = record_json.loads(row[0]) if row else {}
     if json_sha256(m) != key or m.get("version") != VERSION or m.get("scope") != scope:
         raise ValueError("invalid artifact")
     return m
@@ -158,7 +159,7 @@ def record(db, engine, tf, symbol, data, now, stream="paper", original=None):
     if previous:
         if not data["champion"]:
             return {"action": "no trade", "choice": "skip"}
-        old = orjson.loads(previous[0])
+        old = record_json.loads(previous[0])
         if disabled(db) or state(db, scope)["active"] != old["active"]["version"]:
             return {"action": "paused", "choice": "original"}
         try:
@@ -250,7 +251,7 @@ def record(db, engine, tf, symbol, data, now, stream="paper", original=None):
             start,
             end,
             end + 15000,
-            orjson.dumps(entry),
+            record_json.dumps(entry),
             None,
             None if plans else now,
         ),
@@ -368,13 +369,13 @@ def evaluate(row, bars, funding):
 
 
 def unpack(row):
-    body = orjson.loads(row["body"])
+    body = record_json.loads(row["body"])
     if body.get("original"):
         body["original"] = {"plan": body["original"].get("plan")}
     return (
         {k: row[k] for k in ("id", "scope", "stream", "symbol", "tf", "start", "end", "settled")}
         | body
-        | {"results": orjson.loads(row["result"]) if row["result"] else None}
+        | {"results": record_json.loads(row["result"]) if row["result"] else None}
     )
 
 
@@ -410,7 +411,7 @@ async def settle(studies, history, now):
         with studies.connect() as db:
             db.execute(
                 "UPDATE adaptive_log SET result=?,settled=?,retry=? WHERE id=? AND settled IS NULL",
-                (orjson.dumps(results) if results else None, now if results else None, now + 900000, r["id"]),
+                (record_json.dumps(results) if results else None, now if results else None, now + 900000, r["id"]),
             )
 
 
@@ -575,7 +576,7 @@ def cycle(studies, now, settings=None):
             for _, m in models:
                 db.execute(
                     "INSERT OR IGNORE INTO adaptive_models VALUES(?,?,?,?)",
-                    (json_sha256(m), scope, now, orjson.dumps(m)),
+                    (json_sha256(m), scope, now, record_json.dumps(m)),
                 )
             for action, details in events:
                 event(db, scope, action, details)
@@ -593,7 +594,7 @@ def backfill(studies):
                 WHERE o.data IS NOT NULL AND o.detail='on_time' AND o.captured_at BETWEEN o.close_at AND o.close_at+?""",
             (ADMISSION_MS,),
         ):
-            d = orjson.loads(r["data"])
+            d = record_json.loads(r["data"])
             if not d["champion"] or not d["inputs_hashes"] or d["volatility"] is None:
                 continue
             if db.execute(
@@ -674,9 +675,9 @@ def metrics(rows):
 
 def report(studies, offset=0):
     with studies.connect() as db:
-        states = {scope: orjson.loads(blob) for scope, blob in db.execute("SELECT * FROM adaptive_state")}
+        states = {scope: record_json.loads(blob) for scope, blob in db.execute("SELECT * FROM adaptive_state")}
         events = [
-            dict(at=at, scope=scope, action=action, details=orjson.loads(blob))
+            dict(at=at, scope=scope, action=action, details=record_json.loads(blob))
             for at, scope, action, blob in db.execute(
                 "SELECT * FROM adaptive_events ORDER BY rowid DESC LIMIT 30"
             )

@@ -1,9 +1,9 @@
 from types import SimpleNamespace
 
 import numpy as np
-import orjson
 import pytest
 
+from insightaxis_api import record_json
 from insightaxis_api.ledger import adaptive as a
 from insightaxis_api.ledger.adaptive_model import SYMBOLS, compare, decide, features, folds, train
 from insightaxis_api.ledger.learning_calibration import DAY_MS, EMBARGO_MS
@@ -94,7 +94,7 @@ def constant_model(loss):
 def install(q, m):
     key = json_sha256(m)
     with q.connect() as db:
-        db.execute("INSERT INTO adaptive_models VALUES(?,?,?,?)", (key, SCOPE, T, orjson.dumps(m)))
+        db.execute("INSERT INTO adaptive_models VALUES(?,?,?,?)", (key, SCOPE, T, record_json.dumps(m)))
         a.save(db, SCOPE, a.state(db, SCOPE) | {"active": key})
     return key
 
@@ -191,7 +191,7 @@ def test_automatic_deployment_then_regression_rollback(tmp_path):
     m = constant_model(-4)
     key = json_sha256(m)
     with q.connect() as db:
-        db.execute("INSERT INTO adaptive_models VALUES(?,?,?,?)", (key, SCOPE, T, orjson.dumps(m)))
+        db.execute("INSERT INTO adaptive_models VALUES(?,?,?,?)", (key, SCOPE, T, record_json.dumps(m)))
         a.save(db, SCOPE, a.state(db, SCOPE) | {"candidate": key})
     for batch in range(2):
         with q.connect() as db:
@@ -221,8 +221,8 @@ def test_automatic_deployment_then_regression_rollback(tmp_path):
                         r["start"],
                         r["end"],
                         0,
-                        orjson.dumps(body),
-                        orjson.dumps(r["results"]),
+                        record_json.dumps(body),
+                        record_json.dumps(r["results"]),
                         r["settled"],
                     ),
                 )

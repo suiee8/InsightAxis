@@ -10,7 +10,8 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-import orjson
+
+from insightaxis_api import record_json
 
 from ..provenance import json_sha256
 from .learning_calibration import BOOTSTRAP_SEED, DAY_MS, REPLICATES
@@ -143,7 +144,7 @@ def owner_approval(root: Path) -> dict[str, Any] | None:
         if not stat.S_ISREG(info.st_mode) or info.st_size > 8192 or os.path.islink(path):
             return None
         raw = path.read_bytes()
-        body = orjson.loads(raw)
+        body = record_json.loads(raw)
         return body if isinstance(body, dict) else None
     except (OSError, ValueError):
         return None

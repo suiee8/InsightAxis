@@ -8,8 +8,9 @@ import time
 from collections import Counter
 
 import numpy as np
-import orjson
 from fastapi import HTTPException
+
+from insightaxis_api import record_json
 
 from ..feed_integrity import valid_ohlcv
 from ..timeframes import Timeframe
@@ -47,7 +48,7 @@ def record(studies, receipt, candidate, now):
         row = db.execute("SELECT * FROM perp_journal WHERE id=?", (receipt,)).fetchone()
         if not row:
             raise HTTPException(404, "Analyze again to refresh the preview.")
-        packet = orjson.loads(row["body"])
+        packet = record_json.loads(row["body"])
         tf = Timeframe(row["timeframe"])
         if not 0 <= now - row["captured"] < tf.ms or not tf.ms <= now - packet.get("asOf", now) < 2 * tf.ms:
             raise HTTPException(409, "This preview has expired. Analyze the latest close.")
@@ -86,7 +87,7 @@ def record(studies, receipt, candidate, now):
         )
         db.execute(
             "INSERT INTO manual_perp VALUES(?,?,?,?,?,?,NULL)",
-            (key, row["symbol"], tf.value, now, start + HORIZON_BARS * tf.ms + 15000, orjson.dumps(dossier)),
+            (key, row["symbol"], tf.value, now, start + HORIZON_BARS * tf.ms + 15000, record_json.dumps(dossier)),
         )
     return {"id": key, "stream": "MANUAL"}
 
@@ -152,7 +153,7 @@ def finish(studies, key, result, now):
     with studies.connect() as db:
         db.execute(
             "UPDATE manual_perp SET result=?,due=? WHERE id=? AND result IS NULL",
-            (orjson.dumps(result) if result else None, now + 300000, key),
+            (record_json.dumps(result) if result else None, now + 300000, key),
         )
 
 
@@ -160,7 +161,7 @@ async def cycle(studies, history, now):
     for row in await asyncio.to_thread(pending, studies, now):
         result = None
         try:
-            doc = orjson.loads(row["dossier"])
+            doc = record_json.loads(row["dossier"])
             tf = Timeframe(row["timeframe"])
             start = doc["start"]
             end = start + HORIZON_BARS * tf.ms
@@ -214,8 +215,8 @@ def results(studies):
             tiers[entry["tier"]].update(observations=entry["n"],first=entry["first"],last=entry["last"])
         for row in db.execute("SELECT * FROM manual_perp ORDER BY captured DESC"):
             total += 1
-            doc = orjson.loads(row["dossier"])
-            out = orjson.loads(row["result"]) if row["result"] else None
+            doc = record_json.loads(row["dossier"])
+            out = record_json.loads(row["result"]) if row["result"] else None
             plan = doc["preview"]
             if doc.get("tier") in tiers:
                 group=tiers[doc["tier"]]
@@ -260,7 +261,7 @@ def results(studies):
         total=total,
         tiers=tiers,
         clock=int(time.time()*1000),
-        fingerprint=hashlib.sha256(orjson.dumps(tiers,option=orjson.OPT_SORT_KEYS)).hexdigest(),
+        fingerprint=hashlib.sha256(record_json.dumps(tiers,sort_keys=True)).hexdigest(),
         recent=recent,
         n=n,
         mean=float(np.mean(net)) if n else None,

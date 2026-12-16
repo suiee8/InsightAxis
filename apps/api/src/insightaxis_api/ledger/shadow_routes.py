@@ -6,9 +6,10 @@ import re
 import time
 from typing import Any
 
-import orjson
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
+
+from insightaxis_api import record_json
 
 from ..ai.routes import Guard
 from ..feed_integrity import HOLDOUT_END_MS
@@ -178,8 +179,8 @@ def finish(body: FinishIn, request: Request) -> dict[str, bool]:
                  or snapshot.lastClosedPrice != plan["entry"]):
         store.fail_shadow(row, now, now <= close + ADMISSION_MS)
         raise HTTPException(422, "The paper plan must use finite prices and the recorded decision close.")
-    manifest = orjson.loads(row["manifest"])
-    promotion = orjson.loads(row["promotion"]) if row["promotion"] else None
+    manifest = record_json.loads(row["manifest"])
+    promotion = record_json.loads(row["promotion"]) if row["promotion"] else None
     receipt = dossier(verdict.model_dump() | {
         "id": row["id"], "createdAt": now, "symbol": row["symbol"], "venue": row["venue"], "timeframe": TF.value,
         "engineFingerprint": row["engine"], "source": "engine",

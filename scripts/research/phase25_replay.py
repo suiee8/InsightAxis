@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 
 import numpy as np
-import orjson
+from insightaxis_api import record_json
 import talib
 from insightaxis_api.ledger.store import LedgerStore
 from insightaxis_api.store import Bars
@@ -180,7 +180,7 @@ def register(store, family, specs):
     ):
         raise ValueError("Study identity changed")
     if not path.exists():
-        path.write_bytes(orjson.dumps(family))
+        path.write_bytes(record_json.dumps(family))
     for key, spec in specs.items():
         store.register_learning_trial(key, spec)
         if store.learning_trial(key)[0] != spec:
@@ -222,7 +222,7 @@ def engine(s, tf, bars, skip, higher=None):
     args = ["node", "--max-old-space-size=128", str(ENGINE), s, tf, str(skip)]
     if higher is not None:
         path = ROOT / "current-higher.json"
-        path.write_bytes(orjson.dumps(higher))
+        path.write_bytes(record_json.dumps(higher))
         args.append(str(path))
     return json.loads(
         subprocess.check_output(
@@ -286,7 +286,7 @@ def score(spec, series, ctx, meta):
                         fold=fold,
                     )
                 )
-    rows = orjson.loads(orjson.dumps(rows, option=orjson.OPT_SERIALIZE_NUMPY))
+    rows = record_json.loads(record_json.dumps(rows, numpy=True))
     return rows, {
         "longest": longest,
         "n": len(rows),
@@ -328,7 +328,7 @@ def main():
                 store.finish_learning_trial(key, result)
                 if store.learning_trial(key)[1] != result:
                     raise ValueError("Outcome drift")
-                (ROOT / (key + ".json")).write_bytes(orjson.dumps(rows))
+                (ROOT / (key + ".json")).write_bytes(record_json.dumps(rows))
                 trials.append({"id": key, "spec": spec, "result": result})
                 print(s, spec["timeframe"], result["diagnostic"], flush=True)
             del series

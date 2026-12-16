@@ -4,8 +4,7 @@ import sqlite3
 from itertools import pairwise
 from types import SimpleNamespace
 
-import orjson
-
+from insightaxis_api import record_json
 from insightaxis_api.ledger.quant_scoring import FOLD_MINIMUMS, choose_folds, fit_ready, paired_validation
 from insightaxis_api.ledger.quant_studies import QuantStudies
 from insightaxis_api.ledger.quant_worker import resolve
@@ -107,15 +106,15 @@ def test_trial_waits_for_mature_data_and_registers_once(tmp_path):
         label = {"acted": True, "ambiguous": False, "funding_r": 0.0, "exit": "tp" if outcome else "sl",
                  "net_r": 3.0 if outcome else -1.0, "stress_r": 2.8 if outcome else -1.2}
         settled = {"champion": label, "candidates": [label], "cash": cash}
-        rows.append((opened["study"], SYMBOL, close, close + 20_000, close + day, orjson.dumps(data),
-                     orjson.dumps(settled)))
+        rows.append((opened["study"], SYMBOL, close, close + 20_000, close + day, record_json.dumps(data),
+                     record_json.dumps(settled)))
     with sqlite3.connect(store.path) as db:
         insert = """INSERT INTO quant_observations
             (study,symbol,close_at,captured_at,settled_at,data,outcome,detail)
             VALUES (?,?,?,?,?,?,?,'on_time')"""
         # A dense prefix of abstentions must not hide later trainable observations.
         db.executemany(insert, ((opened["study"], SYMBOL, CLOSE - 25_000 + i, CLOSE, CLOSE,
-                                orjson.dumps(capture(CLOSE)), b"{}") for i in range(20_001)))
+                                record_json.dumps(capture(CLOSE)), b"{}") for i in range(20_001)))
         db.executemany(insert, rows)
     fit_ready(store, CLOSE + 5 * day)
     assert all(item["trial"] is None for item in store.summary())

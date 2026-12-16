@@ -9,7 +9,8 @@ from sqlite3 import Connection
 from typing import Any
 
 import numpy as np
-import orjson
+
+from insightaxis_api import record_json
 
 from ..provenance import json_sha256
 from .learning_calibration import DAY_MS, EMBARGO_MS, fit_logistic, sigmoid, validation_metrics
@@ -201,7 +202,7 @@ def fit_ready(studies: QuantStudies, now: int) -> None:
             if any(actual < minimum for actual, minimum in zip(counts, FOLD_MINIMUMS, strict=True)):
                 db.execute("""INSERT INTO quant_progress VALUES (?,?,?) ON CONFLICT(study,symbol) DO UPDATE
                     SET counts=excluded.counts WHERE quant_progress.counts<>excluded.counts""",
-                    (study, symbol, orjson.dumps(counts)))
+                    (study, symbol, record_json.dumps(counts)))
                 db.commit()
                 continue
             model = build_model(folds)
@@ -223,5 +224,5 @@ def fit_ready(studies: QuantStudies, now: int) -> None:
             result = {"id": id_, "counts": counts, "status": "paper_evaluation" if eligible else "inconclusive",
                       "validation": validation, "model": model}
             db.execute("INSERT OR IGNORE INTO quant_trials VALUES (?,?,?,?,?,?)",
-                       (id_, study, symbol, now, orjson.dumps(manifest), orjson.dumps(result)))
+                       (id_, study, symbol, now, record_json.dumps(manifest), record_json.dumps(result)))
             break
