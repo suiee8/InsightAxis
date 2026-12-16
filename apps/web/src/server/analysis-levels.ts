@@ -8,7 +8,7 @@ export function analysisLevels(bars: readonly Bar[], verdict: Verdict, tfMs: num
   if (plan) {
     const target = plan.targets[0];
     const entryFact = `plan.${plan.side}.entry`;
-    const display = verdict.facts.find(fact => fact.id === entryFact)?.display ?? String(plan.entry);
+    const display = verdict.adaptive?.action === "adjusted" ? String(plan.entry) : verdict.facts.find(fact => fact.id === entryFact)?.display ?? String(plan.entry);
     items.push({ id: "plan.entry", group: "plan", kind: "line", tone: "entry", label: `Entry ${display}`,
       from: verdict.asOf, price: plan.entry, facts: [entryFact] });
     for (const [tone, price, fact] of [["risk", plan.stop, "stop"], ["reward", target, "t1"]] as const) {

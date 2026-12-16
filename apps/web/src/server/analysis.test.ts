@@ -120,6 +120,25 @@ describe("input helpers", () => {
 });
 
 describe("runAnalysis", () => {
+  it("passes frozen features to storage and renders the recorded adaptive veto", async () => {
+    const w = world();
+    const fetch: typeof globalThis.fetch = async (url, init) => {
+      if (String(url).endsWith("/api/v1/verdicts")) {
+        const body = JSON.parse(String(init?.body));
+        expect(body.adaptiveCapture.packet_hash).toBe(body.packetHash);
+        expect(body.adaptiveCapture.as_of).toBe(body.asOf);
+        return Response.json({ adaptivePatch: { bias: "no_trade", plan: null, overlay: [],
+          adaptive: { action: "rejected", choice: "skip", loss: 0.4 } } });
+      }
+      return w.f(url, init);
+    };
+    const result = await runAnalysis({ ...req, timeframe: "1h" }, { fetch, sample: async () => null });
+    expect(result.recorded).toBe(true);
+    expect(result.adaptive?.action).toBe("rejected");
+    expect(result.plan).toBeNull();
+    expect(result.overlay.some(x => x.group === "plan")).toBe(false);
+  });
+
   it("starts one live book sample before the main candle read finishes", async () => {
     const w = world();
     const samples: string[] = [];

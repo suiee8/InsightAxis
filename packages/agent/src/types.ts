@@ -169,6 +169,7 @@ export interface ForwardReview {
 }
 
 export interface Verdict {
+  adaptive?: { id?: string; action: string; choice: string; version?: string; reason?: string; loss?: number; expected?: number; originalLoss?: number; similar?: number; historicalLoss?: number; originalConfidence?: number };
   id: string;
   createdAt: number;
   symbol: string;

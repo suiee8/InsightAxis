@@ -66,20 +66,20 @@ def compare_plans(plan: dict[str, Any] | None, features: dict[str, Any]) -> dict
 
 def observe(
     plan: dict[str, Any] | None, bars: Bars, start: int, *, funding: list[tuple[int, float, float]] | None,
-    timeframe: Timeframe = TF,
+    timeframe: Timeframe = TF, fixed_entry: float | None = None,
 ) -> dict[str, Any] | None:
     if not plan:
         return {"acted": False, "net_r": 0.0, "stress_r": 0.0, "funding_r": 0.0}
     if not len(bars) or int(bars.ts[0]) != start:
         return None
-    entry = float(bars.o[0])
+    entry = fixed_entry if fixed_entry is not None else float(bars.o[0])
     direction = 1 if plan["side"] == "long" else -1
     if (plan["target1"] - entry) * direction <= 0 or (entry - plan["stop"]) * direction <= 0:
         return {"acted": False, "net_r": 0.0, "stress_r": 0.0, "funding_r": 0.0, "reason": "open_outside_plan"}
     risk = abs(entry - plan["stop"])
     r = resolve_plan(side=plan["side"], entry=entry, stop=plan["stop"], target1=plan["target1"],
                      invalidation=plan["invalidation"], created_at=start, tf_ms=timeframe.ms,
-                     ts=bars.ts, o=bars.o, h=bars.h, low=bars.l, c=bars.c)
+                     ts=bars.ts, o=bars.o, h=bars.h, low=bars.l, c=bars.c, horizon_bars=len(bars) if fixed_entry is not None else HORIZON_BARS)
     if r.outcome is None or r.exit_price is None or r.exit_ts is None or r.r is None:
         return None
     fees = cost_r(entry, r.exit_price, plan["stop"], COST_MODEL["fee_bps_per_side"], COST_MODEL["slippage_bps_per_side"])

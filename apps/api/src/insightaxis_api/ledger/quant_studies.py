@@ -14,8 +14,9 @@ import orjson
 from ..market_scope import MARKETS
 from ..provenance import json_sha256
 from ..timeframes import Timeframe, last_closed_open
-from .resolve import HORIZON_BARS
+from . import adaptive
 from .manual_perp import SCHEMA as MANUAL_SCHEMA
+from .resolve import HORIZON_BARS
 from .shadow_policy import ADMISSION_MS, STUDY_HASH
 
 INTERVALS = (Timeframe.M15, Timeframe.H1, Timeframe.H4, Timeframe.D1)
@@ -65,7 +66,7 @@ class QuantStudies:
         self.path = path
         with self.connect() as db:
             db.execute("PRAGMA journal_mode=WAL")
-            db.executescript(SCHEMA + MANUAL_SCHEMA)
+            db.executescript(SCHEMA + MANUAL_SCHEMA + adaptive.SCHEMA)
 
     @contextmanager
     def connect(self):
@@ -118,7 +119,7 @@ class QuantStudies:
     def finish(self, lease: str, body: dict | None, now: int) -> bool:
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute("""SELECT o.*,s.timeframe FROM quant_observations o JOIN quant_studies s ON s.id=o.study
+            row = db.execute("""SELECT o.*,s.timeframe,s.engine FROM quant_observations o JOIN quant_studies s ON s.id=o.study
                 WHERE lease=? AND captured_at IS NULL AND retry_at>=?""", (lease, now)).fetchone()
             if not row:
                 return False
@@ -135,6 +136,8 @@ class QuantStudies:
             on_time = close <= now <= close + ADMISSION_MS
             trial = self.trial(db, row["study"], row["symbol"], close) if on_time else None
             assessment = score(body, trial) if on_time else {"status": "late_capture", "context": body["context"]}
+            if on_time and body["context"].get("status") != "analysis_unavailable":
+                adaptive.record(db, row["engine"], timeframe.value, row["symbol"], body, now)
             earliest = settlement_time(now, timeframe)
             db.execute("""UPDATE quant_observations SET lease=NULL,captured_at=?,retry_at=?,data=?,detail=?
                 WHERE lease=?""", (now, earliest, orjson.dumps(body | {"assessment": assessment}),

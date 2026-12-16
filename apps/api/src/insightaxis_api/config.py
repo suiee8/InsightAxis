@@ -68,6 +68,8 @@ class Settings(BaseSettings):
     approved_holdout_file: Path | None = None
     ledger_interval_s: float = Field(default=300.0, ge=5.0)
     learning_shadow_enabled: bool = True
+    learning_loss_threshold: float = Field(default=0.20, gt=0, le=0.20)
+    learning_reject_threshold: float = Field(default=0.30, gt=0, le=0.30)
     learning_review_provider_enabled: bool = False
     # Alerts. Web Push needs no key from you: a VAPID identity is created in the data directory.
     # The subject must be a mailto: or https: URL that push services can contact.

@@ -289,6 +289,15 @@ function Result({ v }: { v: DisplayVerdict }) {
       <EdgeStatusLabel status={v.edgeStatus} />
 
       {v.recorded === false && <p className="vd-note" role="status">This analysis could not be saved for outcome tracking.</p>}
+      {v.adaptive && <div className="vd-note">
+        <strong>Adaptive review · {v.adaptive.action}</strong>
+        {v.adaptive.originalConfidence != null && <> · Original confidence {v.adaptive.originalConfidence}/100</>}
+        {v.adaptive.loss != null && <> · Estimated loss {(100*v.adaptive.loss).toFixed(1)}%</>}
+        {v.adaptive.expected != null && <> · Expected {v.adaptive.expected.toFixed(2)}R</>}
+        {v.adaptive.similar != null && <> · {v.adaptive.similar} comparable trades</>}
+        {v.adaptive.historicalLoss != null && <> · Historical loss {(100*v.adaptive.historicalLoss).toFixed(1)}%</>}
+        {v.adaptive.reason && <p>{v.adaptive.reason}</p>}
+      </div>}
       {v.forwardReview && <p className="vd-note">
         {v.forwardReview.status === "collecting"
           ? `Forward review has ${v.forwardReview.sampleCount} of ${v.forwardReview.needed} comparable resolved plans.`

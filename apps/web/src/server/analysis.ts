@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { activeMarket } from "@/lib/markets";
+import { ACTIVE_MARKETS, activeMarket } from "@/lib/markets";
 import type { EdgeStatus } from "@/components/EdgeStatus";
 import type { Bar } from "@insightaxis/indicators";
 import { analyze, captureAnalysis, engineFingerprint, MIN_BARS, MTF_ORDER, type AnalysisSnapshot, type AnalyzeInput, type DerivativesInput, type ForwardReview, type LlmClient, type LlmRequest, type LlmResult, type Verdict } from "@insightaxis/agent";
@@ -14,6 +14,7 @@ import {
 } from "./analysis-input";
 import { sampleBook } from "./book-sampler";
 import { authHeaders } from "./token";
+import { capture } from "./adaptive-capture";
 import { analysisLevels } from "./analysis-levels";
 
 /** Where the Next server reaches the API. Inside Docker this is the service name, not the browser's URL. */
@@ -196,10 +197,13 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
   let forwardReview: ForwardReview | null = null;
   if (opts.paperVerdictId) verdict.id = opts.paperVerdictId;
   if (opts.save !== false) {
+    const adaptiveCapture = !paper && ACTIVE_MARKETS.includes(market) && analysisSnapshot && ["15m", "1h", "4h", "1d"].includes(req.timeframe)
+      ? capture({ ...req, close_at: verdict.asOf + timeframeMs(req.timeframe) }, verdict, analysisSnapshot, bars, null, Date.now()) : undefined;
     try {
-      const saved = await f(`${internalApi()}/api/v1/verdicts`, { method: "POST", headers: { "content-type": "application/json", ...authHeaders() }, body: JSON.stringify({ ...verdict, analysisSnapshot, captureStream: paper ? "paper" : "live", engineFingerprint: LIVE_ENGINE_FINGERPRINT, paperReferenceFingerprint: engineFingerprint() }), signal: AbortSignal.timeout(10_000) });
+      const saved = await f(`${internalApi()}/api/v1/verdicts`, { method: "POST", headers: { "content-type": "application/json", ...authHeaders() }, body: JSON.stringify({ ...verdict, analysisSnapshot, adaptiveCapture, captureStream: paper ? "paper" : "live", engineFingerprint: LIVE_ENGINE_FINGERPRINT, paperReferenceFingerprint: engineFingerprint() }), signal: AbortSignal.timeout(10_000) });
       if (saved.ok) {
-        const receipt = (await saved.json()) as { edgeStatus?: unknown; forwardReview?: ForwardReview | null };
+        const receipt = (await saved.json()) as { adaptivePatch?: Partial<Verdict>; edgeStatus?: unknown; forwardReview?: ForwardReview | null };
+        if (!paper && receipt.adaptivePatch) Object.assign(verdict, receipt.adaptivePatch);
         recorded = true;
         forwardReview = receipt.forwardReview ?? null;
         if (receipt.edgeStatus === "Validated in replay" || receipt.edgeStatus === "Validated in forward paper test") edgeStatus = receipt.edgeStatus;
@@ -208,8 +212,8 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
       }
     } catch (error) {
       if (paper) throw error;
-      /* the verdict is still returned; saving is best effort */
     }
+    if (adaptiveCapture?.champion && !recorded) throw new AnalysisError("Cannot record this recommendation. Retry when storage is available.", 503);
   }
   const overlay = paper ? verdict.overlay : [...analysisLevels(bars, verdict, timeframeMs(req.timeframe)), ...verdict.overlay];
   return { ...verdict, overlay, edgeStatus, recorded, forwardReview };

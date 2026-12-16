@@ -37,6 +37,8 @@ Current quotes stream from public Binance feeds and animate in the direction of 
 
 Use **Analyze** to record the engine's inputs and verdict. Open **Learning** from the analyst panel to browse dossiers, inspect outcomes and post-mortems, and see the evidence available for offline calibration. [Analysis and feedback](docs/architecture.md#forward-review)
 
+See [Adaptive recommendations](docs/ADAPTIVE-LEARNING.md) for automatic filtering, level selection, evidence requirements and rollback controls.
+
 The local paper worker records champion and challenger decisions for BTC, ETH, gold, and silver on closed four-hour candles. The Learning page reports independent outcomes and promotion gates. Provider reviews are opt-in and start with a separate fallback order under AI Models. [Paper learning and review operations](docs/LEARNING-DESIGN.md#operating-the-learning-loop)
 
 Analyze marks trade levels and confirmed Fibonacci swings. The Learning page also tracks quantitative paper studies on 15m, 1h, 4h and 1d. [Quantitative paper studies and public archives](docs/QUANT-PAPER.md)

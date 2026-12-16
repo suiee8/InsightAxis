@@ -26,12 +26,13 @@ from .clock import ClockMonitor
 from .config import Settings, get_settings
 from .evidence_archive import EvidenceArchive
 from .history import HistoryService
+from .ledger.adaptive import worker as adaptive_worker
 from .ledger.edge import load_holdout
+from .ledger.manual_perp import run_manual
 from .ledger.post_trade_review import provider_review_loop
 from .ledger.quant_routes import router as quant_router
 from .ledger.quant_studies import QuantStudies
 from .ledger.quant_worker import run_quant
-from .ledger.manual_perp import run_manual
 from .ledger.replay_routes import router as replay_router
 from .ledger.routes import router as ledger_router
 from .ledger.service import LedgerService
@@ -154,8 +155,12 @@ def create_app(
             manual_task = asyncio.create_task(
                 run_manual(app.state.quant, app.state.history), name="discretionary-paper",
             )
+        adaptive_task = None
         quant_task = None
         if settings.learning_shadow_enabled and settings.app_mode != "demo":
+            adaptive_task = asyncio.create_task(
+                adaptive_worker(app.state.quant, app.state.history, settings), name="adaptive"
+            )
             quant_task = asyncio.create_task(
                 run_quant(app.state.quant, app.state.history), name="quant-paper",
             )
@@ -176,6 +181,9 @@ def create_app(
             if manual_task is not None:
                 manual_task.cancel()
                 await asyncio.gather(manual_task, return_exceptions=True)
+            if adaptive_task is not None:
+                adaptive_task.cancel()
+                await asyncio.gather(adaptive_task, return_exceptions=True)
             if quant_task is not None:
                 quant_task.cancel()
                 await asyncio.gather(quant_task, return_exceptions=True)

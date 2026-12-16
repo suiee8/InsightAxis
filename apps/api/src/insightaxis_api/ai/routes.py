@@ -6,6 +6,8 @@ routes through its own server (no Origin header), never directly from page scrip
 
 from __future__ import annotations
 
+import asyncio
+import time
 from typing import Annotated, Any, Literal
 
 import orjson
@@ -277,6 +279,13 @@ async def save_verdict(body: VerdictIn, request: Request) -> dict[str, Any]:
         raise HTTPException(413, "the verdict is too large")
     ledger = request.app.state.ledger
     ai_store = request.app.state.ai_store
+    capture = v.pop("adaptiveCapture", None)
+    patch = {}
+    settings = request.app.state.settings
+    if capture and body.captureStream == "live" and settings.learning_shadow_enabled and settings.app_mode != "demo":
+        from ..ledger.adaptive import apply_live
+        patch = await asyncio.to_thread(apply_live, request.app.state.quant, v, capture, int(time.time() * 1000))
+        v.update(patch)
     v["forwardReview"] = ledger.review_context(v)
     ai_store.save_verdict(v, queue_projection=True)
     v = ai_store.get_verdict(body.id) or v
@@ -285,7 +294,7 @@ async def save_verdict(body: VerdictIn, request: Request) -> dict[str, Any]:
     note = await ledger.enroll_paper(body.id)
     if note:
         ledger.store.update_ledger(body.id, paper_note=note)
-    return {"id": body.id, "edgeStatus": ledger.verdict_status(v), "forwardReview": v.get("forwardReview")}
+    return {"id": body.id, "adaptivePatch": patch, "edgeStatus": ledger.verdict_status(v), "forwardReview": v.get("forwardReview")}
 
 
 @router.get("/verdicts")

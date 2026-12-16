@@ -83,10 +83,13 @@ class Capture(BaseModel):
     volume_ratio: float = Field(ge=0, le=20.000001)
     champion: Candidate | None
     candidates: list[Candidate] = Field(max_length=6)
-    context: dict[str, float | str | None] = Field(max_length=10)
+    context: dict[str, float | str | None] = Field(max_length=12)
 
     @model_validator(mode="after")
     def check_capture(self):
+        for key in ("atr", "entry_edge", "fib", "funding_pct", "taker_imbalance"):
+            if isinstance(self.context.get(key), str):
+                raise ValueError("Numeric market context required.")
         if self.first_at > self.as_of or (self.candidates and (not self.champion or self.volatility is None)):
             raise ValueError("Invalid capture window or missing reference plan.")
         if self.champion and any(
@@ -401,3 +404,21 @@ def journal(request: Request):
                 "SELECT * FROM perp_journal WHERE tracked IS NOT NULL ORDER BY tracked DESC LIMIT 50"
             )
         ]
+
+
+@router.get("/adaptive")
+def adaptive_report(request: Request, offset: int = Query(default=0, ge=0)):
+    from .adaptive import report
+    settings = request.app.state.settings
+    return report(request.app.state.quant, offset) | {
+        "enabled": settings.learning_shadow_enabled and settings.app_mode != "demo"
+    }
+
+
+@router.post("/adaptive/{action}", dependencies=[Guard])
+def adaptive_control(request: Request, action: Literal["pause","resume","rollback","restore"]):
+    from .adaptive import control
+    if request.app.state.settings.app_mode == "demo":
+        raise HTTPException(403, "Unavailable in demo mode.")
+    control(request.app.state.quant, action)
+    return {"ok": True}
