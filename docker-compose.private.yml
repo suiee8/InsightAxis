@@ -27,11 +27,10 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?set the OAuth client secret}
 
   ingress:
-    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+    command: ["private"]
     ports: !override ["127.0.0.1:8443:8443"]
     environment:
       IA_HOST: ${IA_HOST:?set the private DNS hostname}
-    volumes: ["./deploy/Caddyfile:/etc/caddy/Caddyfile:ro"]
     secrets: [tls_cert, tls_key]
 
 secrets:

@@ -90,6 +90,8 @@ def load_vapid(path: Path, subject: str) -> Vapid:
             raise ValueError("vapid key is not an EC key")
         return Vapid(key, subject)
     path.parent.mkdir(parents=True, exist_ok=True)
+    # Web Push requires P-256 (RFC 8292 section 2). Keep this exception specific to this call.
+    # nosemgrep: python.cryptography.security.insufficient-ec-key-size.insufficient-ec-key-size
     key = ec.generate_private_key(ec.SECP256R1())
     pem = key.private_bytes(
         serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
@@ -115,6 +117,8 @@ def encrypt(
     if len(ua_pub_raw) != 65 or ua_pub_raw[0] != 4 or len(auth_secret) != 16:
         raise ValueError("bad subscription keys")
     ua_pub = ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), ua_pub_raw)
+    # Web Push requires P-256 (RFC 8291 section 3.1). Keep this exception specific to this call.
+    # nosemgrep: python.cryptography.security.insufficient-ec-key-size.insufficient-ec-key-size
     eph = ephemeral or ec.generate_private_key(ec.SECP256R1())
     as_pub_raw = eph.public_key().public_bytes(
         serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint

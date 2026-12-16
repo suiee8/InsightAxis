@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # InsightAxis web app. Build context: repository root (npm workspaces).
-FROM node:24-slim AS deps
+FROM node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS deps
 WORKDIR /repo
 ENV NEXT_TELEMETRY_DISABLED=1 npm_config_fund=false npm_config_audit=false
 COPY package.json package-lock.json ./
@@ -28,12 +28,15 @@ ENV NEXT_PUBLIC_APP_MODE=$NEXT_PUBLIC_APP_MODE \
     NEXT_PUBLIC_BYBIT_WS_URL=$NEXT_PUBLIC_BYBIT_WS_URL
 RUN npm run build --workspace @insightaxis/web
 
-FROM node:24-slim AS run
+FROM cgr.dev/chainguard/wolfi-base@sha256:cfff18f50a493b2187d38f35387a4ba2c906ecbc9fc80c3434fdb526837ed063 AS run
+RUN apk add --no-cache libstdc++
+COPY --from=deps /usr/local/bin/node /usr/local/bin/node
+RUN node --version
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
-COPY --from=build --chown=node:node /repo/apps/web/.next/standalone ./
-COPY --from=build --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
-COPY --from=build --chown=node:node /repo/apps/web/public ./apps/web/public
-USER node
+COPY --from=build --chown=1000:1000 /repo/apps/web/.next/standalone ./
+COPY --from=build --chown=1000:1000 /repo/apps/web/.next/static ./apps/web/.next/static
+COPY --from=build --chown=1000:1000 /repo/apps/web/public ./apps/web/public
+USER 1000:1000
 EXPOSE 3000
 CMD ["node", "apps/web/server.js"]

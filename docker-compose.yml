@@ -122,8 +122,8 @@ services:
   # Docker does not publish ports for a service on internal-only networks.
   # Terminate the loopback connection here. The web and API networks remain isolated.
   ingress:
-    image: caddy:2-alpine
-    command: ["caddy", "reverse-proxy", "--from", ":3000", "--to", "http://web:3000"]
+    build: {context: ., dockerfile: deploy/Dockerfile, target: ingress}
+    command: ["local"]
     user: "1000:1000"
     networks: [frontend, edge]
     ports:
@@ -131,7 +131,7 @@ services:
     depends_on:
       web:
         condition: service_healthy
-    tmpfs: ["/data:uid=1000,gid=1000,size=16m", "/config:uid=1000,gid=1000,size=8m"]
+    tmpfs: ["/tmp:uid=1000,gid=1000,size=24m,nosuid,nodev,noexec"]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     read_only: true
@@ -144,7 +144,7 @@ services:
     restart: unless-stopped
 
   egress:
-    image: python:3.13-alpine
+    build: {context: ., dockerfile: deploy/Dockerfile, target: egress}
     user: "65534:65534"
     command: ["python", "-IB", "/gateway.py"]
     volumes: ["./deploy/egress.py:/gateway.py:ro"]
@@ -174,7 +174,7 @@ services:
     mem_limit: 192m
     cpus: 0.5
     pids_limit: 32
-    image: valkey/valkey:8-alpine
+    image: valkey/valkey:8-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f
     profiles: ["cache"]
     logging:
       driver: local

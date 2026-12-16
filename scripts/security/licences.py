@@ -8,13 +8,31 @@ from importlib import metadata
 from pathlib import Path
 
 ALLOWED = set(
-    """
-MIT MIT-0 ISC 0BSD BSD-2-Clause BSD-3-Clause Apache-2.0 Apache-2.0-with-LLVM-exception
-PSF-2.0 Python-2.0 MPL-2.0 CC0-1.0 CC-BY-4.0 Unlicense LGPL-3.0-or-later
-LGPL-2.1-or-later LGPL-3.0-only Zlib BlueOak-1.0.0 Unicode-3.0
-""".split()
+    [
+        "MIT",
+        "MIT-0",
+        "ISC",
+        "0BSD",
+        "BSD-2-Clause",
+        "BSD-3-Clause",
+        "Apache-2.0",
+        "Apache-2.0-with-LLVM-exception",
+        "PSF-2.0",
+        "Python-2.0",
+        "MPL-2.0",
+        "CC0-1.0",
+        "CC-BY-4.0",
+        "Unlicense",
+        "LGPL-3.0-or-later",
+        "LGPL-2.1-or-later",
+        "LGPL-3.0-only",
+        "Zlib",
+        "BlueOak-1.0.0",
+        "Unicode-3.0",
+    ]
 )
 NAMES = {
+    "Apache 2.0": "Apache-2.0",
     "Apache License 2.0": "Apache-2.0",
     "Apache Software License": "Apache-2.0",
     "3-Clause BSD License": "BSD-3-Clause",
@@ -60,7 +78,8 @@ def review(item, use_installed):
         if wheel and (
             not licenses
             or all(
-                e.get("license", {}).get("name", "") in ("", "BSD License")
+                e.get("license", {}).get("name", "")
+                in (("", "BSD License", "BSD") if wheel == "BSD-2-Clause" else ("",))
                 and not e.get("expression")
                 and not e.get("license", {}).get("id")
                 for e in licenses
@@ -87,7 +106,11 @@ def main():
     pending = set()
     for path in args.reports:
         components = json.loads(path.read_text(encoding="utf8"))["components"]
-        packages = [c for c in components if c.get("purl", "").startswith(("pkg:npm/", "pkg:pypi/"))]
+        packages = [
+            c
+            for c in components
+            if c.get("purl", "").startswith(("pkg:npm/", "pkg:pypi/"))
+        ]
         if not packages:
             raise SystemExit("Missing application packages in SBOM")
         for item in packages:
