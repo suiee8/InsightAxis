@@ -87,7 +87,9 @@ expiry and next review outside the repository. Never record credential values
 in the inventory. Review access after personnel or host changes. Follow
 [incident operations](OPERATIONS.md) on suspected disclosure.
 
-Internal links still use HTTP inside isolated Docker networks. Signatures
-authenticate requests but cannot conceal traffic from a compromised host.
-Do not extend this trust boundary across hosts or shared networks. Encrypted
-service transport and outbound network enforcement remain unverified.
+Private hosting requires the [service certificate bundle](PRIVATE-TRANSPORT.md).
+The default development stack still uses HTTP within a single host. Private
+Compose uses a mutually authenticated web relay, signed requests over HTTPS
+to the API and a TLS-only outbound gateway. The development configuration is
+not a fallback when a private service fails. Verify the deployed firewall,
+issuer restrictions and all independent monitoring or remote access paths.

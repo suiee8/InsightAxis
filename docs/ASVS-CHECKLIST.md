@@ -7,10 +7,19 @@ This is a review queue, not a certification. The [threat model](THREAT-MODEL.md)
 ## Remediation review
 
 The [runtime policy](RUNTIME-SECURITY.md) defines session concurrency, key
-custody, rotation and remediation targets. Private browser access to the backend
-stream is denied. The two stream rows remain partial because there is no
-approved private ticket flow. The five remaining gaps cover workflow ownership,
-import budgets, two transport controls and network destination policy.
+custody, rotation and remediation targets. Private browser streaming stays
+disabled. Revisit ticket requirements before changing permissions.
+
+| Control | Application evidence | Remaining verification |
+|---|---|---|
+| V2.3.1 | Login and step-up state and receipts have separate digest namespaces. Synthetic tests exercise swapped identities, another session of the same owner, skipped steps, repeated use, expiry and revocation. | Review every multi-step business workflow and the live identity provider independently. |
+| V5.1.1 | [File handling](FILE-HANDLING.md) documents zero upload extensions and zero stored or expanded bytes, JSON budgets and handling of suspicious material. Boundary tests reject multipart, ZIP, CSV, binary and compressed JSON. | Reopen if any upload feature is added. This status is limited to the web upload surface. |
+| V12.3.1 | [Private deployment](PRIVATE-TRANSPORT.md) requires service certificates, a TLS gateway and HTTPS for the API. | Check production issuer, external providers, VPN, monitoring and management paths. |
+| V12.3.3 | Private ingress verifies the web identity. The relay checks an ingress client certificate. The web server rejects private network HTTP before signing. | Verify the final deployment and certificate rotation. Local development is a separate plaintext mode. |
+| V13.2.5 | The private application requires the exact HTTPS proxy, the internal service origin and the CONNECT host and port allow-list. Network configuration separates the application from the uplink. | Confirm host egress enforcement and authorized destinations with the operator. |
+
+These changes address the five missing implementation or documentation
+items. A partial row is still open. Counts do not imply full compliance.
 
 ## Scope and method
 
@@ -18,12 +27,12 @@ Use [OWASP ASVS 5.0.0](https://asvs.owasp.org/) and its [versioned English requi
 
 | Status | Count | Interpretation |
 |---|---:|---|
-| Partial | 104 | A relevant control or design exists in at least one path. End-to-end coverage remains unverified. |
-| Gap | 5 | The target needs an implementation or documented decision missing from the reviewed paths. |
+| Partial | 108 | A relevant control or design exists in at least one path. End-to-end coverage remains unverified. |
+| Gap | 0 | The target needs an implementation or documented decision missing from the reviewed paths. |
 | Review | 58 | Insufficient information for an implementation judgment. Inspect and verify before release. |
 | External | 20 | Requires operator, infrastructure or identity-provider evidence. Delegation does not prove compliance. |
 | N/A* | 53 | Proposed exclusion for the stated architecture. Confirm the reason against every deployment before accepting it. |
-| Verified | 13 | Checked in the application and local fixtures for the stated scope. No production assurance is implied. |
+| Verified | 14 | Checked in the application and local fixtures for the stated scope. No production assurance is implied. |
 
 Assess local, public demo and private-host separately. A control present only in private-host cannot close the local or demo checks. Google owns password entry and factor recovery. InsightAxis is an OIDC client, does not offer user passwords, and does not accept Google access tokens as API authorization. Reopen exclusions if these roles change. Check dependencies and auxiliary tools before accepting technology exclusions.
 
@@ -105,7 +114,7 @@ Requirement numbering and level assignments are adapted from the OWASP ASVS proj
 | V2.2.1 | 1 | Partial | Enforce types and business constraints | T04 | 2 |
 | V2.2.2 | 1 | Partial | Repeat validation server-side | T04 | 2 |
 | V2.2.3 | 2 | Partial | Validate related values and mutually exclusive fields | T04 | 2 |
-| V2.3.1 | 1 | Gap | Bind multi-step workflows to one authorized principal | T12 | 2 |
+| V2.3.1 | 1 | Partial | Bind multi-step workflows to one authorized principal | T12 | 2 |
 | V2.3.2 | 2 | Partial | Enforce workload and workflow bounds | T12 | 2 |
 | V2.3.3 | 2 | Partial | Confirm atomic changes and recovery from partial writes | T12 | 2 |
 | V2.3.4 | 2 | Partial | Check concurrent claims and quota reservation | T12 | 2 |
@@ -154,7 +163,7 @@ Requirement numbering and level assignments are adapted from the OWASP ASVS proj
 
 | Requirement | L | Status | Check or scope reason | Threat | Step |
 |---|---|---|---|---|---|
-| V5.1.1 | 2 | Gap | Specify per-format import policy and resource budgets | T04 | 2 |
+| V5.1.1 | 2 | Verified | Specify per-format import policy and resource budgets | T04 | 2 |
 | V5.2.1 | 1 | Partial | Enforce streamed and decoded byte limits | T04 | 2 |
 | V5.2.2 | 1 | Review | Verify format by content and schema | T04 | 2 |
 | V5.2.3 | 2 | Review | Cap archive expansion, entries and nesting | T04 | 2 |
@@ -313,9 +322,9 @@ Requirement numbering and level assignments are adapted from the OWASP ASVS proj
 | V12.1.3 | 2 | Review | Determine whether client certificates require trust checks | T08 | 4 |
 | V12.2.1 | 1 | External | Enforce HTTPS across external routes | T08 | 4 |
 | V12.2.2 | 1 | External | Verify public certificate chain and renewal | T08 | 4 |
-| V12.3.1 | 2 | Gap | Protect backend and remote service transport | T08 | 4 |
+| V12.3.1 | 2 | Partial | Protect backend and remote service transport | T08 | 4 |
 | V12.3.2 | 2 | Review | Check certificate validation in each outbound client | T08 | 4 |
-| V12.3.3 | 2 | Gap | Require authenticated encryption for internal HTTP without downgrade | T08 | 4 |
+| V12.3.3 | 2 | Partial | Require authenticated encryption for internal HTTP without downgrade | T08 | 4 |
 | V12.3.4 | 2 | External | Verify internal certificate authorities where deployed | T08 | 4 |
 
 ## V13 — Configuration
@@ -327,7 +336,7 @@ Requirement numbering and level assignments are adapted from the OWASP ASVS proj
 | V13.2.2 | 2 | Partial | Separate identities and privileges by workload | T06, T01 | 4 |
 | V13.2.3 | 2 | Partial | Verify non-default credentials for each service | T06, T01 | 4 |
 | V13.2.4 | 2 | Partial | Limit outbound resources by purpose | T06, T01 | 4 |
-| V13.2.5 | 2 | Gap | Enforce network and application destination policies | T06, T01 | 4 |
+| V13.2.5 | 2 | Partial | Enforce network and application destination policies | T06, T01 | 4 |
 | V13.3.1 | 2 | Partial | Verify controlled provisioning, storage and rotation | T08 | 4 |
 | V13.3.2 | 2 | Partial | Restrict secret access per process and deployment | T08 | 4 |
 | V13.4.1 | 1 | Review | Inspect production artifacts for metadata and backups | T11 | 4 |

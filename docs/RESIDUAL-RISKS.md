@@ -27,14 +27,15 @@ incident records outside Git. Use the [incident and recovery runbook](OPERATIONS
 
 ## Remediation follow-up
 
-The isolated service network uses signed HTTP. A compromised container or
-host with network visibility may still observe plaintext. The application
-gateway and Docker network boundary do not demonstrate independent outbound
-firewall enforcement. Keep the stack on one trusted host and verify network
-policy before hosting. Do not enable private browser streaming as a workaround.
+The local development network still uses signed HTTP. The private deployment
+now depends on correct provisioning of the [private issuer and service
+identities](PRIVATE-TRANSPORT.md). Trusting a local issuer for outbound
+TLS increases the impact of an issuer compromise. Validate key separation
+and rotate on suspected exposure. Verify firewall, VPN and monitoring
+paths separately. Keep private browser streaming disabled.
 
-Five ASVS gaps and deployment-specific reviews remain. Legacy malformed
-records may fail stricter decoding. A local scan using an existing database
-may miss new disclosures. APK packages are resolved at build time, so the
-base digest alone does not reproduce a runtime image. Retain release image
-digests and matching SBOMs. Rebuild and scan the exact revision in CI.
+Workflow, upload, transport and network controls have local changes and
+deployment-specific checks pending. Legacy malformed records may fail
+stricter decoding. Cached vulnerability databases can miss disclosures.
+APK dependencies are resolved at build time. Retain final image digests
+and matching SBOMs and scan the release revision in hosted CI.

@@ -19,10 +19,16 @@ does not authorize a push, deployment or public link.
 - [ ] Independently confirm history exceptions. If a credential was ever real,
   revoke it at the issuer, review usage and document containment. Never include
   candidate values in an issue or commit.
-- [ ] Confirm ownership across multi-step workflows, archive resource limits,
-  service-to-service transport and network-level destination restrictions.
+- [x] Exercise step order, ownership and one-time grant use in synthetic tests.
+- [x] Define the [web file policy](FILE-HANDLING.md) and reject attachments.
+- [x] Exercise the private Compose stack with disposable service identities,
+  negative TLS tests and a disconnected outbound network.
+- [ ] Verify deployed [private service identities](PRIVATE-TRANSPORT.md), transport,
+  network-level destination restrictions and operator-only import limits.
   Review session concurrency, remediation deadlines and key custody with
   named operators. Private backend streaming stays disabled.
+- [x] Review the three passive notice categories and run the hook-compatible
+  ZAP baseline against the rebuilt local listener. Zero failures or warnings.
 - [ ] Verify clean CI on the exact release revision. Include both CodeQL languages,
   Semgrep, history scanning, dependency and image checks, licence decisions,
   SBOMs, browser authorization, accessibility and passive baseline results.
