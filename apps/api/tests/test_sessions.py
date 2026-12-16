@@ -140,3 +140,35 @@ def test_private_boundary_and_signed_session_commands(store):
         assert c.get("/api/v1/ledger?export=json", headers=headers).status_code == 403
         assert submit(payload("logout", handle=handle)).status_code == 200
         assert c.get("/api/v1/ledger", headers=headers).status_code == 401
+
+
+def test_grant_order_parent_expiry_and_revocation(store, monkeypatch):
+    now = int(time.time())
+    monkeypatch.setattr(time, "time", lambda: now)
+    owner = login(store)["token"]
+    second = login(store)["token"]
+    member = login(store, MEMBER)["token"]
+
+    def begin():
+        state = secrets.token_hex(24)
+        assert call(store, "begin", state=state, handle=owner)
+        return state
+
+    def issue(grant, handle):
+        return call(store, "issue", receipt=grant, handle=handle, email=OWNER, sub="owner", proof=now)
+
+    state = begin()
+    assert not call(store, "begin", state=state, handle=member)
+    assert not issue(state, owner)
+    assert not call(store, "consume", state=state, handle=member)
+    for wrong in (second, member, ""):
+        grant = call(store, "consume", state=begin(), handle=owner)["receipt"]
+        assert not issue(grant, wrong)
+        assert not issue(grant, owner)
+    expired = call(store, "consume", state=begin(), handle=owner)["receipt"]
+    now += 31
+    assert not issue(expired, owner)
+    revoked = call(store, "consume", state=begin(), handle=owner)["receipt"]
+    assert call(store, "everywhere", handle=owner)
+    assert not issue(revoked, owner)
+    assert not call(store, "export", handle=second)

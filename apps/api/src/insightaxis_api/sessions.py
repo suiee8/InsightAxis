@@ -212,6 +212,8 @@ class Sessions:
                 return None
             row = self.current(db, handle, now)
             subject = row["subject"] if row else None
+            # State and issue receipts share a table, never a digest namespace.
+            # A state must not be usable as an issuance proof or conversely.
             if op == "begin":
                 db.execute("DELETE FROM challenges WHERE expires<=?", (now,))
                 db.execute("DELETE FROM sessions WHERE expires<=?", (now,))
@@ -221,15 +223,17 @@ class Sessions:
                 if attempts >= 30 or (handle and not row):
                     self.audit(db, now, subject, "login-limit", "denied")
                     return None
-                db.execute(
-                    "INSERT INTO challenges VALUES(?,?,?)",
-                    (digest(params["state"]), digest(handle) if handle else None, now + 600),
-                )
+                if not db.execute(
+                    "INSERT OR IGNORE INTO challenges VALUES(?,?,?)",
+                    (digest("state:v2:" + params["state"]), digest(handle) if handle else None, now + 600),
+                ).rowcount:
+                    return None
                 self.audit(db, now, subject, op, "allowed")
                 return {"ok": True}
             if op == "consume":
                 challenge = db.execute(
-                    "DELETE FROM challenges WHERE digest=? RETURNING *", (digest(params["state"]),)
+                    "DELETE FROM challenges WHERE digest=? RETURNING *",
+                    (digest("state:v2:" + params["state"]),)
                 ).fetchone()
                 valid = bool(
                     challenge
@@ -243,7 +247,7 @@ class Sessions:
                 receipt = secrets.token_urlsafe(32)
                 db.execute(
                     "INSERT INTO challenges VALUES(?,?,?)",
-                    (digest("consumed:" + receipt), challenge["parent"], now + 30),
+                    (digest("grant:v2:" + receipt), challenge["parent"], now + 30),
                 )
                 return {"receipt": receipt}
             if op == "failure":
@@ -252,7 +256,7 @@ class Sessions:
             if op == "issue":
                 consumed = db.execute(
                     "DELETE FROM challenges WHERE digest=? RETURNING *",
-                    (digest("consumed:" + params["receipt"]),),
+                    (digest("grant:v2:" + params["receipt"]),),
                 ).fetchone()
                 if (
                     not consumed
