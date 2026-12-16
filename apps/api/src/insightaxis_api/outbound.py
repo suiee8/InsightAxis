@@ -8,7 +8,19 @@ from urllib.parse import urlsplit
 
 import aiohttp
 
-EGRESS = "http://egress:3128" if os.getenv("IA_EGRESS_PROXY") == "http://egress:3128" else None
+
+def checked_proxy(value: str | None, private: bool) -> str | None:
+    if private and value != "https://egress:3128":
+        raise RuntimeError("Private hosting requires the encrypted egress gateway")
+    if value and value not in {"http://egress:3128", "https://egress:3128"}:
+        raise RuntimeError("Unapproved outbound proxy")
+    return value or None
+
+
+EGRESS = checked_proxy(
+    os.getenv("IA_EGRESS_PROXY"),
+    os.getenv("APP_MODE") == "private-host" and os.getenv("IA_ENV") == "production",
+)
 
 AI = frozenset(
     """

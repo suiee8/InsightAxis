@@ -1,7 +1,20 @@
 # docker compose -f docker-compose.yml -f docker-compose.private.yml up --build
 # Only the tunnel or VPN should reach the loopback TLS listener.
 services:
+  egress:
+    command: ["python", "-IB", "/gateway.py", "--tls"]
+    secrets: [egress_cert, egress_key]
   api:
+    command: ["python", "-IB", "/private-api.py"]
+    volumes: ["./deploy/private-api.py:/private-api.py:ro"]
+    secrets: [service_ca, api_cert, api_key]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -IB
+        - -c
+        - "import http.client,ssl; c=http.client.HTTPSConnection('api',8000,context=ssl.create_default_context(cafile='/run/secrets/service_ca'),timeout=3); c.request('GET','/health'); raise SystemExit(c.getresponse().status != 200)"
     ports: !reset []
     environment:
       IA_ENV: production
@@ -10,9 +23,14 @@ services:
       ALLOWED_EMAILS: ${ALLOWED_EMAILS:?set approved email addresses}
       WORKSPACE_OWNER_EMAIL: ${WORKSPACE_OWNER_EMAIL:?set the approved owner of the existing private workspace}
       IA_AI_ALLOW_PRIVATE_URLS: "false"
+      IA_EGRESS_PROXY: https://egress:3128
+      HTTPS_PROXY: https://egress:3128
       IA_API_TOKEN: ${IA_API_TOKEN:?set the private service token}
       IA_MASTER_SECRET: ${IA_MASTER_SECRET:?set the private encryption secret}
   web:
+    command: ["node", "/private-web.cjs"]
+    volumes: ["./deploy/private-web.cjs:/private-web.cjs:ro"]
+    secrets: [service_ca, web_cert, web_key]
     ports: !reset []
     build:
       args:
@@ -20,6 +38,10 @@ services:
     environment:
       IA_ENV: production
       APP_MODE: private-host
+      IA_INTERNAL_API_URL: https://api:8000
+      NODE_EXTRA_CA_CERTS: /run/secrets/service_ca
+      HTTPS_PROXY: https://egress:3128
+      HOSTNAME: 127.0.0.1
       APP_ORIGIN: ${APP_ORIGIN:?set the public HTTPS origin}
       AUTH_SECRET: ${AUTH_SECRET:?set the session signing secret}
       ALLOWED_EMAILS: ${ALLOWED_EMAILS:?set approved email addresses}
@@ -31,10 +53,28 @@ services:
     ports: !override ["127.0.0.1:8443:8443"]
     environment:
       IA_HOST: ${IA_HOST:?set the private DNS hostname}
-    secrets: [tls_cert, tls_key]
+    secrets: [tls_cert, tls_key, service_ca, ingress_cert, ingress_key]
 
 secrets:
   tls_cert:
     file: ${IA_TLS_CERT_FILE:?set a certificate chain file outside this checkout}
   tls_key:
     file: ${IA_TLS_KEY_FILE:?set the matching private key file outside this checkout}
+  service_ca:
+    file: ${IA_SERVICE_TLS_DIR:?set the private service certificate directory}/service_ca.pem
+  api_cert:
+    file: ${IA_SERVICE_TLS_DIR:?set the private service certificate directory}/api_cert.pem
+  api_key:
+    file: ${IA_SERVICE_TLS_DIR:?set the private service certificate directory}/api_key.pem
+  web_cert:
+    file: ${IA_SERVICE_TLS_DIR:?set the private service certificate directory}/web_cert.pem
+  web_key:
+    file: ${IA_SERVICE_TLS_DIR:?set the private service certificate directory}/web_key.pem
+  egress_cert:
+    file: ${IA_SERVICE_TLS_DIR:?set the private service certificate directory}/egress_cert.pem
+  egress_key:
+    file: ${IA_SERVICE_TLS_DIR:?set the private service certificate directory}/egress_key.pem
+  ingress_cert:
+    file: ${IA_SERVICE_TLS_DIR:?set the private service certificate directory}/ingress_cert.pem
+  ingress_key:
+    file: ${IA_SERVICE_TLS_DIR:?set the private service certificate directory}/ingress_key.pem

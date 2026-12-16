@@ -4,29 +4,65 @@ import asyncio
 import ipaddress
 import re
 import socket
+import ssl
+import sys
 from contextlib import suppress
 
 HOSTS = frozenset(
-    """
-api.binance.com fapi.binance.com dapi.binance.com stream.binance.com fstream.binance.com
-dstream.binance.com api.bybit.com stream.bybit.com www.okx.com ws.okx.com
-api.coinbase.com api.exchange.coinbase.com advanced-trade-ws.coinbase.com
-api.gateio.ws fx-api.gateio.ws query1.finance.yahoo.com query2.finance.yahoo.com fc.yahoo.com
-api.openai.com generativelanguage.googleapis.com api.mistral.ai api.groq.com api.together.ai
-openrouter.ai api.cerebras.ai router.huggingface.co api.cloudflare.com api.anthropic.com
-api.deepseek.com api.x.ai api.fireworks.ai oauth2.googleapis.com www.googleapis.com
-api.telegram.org fcm.googleapis.com updates.push.services.mozilla.com web.push.apple.com
-""".split()
+    [
+        "api.binance.com",
+        "fapi.binance.com",
+        "dapi.binance.com",
+        "stream.binance.com",
+        "fstream.binance.com",
+        "dstream.binance.com",
+        "api.bybit.com",
+        "stream.bybit.com",
+        "www.okx.com",
+        "ws.okx.com",
+        "api.coinbase.com",
+        "api.exchange.coinbase.com",
+        "advanced-trade-ws.coinbase.com",
+        "api.gateio.ws",
+        "fx-api.gateio.ws",
+        "query1.finance.yahoo.com",
+        "query2.finance.yahoo.com",
+        "fc.yahoo.com",
+        "api.openai.com",
+        "generativelanguage.googleapis.com",
+        "api.mistral.ai",
+        "api.groq.com",
+        "api.together.ai",
+        "openrouter.ai",
+        "api.cerebras.ai",
+        "router.huggingface.co",
+        "api.cloudflare.com",
+        "api.anthropic.com",
+        "api.deepseek.com",
+        "api.x.ai",
+        "api.fireworks.ai",
+        "oauth2.googleapis.com",
+        "www.googleapis.com",
+        "api.telegram.org",
+        "fcm.googleapis.com",
+        "updates.push.services.mozilla.com",
+        "web.push.apple.com",
+    ]
 )
 SLOTS = asyncio.Semaphore(128)
 
 
 def destination(line):
-    m = re.fullmatch(rb"CONNECT ([a-zA-Z0-9.-]{1,253}):(443|9443|8443) HTTP/1\.[01]", line)
+    m = re.fullmatch(
+        rb"CONNECT ([a-zA-Z0-9.-]{1,253}):(443|9443|8443) HTTP/1\.[01]", line
+    )
     if not m:
         raise ValueError
     host, port = m[1].decode().lower(), int(m[2])
-    if port != 443 and (host, port) not in {("stream.binance.com", 9443), ("ws.okx.com", 8443)}:
+    if port != 443 and (host, port) not in {
+        ("stream.binance.com", 9443),
+        ("ws.okx.com", 8443),
+    }:
         raise ValueError
     if host not in HOSTS and not re.fullmatch(
         r"[a-z0-9-]{1,63}\.(?:openai\.azure\.com|push\.services\.mozilla\.com|notify\.windows\.com|push\.apple\.com)",
@@ -37,7 +73,9 @@ def destination(line):
 
 
 async def connect(host, port):
-    rows = await asyncio.get_running_loop().getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    rows = await asyncio.get_running_loop().getaddrinfo(
+        host, port, type=socket.SOCK_STREAM
+    )
     addresses = [ipaddress.ip_address(row[4][0]) for row in rows]
     if not addresses or any(not ip.is_global or ip.is_multicast for ip in addresses):
         raise ValueError
@@ -71,7 +109,13 @@ async def handle(reader, writer):
             async with asyncio.TaskGroup() as group:
                 group.create_task(pipe(reader, remote))
                 group.create_task(pipe(upstream, writer))
-    except (ValueError, OSError, asyncio.IncompleteReadError, asyncio.LimitOverrunError, ExceptionGroup):
+    except (
+        ValueError,
+        OSError,
+        asyncio.IncompleteReadError,
+        asyncio.LimitOverrunError,
+        ExceptionGroup,
+    ):
         if remote is None:
             writer.write(b"HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n")
     finally:
@@ -81,7 +125,21 @@ async def handle(reader, writer):
 
 
 async def main():
-    server = await asyncio.start_server(handle, "gateway-internal", 3128, limit=8192)
+    context = None
+    if sys.argv[1:] == ["--tls"]:
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
+        context.load_cert_chain("/run/secrets/egress_cert", "/run/secrets/egress_key")
+    elif sys.argv[1:]:
+        raise SystemExit(64)
+    server = await asyncio.start_server(
+        handle,
+        "gateway-internal",
+        3128,
+        limit=8192,
+        ssl=context,
+        ssl_handshake_timeout=5 if context else None,
+    )
     async with server:
         await server.serve_forever()
 

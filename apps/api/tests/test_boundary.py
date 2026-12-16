@@ -10,7 +10,7 @@ from yarl import URL
 
 from insightaxis_api.boundary import PUBLIC, claim
 from insightaxis_api.main import create_app
-from insightaxis_api.outbound import ai_destination, exchange_target, no_redirect
+from insightaxis_api.outbound import ai_destination, checked_proxy, exchange_target, no_redirect
 
 from .conftest import TOKEN
 from .signed_client import sign
@@ -89,3 +89,11 @@ def test_job_quota(client):
     for _ in range(8):
         assert client.post("/api/v1/backtest", json={}).status_code == 422
     assert client.post("/api/v1/backtest", json={}).status_code == 429
+
+
+def test_private_proxy_is_required_and_exact():
+    assert checked_proxy("https://egress:3128", True) == "https://egress:3128"
+    assert checked_proxy("http://egress:3128", False) == "http://egress:3128"
+    for url in (None, "", "http://egress:3128", "https://external.invalid", "https://egress:3128/path"):
+        with pytest.raises(RuntimeError):
+            checked_proxy(url, True)

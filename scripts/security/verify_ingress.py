@@ -33,6 +33,11 @@ with tempfile.TemporaryDirectory() as directory:
         check=True,
         stderr=subprocess.DEVNULL,
     )
+    # The isolated listener check never reaches an upstream. The full
+    # transport test uses distinct client and server identities.
+    for target in ("service_ca", "ingress_cert", "ingress_key"):
+        source = "tls_key" if target.endswith("key") else "tls_cert"
+        (root / target).write_bytes((root / source).read_bytes())
     # Bind only this synthetic certificate pair for the lifetime of this test.
     uid, gid = (1000, 1000) if os.name == "nt" else (os.getuid(), os.getgid())
     options = [

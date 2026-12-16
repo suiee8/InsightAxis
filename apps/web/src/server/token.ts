@@ -63,7 +63,10 @@ export function resetTokenCache(): void {
 /** Only the web tier holds the signing key. Never forward it or follow redirects. */
 export async function internalFetch(transport: typeof fetch, input: string | URL, init: RequestInit) {
   const url = new URL(input);
-  if (!["http:", "https:"].includes(url.protocol) ||
+  const privateNetwork = process.env.APP_MODE === "private-host" &&
+    (process.env.IA_ENV === "production" || url.hostname === "api");
+  if ((privateNetwork && url.origin !== "https://api:8000") ||
+      !["http:", "https:"].includes(url.protocol) ||
       !["localhost", "127.0.0.1", "[::1]", "api"].includes(url.hostname) ||
       url.username || url.password || url.hash ||
       url.origin !== new URL(process.env.IA_INTERNAL_API_URL ?? "http://localhost:8000").origin) {
