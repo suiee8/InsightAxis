@@ -4,12 +4,20 @@ export async function register(): Promise<void> {
     const { appMode } = await import("./server/mode");
     const mode = appMode();
     if (mode !== (process.env.NEXT_PUBLIC_APP_MODE || "local")) throw new Error("Build and server app modes differ.");
-    if (mode === "demo") return;
+    if (mode === "demo") {
+      if (["AUTH_SECRET","IA_MASTER_SECRET","IA_API_TOKEN","GOOGLE_CLIENT_SECRET","IA_API_TOKEN_FILE"]
+          .some(key=>process.env[key]) || Object.keys(process.env).some(key=>key.endsWith("_API_KEY") && process.env[key]))
+        throw new Error("Demo must start without private credentials.");
+      return;
+    }
+    if (["prod","production"].includes(process.env.IA_ENV?.toLowerCase() ?? "") && mode!=="private-host")
+      throw new Error("Production web requires private-host mode.");
     if (mode === "private-host") {
       const { privateConfig } = await import("./server/host-auth");
       const { apiToken } = await import("./server/token");
-      privateConfig();
-      if ((apiToken()?.length ?? 0) < 32) throw new Error("Private host needs a strong internal API token.");
+      const {checkDeploymentKeys}=await import("./server/deployment");
+      const {secret,clientSecret}=privateConfig();
+      checkDeploymentKeys(secret,apiToken(),clientSecret);
     }
     const { startAlertLoop } = await import("./server/alert-loop");
     const { startPaperLoop, startShadowLoop } = await import("./server/paper-loop");

@@ -12,7 +12,7 @@ import uuid
 from pathlib import Path
 from typing import Any, ClassVar
 
-import orjson
+from .. import wire_json
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS providers (
@@ -101,9 +101,9 @@ class AiStore:
     @staticmethod
     def _row(r: sqlite3.Row) -> dict[str, Any]:
         d = dict(r)
-        d["fields"] = orjson.loads(d["fields"])
-        d["task_models"] = orjson.loads(d.get("task_models") or "{}")
-        d["last_test"] = orjson.loads(d["last_test"]) if d["last_test"] else None
+        d["fields"] = wire_json.loads(d["fields"])
+        d["task_models"] = wire_json.loads(d.get("task_models") or "{}")
+        d["last_test"] = wire_json.loads(d["last_test"]) if d["last_test"] else None
         d["enabled"] = bool(d["enabled"])
         d["tool_calling"] = bool(d["tool_calling"])
         return d
@@ -146,7 +146,7 @@ class AiStore:
                     label,
                     preset,
                     base_url,
-                    orjson.dumps(fields).decode(),
+                    wire_json.dumps(fields).decode(),
                     model,
                     int(enabled),
                     key_enc,
@@ -177,7 +177,7 @@ class AiStore:
             if k not in self._UPDATES:
                 raise KeyError(k)
             if k in ("fields", "last_test", "task_models"):
-                v = None if v is None else orjson.dumps(v).decode()
+                v = None if v is None else wire_json.dumps(v).decode()
             if k in ("enabled", "tool_calling"):
                 v = int(bool(v))
             updates.append((self._UPDATES[k], v))
@@ -204,13 +204,13 @@ class AiStore:
     def get_setting(self, key: str) -> Any | None:
         with self._lock:
             r = self._db.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
-        return orjson.loads(r[0]) if r else None
+        return wire_json.loads(r[0]) if r else None
 
     def set_setting(self, key: str, value: Any) -> None:
         with self._lock:
             self._db.execute(
                 "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                (key, orjson.dumps(value).decode()),
+                (key, wire_json.dumps(value).decode()),
             )
             self._db.commit()
 
@@ -306,7 +306,7 @@ class AiStore:
                     prov.get("model"),
                     v["bias"],
                     v["packetHash"],
-                    orjson.dumps(v).decode(),
+                    wire_json.dumps(v).decode(),
                 ),
             )
             if queue_projection:
@@ -330,9 +330,9 @@ class AiStore:
                 "ORDER BY created_at DESC LIMIT ?",
                 (symbol, symbol, venue, venue, limit),
             ).fetchall()
-        return [orjson.loads(r[0]) for r in rows]
+        return [wire_json.loads(r[0]) for r in rows]
 
     def get_verdict(self, vid: str) -> dict[str, Any] | None:
         with self._lock:
             r = self._db.execute("SELECT body FROM verdicts WHERE id = ?", (vid,)).fetchone()
-        return orjson.loads(r[0]) if r else None
+        return wire_json.loads(r[0]) if r else None

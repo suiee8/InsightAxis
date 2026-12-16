@@ -193,15 +193,17 @@ class TestBodyLimit:
 
 
 def test_private_api_requires_token_for_market_reads(settings: Settings) -> None:
-    key = "test-only-" + "x" * 32
+    import secrets
+
+    key = secrets.token_hex(32)
     private = settings.model_copy(
         update={
             "app_mode": "private-host",
             "allowed_emails": "owner@example.test",
             "workspace_owner": "owner@example.test",
-            "auth_secret": SecretStr("a"*32),
+            "auth_secret": SecretStr(secrets.token_hex(32)),
             "api_token": SecretStr(key),
-            "master_secret": SecretStr("m" * 32),
+            "master_secret": SecretStr(secrets.token_hex(32)),
         }
     )
     with TestClient(

@@ -35,3 +35,19 @@ def require_token(request: Request) -> None:
     """FastAPI dependency. 401 with no detail about what was wrong."""
     if not request.scope.get("ia.verified"):
         raise HTTPException(401, "unauthorized")
+
+
+def require_strong_keys(*secrets_in):
+    """Reject missing, reused, predictable or low-diversity deployment material."""
+    values = [v.get_secret_value() if v else "" for v in secrets_in]
+    if len(set(values)) != len(values) or any(
+        not 32 <= len(v) <= 512
+        or not v.isascii()
+        or not v.isprintable()
+        or v.strip() != v
+        or len(set(v)) < 12
+        or v in (v + v)[1:-1]
+        or any(marker in v.lower() for marker in ("changeme", "replace-me", "example", "password"))
+        for v in values
+    ):
+        raise ValueError("Supply distinct strong random service, session and encryption keys.")

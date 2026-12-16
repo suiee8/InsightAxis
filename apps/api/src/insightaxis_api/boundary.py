@@ -3,7 +3,6 @@
 import asyncio
 import hashlib
 import hmac
-import json
 import re
 import sqlite3
 import time
@@ -14,16 +13,10 @@ from starlette.datastructures import Headers
 from starlette.requests import HTTPConnection
 from starlette.responses import JSONResponse
 
+from . import wire_json
 from .middleware import TokenBucketLimiter
 
 PUBLIC = {("GET", "/health")}
-
-
-def unique_object(pairs):
-    result = dict(pairs)
-    if len(result) != len(pairs):
-        raise ValueError
-    return result
 
 
 def claim(path, nonce, now):
@@ -147,10 +140,7 @@ class Boundary:
             ):
                 return await refuse(415, "Send JSON.")
             try:
-                import orjson
-
-                orjson.loads(body)
-                json.loads(body, object_pairs_hook=unique_object)
+                wire_json.loads(body)
             except (ValueError, RecursionError):
                 return await refuse(400, "Invalid JSON.")
         try:

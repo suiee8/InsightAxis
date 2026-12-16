@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 # InsightAxis API. Build context: repository root.
-FROM python:3.13-slim AS base
-COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /uvx /bin/
+FROM python:3.13-slim AS build
+COPY --from=ghcr.io/astral-sh/uv:0.13.7 /uv /uvx /bin/
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=never \
@@ -15,6 +15,10 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY apps/api/src ./src
 RUN uv sync --frozen --no-dev --no-editable
 
+FROM python:3.13-slim AS runtime
+WORKDIR /app
+COPY --from=build /app/.venv /app/.venv
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 RUN useradd --create-home --uid 10001 app && mkdir -p /data /secrets && chown app /data /secrets
 USER app
 ENV PATH="/app/.venv/bin:$PATH" \

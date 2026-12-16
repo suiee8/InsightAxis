@@ -1,5 +1,8 @@
 # Deployment modes
 
+For the private TLS listener, egress controls, key rotation and unresolved security blockers, follow [Runtime and release controls](RUNTIME-SECURITY.md). Private Compose publishes only HTTPS on loopback port 8443. Keep all traffic behind the VPN or trusted tunnel.
+
+
 **Edge status: Unvalidated.** Deployment does not change the evidence, enable automated execution, or authorize access to a holdout.
 
 | Mode | Network access | Data |
@@ -28,9 +31,9 @@ docker compose -f docker-compose.yml -f docker-compose.private.yml up --build
 
 The web server uses the [Google OpenID Connect authorization-code flow](https://developers.google.com/identity/openid-connect/openid-connect) with state, nonce and S256 PKCE. Only openid, email and profile are requested. Google is the only trusted issuer. The API binds each allowed email to its verified subject on first login. A different subject claiming the same address fails closed. Reassignment requires a reviewed migration. Never grant a replacement user access by changing the owner setting alone.
 
-The browser receives HttpOnly, Secure, SameSite=Lax host-only cookies. Login challenges expire in ten minutes and can be consumed once. The API stores hashed session handles in SQLite. Multiple sessions are permitted. Sessions expire after 30 minutes without renewal and at most eight hours from authentication. Activity triggers renewal requests with rotation after 15 minutes. Use **Account Ã¢â€ â€™ Sign out** to revoke this handle or **Sign out everywhere** to revoke all sessions of the same subject. These controls do not sign you out of Google. Removing an address from both allow-lists and restarting every replica revokes the removed user's sessions at API startup. Do not run multiple API replicas with independent session stores.
+The browser receives HttpOnly, Secure, SameSite=Lax host-only cookies. Login challenges expire in ten minutes and can be consumed once. The API stores hashed session handles in SQLite. Multiple sessions are permitted. Sessions expire after 30 minutes without renewal and at most eight hours from authentication. Activity triggers renewal requests with rotation after 15 minutes. Use **Account ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ Sign out** to revoke this handle or **Sign out everywhere** to revoke all sessions of the same subject. These controls do not sign you out of Google. Removing an address from both allow-lists and restarting every replica revokes the removed user's sessions at API startup. Do not run multiple API replicas with independent session stores.
 
-Use **Account Ã¢â€ â€™ Verify identity** before changing credentials, budgets or global learning controls, exporting or deleting. The challenge binds the current session and subject. Elevation lasts at most five minutes from a verified recent Google authentication. Missing or stale `auth_time` leaves these actions locked. Test the actual tenant before enabling private deployment. Account selection, a newly issued token and verified email do not prove recent authentication or MFA. The allow-list has no runtime editor. Require fresh operator authentication and a reviewed configuration change at the deployment boundary.
+Use **Account ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ Verify identity** before changing credentials, budgets or global learning controls, exporting or deleting. The challenge binds the current session and subject. Elevation lasts at most five minutes from a verified recent Google authentication. Missing or stale `auth_time` leaves these actions locked. Test the actual tenant before enabling private deployment. Account selection, a newly issued token and verified email do not prove recent authentication or MFA. The allow-list has no runtime editor. Require fresh operator authentication and a reviewed configuration change at the deployment boundary.
 
 The API stores pseudonymous login and authorization events in its private session database. Keep this volume private. Never restore old sessions with user data. Rotate session signing material in both services together. Secret rotation alone does not revoke opaque sessions. For emergency revocation take the deployment offline and invalidate sessions through an approved procedure before reopening. Disable callback query logging. Rate-limit at the trusted edge per client in addition to the shared 30-login-starts-per-minute ceiling.
 
@@ -38,7 +41,7 @@ The Next.js proxy handles navigation redirects. Private route handlers independe
 
 ## Demo
 
-Build with `NEXT_PUBLIC_APP_MODE` and run with `APP_MODE` both set to demo. Start only the web process. Set `IA_DEMO_SNAPSHOT_FILE` to an operator-reviewed JSON object with `source` set to `demo`, an ISO UTC `publishedAt`, and a `routes` object whose keys are permitted API paths plus lexically sorted URL parameters. Set `IA_DEMO_SNAPSHOT_SHA256` to that fileÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢s lowercase SHA-256. Keep private ledger records and credential values out of the snapshot. Unknown or unverified views report unavailable. Start the demo without provider keys, local database mounts or stats-worker access. `IA_ALLOW_DEMO_INDEXING` opts into indexing when both build mode and runtime mode are demo.
+Build with `NEXT_PUBLIC_APP_MODE` and run with `APP_MODE` both set to demo. Start only the web process. Set `IA_DEMO_SNAPSHOT_FILE` to an operator-reviewed JSON object with `source` set to `demo`, an ISO UTC `publishedAt`, and a `routes` object whose keys are permitted API paths plus lexically sorted URL parameters. Set `IA_DEMO_SNAPSHOT_SHA256` to that fileÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢s lowercase SHA-256. Keep private ledger records and credential values out of the snapshot. Unknown or unverified views report unavailable. Start the demo without provider keys, local database mounts or stats-worker access. `IA_ALLOW_DEMO_INDEXING` opts into indexing when both build mode and runtime mode are demo.
 
 ## API boundaries and checks
 

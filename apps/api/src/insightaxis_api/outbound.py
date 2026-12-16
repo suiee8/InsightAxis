@@ -1,11 +1,14 @@
 """Outbound policy enforced at connection time."""
 
 import ipaddress
+import os
 import re
 import socket
 from urllib.parse import urlsplit
 
 import aiohttp
+
+EGRESS = "http://egress:3128" if os.getenv("IA_EGRESS_PROXY") == "http://egress:3128" else None
 
 AI = frozenset(
     """
@@ -40,6 +43,8 @@ def ai_destination(url, local_port=11434):
 class PublicResolver(aiohttp.ThreadedResolver):
     async def resolve(self, host, port=0, family=socket.AF_INET):
         rows = await super().resolve(host, port, family)
+        if EGRESS and host == "egress" and port == 3128:
+            return rows
         for row in rows:
             ip = ipaddress.ip_address(row["host"])
             if not (ip.is_loopback if host == "localhost" else ip.is_global and not ip.is_multicast):
@@ -73,6 +78,7 @@ class ExchangeTransport:
             self.session = aiohttp.ClientSession(
                 connector=aiohttp.TCPConnector(resolver=PublicResolver(), limit=24),
                 trace_configs=[trace],
+                proxy=EGRESS,
                 trust_env=False,
             )
         super().open()

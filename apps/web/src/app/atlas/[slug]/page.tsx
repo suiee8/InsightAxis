@@ -11,7 +11,7 @@ export function generateStaticParams() {
   return ACTIVE_MARKETS.map(market => ({ slug: market.id }));
 }
 
-export const unstable_paramMatching = { slug: "not-found" };
+export const dynamicParams = false;
 
 export async function generateMetadata({ params }: PageProps<"/atlas/[slug]">): Promise<Metadata> {
   const { slug } = await params;

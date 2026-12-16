@@ -3,17 +3,44 @@ import { appMode } from "@/server/mode";
 import { privateConfig } from "@/server/host-auth";
 import { command, sessionHandle } from "@/server/session";
 
-// Navigation only. API routes and actions enforce their own policy.
-export async function proxy(request: NextRequest) {
-  const path=request.nextUrl.pathname;
-  if (appMode()!=="private-host" || ["/signin","/health"].includes(path) ||
-      path.startsWith("/auth/") || path.startsWith("/api/")) return NextResponse.next();
-  const handle=sessionHandle(request);
-  if (!handle || !await command("check",{handle}))
-    return NextResponse.redirect(new URL("/signin",privateConfig().origin));
-  const response=NextResponse.next();
+// The same nonce must reach Next's renderer and the browser. Never accept a caller's nonce.
+function render(request: NextRequest) {
+  const nonce = crypto.randomUUID().replaceAll("-", "");
+  const development = process.env.NODE_ENV === "development";
+  const policy = [
+    "default-src 'none'",
+    "script-src 'nonce-" + nonce + "' 'strict-dynamic'" + (development ? " 'unsafe-eval'" : ""),
+    "script-src-attr 'none'",
+    development ? "style-src 'self' 'unsafe-inline'" : "style-src 'self' 'nonce-" + nonce + "'",
+    "style-src-attr 'unsafe-inline'", // React positioning and chart dimensions
+    "img-src 'self' data: blob:",
+    "font-src 'self'",
+    "connect-src 'self' wss://stream.binance.com:9443 wss://fstream.binance.com wss://stream.bybit.com wss://data-stream.binance.vision" +
+      (development ? " ws://localhost:* ws://127.0.0.1:*" : ""),
+    "worker-src 'self' blob:",
+    "base-uri 'none'",
+    "frame-ancestors 'none'",
+    "object-src 'none'",
+    "form-action 'self' https://accounts.google.com",
+  ].join("; ");
+  const headers = new Headers(request.headers);
+  headers.set("x-nonce",nonce);
+  headers.set("content-security-policy",policy);
+  const response=NextResponse.next({request:{headers}});
+  response.headers.set("Content-Security-Policy",policy);
   response.headers.set("Cache-Control","private, no-store");
   return response;
 }
 
-export const config = { matcher: ["/((?!_next/static/|_next/image).*)"] };
+// Navigation only. API routes and actions enforce their own policy.
+export async function proxy(request: NextRequest) {
+  const path=request.nextUrl.pathname;
+  if (appMode()!=="private-host" || ["/signin","/health"].includes(path) ||
+      path.startsWith("/auth/") || path.startsWith("/api/")) return render(request);
+  const handle=sessionHandle(request);
+  if (!handle || !await command("check",{handle}))
+    return NextResponse.redirect(new URL("/signin",privateConfig().origin));
+  return render(request);
+}
+
+export const config = { matcher: ["/((?!_next/static/|_next/image|alerts/sw.js).*)"] };

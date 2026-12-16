@@ -15,9 +15,8 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote, urlsplit
 
-import orjson
-
-from ..outbound import PublicResolver, ai_destination
+from .. import wire_json
+from ..outbound import EGRESS, PublicResolver, ai_destination
 from .presets import Preset
 
 MAX_RESPONSE_BYTES = 2_000_000
@@ -155,12 +154,14 @@ def aiohttp_transport(*, allow_private: bool, destination: Callable[[str],bool]=
             raise UnsafeUrl("Destination is not approved")
         check_url(url, allow_private=False)
         u = urlsplit(url)
-        await check_resolved(
-            u.hostname or "", u.port or (443 if u.scheme == "https" else 80), allow_private=allow_private
-        )
+        if not EGRESS:
+            await check_resolved(
+                u.hostname or "", u.port or (443 if u.scheme == "https" else 80), allow_private=allow_private
+            )
         try:
             async with (
                 aiohttp.ClientSession(
+                    proxy=EGRESS,
                     connector=aiohttp.TCPConnector(resolver=PublicResolver()),
                     timeout=aiohttp.ClientTimeout(total=timeout), auto_decompress=True
                 ) as s,
@@ -229,7 +230,7 @@ def build_headers(preset: Preset, row: dict[str, Any], key: str | None) -> dict[
 def _error_text(res: HttpResult, secrets: list[str]) -> str:
     msg = ""
     try:
-        j = orjson.loads(res.body)
+        j = wire_json.loads(res.body)
         e = j.get("error") if isinstance(j, dict) else None
         if isinstance(e, dict):
             msg = str(e.get("message") or "")
@@ -237,7 +238,7 @@ def _error_text(res: HttpResult, secrets: list[str]) -> str:
             msg = e
         elif isinstance(j, dict):
             msg = str(j.get("message") or j.get("detail") or "")
-    except orjson.JSONDecodeError:
+    except wire_json.JSONDecodeError:
         msg = res.body[:300].decode("utf-8", "replace")
     return redact(f"HTTP {res.status}" + (f": {msg[:200]}" if msg else ""), secrets)
 
@@ -256,7 +257,7 @@ async def _call(
 ) -> Any:
     secrets = [key] if key else []
     try:
-        res = await transport(method, url, headers, orjson.dumps(body) if body is not None else None, timeout)
+        res = await transport(method, url, headers, wire_json.dumps(body) if body is not None else None, timeout)
     except (ProviderError, UnsafeUrl):
         raise
     except Exception as e:
@@ -264,8 +265,8 @@ async def _call(
     if not 200 <= res.status < 300:
         raise ProviderError(_error_text(res, secrets), res.status)
     try:
-        return orjson.loads(res.body)
-    except orjson.JSONDecodeError:
+        return wire_json.loads(res.body)
+    except wire_json.JSONDecodeError:
         raise ProviderError("the provider did not return JSON", res.status) from None
 
 
@@ -319,8 +320,8 @@ def _to_anthropic(messages: list[dict[str, Any]], tools: list[dict[str, Any]] | 
                 blocks.append({"type": "text", "text": m["content"]})
             for c in m["tool_calls"]:
                 try:
-                    args = orjson.loads(c["function"].get("arguments") or "{}")
-                except orjson.JSONDecodeError:
+                    args = wire_json.loads(c["function"].get("arguments") or "{}")
+                except wire_json.JSONDecodeError:
                     args = {}
                 blocks.append(
                     {"type": "tool_use", "id": c["id"], "name": c["function"]["name"], "input": args}
@@ -363,7 +364,7 @@ def _from_anthropic(j: Any) -> dict[str, Any]:
                     "type": "function",
                     "function": {
                         "name": str(b.get("name")),
-                        "arguments": orjson.dumps(b.get("input") or {}).decode(),
+                        "arguments": wire_json.dumps(b.get("input") or {}).decode(),
                     },
                 }
             )
@@ -453,13 +454,15 @@ def aiohttp_stream_transport(*, allow_private: bool, destination: Callable[[str]
             raise UnsafeUrl("Destination is not approved")
         check_url(url, allow_private=False)
         u = urlsplit(url)
-        await check_resolved(
-            u.hostname or "", u.port or (443 if u.scheme == "https" else 80), allow_private=allow_private
-        )
+        if not EGRESS:
+            await check_resolved(
+                u.hostname or "", u.port or (443 if u.scheme == "https" else 80), allow_private=allow_private
+            )
         total = 0
         try:
             async with (
                 aiohttp.ClientSession(
+                    proxy=EGRESS,
                     connector=aiohttp.TCPConnector(resolver=PublicResolver()),
                     timeout=aiohttp.ClientTimeout(total=timeout, sock_read=timeout), auto_decompress=True
                 ) as s,
@@ -529,7 +532,7 @@ async def chat_stream(
     usage_in = usage_out = None
     got_text = False
     try:
-        async for kind, val in transport("POST", chat_url(preset, row), headers, orjson.dumps(body), timeout):
+        async for kind, val in transport("POST", chat_url(preset, row), headers, wire_json.dumps(body), timeout):
             if kind == "status":
                 status = int(val)
                 continue
@@ -541,8 +544,8 @@ async def chat_stream(
                 if data.strip() == "[DONE]":
                     continue
                 try:
-                    j = orjson.loads(data)
-                except orjson.JSONDecodeError:
+                    j = wire_json.loads(data)
+                except wire_json.JSONDecodeError:
                     continue
                 if not isinstance(j, dict):
                     continue

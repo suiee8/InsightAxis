@@ -6,11 +6,12 @@ self.addEventListener("push", (event) => {
   } catch {
     data = { title: "InsightAxis alert", body: event.data ? event.data.text() : "" };
   }
+  if (!data || typeof data !== "object") return;
   const title = String(data.title || "InsightAxis alert").slice(0, 120);
   event.waitUntil(
     self.registration.showNotification(title, {
       body: String(data.body || "").slice(0, 300),
-      tag: data.data && data.data.event_id ? "ia-" + data.data.event_id : "ia-alert",
+      tag: data.data && /^[a-z0-9-]{1,64}$/i.test(String(data.data.event_id ?? "")) ? "ia-" + data.data.event_id : "ia-alert",
       icon: "/icon.png",
       data: { url: "/alerts" },
     }),

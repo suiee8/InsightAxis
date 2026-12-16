@@ -7,11 +7,11 @@ import sqlite3
 import time
 from typing import Literal
 
-import orjson
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from . import wire_json
 from .sessions import Sessions
 
 
@@ -52,7 +52,7 @@ class PrivateHostMiddleware:
                 ):
                     await JSONResponse({}, 403)(scope, receive, send)
                     return
-                result = await asyncio.to_thread(self.sessions.command, orjson.loads(body))
+                result = await asyncio.to_thread(self.sessions.command, wire_json.loads(body))
                 await JSONResponse(
                     result or {}, 200 if result else 403, headers={"cache-control": "no-store"}
                 )(scope, receive, send)

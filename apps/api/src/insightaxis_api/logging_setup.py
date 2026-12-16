@@ -7,7 +7,7 @@ import sys
 import time
 from typing import Any
 
-import orjson
+from . import wire_json
 
 _RESERVED = set(vars(logging.LogRecord("", 0, "", 0, "", None, None))) | {"message", "asctime"}
 
@@ -26,7 +26,7 @@ class JsonFormatter(logging.Formatter):
                 payload[key] = value
         if record.exc_info:
             payload["exc"] = self.formatException(record.exc_info)
-        return orjson.dumps(payload, default=str).decode()
+        return wire_json.dumps(payload, default=str).decode()
 
 
 def configure_logging(level: str = "INFO") -> None:

@@ -146,9 +146,27 @@ export function AlertsPanel() {
     setNote(null);
     try {
       if (!("serviceWorker" in navigator) || !("PushManager" in window)) throw new Error("This browser does not support Web Push.");
-      const reg = await navigator.serviceWorker.register("/sw.js");
-      await navigator.serviceWorker.ready;
-      const existing = await reg.pushManager.getSubscription();
+      const reg = await navigator.serviceWorker.register("/alerts/sw.js", {scope:"/alerts/",updateViaCache:"none"});
+      // The document may be outside the push worker's intentionally narrow scope.
+      if (!reg.active) {
+        const pending=reg.installing ?? reg.waiting;
+        if (!pending) throw new Error("The notification worker could not start.");
+        await new Promise<void>((resolve,reject)=>{
+          const finish=()=>{
+            clearTimeout(timer);
+            pending.removeEventListener("statechange",check);
+            if (pending.state==="activated") resolve();
+            else reject(new Error("The notification worker could not start."));
+          };
+          const check=()=>{if (["activated","redundant"].includes(pending.state)) finish();};
+          const timer=setTimeout(finish,10000);
+          pending.addEventListener("statechange",check);
+          check();
+        });
+      }
+      const legacy=await navigator.serviceWorker.getRegistration("/");
+      const existing = await reg.pushManager.getSubscription() ??
+        (legacy?.active?.scriptURL===location.origin+"/sw.js" ? await legacy.pushManager.getSubscription() : null);
       if (pushOn && existing) {
         await api("push/unsubscribe", { method: "POST", body: JSON.stringify(existing.toJSON()) });
         await existing.unsubscribe();

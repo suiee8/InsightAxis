@@ -7,8 +7,9 @@ import time
 from collections import OrderedDict
 from typing import ClassVar
 
-import orjson
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from . import wire_json
 
 log = logging.getLogger("insightaxis.http")
 
@@ -91,7 +92,7 @@ class RateLimitMiddleware:
         if scope["type"] == "http" and scope["path"].startswith(self.prefix):
             wait = self.limiter.take(_client(scope))
             if wait > 0:
-                body = orjson.dumps({"detail": "rate limit exceeded", "retry_after_s": round(wait, 2)})
+                body = wire_json.dumps({"detail": "rate limit exceeded", "retry_after_s": round(wait, 2)})
                 await send(
                     {
                         "type": "http.response.start",
@@ -181,7 +182,7 @@ class BodyLimitMiddleware:
         await self.app(scope, counted, guarded_send)
 
     async def _refuse(self, send: Send) -> None:
-        body = orjson.dumps({"detail": "request body too large"})
+        body = wire_json.dumps({"detail": "request body too large"})
         await send(
             {
                 "type": "http.response.start",

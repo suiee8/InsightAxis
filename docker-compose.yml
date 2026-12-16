@@ -6,16 +6,21 @@ name: insightaxis
 
 services:
   api:
+    networks: [backend]
+    mem_limit: 3g
+    cpus: 2
+    pids_limit: 256
+    depends_on: [egress]
     build:
       context: .
       dockerfile: apps/api/Dockerfile
-    env_file:
-      - path: .env
-        required: false
     environment:
       IA_CORS_ORIGINS: ${IA_CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
       # DuckDB OHLCV store lives on the named volume, so history survives restarts.
       IA_DATA_DIR: /data
+      IA_EGRESS_PROXY: http://egress:3128
+      HTTPS_PROXY: http://egress:3128
+      NO_PROXY: localhost,127.0.0.1,api
       IA_CODE_COMMIT: ${IA_CODE_COMMIT:-}
       # Access token for the routes that use stored keys or change data. Unset: a random one is written to the
       # secrets volume, which only this container (read-write) and the web container (read-only) mount.
@@ -58,7 +63,7 @@ services:
       - ALL
     read_only: true
     tmpfs:
-      - /tmp
+      - /tmp:rw,nosuid,nodev,size=256m
       - /home/app:uid=10001,gid=10001,mode=0700
     volumes:
       - ia-data:/data
@@ -66,6 +71,10 @@ services:
     restart: unless-stopped
 
   web:
+    networks: [frontend, backend]
+    mem_limit: 1536m
+    cpus: 1.5
+    pids_limit: 160
     build:
       context: .
       dockerfile: apps/web/Dockerfile
@@ -75,6 +84,9 @@ services:
     environment:
       # The web server reaches the API by service name. The browser never talks to it for AI settings.
       IA_INTERNAL_API_URL: http://api:8000
+      NODE_USE_ENV_PROXY: "1"
+      HTTPS_PROXY: http://egress:3128
+      NO_PROXY: localhost,127.0.0.1,api,web
       IA_CODE_COMMIT: ${IA_CODE_COMMIT:-}
       IA_API_TOKEN: ${IA_API_TOKEN:-}
       IA_API_TOKEN_FILE: /secrets/api.token
@@ -88,7 +100,7 @@ services:
       - ALL
     read_only: true
     tmpfs:
-      - /tmp
+      - /tmp:rw,nosuid,nodev,size=256m
       - /app/apps/web/.next/cache:uid=1000,gid=1000,mode=0700
     ports:
       - "127.0.0.1:3000:3000"
@@ -97,7 +109,34 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  egress:
+    image: python:3.13-alpine
+    user: "65534:65534"
+    command: ["python", "-IB", "/gateway.py"]
+    volumes: ["./deploy/egress.py:/gateway.py:ro"]
+    networks:
+      backend:
+        aliases: [gateway-internal]
+      uplink: {}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 48
+    restart: unless-stopped
+
   valkey:
+    networks: [backend]
+    user: "999:999"
+    read_only: true
+    command: ["valkey-server", "--save", "", "--appendonly", "no", "--maxmemory", "96mb", "--maxmemory-policy", "allkeys-lru"]
+    tmpfs: ["/data:uid=999,gid=999,mode=0700,size=128m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 192m
+    cpus: 0.5
+    pids_limit: 32
     image: valkey/valkey:8-alpine
     profiles: ["cache"]
     restart: unless-stopped
@@ -105,3 +144,10 @@ services:
 volumes:
   ia-data: {}
   ia-secrets: {}
+
+networks:
+  frontend:
+    internal: true
+  backend:
+    internal: true
+  uplink: {}

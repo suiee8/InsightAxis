@@ -8,7 +8,9 @@ const server = path.join(root, "apps", "web", ".next", "standalone", "apps", "we
 const child = spawn(process.execPath, [server], {
   stdio: "inherit",
   env: { ...process.env, HOSTNAME: process.env.HOSTNAME ?? "127.0.0.1", PORT: process.env.PORT ?? "3000",
-    IA_API_TOKEN_FILE: process.env.IA_API_TOKEN_FILE ?? path.resolve(root, process.env.IA_DATA_DIR ?? "data", "api.token"),
+    ...(process.env.APP_MODE==="demo" ? {} : {
+      IA_API_TOKEN_FILE: process.env.IA_API_TOKEN_FILE ?? path.resolve(root, process.env.IA_DATA_DIR ?? "data", "api.token"),
+    }),
     IA_PHASE12_DIR: process.env.IA_PHASE12_DIR ?? path.join(root, "data", "phase12") },
 });
 child.on("exit", (code) => process.exit(code ?? 0));

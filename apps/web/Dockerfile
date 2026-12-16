@@ -9,7 +9,7 @@ COPY packages/indicators/package.json packages/indicators/
 COPY packages/patterns/package.json packages/patterns/
 COPY packages/ew-engine/package.json packages/ew-engine/
 COPY packages/agent/package.json packages/agent/
-RUN npm ci
+RUN npm ci --ignore-scripts --no-audit --no-fund
 
 FROM deps AS build
 COPY apps/web apps/web

@@ -123,6 +123,7 @@ class FiredIn(BaseModel):
 class SubIn(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_max_length=100000)
     endpoint: str = Field(max_length=1000)
+    expirationTime: int | None = Field(None,ge=0)
     keys: dict[str, str]
 
 
@@ -179,9 +180,9 @@ async def delete_rule(rid: str, request: Request) -> None:
 
 @router.put("/rules/{rid}/state", dependencies=[Guard])
 async def put_state(rid: str, body: StateIn, request: Request) -> dict[str, bool]:
-    import orjson
+    from .. import wire_json
 
-    if len(orjson.dumps(body.state)) > 20_000:
+    if len(wire_json.dumps(body.state)) > 20_000:
         raise HTTPException(413, "state too large")
     if not request.app.state.ledger.store.update_rule(rid, state=body.state):
         raise HTTPException(404, "unknown rule")

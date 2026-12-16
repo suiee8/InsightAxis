@@ -11,10 +11,10 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-import orjson
 from fastapi import WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field, ValidationError
 
+from .. import wire_json
 from ..config import Settings
 from ..market_scope import active_market
 from ..middleware import TokenBucketLimiter
@@ -64,7 +64,7 @@ class Client:
                 self.dropped += 1
                 return True
             return False
-        self.queue.put_nowait(orjson.dumps(msg))
+        self.queue.put_nowait(wire_json.dumps(msg))
         return True
 
 
@@ -235,7 +235,7 @@ class RelayHub:
 
     async def _handle(self, c: Client, raw: str) -> None:
         try:
-            data = orjson.loads(raw)
+            data = wire_json.loads(raw)
             op = data.get("op") if isinstance(data, dict) else None
             if op == "ping":
                 p = Ping.model_validate(data)
@@ -252,7 +252,7 @@ class RelayHub:
                 self.unsubscribe(c, Unsubscribe.model_validate(data).id)
             else:
                 c.push({"type": "error", "message": "unknown op"})
-        except (orjson.JSONDecodeError, ValidationError):
+        except (wire_json.JSONDecodeError, ValidationError):
             c.push({"type": "error", "message": "invalid message"})
 
     async def _writer(self, c: Client) -> None:

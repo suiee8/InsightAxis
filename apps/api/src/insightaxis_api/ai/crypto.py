@@ -57,6 +57,8 @@ def load_master_secret(env_value: str | None, data_dir: Path) -> bytes:
             raise ValueError(f"IA_MASTER_SECRET must be at least {MIN_SECRET_CHARS} characters")
         return env_value.encode()
     path = data_dir / "master.key"
+    if path.is_symlink() or path.resolve()!=path.absolute() or (path.exists() and not path.is_file()):
+        raise ValueError("Unsafe master key location")
     if path.exists():
         return path.read_text().strip().encode()
     data_dir.mkdir(parents=True, exist_ok=True)

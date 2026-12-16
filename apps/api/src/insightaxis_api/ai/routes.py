@@ -10,11 +10,11 @@ import asyncio
 import time
 from typing import Annotated, Any, Literal
 
-import orjson
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
+from .. import wire_json
 from ..ledger.dossiers import SnapshotIn
 from ..market_scope import require_active_market
 from ..security import require_token
@@ -207,7 +207,7 @@ async def stream(body: StreamIn, svc: Svc) -> StreamingResponse:
     async def events() -> Any:
         async for ev in svc.stream(body.messages, body.task):
             name = ev.pop("event")
-            yield f"event: {name}\ndata: {orjson.dumps(ev).decode()}\n\n"
+            yield f"event: {name}\ndata: {wire_json.dumps(ev).decode()}\n\n"
 
     return StreamingResponse(
         events(),
@@ -310,7 +310,7 @@ async def save_verdict(body: VerdictIn, request: Request) -> dict[str, Any]:
     v = body.model_dump(exclude_unset=True)
     if body.analysisSnapshot is not None:
         v["analysisSnapshot"] = body.analysisSnapshot.model_dump(exclude_unset=True)
-    if len(orjson.dumps(v)) > 400_000:
+    if len(wire_json.dumps(v)) > 400_000:
         raise HTTPException(413, "the verdict is too large")
     ledger = request.app.state.ledger
     ai_store = request.app.state.ai_store

@@ -76,11 +76,12 @@ def create_app(
     configure_logging(settings.log_level)
     if settings.app_mode == "demo":
         raise ValueError("Demo uses the read-only web snapshot server. Do not start FastAPI.")
+    if settings.env.lower() in ("production","prod") and settings.app_mode != "private-host":
+        raise ValueError("Production API requires private-host mode.")
     if settings.app_mode == "private-host":
-        if not settings.api_token or len(settings.api_token.get_secret_value()) < 32:
-            raise ValueError("Private host requires a strong IA_API_TOKEN.")
-        if not settings.master_secret or len(settings.master_secret.get_secret_value()) < 32:
-            raise ValueError("Private host requires a strong IA_MASTER_SECRET.")
+        from .security import require_strong_keys
+
+        require_strong_keys(settings.auth_secret,settings.api_token,settings.master_secret)
         if settings.ai_allow_private_urls:
             raise ValueError("Private-host AI providers must use public HTTPS URLs.")
 

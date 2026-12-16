@@ -6,8 +6,7 @@ import asyncio
 import logging
 from typing import Any
 
-import orjson
-
+from .. import wire_json
 from ..ai.client import ProviderError, Transport, UnsafeUrl, redact
 from ..ledger.store import LedgerStore
 from .push import Vapid, encrypt, endpoint_allowed, request_headers
@@ -59,7 +58,7 @@ class Notifier:
 
     async def push(self, title: str, body: str, data: dict[str, Any]) -> dict[str, int]:
         subs = self.store.subs()
-        payload = orjson.dumps({"title": title[:120], "body": body[:300], "data": data})
+        payload = wire_json.dumps({"title": title[:120], "body": body[:300], "data": data})
         results = await asyncio.gather(*(self._push_one(s, payload) for s in subs))
         return {k: results.count(k) for k in ("sent", "failed", "blocked", "gone") if results.count(k)}
 
@@ -72,7 +71,7 @@ class Notifier:
                 "POST",
                 f"https://api.telegram.org/bot{self._token}/sendMessage",
                 {"content-type": "application/json"},
-                orjson.dumps(
+                wire_json.dumps(
                     {
                         "chat_id": self._chat,
                         "text": f"{title}\n{body}"[:4000],

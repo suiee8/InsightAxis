@@ -15,8 +15,7 @@ import time
 from collections.abc import AsyncIterator, Callable, Mapping
 from typing import Any
 
-import orjson
-
+from .. import wire_json
 from .client import (
     ProviderError,
     StreamTransport,
@@ -421,7 +420,7 @@ class AiService:
         The request is counted before it is sent. Tokens are the provider's own counts when it sent them, otherwise
         an estimate (4 characters per token).
         """
-        est = (len(orjson.dumps(messages)) + 128 + REVIEW_OUTPUT_LIMIT if review else estimate_tokens(messages, tools))
+        est = (len(wire_json.dumps(messages)) + 128 + REVIEW_OUTPUT_LIMIT if review else estimate_tokens(messages, tools))
         why = self.limiter.global_block(est)
         if why:
             raise Blocked(why, "budget")

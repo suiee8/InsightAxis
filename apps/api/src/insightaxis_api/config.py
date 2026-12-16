@@ -14,7 +14,9 @@ KNOWN_VENUES = ("binance", "bybit", "okx", "coinbase", "gate", "yahoo")
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="IA_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_prefix="IA_", env_file=".env", extra="ignore", hide_input_in_errors=True
+    )
 
     app_mode: Literal["local", "demo", "private-host"] = Field(
         "local", validation_alias=AliasChoices("APP_MODE", "app_mode")

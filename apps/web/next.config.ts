@@ -5,46 +5,20 @@ import type { NextConfig } from "next";
 // output tracing must include them.
 const monorepoRoot = path.join(__dirname, "..", "..");
 
-const binanceWs = process.env.NEXT_PUBLIC_BINANCE_WS_URL ?? "wss://stream.binance.com:9443";
-const binancePerpWs = process.env.NEXT_PUBLIC_BINANCE_PERP_WS_URL || "wss://fstream.binance.com/market";
-const bybitWs = process.env.NEXT_PUBLIC_BYBIT_WS_URL ?? "wss://stream.bybit.com";
-const isDev = process.env.NODE_ENV !== "production";
-const devPort = process.env.IA_DEV_WEB_PORT ?? "3000";
-
-// Browser network allowlist: our API plus the public exchange WebSockets the live feed uses.
-const connectSrc = [
-  "'self'",
-  binanceWs,
-  new URL(binancePerpWs).origin,
-  bybitWs,
-  "wss://data-stream.binance.vision",
-  ...(isDev ? [`ws://localhost:${devPort}`, `ws://127.0.0.1:${devPort}`] : []),
-].join(" ");
-
 const securityHeaders = [
   ...(process.env.NEXT_PUBLIC_APP_MODE === "private-host" ? [
     {key:"Strict-Transport-Security",value:"max-age=31536000"}
   ] : []),
-  {
-    key: "Content-Security-Policy",
-    value: [
-      `connect-src ${connectSrc}`,
-      "object-src 'none'",
-      "base-uri 'self'",
-      "form-action 'self'",
-      "frame-ancestors 'none'",
-      "worker-src 'self' blob:",
-    ].join("; "),
-  },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Content-Security-Policy-Report-Only", value: "require-trusted-types-for 'script'" },
   { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Referrer-Policy", value: "same-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
 ];
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
-  cacheComponents: true,
-  partialPrefetching: true,
   poweredByHeader: false,
   output: process.env.VERCEL ? undefined : "standalone",
   outputFileTracingIncludes: process.env.APP_MODE === "demo" ? { "/*": ["./public-demo.json"] } : {},
@@ -61,7 +35,14 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      { source: "/alerts/sw.js", headers: [
+        { key: "Service-Worker-Allowed", value: "/alerts/" },
+        { key: "Cache-Control", value: "no-store" },
+        { key: "Content-Security-Policy", value: "default-src 'none'; img-src 'self'" },
+      ] },
+    ];
   },
   async redirects() {
     return [

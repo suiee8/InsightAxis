@@ -81,7 +81,9 @@ const webEnv = {
   IA_INTERNAL_API_URL: `http://${loopback}:${apiPort}`,
   IA_PHASE12_DIR: phase12,
   IA_PHASE12_REPLAY: process.env.IA_PHASE12_REPLAY ?? "1",
-  IA_API_TOKEN_FILE: process.env.IA_API_TOKEN_FILE ?? path.resolve(root, process.env.IA_DATA_DIR ?? "data", "api.token"),
+  ...(process.env.APP_MODE==="demo" ? {} : {
+    IA_API_TOKEN_FILE: process.env.IA_API_TOKEN_FILE ?? path.resolve(root, process.env.IA_DATA_DIR ?? "data", "api.token"),
+  }),
   NEXT_PUBLIC_IA_ARCHIVE_REPLAY: replayAvailable ? "1" : process.env.NEXT_PUBLIC_IA_ARCHIVE_REPLAY,
 };
 

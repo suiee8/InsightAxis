@@ -6,7 +6,7 @@ const DEFAULT_RISK = { account: "", pct: "0.5" };
 
 export function savedRisk() {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as { account?: string; pct?: string };
+    const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "{}") as { account?: string; pct?: string };
     const pct = Number(saved.pct);
     return {
       account: typeof saved.account === "string" ? saved.account : "",
@@ -60,7 +60,7 @@ export function PositionRisk({ verdictId, money, status }: { verdictId: string; 
   const save = (next: typeof risk) => {
     setRisk(next);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch {
       // Session-only settings when storage is unavailable.
     }
@@ -68,7 +68,7 @@ export function PositionRisk({ verdictId, money, status }: { verdictId: string; 
   const data = result?.key === key ? result.data : null;
   let message = "Enter equity and a risk per trade above 0% and at most 1%.";
   if (valid) {
-    message = data?.reason ?? (typeof data?.detail === "string" ? data.detail : "Calculating paper risk…");
+    message = data?.reason ?? (typeof data?.detail === "string" ? data.detail : "Calculating paper riskâ€¦");
     if (data?.available && data.entry && data.notional_fraction !== undefined && data.stop_risk !== undefined) {
       const notional = account * data.notional_fraction;
       const units = (notional / data.entry).toLocaleString("en-US", { maximumSignificantDigits: 6 });

@@ -42,9 +42,14 @@ def unb64u(s: str) -> bytes:
 
 
 def endpoint_allowed(endpoint: str, extra_hosts: tuple[str, ...] = ()) -> bool:
-    u = urlsplit(endpoint)
-    host = (u.hostname or "").lower()
-    if u.scheme != "https" or not host or u.username or u.password:
+    try:
+        u = urlsplit(endpoint)
+        host = (u.hostname or "").lower()
+        if u.port not in (None,443) or u.fragment or "\\" in endpoint or any(ord(c)<33 for c in endpoint):
+            return False
+    except ValueError:
+        return False
+    if u.scheme != "https" or not host or u.username is not None or u.password is not None:
         return False
     return any(host == h or (h.startswith(".") and host.endswith(h)) for h in (*PUSH_HOSTS, *extra_hosts))
 

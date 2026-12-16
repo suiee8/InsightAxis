@@ -51,7 +51,9 @@ check("The web service mounts secrets read-only",mounts.some(m=>m.Destination===
 
 // ---- browser parts ----------------------------------------------------------------------------------------
 authFetchFor(API);
-const browser = await chromium.launch({ channel: process.env.IA_BROWSER === "chrome" ? "chrome" : "msedge", headless: true });
+const accessibilityOnly = process.argv.includes("--accessibility-only");
+const channel = accessibilityOnly ? undefined : process.env.IA_BROWSER === "chrome" ? "chrome" : "msedge";
+const browser = await chromium.launch({ channel, headless: true });
 const errors = [];
 const axeSrc = fs.readFileSync(path.resolve("node_modules/axe-core/axe.min.js"), "utf8");
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -84,6 +86,25 @@ async function vitals(page) {
         }, 2500);
       }),
   );
+}
+
+if (accessibilityOnly) {
+  // Run the existing WCAG rules against the clean stack without creating providers or trading records.
+  try {
+    for (const [width,height] of [[1440,900],[390,844]]) {
+      const ctx=await browser.newContext({viewport:{width,height},isMobile:width<500,hasTouch:width<500});
+      const page=await ctx.newPage();
+      for (const route of ["/","/trading","/atlas","/collection","/settings/ai","/alerts","/backtest"]) {
+        const response=await page.goto(BASE+route,{waitUntil:"domcontentloaded"});
+        check("Page loaded "+route,response?.status()===200);
+        await axe(page,route+" "+width);
+      }
+      await ctx.close();
+    }
+  } finally {
+    await browser.close();
+  }
+  process.exit(report.checks.every(item=>item.ok)?0:1);
 }
 
 try {
