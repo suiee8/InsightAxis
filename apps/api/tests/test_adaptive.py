@@ -250,6 +250,7 @@ def test_authenticated_review_and_live_save(client):
     from .conftest import AUTH
 
     path = "/api/v1/learning/quant/adaptive"
+    client.signed_by_default = False  # Only requests with explicit fixture credentials are signed.
     assert client.get(path).status_code in (401, 403)
     assert (
         client.post(path + "/restore", headers=AUTH | {"origin": "https://evil.example"}).status_code == 403

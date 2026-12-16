@@ -1,10 +1,9 @@
-import orjson
-from insightaxis_api.ledger.manual_perp import mean_interval
 import numpy as np
+import orjson
 import pytest
 from fastapi import HTTPException
 
-from insightaxis_api.ledger.manual_perp import record, results, resolve_manual, pending, finish
+from insightaxis_api.ledger.manual_perp import finish, mean_interval, pending, record, resolve_manual, results
 from insightaxis_api.ledger.quant_studies import QuantStudies
 from insightaxis_api.store import Bars
 from insightaxis_api.timeframes import Timeframe
@@ -84,6 +83,7 @@ def test_manual_isolation(tmp_path, side, sign):
     assert mean_interval(range(30), [1.] * 30) == [1., 1.]
     assert summary["calibration"][0]["observed"] == 0 and summary["interval"][1] > 0
     with store.connect() as db:
-        for table in ("quant_observations", "quant_trials", "quant_studies"):
-            assert db.execute("SELECT COUNT(*) FROM " + table).fetchone()[0] == 0
+        assert db.execute("SELECT COUNT(*) FROM quant_observations").fetchone()[0] == 0
+        assert db.execute("SELECT COUNT(*) FROM quant_trials").fetchone()[0] == 0
+        assert db.execute("SELECT COUNT(*) FROM quant_studies").fetchone()[0] == 0
         assert db.execute("SELECT tracked FROM perp_journal").fetchone()[0] is None

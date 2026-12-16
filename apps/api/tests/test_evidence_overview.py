@@ -14,6 +14,7 @@ PATH = "/api/v1/evidence/stats"
 
 
 def test_typed_stats_contract_separates_paper_and_pre_holdout_replay(client):
+    client.signed_by_default = False  # Only requests with explicit fixture credentials are signed.
     assert client.get(PATH, params=PARAMS).status_code == 401
     request = client.get(PATH, params=PARAMS, headers=AUTH)
     assert request.status_code == 200

@@ -9,6 +9,7 @@ MARKET = {"venue": "binance", "symbol": "BTC/USDT", "timeframe": "1m"}
 
 def test_catchup_persists_across_restart_and_never_counts_as_a_live_trade(client):
     path = "/api/v1/evidence/paper/watch"
+    client.signed_by_default = False  # Only requests with explicit fixture credentials are signed.
     assert client.post(path, json=MARKET | {"enabled": True}).status_code == 401
     result = client.post(path, headers=AUTH, json=MARKET | {"enabled": True})
     assert result.status_code == 200

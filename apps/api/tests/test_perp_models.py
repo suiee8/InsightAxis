@@ -5,8 +5,8 @@ import numpy as np
 import pytest
 from fastapi import HTTPException
 
-from insightaxis_api.ledger.perp_models import settle, status, EARLIEST
-from insightaxis_api.ledger.quant_routes import JournalSnapshot, save_snapshot, track, journal
+from insightaxis_api.ledger.perp_models import EARLIEST, settle, status
+from insightaxis_api.ledger.quant_routes import JournalSnapshot, journal, save_snapshot, track
 from insightaxis_api.ledger.quant_studies import QuantStudies
 from insightaxis_api.store import Bars
 from insightaxis_api.timeframes import Timeframe

@@ -1,8 +1,8 @@
 """Serve only the pinned M-A1 historical summaries, without any activation path."""
 
-from functools import lru_cache
 import hashlib
 import json
+from functools import lru_cache
 
 REPORT = "8552e1dab68b6d0cdd4cbf3b4f202d3c4a2b91186b01afea30d1471a321b6bff"
 

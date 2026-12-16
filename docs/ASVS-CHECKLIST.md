@@ -1,8 +1,8 @@
 # InsightAxis ASVS Level 2 review
 
-Phase 28, Step 0 · 2026-12-16 · Source baseline `77528a0`
+Phase 28, Step 7 review against Step 0 · 2026-12-16 · Source baseline `77528a0`
 
-This is a review queue, not a certification. The [threat model](THREAT-MODEL.md) defines T01–T13, the baseline observations and the release decisions. Step numbers below identify the primary implementation owner in that plan. Step 7 independently verifies every applicable row.
+This is a review queue, not a certification. The [threat model](THREAT-MODEL.md) defines T01–T13, the baseline observations and the release decisions. Step numbers below identify the primary implementation owner in that plan. The current table records review status. Unverified rows remain open.
 
 ## Scope and method
 
@@ -10,14 +10,35 @@ Use [OWASP ASVS 5.0.0](https://asvs.owasp.org/) and its [versioned English requi
 
 | Status | Count | Interpretation |
 |---|---:|---|
-| Partial | 88 | A relevant control or design exists in at least one path. End-to-end coverage remains unverified. |
-| Gap | 34 | The target needs an implementation or documented decision missing from the reviewed paths. |
+| Partial | 98 | A relevant control or design exists in at least one path. End-to-end coverage remains unverified. |
+| Gap | 11 | The target needs an implementation or documented decision missing from the reviewed paths. |
 | Review | 58 | Insufficient information for an implementation judgment. Inspect and verify before release. |
 | External | 20 | Requires operator, infrastructure or identity-provider evidence. Delegation does not prove compliance. |
 | N/A* | 53 | Proposed exclusion for the stated architecture. Confirm the reason against every deployment before accepting it. |
-| Verified | 0 | No Step 0 row has received a passing security result. |
+| Verified | 13 | Checked in the application and local fixtures for the stated scope. No production assurance is implied. |
 
 Assess local, public demo and private-host separately. A control present only in private-host cannot close the local or demo checks. Google owns password entry and factor recovery. InsightAxis is an OIDC client, does not offer user passwords, and does not accept Google access tokens as API authorization. Reopen exclusions if these roles change. Check dependencies and auxiliary tools before accepting technology exclusions.
+
+## Step 7 evidence and limits
+
+The original baseline had 88 partial controls, 34 gaps and zero verified rows.
+The following IDs were checked against the local application and synthetic
+fixtures. All other rows retain their baseline status unless explicitly marked
+partial after implementation. Unreviewed conditions and proposed exclusions
+do not count as passes. Review the complete requirements before making any
+external assurance claim.
+
+| Application checks | Evidence |
+|---|---|
+| V7.2.3, V7.2.4, V7.3.1, V7.3.2, V7.4.1, V7.4.3 | sessions.py and test_sessions.py cover random handles, rotation, idle and absolute expiry, server invalidation and all-session revocation. |
+| V9.1.1, V9.1.2, V9.1.3 | host-auth.ts restricts identity assertions to RS256 and the configured Google key endpoint. host-auth.test.ts and test_boundary.py exercise identity and service proof validation. |
+| V10.2.1, V10.4.11, V10.5.1, V10.5.4 | host-auth.ts and its tests, the one-time challenge store and callback cover code flow binding, scope, nonce and client checks. Provider-side settings remain external. |
+
+The partial upgrades cover authentication throttling and verification, profile
+removal, per-service permissions, audit events, backup controls, strict inputs
+and dependency inventory. See [route policy](ROUTE-MATRIX.md) and the
+[final report](SECURITY-REPORT.md). They do not establish complete ownership
+checks for every field, tamper-proof logging or tenant enforcement.
 
 ## Review evidence to collect
 
@@ -139,7 +160,7 @@ Requirement numbering and level assignments are adapted from the OWASP ASVS proj
 
 | Requirement | L | Status | Check or scope reason | Threat | Step |
 |---|---|---|---|---|---|
-| V6.1.1 | 1 | Gap | Document login throttling and abuse recovery | T02 | 1 |
+| V6.1.1 | 1 | Partial | Document login throttling and abuse recovery | T02 | 1 |
 | V6.1.2 | 2 | N/A* | No local password vocabulary | T02 | 1 |
 | V6.1.3 | 2 | Partial | Separate federated, local and workload identities | T02 | 1 |
 | V6.2.1 | 1 | N/A* | Password length delegated | T02 | 1 |
@@ -154,7 +175,7 @@ Requirement numbering and level assignments are adapted from the OWASP ASVS proj
 | V6.2.10 | 2 | N/A* | Password validity delegated | T02 | 1 |
 | V6.2.11 | 2 | N/A* | Contextual password filters delegated | T02 | 1 |
 | V6.2.12 | 2 | N/A* | Breached password screening delegated | T02 | 1 |
-| V6.3.1 | 1 | Gap | Rate-limit login attempts and callback failures | T02 | 1 |
+| V6.3.1 | 1 | Partial | Rate-limit login attempts and callback failures | T02 | 1 |
 | V6.3.2 | 1 | Review | Verify no default accounts or fallback logins | T02 | 1 |
 | V6.3.3 | 2 | External | Establish multifactor assurance with the identity operator | T02 | 1 |
 | V6.3.4 | 2 | Review | Check equivalent assurance across enabled sign-in paths | T02 | 1 |
@@ -173,7 +194,7 @@ Requirement numbering and level assignments are adapted from the OWASP ASVS proj
 | V6.8.1 | 2 | N/A* | Single configured issuer | T02 | 1 |
 | V6.8.2 | 2 | Partial | Verify signature against trusted issuer keys | T02 | 1 |
 | V6.8.3 | 2 | N/A* | No SAML consumer | T02 | 1 |
-| V6.8.4 | 2 | Gap | Require verified assurance and freshness for step-up | T02 | 1 |
+| V6.8.4 | 2 | Partial | Require verified assurance and freshness for step-up | T02 | 1 |
 
 ## V7 — Session management
 
@@ -184,18 +205,18 @@ Requirement numbering and level assignments are adapted from the OWASP ASVS proj
 | V7.1.3 | 2 | Partial | Document issuer and local session responsibilities | T02 | 1 |
 | V7.2.1 | 1 | Partial | Validate session on server at every decision point | T02 | 1 |
 | V7.2.2 | 1 | Partial | Verify dynamic session handles independent of service keys | T02 | 1 |
-| V7.2.3 | 1 | Gap | Use random opaque session handles | T02 | 1 |
-| V7.2.4 | 1 | Partial | Issue fresh identifiers on authentication and elevation | T02 | 1 |
-| V7.3.1 | 2 | Partial | Enforce inactivity expiry at the store | T02 | 1 |
-| V7.3.2 | 2 | Partial | Preserve hard expiry across rotations | T02 | 1 |
-| V7.4.1 | 1 | Gap | Invalidate old tokens server-side at logout | T02 | 1 |
-| V7.4.2 | 1 | Gap | Revoke all sessions on disable or removal | T02 | 1 |
-| V7.4.3 | 2 | Gap | Provide termination of other sessions | T02 | 1 |
+| V7.2.3 | 1 | Verified | Use random opaque session handles | T02 | 1 |
+| V7.2.4 | 1 | Verified | Issue fresh identifiers on authentication and elevation | T02 | 1 |
+| V7.3.1 | 2 | Verified | Enforce inactivity expiry at the store | T02 | 1 |
+| V7.3.2 | 2 | Verified | Preserve hard expiry across rotations | T02 | 1 |
+| V7.4.1 | 1 | Verified | Invalidate old tokens server-side at logout | T02 | 1 |
+| V7.4.2 | 1 | Partial | Revoke all sessions on disable or removal | T02 | 1 |
+| V7.4.3 | 2 | Verified | Provide termination of other sessions | T02 | 1 |
 | V7.4.4 | 2 | Review | Check logout visibility on protected screens | T02 | 1 |
-| V7.4.5 | 2 | Gap | Permit authorized per-user session revocation | T02 | 1 |
-| V7.5.1 | 2 | Gap | Require recent authentication before sensitive changes | T02 | 1 |
-| V7.5.2 | 2 | Gap | Provide authenticated session review and revocation | T02 | 1 |
-| V7.6.1 | 2 | Gap | Define federation logout and fresh-auth behavior | T02 | 1 |
+| V7.4.5 | 2 | Partial | Permit authorized per-user session revocation | T02 | 1 |
+| V7.5.1 | 2 | Partial | Require recent authentication before sensitive changes | T02 | 1 |
+| V7.5.2 | 2 | Partial | Provide authenticated session review and revocation | T02 | 1 |
+| V7.6.1 | 2 | Partial | Define federation logout and fresh-auth behavior | T02 | 1 |
 | V7.6.2 | 2 | Partial | Require explicit sign-in intent | T02 | 1 |
 
 ## V8 — Authorization
@@ -203,20 +224,20 @@ Requirement numbering and level assignments are adapted from the OWASP ASVS proj
 | Requirement | L | Status | Check or scope reason | Threat | Step |
 |---|---|---|---|---|---|
 | V8.1.1 | 1 | Partial | Define function and object rules for all actors | T01 | 1 |
-| V8.1.2 | 2 | Gap | Specify field visibility and writable fields per role | T01 | 1 |
+| V8.1.2 | 2 | Partial | Specify field visibility and writable fields per role | T01 | 1 |
 | V8.2.1 | 1 | Partial | Verify permissions per operation | T01 | 1 |
-| V8.2.2 | 1 | Gap | Enforce object ownership on reads and changes | T01 | 1 |
-| V8.2.3 | 2 | Gap | Enforce field permissions on input and output | T01 | 1 |
-| V8.3.1 | 1 | Gap | Require independent authorization inside each service | T01 | 1 |
+| V8.2.2 | 1 | Partial | Enforce object ownership on reads and changes | T01 | 1 |
+| V8.2.3 | 2 | Partial | Enforce field permissions on input and output | T01 | 1 |
+| V8.3.1 | 1 | Partial | Require independent authorization inside each service | T01 | 1 |
 | V8.4.1 | 2 | Review | Verify user isolation and document any shared workspace | T01 | 1 |
 
 ## V9 — Self-contained tokens
 
 | Requirement | L | Status | Check or scope reason | Threat | Step |
 |---|---|---|---|---|---|
-| V9.1.1 | 1 | Partial | Reject invalid signatures and MACs | T02 | 1 |
-| V9.1.2 | 1 | Partial | Constrain verification algorithms | T02 | 1 |
-| V9.1.3 | 1 | Partial | Use preconfigured trusted key sources | T02 | 1 |
+| V9.1.1 | 1 | Verified | Reject invalid signatures and MACs | T02 | 1 |
+| V9.1.2 | 1 | Verified | Constrain verification algorithms | T02 | 1 |
+| V9.1.3 | 1 | Verified | Use preconfigured trusted key sources | T02 | 1 |
 | V9.2.1 | 1 | Partial | Verify validity windows and bounded skew | T02 | 1 |
 | V9.2.2 | 2 | Partial | Enforce purpose and token type | T02 | 1 |
 | V9.2.3 | 2 | Partial | Bind tokens to intended recipients | T02 | 1 |
@@ -228,7 +249,7 @@ Requirement numbering and level assignments are adapted from the OWASP ASVS proj
 |---|---|---|---|---|---|
 | V10.1.1 | 2 | Partial | Limit token recipients and storage | T02 | 1 |
 | V10.1.2 | 2 | Partial | Accept only responses to a client-initiated flow | T02 | 1 |
-| V10.2.1 | 2 | Partial | Bind code flow with state, nonce and PKCE | T02 | 1 |
+| V10.2.1 | 2 | Verified | Bind code flow with state, nonce and PKCE | T02 | 1 |
 | V10.2.2 | 2 | N/A* | Single authorization server | T02 | 1 |
 | V10.3.1 | 2 | N/A* | No OAuth bearer API audience | T02 | 1 |
 | V10.3.2 | 2 | N/A* | No OAuth resource-server grants | T02 | 1 |
@@ -244,11 +265,11 @@ Requirement numbering and level assignments are adapted from the OWASP ASVS proj
 | V10.4.8 | 2 | N/A* | No offline refresh token requested | T02 | 1 |
 | V10.4.9 | 2 | N/A* | No retained access or refresh grants | T02 | 1 |
 | V10.4.10 | 2 | Partial | Verify confidential client authentication on exchange | T02 | 1 |
-| V10.4.11 | 2 | Partial | Confirm minimum provider scopes | T02 | 1 |
-| V10.5.1 | 2 | Partial | Bind ID tokens to one login attempt | T02 | 1 |
-| V10.5.2 | 2 | Gap | Persist issuer and subject as stable identity | T02 | 1 |
+| V10.4.11 | 2 | Verified | Confirm minimum provider scopes | T02 | 1 |
+| V10.5.1 | 2 | Verified | Bind ID tokens to one login attempt | T02 | 1 |
+| V10.5.2 | 2 | Partial | Persist issuer and subject as stable identity | T02 | 1 |
 | V10.5.3 | 2 | Partial | Pin issuer and provider metadata sources | T02 | 1 |
-| V10.5.4 | 2 | Partial | Validate client audience and authorized party | T02 | 1 |
+| V10.5.4 | 2 | Verified | Validate client audience and authorized party | T02 | 1 |
 | V10.5.5 | 2 | N/A* | No OIDC back-channel logout receiver | T02 | 1 |
 | V10.6.1 | 2 | External | Identity operator controls provider token types | T02 | 1 |
 | V10.6.2 | 2 | External | Review identity operator logout controls | T02 | 1 |
@@ -316,7 +337,7 @@ Requirement numbering and level assignments are adapted from the OWASP ASVS proj
 | V14.2.1 | 1 | Review | Keep secrets out of URLs and referrers, review callback exception | T11 | 5 |
 | V14.2.2 | 2 | Partial | Check shared caches and framework data caches | T11 | 5 |
 | V14.2.3 | 2 | Review | Inventory outbound disclosures including notifications | T11 | 5 |
-| V14.2.4 | 2 | Gap | Cover retention, removal and encrypted recovery across copies | T11 | 5 |
+| V14.2.4 | 2 | Partial | Cover retention, removal and encrypted recovery across copies | T11 | 5 |
 | V14.3.1 | 1 | Review | Clear sensitive state on logout and user change | T11 | 5 |
 | V14.3.2 | 2 | Partial | Check no-store across protected pages and APIs | T11 | 5 |
 | V14.3.3 | 2 | Review | Inventory browser stores, caches and service workers | T11 | 5 |
@@ -326,14 +347,14 @@ Requirement numbering and level assignments are adapted from the OWASP ASVS proj
 | Requirement | L | Status | Check or scope reason | Threat | Step |
 |---|---|---|---|---|---|
 | V15.1.1 | 1 | Gap | Set remediation deadlines for dependency risks | T09 | 4 |
-| V15.1.2 | 2 | Gap | Build versioned SBOM with transitive components | T09 | 4 |
+| V15.1.2 | 2 | Partial | Build versioned SBOM with transitive components | T09 | 4 |
 | V15.1.3 | 2 | Partial | Identify costly operations and quotas | T09 | 4 |
 | V15.2.1 | 1 | Review | Assess deployed dependencies against patch deadlines | T09 | 4 |
 | V15.2.2 | 2 | Partial | Bound availability impact from costly features (T07) | T09 | 4 |
 | V15.2.3 | 2 | Review | Confirm production images contain only required components | T09 | 4 |
 | V15.3.1 | 1 | Review | Limit returned fields with response schemas | T01 | 2 |
 | V15.3.2 | 2 | Partial | Check redirect suppression on outbound calls (T06) | T01 | 2 |
-| V15.3.3 | 2 | Gap | Reject additional writable fields and unauthorized assignments | T01 | 2 |
+| V15.3.3 | 2 | Partial | Reject additional writable fields and unauthorized assignments | T01 | 2 |
 | V15.3.4 | 2 | Review | Verify trusted client IP propagation | T01 | 2 |
 | V15.3.5 | 2 | Partial | Check types, coercion and numeric boundaries | T01 | 2 |
 | V15.3.6 | 2 | Review | Verify safe object construction and merging | T01 | 2 |
@@ -343,15 +364,15 @@ Requirement numbering and level assignments are adapted from the OWASP ASVS proj
 
 | Requirement | L | Status | Check or scope reason | Threat | Step |
 |---|---|---|---|---|---|
-| V16.1.1 | 2 | Gap | Inventory events, fields, destinations and retention | T10 | 5 |
+| V16.1.1 | 2 | Partial | Inventory events, fields, destinations and retention | T10 | 5 |
 | V16.2.1 | 2 | Partial | Include actor, decision, time and correlation data | T10 | 5 |
 | V16.2.2 | 2 | External | Verify clock synchronization and timestamps | T10 | 5 |
 | V16.2.3 | 2 | Review | Confirm approved log destinations only | T10 | 5 |
 | V16.2.4 | 2 | Partial | Check structured formats and trace correlation | T10 | 5 |
 | V16.2.5 | 2 | Partial | Verify redaction policy on every log path | T10 | 5 |
-| V16.3.1 | 2 | Gap | Audit sign-in, sign-out and authentication failures | T10 | 5 |
-| V16.3.2 | 2 | Gap | Audit authorization denials | T10 | 5 |
-| V16.3.3 | 2 | Gap | Record security-sensitive changes and responses | T10 | 5 |
+| V16.3.1 | 2 | Partial | Audit sign-in, sign-out and authentication failures | T10 | 5 |
+| V16.3.2 | 2 | Partial | Audit authorization denials | T10 | 5 |
+| V16.3.3 | 2 | Partial | Record security-sensitive changes and responses | T10 | 5 |
 | V16.3.4 | 2 | Partial | Cover unexpected failures and control errors | T10 | 5 |
 | V16.4.1 | 2 | Partial | Test log encoding and hostile text handling | T10 | 5 |
 | V16.4.2 | 2 | External | Verify restricted, tamper-resistant log storage | T10 | 5 |

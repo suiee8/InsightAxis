@@ -1,7 +1,7 @@
 # docker compose up --build        -> http://localhost:3000
 # docker compose --profile cache up   also starts Valkey (optional hot cache, used from Phase 2)
 #
-# Only the web tier is published on loopback. API and cache stay on the Compose network.
+# Only the web ingress is published on loopback. API and cache stay on the Compose network.
 name: insightaxis
 
 services:
@@ -111,11 +111,33 @@ services:
       timeout: 5s
       retries: 3
       start_period: 30s
-    ports:
-      - "127.0.0.1:3000:3000"
     depends_on:
       api:
         condition: service_healthy
+    logging:
+      driver: local
+      options: {max-size: "10m", max-file: "3"}
+    restart: unless-stopped
+
+  # Docker does not publish ports for a service on internal-only networks.
+  # Terminate the loopback connection here. The web and API networks remain isolated.
+  ingress:
+    image: caddy:2-alpine
+    command: ["caddy", "reverse-proxy", "--from", ":3000", "--to", "http://web:3000"]
+    user: "1000:1000"
+    networks: [frontend, edge]
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      web:
+        condition: service_healthy
+    tmpfs: ["/data:uid=1000,gid=1000,size=16m", "/config:uid=1000,gid=1000,size=8m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    pids_limit: 64
+    mem_limit: 128m
+    cpus: 0.5
     logging:
       driver: local
       options: {max-size: "10m", max-file: "3"}
@@ -164,6 +186,7 @@ volumes:
   ia-secrets: {}
 
 networks:
+  edge: {}
   frontend:
     internal: true
   backend:
