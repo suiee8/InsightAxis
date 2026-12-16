@@ -53,7 +53,7 @@ async def resolve(history: HistoryService, row: dict, now: int) -> dict | None:
             if data["assessment"]["status"] == "paper" else CASH}
 
 
-async def run_quant(studies: QuantStudies, history: HistoryService) -> None:
+async def run_quant(studies: QuantStudies, history: HistoryService, *, fit_slot: asyncio.Lock | None = None) -> None:
     next_fit = 0
     while True:
         now = int(time.time() * 1000)
@@ -67,7 +67,8 @@ async def run_quant(studies: QuantStudies, history: HistoryService) -> None:
                 await asyncio.to_thread(studies.settle, row, int(time.time() * 1000), outcome)
             if now >= next_fit and now % Timeframe.M15.ms > 600_000:
                 next_fit = now + 900_000
-                await asyncio.to_thread(fit_ready, studies, now)
+                async with fit_slot or asyncio.Lock():
+                    await asyncio.to_thread(fit_ready, studies, now)
         except Exception as exc:
             log.warning("quant paper cycle deferred (%s)", type(exc).__name__)
         await asyncio.sleep(30)

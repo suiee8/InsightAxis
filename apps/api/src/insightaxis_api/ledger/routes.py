@@ -45,7 +45,7 @@ def learning_weekly(request: Request) -> dict[str, Any]:
     return report | {"provider_review": store.provider_review(end), "registered_hypotheses": store.hypotheses()}
 
 
-class HypothesisRegistration(BaseModel):
+class HypothesisRegistration(BaseModel, extra="forbid", strict=True, allow_inf_nan=False):
     week_ended: int
     proposal_index: int = Field(ge=0, le=4)
     rationale: str = Field(min_length=24, max_length=1200)
@@ -187,14 +187,14 @@ def archive_health(request: Request) -> ArchiveHealth:
     return ArchiveHealth(status="available", end_exclusive=archive.end, series=series, replay_symbols=symbols)
 
 
-class PaperWatchIn(BaseModel):
+class PaperWatchIn(BaseModel, extra="forbid", strict=True, allow_inf_nan=False):
     venue: Venue
     symbol: Symbol
-    timeframe: Timeframe
+    timeframe: Timeframe = Field(strict=False)
     enabled: bool
 
 
-class PaperWatchFinish(BaseModel):
+class PaperWatchFinish(BaseModel, extra="forbid", strict=True, allow_inf_nan=False):
     lease_id: str = Field(pattern=r"^[a-f0-9]{32}$")
     bar: int
     verdict_id: str | None = Field(default=None, max_length=64)
@@ -253,7 +253,7 @@ async def ledger(
     }
 
 
-class CollectionAnnotation(BaseModel):
+class CollectionAnnotation(BaseModel, extra="forbid", strict=True, allow_inf_nan=False):
     tags: list[Annotated[str, Field(max_length=32)]] = Field(max_length=12)
     notes: str = Field(max_length=4000)
 

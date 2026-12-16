@@ -4,7 +4,6 @@ from collections.abc import Iterator
 from typing import Any
 
 import pytest
-from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from insightaxis_api.config import Settings
@@ -19,6 +18,8 @@ from insightaxis_api.providers.base import (
 )
 from insightaxis_api.store import CandleStore
 from insightaxis_api.timeframes import Timeframe
+
+from .signed_client import TestClient
 
 MIN = 60_000
 TOKEN = "test-access-token-0123456789abcdef"  # noqa: S105

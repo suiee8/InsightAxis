@@ -611,7 +611,7 @@ def backfill(studies):
         event(db, "all", "compatible paper history", {"imported": count})
 
 
-async def worker(studies, history, settings=None):
+async def worker(studies, history, settings=None, *, fit_slot: asyncio.Lock | None = None):
     next_check = 0
     while True:
         try:
@@ -619,7 +619,8 @@ async def worker(studies, history, settings=None):
             await asyncio.to_thread(backfill, studies)
             await settle(studies, history, now)
             if now >= next_check:
-                await asyncio.to_thread(cycle, studies, now, settings)
+                async with fit_slot or asyncio.Lock():
+                    await asyncio.to_thread(cycle, studies, now, settings)
                 next_check = now + 900000
         except Exception:
             log.exception("Adaptive cycle deferred")

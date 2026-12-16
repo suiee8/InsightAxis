@@ -17,6 +17,7 @@ from urllib.parse import quote, urlsplit
 
 import orjson
 
+from ..outbound import PublicResolver, ai_destination
 from .presets import Preset
 
 MAX_RESPONSE_BYTES = 2_000_000
@@ -143,14 +144,16 @@ async def check_resolved(host: str, port: int, *, allow_private: bool) -> None:
             raise UnsafeUrl(f"{host} resolves to an address that is not allowed: {problem}")
 
 
-def aiohttp_transport(*, allow_private: bool) -> Transport:
+def aiohttp_transport(*, allow_private: bool, destination: Callable[[str],bool]=ai_destination) -> Transport:
     """The real transport. No redirects (a redirect could carry the key to another host), bounded response size."""
     import aiohttp  # imported late so tests that inject a transport do not need a session
 
     async def send(
         method: str, url: str, headers: dict[str, str], body: bytes | None, timeout: float
     ) -> HttpResult:
-        check_url(url, allow_private=allow_private)
+        if not destination(url):
+            raise UnsafeUrl("Destination is not approved")
+        check_url(url, allow_private=False)
         u = urlsplit(url)
         await check_resolved(
             u.hostname or "", u.port or (443 if u.scheme == "https" else 80), allow_private=allow_private
@@ -158,6 +161,7 @@ def aiohttp_transport(*, allow_private: bool) -> Transport:
         try:
             async with (
                 aiohttp.ClientSession(
+                    connector=aiohttp.TCPConnector(resolver=PublicResolver()),
                     timeout=aiohttp.ClientTimeout(total=timeout), auto_decompress=True
                 ) as s,
                 s.request(method, url, headers=headers, data=body, allow_redirects=False) as r,
@@ -438,14 +442,16 @@ def _usage(u: Any, k_in: str, k_out: str) -> dict[str, int] | None:
 # ---- streaming ---------------------------------------------------------------------------------------
 
 
-def aiohttp_stream_transport(*, allow_private: bool) -> StreamTransport:
+def aiohttp_stream_transport(*, allow_private: bool, destination: Callable[[str],bool]=ai_destination) -> StreamTransport:
     """The real streaming transport: same URL checks as ``aiohttp_transport``, no redirects, bounded output."""
     import aiohttp
 
     async def stream(
         method: str, url: str, headers: dict[str, str], body: bytes | None, timeout: float
     ) -> AsyncIterator[tuple[str, Any]]:
-        check_url(url, allow_private=allow_private)
+        if not destination(url):
+            raise UnsafeUrl("Destination is not approved")
+        check_url(url, allow_private=False)
         u = urlsplit(url)
         await check_resolved(
             u.hostname or "", u.port or (443 if u.scheme == "https" else 80), allow_private=allow_private
@@ -454,6 +460,7 @@ def aiohttp_stream_transport(*, allow_private: bool) -> StreamTransport:
         try:
             async with (
                 aiohttp.ClientSession(
+                    connector=aiohttp.TCPConnector(resolver=PublicResolver()),
                     timeout=aiohttp.ClientTimeout(total=timeout, sock_read=timeout), auto_decompress=True
                 ) as s,
                 s.request(method, url, headers=headers, data=body, allow_redirects=False) as r,

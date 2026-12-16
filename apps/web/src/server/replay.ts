@@ -6,7 +6,7 @@ import { AGENT_VERSION, engineFingerprint, higherTimeframes, REPLAY_MTF_BARS, re
 import { AnalysisError, internalApi } from "./analysis";
 import { parseRequest, timeframeMs, toBars, toInstrument, type CandlesResponse, type Timeframe } from "./analysis-input";
 import { serverRevision } from "./revision";
-import { authHeaders } from "./token";
+import { internalFetch, authHeaders } from "./token";
 
 export const REPLAY_MAX_BARS = 400;
 export const REPLAY_DEFAULT_BARS = 400;
@@ -60,7 +60,7 @@ export async function runReplay(
   const revision = serverRevision();
   if (!revision) throw new AnalysisError("Replay provenance needs a Git commit. Set IA_CODE_COMMIT to the 40-character source revision.", 503);
   const url = candlesUrl(req, req.timeframe, preHoldout ? PRECOMPUTE_BARS : req.bars, preHoldout, !!full);
-  const res = await f(url, { headers: authHeaders(), signal: AbortSignal.timeout(60_000), cache: "no-store" });
+  const res = await internalFetch(f, url, { headers: authHeaders(), signal: AbortSignal.timeout(60_000), cache: "no-store" });
   if (!res.ok) {
     const body = await res.json().catch(() => null) as { detail?: string } | null;
     throw new AnalysisError(body?.detail ?? `Market data request failed: HTTP ${res.status}`, res.status === 404 || res.status === 422 ? res.status : 502);
@@ -82,7 +82,7 @@ export async function runReplay(
     higher = [];
     for (const h of higherTimeframes(req.timeframe, tfMs)) {
       const need = Math.min(REPLAY_MAX_HIGHER, Math.ceil((bars.length * tfMs) / h.ms) + REPLAY_MTF_BARS);
-      const hr = await f(candlesUrl(req, h.timeframe, need, preHoldout, !!full), { headers: authHeaders(), signal: AbortSignal.timeout(60_000), cache: "no-store" });
+      const hr = await internalFetch(f, candlesUrl(req, h.timeframe, need, preHoldout, !!full), { headers: authHeaders(), signal: AbortSignal.timeout(60_000), cache: "no-store" });
       // A venue without this timeframe gives an empty row, as in a live verdict; the engine then sees it as unavailable.
       const hb = hr.ok ? ((await hr.json()) as CandlesResponse) : null;
       const got = hb?.columns && !hb.stale ? toBars(hb.columns).bars : [];
@@ -120,7 +120,7 @@ export async function runReplay(
   const batch: Pick<ReplayDecision, "barT" | "learning">[] = [];
   const flush = async (): Promise<void> => {
     if (!batch.length) return;
-    const stage = await f(`${internalApi()}/api/v1/replay/dossiers/${key}`, {
+    const stage = await internalFetch(f, `${internalApi()}/api/v1/replay/dossiers/${key}`, {
       method: "PUT", headers: { "content-type": "application/json", ...authHeaders() },
       body: JSON.stringify(batch), signal: AbortSignal.timeout(30_000),
     });
@@ -151,7 +151,7 @@ export async function runReplay(
   });
   const ms = Date.now() - t0;
   const send = (): Promise<Response> =>
-    f(`${internalApi()}/api/v1/replay/runs`, {
+    internalFetch(f, `${internalApi()}/api/v1/replay/runs`, {
       method: "POST",
       headers: { "content-type": "application/json", ...authHeaders() },
       body: JSON.stringify({ venue: req.venue, symbol: req.symbol, timeframe: req.timeframe, fee_bps: req.fee_bps, slippage_bps: req.slippage_bps, fingerprint: engineFingerprint(req.mtf_source), agent_version: AGENT_VERSION, decision_input_sha256: decisionInputHash, decision_code_commit: revision, decisions, ...(preHoldout ? { pre_holdout: true, ...(full ? { full_window: true, dossiers_upload_id: key } : {}), archive_receipt_sha256: body.receipt_sha256, higher_receipts: Object.fromEntries(higherInfo.map(h => [h.timeframe, h.receipt_sha256])) } : {}) }),

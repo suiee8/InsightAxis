@@ -5,19 +5,15 @@ import type { NextConfig } from "next";
 // output tracing must include them.
 const monorepoRoot = path.join(__dirname, "..", "..");
 
-const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 const binanceWs = process.env.NEXT_PUBLIC_BINANCE_WS_URL ?? "wss://stream.binance.com:9443";
 const binancePerpWs = process.env.NEXT_PUBLIC_BINANCE_PERP_WS_URL || "wss://fstream.binance.com/market";
 const bybitWs = process.env.NEXT_PUBLIC_BYBIT_WS_URL ?? "wss://stream.bybit.com";
-const relayWs = process.env.NEXT_PUBLIC_RELAY_WS_URL ?? apiUrl.replace(/^http/, "ws");
 const isDev = process.env.NODE_ENV !== "production";
 const devPort = process.env.IA_DEV_WEB_PORT ?? "3000";
 
 // Browser network allowlist: our API plus the public exchange WebSockets the live feed uses.
 const connectSrc = [
   "'self'",
-  apiUrl,
-  relayWs,
   binanceWs,
   new URL(binancePerpWs).origin,
   bybitWs,

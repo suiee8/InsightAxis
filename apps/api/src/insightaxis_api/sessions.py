@@ -95,6 +95,13 @@ class Sessions:
         self.path = path
         self.secret = secret.encode()
         self.allowed = {x.strip().lower() for x in allowed.split(",") if x.strip()}
+        import threading
+
+        from .middleware import TokenBucketLimiter
+
+        self.lock = threading.Lock()
+        self.users = TokenBucketLimiter(600, 120)
+        self.checks = TokenBucketLimiter(600, 120)
         self.owner = owner.strip().lower()
         if len(self.secret) < 32 or not self.allowed or self.owner not in self.allowed:
             raise ValueError("Private identity configuration is incomplete")
@@ -132,6 +139,9 @@ class Sessions:
             if not row and not worker:
                 self.audit(db, now, None, "authorization", "missing")
                 return 401
+            with self.lock:
+                if self.users.take("worker" if worker else row["subject"]):
+                    return 429
             role = "worker" if worker else "owner" if row["email"] == self.owner else "member"
             ok = permitted(method, path, role, bool(row and row["elevated_until"] > now))
             if not ok or (not worker and method != "GET"):
@@ -256,6 +266,9 @@ class Sessions:
             elif not row:
                 return None
             elif op == "check":
+                with self.lock:
+                    if self.checks.take(subject):
+                        return None
                 return {"owner": row["email"] == self.owner, "fresh": row["elevated_until"] > now}
             elif op in ("logout", "everywhere"):
                 if op == "everywhere":

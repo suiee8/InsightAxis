@@ -7,7 +7,6 @@ from typing import Any
 
 import numpy as np
 import pytest
-from fastapi.testclient import TestClient
 
 from insightaxis_api.config import Settings
 from insightaxis_api.ledger.feedback import REVIEW_VERSION, cohort_review, review_path
@@ -25,6 +24,7 @@ from insightaxis_api.main import create_app
 from insightaxis_api.store import Bars, CandleStore
 
 from .conftest import AUTH, MIN, T_NOW, FakeProvider
+from .signed_client import TestClient
 
 TF = MIN
 
@@ -440,6 +440,7 @@ def test_collection_annotations_preserve_verdict_provenance(client):
     store.add_ledger(row)
     endpoint = "/api/v1/ledger/annotated-verdict/annotation"
     new = {"tags": ["  setup  ", "setup", "  "], "notes": "Review, then check the data."}
+    client.signed_by_default = False
     assert client.put(endpoint, json=new).status_code == 401
     response = client.put(endpoint, headers=AUTH, json=new)
     assert response.json() == {"tags": ["setup"], "notes": new["notes"]}

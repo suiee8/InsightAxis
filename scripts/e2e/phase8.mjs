@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright-core";
-import { TOKEN, authFetchFor, nativeFetch } from "./_token.mjs";
+import { authFetchFor, nativeFetch } from "./_token.mjs";
 
 const BASE = process.env.IA_WEB_URL ?? "http://127.0.0.1:3000";
 const API = process.env.IA_API_URL ?? "http://localhost:8000";
@@ -22,25 +22,22 @@ const note = (s) => console.log(`NOTE  ${s}`);
 const docker = (...a) => execFileSync("docker", a, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
 
 // ---- 1. access protection and container hardening -----------------------------------------------------------
-check("an API access token exists and is long", TOKEN.length >= 64, `${TOKEN.length} characters`);
-const get = (p, h = {}) => nativeFetch(`${API}${p}`, { headers: h });
-const protectedPaths = ["/api/v1/ai/providers", "/api/v1/ai/status", "/api/v1/verdicts", "/api/v1/ledger", "/api/v1/backtest/strategies", "/api/v1/alerts/rules", "/api/v1/alerts/events"];
-const none = await Promise.all(protectedPaths.map(async (p) => (await get(p)).status));
-const wrong = await Promise.all(protectedPaths.map(async (p) => (await get(p, { "x-ia-token": TOKEN.slice(0, -1) + "0" })).status));
-const right = await Promise.all(protectedPaths.map(async (p) => (await get(p, { "x-ia-token": TOKEN })).status));
-check("without the token every protected route answers 401", none.every((s) => s === 401), none.join(","));
-check("with a wrong token every protected route answers 401", wrong.every((s) => s === 401), wrong.join(","));
-check("with the token they all answer 200", right.every((s) => s === 200), right.join(","));
-const writes = await Promise.all([
-  nativeFetch(`${API}/api/v1/ai/complete`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: [{ role: "user", content: "hi" }] }) }),
-  nativeFetch(`${API}/api/v1/alerts/fired`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }),
-  nativeFetch(`${API}/api/v1/ledger/resolve`, { method: "POST" }),
-]);
-check("a local process without the token cannot use stored keys, report alerts or resolve the ledger", writes.every((r) => r.status === 401), writes.map((r) => r.status).join(","));
-check("market data and health stay open", (await get("/health")).status === 200 && (await get("/api/v1/candles?venue=binance&symbol=BTC%2FUSDT&timeframe=1h&limit=5")).status === 200);
+// Probe within the isolated Compose network. The API has no published port.
+const statuses = JSON.parse(docker("exec","insightaxis-api-1","python","-c",`
+import http.client, json
+codes=[]
+for method,path in [("GET","/health"),("GET","/api/v1/time"),("GET","/api/v1/ai/status"),
+                    ("POST","/api/v1/ai/complete"),("POST","/api/v1/alerts/fired"),("POST","/api/v1/ledger/resolve")]:
+    c=http.client.HTTPConnection("127.0.0.1",8000,timeout=5)
+    c.request(method,path)
+    codes.append(c.getresponse().status)
+    c.close()
+print(json.dumps(codes))
+`));
+check("Only health permits unsigned requests",statuses[0]===200 && statuses.slice(1).every(s=>s===401),statuses.join(","));
 const web = await Promise.all(["/api/ai/status", "/api/v1/ledger", "/api/v1/alerts/rules"].map(async (p) => (await nativeFetch(`${BASE}${p}`)).status));
 check("the web app still reaches them for the browser, with no token in the browser", web.every((s) => s === 200), web.join(","));
-const big = await nativeFetch(`${API}/api/v1/ai/complete`, { method: "POST", headers: { "content-type": "application/json", "x-ia-token": TOKEN }, body: JSON.stringify({ messages: [{ role: "user", content: "x".repeat(2_000_000) }] }) });
+const big = await nativeFetch(`${BASE}/api/analyze`, { method: "POST", headers: { "content-type": "application/json", origin: new URL(BASE).origin }, body: JSON.stringify({ messages: [{ role: "user", content: "x".repeat(2_000_000) }] }) });
 check("a 2 MB request body is refused with 413 before it is parsed", big.status === 413, `${big.status}`);
 const inspect = (c) => JSON.parse(docker("inspect", c))[0];
 for (const c of ["insightaxis-api-1", "insightaxis-web-1"]) {
@@ -48,11 +45,9 @@ for (const c of ["insightaxis-api-1", "insightaxis-web-1"]) {
   check(`${c}: read-only root, all capabilities dropped, no new privileges, non-root`, i.HostConfig.ReadonlyRootfs === true && (i.HostConfig.CapDrop ?? []).includes("ALL") && (i.HostConfig.SecurityOpt ?? []).includes("no-new-privileges:true") && !/^(root|0)?$/.test(i.Config.User || "app"), `user ${i.Config.User || "(image default)"}`);
 }
 const ports = JSON.parse(docker("inspect", "insightaxis-api-1"))[0].NetworkSettings.Ports;
-check("published ports are bound to 127.0.0.1 only", Object.values(ports).flat().filter(Boolean).every((p) => p.HostIp === "127.0.0.1"), JSON.stringify(Object.values(ports).flat().filter(Boolean).map((p) => p.HostIp)));
-const secretsMode = docker("exec", "insightaxis-web-1", "sh", "-c", "touch /secrets/x 2>&1; echo $?").trim();
-check("the web container can read the token file but not change the secrets volume", /Read-only|read-only|1$/.test(secretsMode) && docker("exec", "insightaxis-web-1", "sh", "-c", "wc -c < /secrets/api.token").trim() === String(TOKEN.length), secretsMode.replace(/\n/g, " "));
-const logs = ["insightaxis-api-1", "insightaxis-web-1"].map((c) => docker("logs", c));
-check("the access token is in no container log", logs.every((l) => !l.includes(TOKEN)));
+check("No API port is published",Object.values(ports).flat().filter(Boolean).length===0);
+const mounts = inspect("insightaxis-web-1").Mounts;
+check("The web service mounts secrets read-only",mounts.some(m=>m.Destination==="/secrets" && !m.RW));
 
 // ---- browser parts ----------------------------------------------------------------------------------------
 authFetchFor(API);

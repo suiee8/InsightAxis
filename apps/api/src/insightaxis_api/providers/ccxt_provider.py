@@ -99,11 +99,13 @@ class CcxtProvider:
             cls = getattr(ccxt_async, venue, None)
             if cls is None:
                 raise ValueError(f"ccxt has no exchange named {venue!r}")
-            # Respect the machine's HTTP proxy and trust store for exchange traffic.
-            exchange = cls({
+            from ..outbound import ExchangeTransport
+            class GuardedExchange(ExchangeTransport,cls):
+                pass
+            exchange = GuardedExchange({
                 "enableRateLimit": True,
                 "timeout": timeout_ms,
-                "aiohttp_trust_env": True,
+                "aiohttp_trust_env": False,
                 "options": {"include_OS_certificates": True},
             })
             # Narrow the market types loaded where the venue exposes that option as a dict
@@ -235,7 +237,7 @@ class CcxtProvider:
         except Exception as e:
             self.status.fail(e)
             log.warning(
-                "ohlcv fetch failed", extra={"venue": self.venue, "symbol": symbol, "error": str(e)[:200]}
+                "ohlcv fetch failed", extra={"venue": self.venue, "symbol": symbol, "error": type(e).__name__}
             )
             raise _err(e) from e
         self.status.ok((time.perf_counter() - t0) * 1000)

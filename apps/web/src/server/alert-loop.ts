@@ -1,6 +1,6 @@
 import { evaluateAlert, type AlertRule } from "@insightaxis/agent";
 import { internalApi } from "./analysis";
-import { authHeaders } from "./token";
+import { internalFetch, authHeaders } from "./token";
 import { timeframeMs, toBars, toInstrument, type CandlesResponse, type Timeframe } from "./analysis-input";
 
 type Fetch = typeof fetch;
@@ -19,7 +19,7 @@ export interface RunSummary {
 }
 
 async function json<T>(f: Fetch, path: string, init?: RequestInit): Promise<T> {
-  const res = await f(`${internalApi()}${path}`, { ...init, headers: { ...authHeaders(), ...(init?.headers as Record<string, string> | undefined) }, signal: AbortSignal.timeout(30_000), cache: "no-store" });
+  const res = await internalFetch(f, `${internalApi()}${path}`, { ...init, headers: { ...authHeaders(), ...(init?.headers as Record<string, string> | undefined) }, signal: AbortSignal.timeout(30_000), cache: "no-store" });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return (await res.json()) as T;
 }

@@ -67,10 +67,10 @@ CREATE TABLE IF NOT EXISTS review_budget (
 """
 #: Columns added after the first release. Old files get them on start.
 PROVIDER_EXTRA = (
-    ("rpm", "INTEGER"),
-    ("rpd", "INTEGER"),
-    ("tpd", "INTEGER"),
-    ("task_models", "TEXT NOT NULL DEFAULT '{}'"),
+    ("rpm", "ALTER TABLE providers ADD COLUMN rpm INTEGER"),
+    ("rpd", "ALTER TABLE providers ADD COLUMN rpd INTEGER"),
+    ("tpd", "ALTER TABLE providers ADD COLUMN tpd INTEGER"),
+    ("task_models", "ALTER TABLE providers ADD COLUMN task_models TEXT NOT NULL DEFAULT '{}'"),
 )
 
 MAX_PROVIDERS = 20
@@ -87,9 +87,9 @@ class AiStore:
         with self._lock:
             self._db.executescript(SCHEMA)
             have = {r[1] for r in self._db.execute("PRAGMA table_info(providers)")}
-            for name, decl in PROVIDER_EXTRA:
+            for name, statement in PROVIDER_EXTRA:
                 if name not in have:
-                    self._db.execute(f"ALTER TABLE providers ADD COLUMN {name} {decl}")
+                    self._db.execute(statement)
             self._db.commit()
 
     def close(self) -> None:
@@ -156,41 +156,36 @@ class AiStore:
             )
             self._db.commit()
 
-    _COLUMNS: ClassVar[frozenset[str]] = frozenset(
-        {
-            "label",
-            "base_url",
-            "model",
-            "enabled",
-            "tool_calling",
-            "key_enc",
-            "fields",
-            "last_test",
-            "rpm",
-            "rpd",
-            "tpd",
-            "task_models",
-        }
-    )
+    _UPDATES: ClassVar[dict[str,str]] = {
+        "label": "UPDATE providers SET label = ? WHERE id = ?",
+        "base_url": "UPDATE providers SET base_url = ? WHERE id = ?",
+        "model": "UPDATE providers SET model = ? WHERE id = ?",
+        "enabled": "UPDATE providers SET enabled = ? WHERE id = ?",
+        "tool_calling": "UPDATE providers SET tool_calling = ? WHERE id = ?",
+        "key_enc": "UPDATE providers SET key_enc = ? WHERE id = ?",
+        "fields": "UPDATE providers SET fields = ? WHERE id = ?",
+        "last_test": "UPDATE providers SET last_test = ? WHERE id = ?",
+        "rpm": "UPDATE providers SET rpm = ? WHERE id = ?",
+        "rpd": "UPDATE providers SET rpd = ? WHERE id = ?",
+        "tpd": "UPDATE providers SET tpd = ? WHERE id = ?",
+        "task_models": "UPDATE providers SET task_models = ? WHERE id = ?",
+    }
 
     def update_provider(self, pid: str, **changes: Any) -> bool:
-        sets: list[str] = []
-        args: list[Any] = []
+        updates = []
         for k, v in changes.items():
-            if k not in self._COLUMNS:
+            if k not in self._UPDATES:
                 raise KeyError(k)
             if k in ("fields", "last_test", "task_models"):
                 v = None if v is None else orjson.dumps(v).decode()
             if k in ("enabled", "tool_calling"):
                 v = int(bool(v))
-            sets.append(f"{k} = ?")
-            args.append(v)
-        if not sets:
-            return True
-        with self._lock:
-            cur = self._db.execute(f"UPDATE providers SET {', '.join(sets)} WHERE id = ?", (*args, pid))  # noqa: S608 (column names are whitelisted)
-            self._db.commit()
-            return cur.rowcount > 0
+            updates.append((self._UPDATES[k], v))
+        with self._lock, self._db:
+            for statement, value in updates:
+                if self._db.execute(statement, (value, pid)).rowcount == 0:
+                    return False
+        return True
 
     def delete_provider(self, pid: str) -> bool:
         with self._lock:
@@ -328,19 +323,13 @@ class AiStore:
             self._db.execute("DELETE FROM verdict_ledger_outbox WHERE verdict_id=?", (verdict_id,))
 
     def list_verdicts(self, symbol: str | None, venue: str | None, limit: int) -> list[dict[str, Any]]:
-        q = "SELECT json_remove(body, '$.analysisSnapshot') FROM verdicts"
-        where, args = [], []
-        if symbol:
-            where.append("symbol = ?")
-            args.append(symbol)
-        if venue:
-            where.append("venue = ?")
-            args.append(venue)
-        if where:
-            q += " WHERE " + " AND ".join(where)
-        q += " ORDER BY created_at DESC LIMIT ?"
         with self._lock:
-            rows = self._db.execute(q, (*args, limit)).fetchall()
+            rows = self._db.execute(
+                "SELECT json_remove(body, '$.analysisSnapshot') FROM verdicts "
+                "WHERE (? IS NULL OR symbol = ?) AND (? IS NULL OR venue = ?) "
+                "ORDER BY created_at DESC LIMIT ?",
+                (symbol, symbol, venue, venue, limit),
+            ).fetchall()
         return [orjson.loads(r[0]) for r in rows]
 
     def get_verdict(self, vid: str) -> dict[str, Any] | None:

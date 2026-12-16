@@ -13,12 +13,12 @@ import {
   toInstrument,
 } from "./analysis-input";
 import { sampleBook } from "./book-sampler";
-import { authHeaders } from "./token";
+import { internalFetch, authHeaders } from "./token";
 import { capture } from "./adaptive-capture";
 import { analysisLevels } from "./analysis-levels";
 
 /** Where the Next server reaches the API. Inside Docker this is the service name, not the browser's URL. */
-export const internalApi = (): string => process.env.IA_INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+export const internalApi = (): string => process.env.IA_INTERNAL_API_URL ?? "http://localhost:8000";
 
 export class AnalysisError extends Error {
   constructor(
@@ -32,7 +32,7 @@ export class AnalysisError extends Error {
 type Fetch = typeof fetch;
 
 async function getJson<T>(f: Fetch, path: string, timeoutMs = 25_000): Promise<T> {
-  const res = await f(`${internalApi()}${path}`, { headers: authHeaders(), signal: AbortSignal.timeout(timeoutMs), cache: "no-store" });
+  const res = await internalFetch(f, `${internalApi()}${path}`, { headers: authHeaders(), signal: AbortSignal.timeout(timeoutMs), cache: "no-store" });
   if (res.status === 401) throw new AnalysisError("The web server has no valid access token for the API. See IA_API_TOKEN in .env.example.", 502);
   if (!res.ok) {
     let detail = `HTTP ${res.status}`;
@@ -55,7 +55,7 @@ export function apiLlm(f: Fetch = fetch): LlmClient {
   return {
     async complete(req: LlmRequest): Promise<LlmResult> {
       try {
-        const res = await f(`${internalApi()}/api/v1/ai/complete`, {
+        const res = await internalFetch(f, `${internalApi()}/api/v1/ai/complete`, {
           method: "POST",
           headers: { "content-type": "application/json", ...authHeaders() },
           body: JSON.stringify(req),
@@ -200,7 +200,7 @@ export async function runAnalysis(req: AnalyzeRequest, opts: RunOptions = {}): P
     const adaptiveCapture = !paper && ACTIVE_MARKETS.includes(market) && analysisSnapshot && ["15m", "1h", "4h", "1d"].includes(req.timeframe)
       ? capture({ ...req, close_at: verdict.asOf + timeframeMs(req.timeframe) }, verdict, analysisSnapshot, bars, null, Date.now()) : undefined;
     try {
-      const saved = await f(`${internalApi()}/api/v1/verdicts`, { method: "POST", headers: { "content-type": "application/json", ...authHeaders() }, body: JSON.stringify({ ...verdict, analysisSnapshot, adaptiveCapture, captureStream: paper ? "paper" : "live", engineFingerprint: LIVE_ENGINE_FINGERPRINT, paperReferenceFingerprint: engineFingerprint() }), signal: AbortSignal.timeout(10_000) });
+      const saved = await internalFetch(f, `${internalApi()}/api/v1/verdicts`, { method: "POST", headers: { "content-type": "application/json", ...authHeaders() }, body: JSON.stringify({ ...verdict, analysisSnapshot, adaptiveCapture, captureStream: paper ? "paper" : "live", engineFingerprint: LIVE_ENGINE_FINGERPRINT, paperReferenceFingerprint: engineFingerprint() }), signal: AbortSignal.timeout(10_000) });
       if (saved.ok) {
         const receipt = (await saved.json()) as { adaptivePatch?: Partial<Verdict>; edgeStatus?: unknown; forwardReview?: ForwardReview | null };
         if (!paper && receipt.adaptivePatch) Object.assign(verdict, receipt.adaptivePatch);

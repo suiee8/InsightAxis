@@ -73,7 +73,7 @@ interface StreamCtx {
   remoteState: StreamStatus["state"] | null;
 }
 
-let apiUrl = "http://localhost:8000";
+let apiUrl = "";
 let wsUrls: Record<string, string> = {};
 const sockets = new Map<string, ManagedSocket>();
 let relay: ManagedSocket | null = null;
@@ -643,7 +643,7 @@ async function backfill(ctx: StreamCtx): Promise<void> {
       ctx.buffer = [];
       for (const b of buffered) deliver(ctx, b.ev, b.recvAt, b.exchTs, true);
     }
-    const privatePoll = process.env.NEXT_PUBLIC_APP_MODE === "private-host" && !ctx.route;
+    const privatePoll = process.env.NEXT_PUBLIC_APP_MODE !== "demo" && !ctx.route;
     const state = privatePoll ? (body.stale ? "stale" : "live") : ctx.status.transport === "poll" ? (ctx.remoteState ?? "waiting") :
       freshExchangeEvent(ctx, epochNow()) ? "live" : "waiting";
     if (privatePoll) { setStatus(ctx, { state, transport: "poll", detail: "Latest exchange REST refresh." }); return; }
@@ -656,7 +656,7 @@ async function backfill(ctx: StreamCtx): Promise<void> {
   }
 }
 
-if (process.env.NEXT_PUBLIC_APP_MODE === "private-host") {
+if (process.env.NEXT_PUBLIC_APP_MODE !== "demo") {
   setInterval(() => {
     for (const ctx of streams.values()) if (!ctx.route && ctx.live) void backfill(ctx);
   }, 15_000);

@@ -1,7 +1,7 @@
 import { buildChatMessages, checkChatReply, CHAT_MAX_CHARS, CHAT_MAX_TURNS, PlaceholderStream, type ChatContext, type ChatIssue, type ChatTurn, type Fact } from "@insightaxis/agent";
 import { SseParser, sseEncode } from "@/lib/sse";
 import { internalApi } from "./analysis";
-import { authHeaders } from "./token";
+import { internalFetch, authHeaders } from "./token";
 
 export interface ChatRequest {
   verdictId: string;
@@ -42,7 +42,7 @@ const enc = new TextEncoder();
  * gets the facts' own text. Events: meta (provider, model), delta (text), done (usage, issues) or error.
  */
 export async function chatStream(req: ChatRequest, signal: AbortSignal, f: typeof fetch = fetch): Promise<Response> {
-  const vr = await f(`${internalApi()}/api/v1/verdicts/${encodeURIComponent(req.verdictId)}`, { headers: authHeaders(), signal: AbortSignal.timeout(15_000), cache: "no-store" });
+  const vr = await internalFetch(f, `${internalApi()}/api/v1/verdicts/${encodeURIComponent(req.verdictId)}`, { headers: authHeaders(), signal: AbortSignal.timeout(15_000), cache: "no-store" });
   if (vr.status === 404) return json(404, "That verdict is not saved. Run the analysis again.");
   if (!vr.ok) return json(502, `Could not read the verdict (HTTP ${vr.status}).`);
   const v = (await vr.json()) as SavedVerdict;
@@ -52,7 +52,7 @@ export async function chatStream(req: ChatRequest, signal: AbortSignal, f: typeo
 
   let up: Response;
   try {
-    up = await f(`${internalApi()}/api/v1/ai/stream`, {
+    up = await internalFetch(f, `${internalApi()}/api/v1/ai/stream`, {
       method: "POST",
       headers: { "content-type": "application/json", ...authHeaders() },
       body: JSON.stringify({ messages, task: "chat" }),

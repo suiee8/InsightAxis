@@ -4,7 +4,6 @@ import asyncio
 from typing import Any
 
 import pytest
-from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from insightaxis_api.config import Settings
@@ -15,6 +14,7 @@ from insightaxis_api.store import CandleStore
 from insightaxis_api.timeframes import Timeframe
 
 from .conftest import MIN, T_NOW, FakeProvider
+from .signed_client import TestClient
 
 B0 = T_NOW - T_NOW % MIN
 

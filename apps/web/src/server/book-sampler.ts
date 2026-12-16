@@ -2,7 +2,9 @@ import type { BookSample } from "@insightaxis/agent";
 import { imbalance } from "@/lib/market/book";
 import type { Level } from "@/lib/market/venues";
 
-export const DEPTH_WS = process.env.IA_BINANCE_DEPTH_WS_URL ?? "wss://stream.binance.com:9443";
+const depthOrigin = process.env.IA_BINANCE_DEPTH_WS_URL;
+export const DEPTH_WS = depthOrigin === "wss://stream.binance.com:443"
+  ? depthOrigin : "wss://stream.binance.com:9443";
 
 type Ctor = new (url: string) => WebSocket;
 

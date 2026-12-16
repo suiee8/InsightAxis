@@ -100,19 +100,24 @@ def test_limits_and_removal(store):
 def test_private_boundary_and_signed_session_commands(store):
     import orjson
     from fastapi import FastAPI
-    from fastapi.testclient import TestClient
 
+    from insightaxis_api.boundary import Boundary
+    from insightaxis_api.config import Settings
     from insightaxis_api.private_host import PrivateHostMiddleware
+
+    from .signed_client import TestClient
 
     app = FastAPI()
     service = secrets.token_hex(32)
-    app.add_middleware(PrivateHostMiddleware, token=service, sessions=store)
+    app.state.api_token = service
+    app.add_middleware(PrivateHostMiddleware, sessions=store)
+    app.add_middleware(Boundary,settings=Settings(data_dir=store.path.parent,app_mode="private-host"))
 
     @app.get("/api/v1/ledger")
     def page():
         return {"ok": True}
 
-    with TestClient(app, headers={"x-ia-token": service}) as c:
+    with TestClient(app, headers={"content-type": "application/json"}) as c:
 
         def submit(body):
             return c.post(

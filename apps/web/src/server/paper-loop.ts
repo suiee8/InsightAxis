@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
 import { internalApi, LIVE_ENGINE_FINGERPRINT, runAnalysis } from "./analysis";
 import { timeframeMs, type AnalyzeRequest } from "./analysis-input";
-import { authHeaders } from "./token";
+import { internalFetch, authHeaders } from "./token";
 
 type PaperClaim = AnalyzeRequest & { lease_id: string; bar: number };
 
 async function post(f: typeof fetch, action: string, body: object): Promise<Response> {
-  const response = await f(`${internalApi()}/api/v1/evidence/paper/${action}`, {
+  const response = await internalFetch(f, `${internalApi()}/api/v1/evidence/paper/${action}`, {
     method: "POST",
     headers: { "content-type": "application/json", ...authHeaders() },
     body: JSON.stringify(body),
@@ -24,7 +24,7 @@ export async function runPaperOnce(f: typeof fetch = fetch, analyze = runAnalysi
   const id = createHash("sha256").update(JSON.stringify(["live-paper", venue, symbol, timeframe, bar])).digest("hex");
   let finish: { verdict_id: string } | { error: string };
   try {
-    const existing = await f(`${internalApi()}/api/v1/verdicts/${id}`, {
+    const existing = await internalFetch(f, `${internalApi()}/api/v1/verdicts/${id}`, {
       headers: authHeaders(), cache: "no-store", signal: AbortSignal.timeout(10_000),
     });
     if (existing.status === 404) {
@@ -43,7 +43,7 @@ type ShadowClaim = { id: string; lease: string; venue: string; symbol: string; b
 
 export async function runShadowOnce(f: typeof fetch = fetch, analyze = runAnalysis): Promise<boolean> {
   const send = async (name: string, body: object) => {
-    const response = await f(`${internalApi()}/api/v1/learning/shadow/${name}`, {
+    const response = await internalFetch(f, `${internalApi()}/api/v1/learning/shadow/${name}`, {
       method: "POST", headers: { "content-type": "application/json", ...authHeaders() },
       body: JSON.stringify(body), cache: "no-store", signal: AbortSignal.timeout(10_000),
     });

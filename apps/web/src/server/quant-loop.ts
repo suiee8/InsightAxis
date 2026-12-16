@@ -4,7 +4,7 @@ import type { Bar } from "@insightaxis/indicators";
 import { activeMarket, ACTIVE_MARKETS } from "@/lib/markets";
 import { internalApi, LIVE_ENGINE_FINGERPRINT, researchPeerReturn, runAnalysis } from "./analysis";
 import { timeframeMs, type AnalyzeRequest } from "./analysis-input";
-import { authHeaders } from "./token";
+import { internalFetch, authHeaders } from "./token";
 
 type Claim = AnalyzeRequest & { lease: string; close_at: number };
 
@@ -34,7 +34,7 @@ export function startQuantLoop(): void {
   if (started) return;
   started = true;
   async function send(path: string, body: object) {
-    const response = await fetch(`${internalApi()}/api/v1/learning/quant/${path}`, {
+    const response = await internalFetch(fetch, `${internalApi()}/api/v1/learning/quant/${path}`, {
       method: "POST", headers: { "content-type": "application/json", ...authHeaders() }, body: JSON.stringify(body),
       cache: "no-store", signal: AbortSignal.timeout(6_000),
     });

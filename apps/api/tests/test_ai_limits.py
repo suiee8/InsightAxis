@@ -16,7 +16,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from fastapi.testclient import TestClient
 
 from insightaxis_api.ai.client import ProviderError, _sse_events
 from insightaxis_api.ai.limits import DEFAULT_BUDGETS, Limiter, LimitError, clean_limit, estimate_tokens
@@ -28,6 +27,7 @@ from insightaxis_api.main import create_app
 from insightaxis_api.store import CandleStore
 
 from .conftest import AUTH, FakeProvider
+from .signed_client import TestClient
 from .test_ai import SENTINEL, Mock, ai_client, chat_smart, chat_text, make, mock  # noqa: F401
 
 DAY = 86_400.0

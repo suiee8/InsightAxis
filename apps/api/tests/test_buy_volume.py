@@ -8,7 +8,6 @@ from pathlib import Path
 import duckdb
 import numpy as np
 import pytest
-from fastapi.testclient import TestClient
 
 from insightaxis_api.config import Settings
 from insightaxis_api.main import create_app
@@ -16,6 +15,7 @@ from insightaxis_api.providers.ccxt_provider import parse_binance_klines
 from insightaxis_api.store import Bars, CandleStore
 
 from .conftest import MIN, FakeProvider
+from .signed_client import TestClient
 
 
 def test_binance_kline_rows_keep_taker_buy_base_volume() -> None:

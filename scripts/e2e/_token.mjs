@@ -1,22 +1,18 @@
-﻿// The API's access token for test scripts that call it directly (the browser never has it).
-// Order: IA_API_TOKEN, the file next to a local API, then the running Docker container.
-import { execFileSync } from "node:child_process";
-import fs from "node:fs";
-
-function find() {
-  if (process.env.IA_API_TOKEN) return process.env.IA_API_TOKEN;
-  for (const f of ["apps/api/data/api.token", "data/api.token"]) if (fs.existsSync(f)) return fs.readFileSync(f, "utf8").trim();
-  try {
-    return execFileSync("docker", ["exec", "insightaxis-api-1", "cat", "/secrets/api.token"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-  } catch {
-    return "";
-  }
-}
-
-export const TOKEN = find();
+// Local browser-equivalent E2E requests. Never discover or forward signing material.
 export const nativeFetch = globalThis.fetch;
-
-/** From here on, every fetch to the API host carries the token. Calls to anything else are untouched. */
 export function authFetchFor(api) {
-  globalThis.fetch = (url, init = {}) => (String(url).startsWith(api) ? nativeFetch(url, { ...init, headers: { "x-ia-token": TOKEN, ...init.headers } }) : nativeFetch(url, init));
+  const base = new URL(process.env.IA_WEB_URL ?? "http://127.0.0.1:3000");
+  if (!["127.0.0.1","localhost","[::1]"].includes(base.hostname) || base.protocol!=="http:") {
+    throw Error("Use an isolated loopback web fixture.");
+  }
+  globalThis.fetch = (url, init = {}) => {
+    const target = new URL(url);
+    if (target.origin !== new URL(api).origin) return nativeFetch(url,init);
+    target.protocol = base.protocol;
+    target.host = base.host;
+    target.pathname = target.pathname.replace(/^\/api\/v1\/ai\//,"/api/ai/");
+    const headers = new Headers(init.headers);
+    headers.set("origin",base.origin);
+    return nativeFetch(target,{...init,headers,redirect:"error"});
+  };
 }

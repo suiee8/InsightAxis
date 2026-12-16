@@ -8,7 +8,6 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from insightaxis_api.config import Settings
@@ -17,6 +16,7 @@ from insightaxis_api.security import MIN_TOKEN_CHARS, load_api_token
 from insightaxis_api.store import CandleStore
 
 from .conftest import AUTH, TOKEN, FakeProvider
+from .signed_client import Anonymous as TestClient
 
 PROTECTED_GET = [
     "/api/v1/ops/status",
@@ -89,10 +89,10 @@ def test_the_right_token_works(anon: TestClient) -> None:
         assert anon.get(path, headers=AUTH).status_code == 200, path
 
 
-def test_market_data_stays_open(anon: TestClient) -> None:
+def test_only_minimal_health_stays_open(anon: TestClient) -> None:
     for path in OPEN_GET:
-        assert anon.get(path).status_code == 200, path
-    assert anon.get("/api/v1/candles?venue=binance&symbol=BTC/USDT&timeframe=1m&limit=5").status_code == 200
+        assert anon.get(path).status_code == (200 if path=="/health" else 401), path
+    assert anon.get("/api/v1/candles?venue=binance&symbol=BTC/USDT&timeframe=1m&limit=5").status_code == 401
 
 
 def test_a_foreign_origin_is_still_refused_with_a_valid_token(settings: Settings) -> None:
@@ -140,10 +140,11 @@ class TestTokenSource:
         with pytest.raises(ValueError, match="at least"):
             load_api_token("short", tmp_path / "a")
 
-    def test_a_damaged_token_file_is_replaced(self, tmp_path: Path) -> None:
+    def test_a_damaged_token_file_fails_closed(self, tmp_path: Path) -> None:
         p = tmp_path / "api.token"
         p.write_text("tiny")
-        assert len(load_api_token(None, p)) >= 64
+        with pytest.raises(FileExistsError):
+            load_api_token(None,p)
 
     def test_the_app_creates_the_token_file_when_none_is_configured(self, settings: Settings) -> None:
         s = settings.model_copy(update={"api_token": None})

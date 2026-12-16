@@ -5,7 +5,7 @@ import type { Bar } from "@insightaxis/indicators";
 import { activeMarket } from "@/lib/markets";
 import { positionItems, rank, type Candidate, type ModelStatus, type PaperPlan, type PlanScore } from "@/lib/perp-plan";
 import { AnalysisError, internalApi } from "./analysis";
-import { authHeaders } from "./token";
+import { internalFetch, authHeaders } from "./token";
 import { defaultPrecision, timeframeMs, toBars, type AnalyzeRequest, type CandlesPayload, type Timeframe } from "./analysis-input";
 
 type Frame = {
@@ -205,7 +205,7 @@ export async function analyzePerp(req:AnalyzeRequest, clock:()=>number=Date.now,
   const instrument=activeMarket(req.venue,req.symbol);
   if(!instrument || instrument.marketType!=="perp") throw new AnalysisError("Perpetual required.",422);
   const query=new URLSearchParams({symbol:req.symbol,timeframe:req.timeframe});
-  const res=await fetch(internalApi()+quant+"frame?"+query,{headers:authHeaders(),cache:"no-store",signal:AbortSignal.timeout(6500)}).catch(()=>null);
+  const res=await internalFetch(fetch, internalApi()+quant+"frame?"+query,{headers:authHeaders(),cache:"no-store",signal:AbortSignal.timeout(6500)}).catch(()=>null);
   if(!res?.ok) throw new AnalysisError("The verified candle cache is unavailable. Retry after the background refresh.",503);
   const frame=await res.json() as Frame;
   const now=clock();
@@ -278,7 +278,7 @@ export async function analyzePerp(req:AnalyzeRequest, clock:()=>number=Date.now,
 
       ...(!verdict?["The engine needs more closed bars for Elliott Wave and indicator context."]:[])],
     overlay:[...layer.overlay,...(verdict?.overlay??[]).filter(x=>["ew","patterns"].includes(x.group))]};
-  const receipt=await fetch(internalApi()+quant+"snapshot",{method:"POST",headers:{...authHeaders(),"content-type":"application/json"},
+  const receipt=await internalFetch(fetch, internalApi()+quant+"snapshot",{method:"POST",headers:{...authHeaders(),"content-type":"application/json"},
     body:JSON.stringify({id,symbol:plan.symbol,timeframe:plan.timeframe,captured:frame.observed,body:plan}),signal:AbortSignal.timeout(1400)}).catch(()=>null);
   plan.saved=!!receipt?.ok;
   return plan;

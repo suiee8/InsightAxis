@@ -28,7 +28,7 @@ function fakeFetch(upstream: string[] | { status: number; detail: string }, capt
     if (u.pathname.startsWith("/api/v1/verdicts/")) return verdictStatus === 200 ? new Response(JSON.stringify(verdict)) : new Response("{}", { status: verdictStatus });
     if (u.pathname === "/api/v1/ai/stream") {
       captured.body = JSON.parse(String(init?.body));
-      captured.auth = new Headers(init?.headers).get("x-ia-token");
+      captured.auth = new Headers(init?.headers).get("x-ia-signature");
       if (!Array.isArray(upstream)) return new Response(JSON.stringify({ detail: upstream.detail }), { status: upstream.status });
       return new Response(body(upstream), { headers: { "content-type": "text/event-stream" } });
     }
@@ -101,7 +101,7 @@ describe("chatStream", () => {
     process.env.IA_API_TOKEN = "t".repeat(32);
     const cap: { auth?: string | null } = {};
     await events(await chatStream(req, sig, fakeFetch([sseEncode("done", { usage: {} })], cap)));
-    expect(cap.auth).toBe("t".repeat(32));
+    expect(cap.auth).toMatch(/^[a-f0-9]{64}$/);
   });
 
   it("answers plainly when the verdict is gone or the API refuses", async () => {

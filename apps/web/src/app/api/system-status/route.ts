@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { appMode } from "@/server/mode";
 import { internalApi } from "@/server/analysis";
 import { readActiveIndex } from "@/server/phase12";
-import { authHeaders } from "@/server/token";
+import { internalFetch, authHeaders } from "@/server/token";
 
 type Ops = {
   freshness: { venue: string; symbol: string; last_close: number | null }[];
@@ -12,7 +12,7 @@ type Ops = {
 };
 async function backend<T>(path: string): Promise<T | null> {
   try {
-    const r = await fetch(internalApi()+path, { headers: authHeaders(), signal: AbortSignal.timeout(4000), cache: "no-store" });
+    const r = await internalFetch(fetch, internalApi()+path, { headers: authHeaders(), signal: AbortSignal.timeout(4000), cache: "no-store" });
     return r.ok ? await r.json() as T : null;
   } catch { return null; }
 }

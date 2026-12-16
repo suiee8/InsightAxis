@@ -26,7 +26,7 @@ from .shadow_policy import ADMISSION_MS, STUDY, STUDY_HASH, TF, compare_plans, p
 router = APIRouter(prefix="/api/v1/learning/shadow", dependencies=[Depends(require_token)])
 
 
-class ClaimIn(BaseModel):
+class ClaimIn(BaseModel, extra="forbid", strict=True, allow_inf_nan=False):
     engine: str = Field(pattern=r"^[0-9a-f]{16}$")
 
 
@@ -41,7 +41,7 @@ class ShadowVerdict(BaseModel):
     planWinProbability: float | None = Field(default=None, ge=0, le=1)
 
 
-class FinishIn(BaseModel):
+class FinishIn(BaseModel, extra="forbid", strict=True, allow_inf_nan=False):
     id: str = Field(pattern=r"^[0-9a-f]{64}$")
     lease: str = Field(pattern=r"^[0-9a-f]{32}$")
     verdict: ShadowVerdict | None

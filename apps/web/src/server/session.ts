@@ -1,7 +1,9 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { NextRequest } from "next/server";
-import { apiToken, identity } from "./token";
+import { internalFetch, apiToken, identity } from "./token";
 import { privateConfig, SESSION_COOKIE } from "./host-auth";
+import { permitRequest } from "./quota";
+import { bounded } from "./input";
 import { appMode } from "./mode";
 
 type Result = { owner?: boolean; fresh?: boolean; token?: string; maxAge?: number; receipt?: string; ok?: boolean };
@@ -10,10 +12,10 @@ export async function command(op: string, fields: Record<string, unknown> = {}):
   if (!token || appMode() !== "private-host") return null;
   const body = JSON.stringify({ ...fields, op, at: Math.floor(Date.now()/1000), request: randomBytes(24).toString("hex") });
   const proof = createHmac("sha256",privateConfig().secret).update("auth:"+body).digest("hex");
-  const base = process.env.IA_INTERNAL_API_URL ?? "http://127.0.0.1:8000";
+  const base = process.env.IA_INTERNAL_API_URL ?? "http://localhost:8000";
   try {
-    const r = await fetch(new URL("/internal/session",base), { method:"POST", body, cache:"no-store",
-      headers:{"content-type":"application/json","x-ia-token":token,"x-ia-proof":proof},
+    const r = await internalFetch(fetch, new URL("/internal/session",base), { method:"POST", body, cache:"no-store",
+      headers:{"content-type":"application/json","x-ia-proof":proof},
       redirect:"error",signal:AbortSignal.timeout(5000) });
     return r.ok ? await r.json() as Result : null;
   } catch { return null; }
@@ -38,19 +40,24 @@ const deny = (status:number, detail="Access denied.") =>
 
 export function protect<A extends unknown[]>(fn:(req:Request,...args:A)=>Promise<Response>) {
   return async (req:Request,...args:A):Promise<Response> => {
+    if (!permitRequest(req)) return deny(429,"Too many requests.");
+    const invoke=async ()=>{
+      const checked=await bounded(req);
+      return checked instanceof Response ? checked : fn(checked,...args);
+    };
     const mode=appMode();
     const url=new URL(req.url);
     const path=url.pathname;
     const read=["GET","HEAD"].includes(req.method);
     if (mode==="demo") {
       if (!read || !(path.startsWith("/api/v1/") || path==="/api/phase12" || path==="/api/system-status")) return deny(403);
-      return fn(req,...args);
+      return invoke();
     }
     if (!read && !trustedWrite(req)) return deny(403);
     if (mode==="local") {
       const host=req.headers.get("host") ?? url.host;
       if (!/^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host)) return deny(403);
-      return fn(req,...args);
+      return invoke();
     }
     const handle=sessionHandle(req);
     const user=handle && await command("check",{handle});
@@ -63,7 +70,7 @@ export function protect<A extends unknown[]>(fn:(req:Request,...args:A)=>Promise
     if ((exporting && !await command("export",{handle})) || (sensitive && !user.fresh))
       return deny(403,"Verify your identity again from the account menu first.");
     return identity.run(handle,async ()=>{
-      const result=await fn(req,...args);
+      const result=await invoke();
       result.headers.set("cache-control","private, no-store");
       return result;
     });

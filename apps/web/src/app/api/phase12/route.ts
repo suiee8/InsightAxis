@@ -7,7 +7,7 @@ import { PHASE12_INTERVALS, type Batch, type Freshness, type Phase12Index, type 
 import { internalApi } from "@/server/analysis";
 import { sameOrigin } from "@/server/guard";
 import { readActiveIndex, readActiveReference, readCollectionIndex, readPhase12, scopeSummary, tradeCsv, tradePage, validScope } from "@/server/phase12";
-import { authHeaders } from "@/server/token";
+import { internalFetch, authHeaders } from "@/server/token";
 import { publishedBenchmarks } from "@/server/published-benchmarks";
 
 const options = { headers: { "cache-control": "no-store" } };
@@ -73,7 +73,7 @@ async function handlePOST(req: Request) {
     PHASE12_INTERVALS.map((timeframe) => ({ venue, symbol, timeframe, enabled })),
   );
   const results = await Promise.allSettled(scopes.map(async (scope) => {
-    const response = await fetch(`${internalApi()}/api/v1/evidence/paper/watch`, {
+    const response = await internalFetch(fetch, `${internalApi()}/api/v1/evidence/paper/watch`, {
       method: "POST", body: JSON.stringify(scope), signal: AbortSignal.timeout(8_000),
       headers: { "content-type": "application/json", ...authHeaders() },
     });

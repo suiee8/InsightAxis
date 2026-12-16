@@ -13,10 +13,11 @@ from typing import Any, Literal
 
 import orjson
 from fastapi import WebSocket, WebSocketDisconnect
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from ..config import Settings
 from ..market_scope import active_market
+from ..middleware import TokenBucketLimiter
 from ..models import Symbol, Venue
 from ..providers.base import Provider, UnknownSymbol, UnsupportedTimeframe, now_ms
 from ..timeframes import Timeframe
@@ -27,19 +28,19 @@ log = logging.getLogger("insightaxis.relay")
 QUEUE_MAX = 2000
 
 
-class Subscribe(BaseModel):
+class Subscribe(BaseModel, extra="forbid", strict=True):
     op: Literal["subscribe"]
     venue: Venue
     symbol: Symbol
-    tf: Timeframe
+    tf: Timeframe = Field(strict=False)
 
 
-class Unsubscribe(BaseModel):
+class Unsubscribe(BaseModel, extra="forbid", strict=True):
     op: Literal["unsubscribe"]
     id: str
 
 
-class Ping(BaseModel):
+class Ping(BaseModel, extra="forbid", strict=True):
     op: Literal["ping"]
     t: float
 
@@ -195,12 +196,15 @@ class RelayHub:
             # WebSockets bypass CORS, so the Origin check is the browser-side gate.
             await ws.close(code=4403, reason="origin not allowed")
             return
-        if len(self.clients) >= self.settings.relay_max_clients:
+        peer = ws.client.host if ws.client else "unknown"
+        peers = sum(1 for client in self.clients if client.ws.client and client.ws.client.host == peer)
+        if peers >= 4 or len(self.clients) >= self.settings.relay_max_clients:
             await ws.close(code=1013, reason="relay is full")
             return
         await ws.accept()
         c = Client(ws)
         self.clients.add(c)
+        messages = TokenBucketLimiter(120, 12)
         writer = asyncio.create_task(self._writer(c))
         try:
             c.push(
@@ -211,11 +215,16 @@ class RelayHub:
                 }
             )
             while True:
-                raw = await ws.receive_text()
+                raw = await asyncio.wait_for(ws.receive_text(), 90)
+                if messages.take(peer):
+                    await _close(ws, 1008, "rate limit")
+                    break
                 if len(raw) > 4096:
                     c.push({"type": "error", "message": "message too large"})
                     continue
                 await self._handle(c, raw)
+        except (TimeoutError, KeyError):
+            await _close(ws, 1008, "invalid or idle connection")
         except WebSocketDisconnect:
             pass
         finally:
@@ -236,30 +245,41 @@ class RelayHub:
                 try:
                     sid = await self.subscribe(c, sub)
                     c.push({"type": "subscribed", "id": sid})
-                except (UnknownSymbol, UnsupportedTimeframe, ValueError) as e:
+                except (UnknownSymbol, UnsupportedTimeframe, ValueError):
                     sid = stream_id(sub.venue, sub.symbol, sub.tf.value)
-                    c.push({"type": "error", "id": sid, "message": str(e)[:200]})
+                    c.push({"type": "error", "id": sid, "message": "stream unavailable"})
             elif op == "unsubscribe":
                 self.unsubscribe(c, Unsubscribe.model_validate(data).id)
             else:
                 c.push({"type": "error", "message": "unknown op"})
-        except (orjson.JSONDecodeError, ValidationError) as e:
-            c.push({"type": "error", "message": f"invalid message: {str(e)[:160]}"})
+        except (orjson.JSONDecodeError, ValidationError):
+            c.push({"type": "error", "message": "invalid message"})
 
     async def _writer(self, c: Client) -> None:
         while True:
             msg = await c.queue.get()
-            await c.ws.send_text(msg.decode())
+            try:
+                await asyncio.wait_for(c.ws.send_text(msg.decode()), 5)
+            except TimeoutError:
+                await _close(c.ws, 1013, "slow consumer")
+                return
 
 
 def _default_pro(venue: str) -> Any:
     import ccxt.pro as ccxtpro
 
-    return getattr(ccxtpro, venue)({
-        "enableRateLimit": True,
-        "aiohttp_trust_env": True,
-        "options": {"include_OS_certificates": True},
-    })
+    from ..outbound import ExchangeTransport
+
+    class GuardedExchange(ExchangeTransport, getattr(ccxtpro, venue)):
+        pass
+
+    return GuardedExchange(
+        {
+            "enableRateLimit": True,
+            "aiohttp_trust_env": False,
+            "options": {"include_OS_certificates": True},
+        }
+    )
 
 
 async def _close(ws: WebSocket, code: int, reason: str) -> None:

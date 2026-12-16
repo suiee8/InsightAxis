@@ -193,7 +193,7 @@ export function EvidenceStatsPanel({ title = "Market evidence", browseArchive = 
       await readJson(kind === "replay" ? "/api/evidence/replay" : "/api/v1/evidence/paper/watch", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ venue: market.venue, symbol: market.symbol, timeframe, enabled }),
+        body: JSON.stringify({ venue: market.venue, symbol: market.symbol, timeframe, ...(kind === "replay" ? {} : { enabled }) }),
       });
       setAction({ key, pending: false });
       setVersion((v) => v + 1);

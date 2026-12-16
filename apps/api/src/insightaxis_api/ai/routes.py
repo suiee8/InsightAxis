@@ -46,7 +46,7 @@ Guard = Depends(same_site_only)
 
 
 class Strict(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_max_length=100000)
 
 
 class ProviderIn(Strict):
@@ -253,15 +253,50 @@ async def env_import(body: EnvImportIn, svc: Svc) -> dict[str, Any]:
         raise _bad(e) from None
 
 
-class VerdictIn(BaseModel):
-    model_config = ConfigDict(extra="allow")
+class VerdictIn(Strict):
+    asOf: int | None = Field(None, ge=0)
+    provider: dict | None = None
+    attempts: list[dict] = Field(default_factory=list, max_length=100)
+    fallbackReason: str | None = None
+    confidence: Literal["low", "medium", "high"] | None = None
+    biasLabel: str | None = None
+    confidenceScore: float | None = Field(None, ge=0, le=100)
+    planWinProbability: float | None = Field(None, ge=0, le=1)
+    probabilityModelVersion: str | None = None
+    probabilityHorizonBars: int | None = Field(None, ge=1, le=10000)
+    probabilityReason: str | None = None
+    confidenceFactors: list[dict] | None = None
+    confidenceCaps: list[str] | None = None
+    strongGate: dict | None = None
+    timeframes: list[dict] | None = None
+    scenarios: list[dict] | None = None
+    plan: dict | None = None
+    ew: list[dict] | None = None
+    changeMind: list[str] | None = None
+    overlay: list[dict] | None = None
+    setup: str | None = None
+    pattern: str | None = None
+    waveType: str | None = None
+    replayStats: dict | None = None
+    summary: str | None = Field(None, max_length=500000)
+    reasons: list[str] | None = None
+    risks: list[str] | None = None
+    caveats: list[str] | None = None
+    flags: dict | None = None
+    unavailable: list[dict] | None = None
+    enginesUsed: list[dict] | None = None
+    evidence: dict | None = None
+    facts: list[dict] | None = None
+    validation: dict | None = None
+    adaptive: dict | None = None
+    adaptiveCapture: dict | None = None
     id: str = Field(max_length=64)
     createdAt: int
     symbol: str = Field(max_length=64)
     venue: str = Field(max_length=32)
     timeframe: str = Field(max_length=8)
-    source: str
-    bias: str
+    source: Literal["engine", "model"]
+    bias: Literal["long", "short", "neutral", "no_trade"]
     packetHash: str = Field(max_length=64)
     engineFingerprint: str | None = Field(default=None, pattern=r"^[0-9a-f]{16}$")
     paperReferenceFingerprint: str | None = Field(default=None, pattern=r"^[0-9a-f]{16}$")
@@ -272,7 +307,7 @@ class VerdictIn(BaseModel):
 @router.post("/verdicts", status_code=201, dependencies=[Guard])
 async def save_verdict(body: VerdictIn, request: Request) -> dict[str, Any]:
     require_active_market(body.venue, body.symbol)
-    v = body.model_dump()
+    v = body.model_dump(exclude_unset=True)
     if body.analysisSnapshot is not None:
         v["analysisSnapshot"] = body.analysisSnapshot.model_dump(exclude_unset=True)
     if len(orjson.dumps(v)) > 400_000:
@@ -282,9 +317,17 @@ async def save_verdict(body: VerdictIn, request: Request) -> dict[str, Any]:
     capture = v.pop("adaptiveCapture", None)
     patch = {}
     settings = request.app.state.settings
-    if capture and body.captureStream == "live" and settings.learning_shadow_enabled and settings.app_mode != "demo":
+    if (
+        capture
+        and body.captureStream == "live"
+        and settings.learning_shadow_enabled
+        and settings.app_mode != "demo"
+    ):
         from ..ledger.adaptive import apply_live
-        patch = await asyncio.to_thread(apply_live, request.app.state.quant, v, capture, int(time.time() * 1000))
+
+        patch = await asyncio.to_thread(
+            apply_live, request.app.state.quant, v, capture, int(time.time() * 1000)
+        )
         v.update(patch)
     v["forwardReview"] = ledger.review_context(v)
     ai_store.save_verdict(v, queue_projection=True)
@@ -294,7 +337,12 @@ async def save_verdict(body: VerdictIn, request: Request) -> dict[str, Any]:
     note = await ledger.enroll_paper(body.id)
     if note:
         ledger.store.update_ledger(body.id, paper_note=note)
-    return {"id": body.id, "adaptivePatch": patch, "edgeStatus": ledger.verdict_status(v), "forwardReview": v.get("forwardReview")}
+    return {
+        "id": body.id,
+        "adaptivePatch": patch,
+        "edgeStatus": ledger.verdict_status(v),
+        "forwardReview": v.get("forwardReview"),
+    }
 
 
 @router.get("/verdicts")

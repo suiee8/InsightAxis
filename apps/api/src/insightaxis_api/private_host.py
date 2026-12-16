@@ -1,4 +1,4 @@
-"""Require the internal service token on the private network, including the WebSocket handshake."""
+"""Require verified service identity on the private network, including the WebSocket handshake."""
 
 import asyncio
 import hmac
@@ -12,16 +12,14 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from .security import HEADER
 from .sessions import Sessions
 
 
 class PrivateHostMiddleware:
     def __init__(
-        self, app: ASGIApp, token: str, sessions: Sessions, mode: Literal["private-host"] = "private-host"
+        self, app: ASGIApp, sessions: Sessions, mode: Literal["private-host"] = "private-host"
     ) -> None:
         self.app = app
-        self.token = token.encode()
         self.mode = mode
         self.sessions = sessions
 
@@ -32,8 +30,7 @@ class PrivateHostMiddleware:
         if scope["type"] == "http" and scope["path"] == "/health" and scope["method"] == "GET":
             await JSONResponse({"status": "ok", "mode": self.mode})(scope, receive, send)
             return
-        got = dict(scope["headers"]).get(HEADER.encode(), b"")
-        if not hmac.compare_digest(got, self.token):
+        if not scope.get("ia.verified"):
             if scope["type"] == "websocket":
                 await send({"type": "websocket.close", "code": 1008})
             else:

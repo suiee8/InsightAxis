@@ -29,7 +29,7 @@ MAX_TRADES = 300
 
 
 class WalkForwardIn(BaseModel):
-    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
     train: int = Field(ge=30, le=20000)
     test: int = Field(ge=10, le=20000)
     score: Literal["sharpe", "total_return", "profit_factor"] = "sharpe"
@@ -38,10 +38,10 @@ class WalkForwardIn(BaseModel):
 
 
 class BacktestIn(BaseModel):
-    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
     venue: Venue
     symbol: Symbol
-    timeframe: Timeframe
+    timeframe: Timeframe = Field(strict=False)
     bars: int = Field(default=ARCHIVE_BARS, ge=MIN_BARS, le=ARCHIVE_BARS)
     strategy: str
     params: dict[str, float] = Field(default_factory=dict)

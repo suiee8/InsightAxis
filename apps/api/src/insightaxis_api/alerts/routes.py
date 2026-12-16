@@ -26,12 +26,12 @@ Kind = Literal["price", "indicator_cross", "pattern", "wave_invalidation", "verd
 
 
 class RuleIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_max_length=100000)
     label: str = Field(default="", max_length=80)
     kind: Kind
     venue: Venue
     symbol: Symbol
-    timeframe: Timeframe
+    timeframe: Timeframe = Field(strict=False)
     params: dict[str, Any] = Field(default_factory=dict)
     repeat: Literal["once", "every"] = "once"
 
@@ -100,19 +100,19 @@ def check_params(kind: str, p: dict[str, Any]) -> dict[str, Any]:
 
 
 class RulePatch(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_max_length=100000)
     label: str | None = Field(default=None, max_length=80)
     enabled: bool | None = None
     repeat: Literal["once", "every"] | None = None
 
 
 class StateIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_max_length=100000)
     state: dict[str, Any]
 
 
 class FiredIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_max_length=100000)
     rule_id: str = Field(max_length=32)
     title: str = Field(min_length=1, max_length=160)
     body: str = Field(max_length=500)
@@ -121,7 +121,7 @@ class FiredIn(BaseModel):
 
 
 class SubIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False, str_max_length=100000)
     endpoint: str = Field(max_length=1000)
     keys: dict[str, str]
 

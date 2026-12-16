@@ -100,11 +100,11 @@ class Capture(BaseModel):
         return self
 
 
-class Claim(BaseModel):
+class Claim(BaseModel, extra="forbid", strict=True, allow_inf_nan=False):
     engine: str = Field(pattern=r"^[0-9a-f]{16}$")
 
 
-class Finish(BaseModel):
+class Finish(BaseModel, extra="forbid", strict=True, allow_inf_nan=False):
     lease: str = Field(pattern=r"^[0-9a-f]{32}$")
     capture: Capture | None
 

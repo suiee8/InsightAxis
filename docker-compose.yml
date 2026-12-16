@@ -1,8 +1,7 @@
 # docker compose up --build        -> http://localhost:3000
 # docker compose --profile cache up   also starts Valkey (optional hot cache, used from Phase 2)
 #
-# Ports bind to 127.0.0.1 only. The browser talks to the API at http://localhost:8000 and to
-# exchange WebSockets directly; no paid services and no keys are needed.
+# Only the web tier is published on loopback. API and cache stay on the Compose network.
 name: insightaxis
 
 services:
@@ -27,8 +26,7 @@ services:
       # AI providers (bring your own key). Keys are encrypted with this secret. Leave it empty and a random one is
       # created inside the data volume (protects a copied database file, not a copied volume). Min 16 characters.
       IA_MASTER_SECRET: ${IA_MASTER_SECRET:-}
-      # Set to true to allow provider URLs on your private network (for example Ollama on another machine).
-      IA_AI_ALLOW_PRIVATE_URLS: ${IA_AI_ALLOW_PRIVATE_URLS:-false}
+      IA_AI_ALLOW_PRIVATE_URLS: "false"
       # Optional. A provider key that is already in your shell can be added from Settings > AI models without pasting it.
       # Only these names are read, only by the API, and the page never sees the value. Nothing here is set by InsightAxis.
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
@@ -62,8 +60,6 @@ services:
     tmpfs:
       - /tmp
       - /home/app:uid=10001,gid=10001,mode=0700
-    ports:
-      - "127.0.0.1:8000:8000"
     volumes:
       - ia-data:/data
       - ia-secrets:/secrets
@@ -74,10 +70,8 @@ services:
       context: .
       dockerfile: apps/web/Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
         NEXT_PUBLIC_BINANCE_WS_URL: ${NEXT_PUBLIC_BINANCE_WS_URL:-wss://stream.binance.com:9443}
         NEXT_PUBLIC_BYBIT_WS_URL: ${NEXT_PUBLIC_BYBIT_WS_URL:-wss://stream.bybit.com}
-        NEXT_PUBLIC_RELAY_WS_URL: ${NEXT_PUBLIC_RELAY_WS_URL:-ws://localhost:8000}
     environment:
       # The web server reaches the API by service name. The browser never talks to it for AI settings.
       IA_INTERNAL_API_URL: http://api:8000
@@ -106,8 +100,6 @@ services:
   valkey:
     image: valkey/valkey:8-alpine
     profiles: ["cache"]
-    ports:
-      - "127.0.0.1:6379:6379"
     restart: unless-stopped
 
 volumes:

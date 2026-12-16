@@ -43,8 +43,12 @@ class RequestLogMiddleware:
             log.info(
                 "request",
                 extra={
-                    "method": scope["method"],
-                    "path": scope["path"],
+                    "method": (
+                        scope["method"]
+                        if scope["method"] in ("GET", "POST", "PUT", "PATCH", "DELETE")
+                        else "other"
+                    ),
+                    "path": getattr(scope.get("route"),"path","unmatched"),
                     "status": status,
                     "duration_ms": round((time.perf_counter() - t0) * 1000, 2),
                     "client": _client(scope),

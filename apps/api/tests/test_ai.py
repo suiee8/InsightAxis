@@ -15,7 +15,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from insightaxis_api.ai.client import (
@@ -36,6 +35,7 @@ from insightaxis_api.main import create_app
 from insightaxis_api.store import CandleStore
 
 from .conftest import AUTH, FakeProvider
+from .signed_client import TestClient
 
 SENTINEL = "sk-SENTINEL-9f3a1c77d0e24b5aa1b2c3d4e5f60718"
 SENTINEL2 = "sk-OTHERKEY-77aa88bb99cc00dd11ee22ff33445566"
@@ -910,7 +910,7 @@ class TestAiohttpTransport:
         await site.start()
         port = site._server.sockets[0].getsockname()[1]  # type: ignore[union-attr]
         try:
-            send = aiohttp_transport(allow_private=False)
+            send = aiohttp_transport(allow_private=False, destination=lambda url: url.startswith((f"http://127.0.0.1:{port}/","http://127.0.0.1:9/")))
             r = await send(
                 "POST",
                 f"http://127.0.0.1:{port}/echo",
@@ -987,5 +987,5 @@ def test_compose_publishes_ports_on_loopback_only() -> None:
 
     text = (Path(__file__).resolve().parents[3] / "docker-compose.yml").read_text(encoding="utf-8")
     ports = re.findall(r'^\s*-\s*"([^"]*:\d+:\d+)"', text, flags=re.M)
-    assert len(ports) >= 3
+    assert ports == ["127.0.0.1:3000:3000"]
     assert all(p.startswith("127.0.0.1:") for p in ports), ports

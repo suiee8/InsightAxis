@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import pytest
-from fastapi.testclient import TestClient
 
 from insightaxis_api.config import Settings
 from insightaxis_api.main import create_app
@@ -9,6 +8,7 @@ from insightaxis_api.middleware import TokenBucketLimiter
 from insightaxis_api.store import CandleStore
 
 from .conftest import MIN, T_NOW, FakeProvider
+from .signed_client import TestClient
 
 
 def test_health_reports_providers_store_and_relay(client: TestClient) -> None:

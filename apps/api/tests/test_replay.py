@@ -12,7 +12,6 @@ from typing import Any
 
 import numpy as np
 import pytest
-from fastapi.testclient import TestClient
 
 from insightaxis_api.config import Settings
 from insightaxis_api.evidence_archive import ARCHIVE_BARS, ArchiveUnavailable, epoch_ms
@@ -25,6 +24,7 @@ from insightaxis_api.store import Bars, CandleStore
 from insightaxis_api.timeframes import Timeframe
 
 from .conftest import AUTH, MIN, FakeProvider
+from .signed_client import Anonymous, TestClient
 
 TF = MIN
 
@@ -282,7 +282,8 @@ class TestHttp:
         assert set(s) >= {"out", "in", "fingerprint", "split_ts", "min_samples"}
         assert s["out"]["overall"]["n"] == s["out"]["trades"]
         assert rc.get("/api/v1/ledger/breakdown?by=setup").json()["groups"] == {}
-        assert all(b["status"] == "insufficient data" for b in rc.get("/api/v1/ledger/calibration").json()["curve"])
+        curve = rc.get("/api/v1/ledger/calibration").json()["curve"]
+        assert all(b["status"] == "insufficient data" for b in curve)
         if s["out"]["setup"]:
             assert s["out"]["setup"]["n"] <= s["out"]["trades"]
 
@@ -308,7 +309,7 @@ class TestHttp:
             ).status_code
             == 403
         )
-        with TestClient(
+        with Anonymous(
             create_app(settings, providers={"binance": FakeProvider()}, store=CandleStore(":memory:"))
         ) as anon:
             assert anon.get("/api/v1/replay/runs").status_code == 401

@@ -17,7 +17,6 @@ import pytest
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
-from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from insightaxis_api.ai.client import HttpResult
@@ -27,6 +26,7 @@ from insightaxis_api.main import create_app
 from insightaxis_api.store import CandleStore
 
 from .conftest import AUTH, FakeProvider
+from .signed_client import TestClient
 
 ENDPOINT = "https://fcm.googleapis.com/fcm/send/abc123"
 TG_TOKEN = "123456:TELEGRAM-SECRET-TOKEN-abcdefghij"

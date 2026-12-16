@@ -8,9 +8,11 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from starlette.responses import JSONResponse
 
 from . import __version__
 from .ai.client import StreamTransport, Transport, aiohttp_stream_transport, aiohttp_transport
@@ -22,6 +24,7 @@ from .alerts.dispatch import Notifier
 from .alerts.push import load_vapid
 from .alerts.routes import router as alerts_router
 from .backtest.routes import router as backtest_router
+from .boundary import Boundary, validate_query
 from .clock import ClockMonitor
 from .config import Settings, get_settings
 from .evidence_archive import EvidenceArchive
@@ -95,6 +98,7 @@ def create_app(
         app.state.search = SymbolSearch(provs)
         app.state.clock = ClockMonitor(provs, interval_s=clock_interval_s)
         app.state.relay = RelayHub(provs, settings, pro_factory=pro_factory)
+        settings.data_dir.mkdir(parents=True, exist_ok=True)
         app.state.api_token = load_api_token(
             settings.api_token.get_secret_value() if settings.api_token else None,
             settings.token_path,
@@ -103,7 +107,12 @@ def create_app(
         ai_store = AiStore(settings.ai_db_path)
         secret = settings.master_secret.get_secret_value() if settings.master_secret else None
         app.state.ai_store = ai_store
-        transport = ai_transport or aiohttp_transport(allow_private=settings.ai_allow_private_urls)
+        from .outbound import ai_destination
+
+        def provider_destination(url):
+            return ai_destination(url) and (settings.app_mode == "local" or url.startswith("https://"))
+
+        transport = ai_transport or aiohttp_transport(allow_private=False, destination=provider_destination)
         app.state.ai = AiService(
             ai_store,
             KeyBox(load_master_secret(secret, settings.data_dir)),
@@ -112,7 +121,7 @@ def create_app(
             allow_private=settings.ai_allow_private_urls,
             master_from="env" if secret else "generated",
             stream_transport=ai_stream_transport
-            or aiohttp_stream_transport(allow_private=settings.ai_allow_private_urls),
+            or aiohttp_stream_transport(allow_private=False, destination=provider_destination),
         )
         if not secret:
             log.warning(
@@ -132,41 +141,54 @@ def create_app(
             load_holdout(settings.approved_holdout_file),
         )
         tg = settings.telegram_bot_token.get_secret_value() if settings.telegram_bot_token else None
+        from .alerts.push import endpoint_allowed
+
+        def notification_target(url):
+            return endpoint_allowed(url, ("api.telegram.org", *settings.push_extra_hosts))
+
         app.state.notifier = Notifier(
             ledger_store,
-            transport,
+            ai_transport or aiohttp_transport(allow_private=False, destination=notification_target),
             load_vapid(settings.data_dir / "vapid.pem", settings.vapid_subject),
             telegram_token=tg,
             telegram_chat=settings.telegram_chat_id,
             extra_push_hosts=tuple(settings.push_extra_hosts),
         )
         ledger_task = asyncio.create_task(
-            app.state.ledger.loop(settings.ledger_interval_s), name="ledger-resolver",
+            app.state.ledger.loop(settings.ledger_interval_s),
+            name="ledger-resolver",
         )
         shadow_task = asyncio.create_task(
             app.state.ledger.shadow_loop(
                 min(settings.ledger_interval_s, 60),
                 calibration_watch=settings.learning_shadow_enabled and settings.app_mode != "demo",
-            ), name="shadow-settlement",
+            ),
+            name="shadow-settlement",
         )
         reviewer_task = None
         manual_task = None
         if settings.app_mode != "demo":
             manual_task = asyncio.create_task(
-                run_manual(app.state.quant, app.state.history), name="discretionary-paper",
+                run_manual(app.state.quant, app.state.history),
+                name="discretionary-paper",
             )
         adaptive_task = None
         quant_task = None
         if settings.learning_shadow_enabled and settings.app_mode != "demo":
+            # One fitting slot shared by two serial producers. Each can enqueue at most one job.
+            fit_slot = asyncio.Lock()
             adaptive_task = asyncio.create_task(
-                adaptive_worker(app.state.quant, app.state.history, settings), name="adaptive"
+                adaptive_worker(app.state.quant, app.state.history, settings, fit_slot=fit_slot),
+                name="adaptive",
             )
             quant_task = asyncio.create_task(
-                run_quant(app.state.quant, app.state.history), name="quant-paper",
+                run_quant(app.state.quant, app.state.history, fit_slot=fit_slot),
+                name="quant-paper",
             )
         if settings.learning_review_provider_enabled and settings.app_mode != "demo":
             reviewer_task = asyncio.create_task(
-                provider_review_loop(ledger_store, app.state.ai), name="post-trade-review",
+                provider_review_loop(ledger_store, app.state.ai),
+                name="post-trade-review",
             )
         app.state.clock.start()
         # Load exchange market lists in the background so the first search is fast.
@@ -202,7 +224,21 @@ def create_app(
                 st.close()
             log.info("shutdown")
 
-    app = FastAPI(title="InsightAxis API", version=__version__, lifespan=lifespan)
+    app = FastAPI(
+        title="InsightAxis API",
+        version=__version__,
+        lifespan=lifespan,
+        dependencies=[Depends(validate_query)],
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+        redirect_slashes=False,
+    )
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(request, exc):
+        return JSONResponse({"detail": "Invalid request."}, 422)
+
     app.state.settings = settings
     app.include_router(router)
     app.include_router(ops_router)
@@ -242,9 +278,8 @@ def create_app(
             settings.allowed_emails,
             settings.workspace_owner,
         )
-        app.add_middleware(
-            PrivateHostMiddleware, token=settings.api_token.get_secret_value(), sessions=sessions
-        )
+        app.add_middleware(PrivateHostMiddleware, sessions=sessions)
+    app.add_middleware(Boundary, settings=settings)
     return app
 
 
@@ -256,7 +291,7 @@ async def _prewarm(providers: dict[str, Provider]) -> None:
         try:
             await loader()
         except Exception as e:
-            log.warning("market prewarm failed", extra={"venue": venue, "error": str(e)[:160]})
+            log.warning("market prewarm failed", extra={"venue": venue, "error": type(e).__name__})
 
     await asyncio.gather(*(one(v, p) for v, p in providers.items()))
 

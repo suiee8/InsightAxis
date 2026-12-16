@@ -50,7 +50,7 @@ run("uv", ["sync", "--locked", "--project", "apps/api"], "uv sync");
 const phase12 = path.join(root, "data", "phase12");
 const replayAvailable = process.env.IA_PHASE12_REPLAY !== "0" &&
   fs.existsSync(path.join(phase12, "engine", "source-revision")) &&
-  await fetch("http://127.0.0.1:8012/health", { signal: AbortSignal.timeout(1200) })
+  await fetch("http://127.0.0.1:8012/health", { redirect:"error", signal: AbortSignal.timeout(1200) })
     .then((response) => response.ok).catch(() => false);
 
 async function availablePort(first) {
@@ -68,7 +68,7 @@ async function availablePort(first) {
   throw new Error(`No loopback port is available from ${first} through ${first + 9}.`);
 }
 
-const [apiPort, webPort] = await Promise.all([replayAvailable ? 8012 : availablePort(8000), availablePort(3000)]);
+const [apiPort, webPort] = await Promise.all([availablePort(8000), availablePort(3000)]);
 const loopback = "127.0.0.1";
 const publicHost = preview ? loopback : "localhost";
 const apiUrl = `http://${publicHost}:${apiPort}`;
@@ -79,8 +79,6 @@ const corsOrigins = [process.env.IA_CORS_ORIGINS, `http://localhost:${webPort}`,
 const webEnv = {
   IA_DEV_WEB_PORT: String(webPort),
   IA_INTERNAL_API_URL: `http://${loopback}:${apiPort}`,
-  NEXT_PUBLIC_API_URL: apiUrl,
-  NEXT_PUBLIC_RELAY_WS_URL: `ws://${publicHost}:${apiPort}`,
   IA_PHASE12_DIR: phase12,
   IA_PHASE12_REPLAY: process.env.IA_PHASE12_REPLAY ?? "1",
   IA_API_TOKEN_FILE: process.env.IA_API_TOKEN_FILE ?? path.resolve(root, process.env.IA_DATA_DIR ?? "data", "api.token"),
@@ -141,9 +139,10 @@ function shutdown(code) {
 process.on("SIGINT", () => shutdown(0));
 process.on("SIGTERM", () => shutdown(0));
 
-if (!replayAvailable) {
+// Do not attach a current web server to an older bearer-only API.
+{
   const reload = preview ? [] : ["--reload", "--reload-dir", "apps/api/src"];
-  start("api", "uv", ["run", "--locked", "--project", "apps/api", "uvicorn", "insightaxis_api.main:app", ...reload, "--host", loopback, "--port", String(apiPort)], {
+  start("api", "uv", ["run", "--locked", "--project", "apps/api", "uvicorn", "insightaxis_api.main:app", "--no-access-log", "--no-proxy-headers", "--ws-max-size", "4096", "--ws-max-queue", "16", ...reload, "--host", loopback, "--port", String(apiPort)], {
     IA_CORS_ORIGINS: corsOrigins,
   });
 }

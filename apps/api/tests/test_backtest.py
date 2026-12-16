@@ -6,7 +6,6 @@ from collections.abc import Iterator
 
 import numpy as np
 import pytest
-from fastapi.testclient import TestClient
 
 from insightaxis_api import provenance
 from insightaxis_api.backtest import routes as backtest_routes
@@ -19,6 +18,7 @@ from insightaxis_api.main import create_app
 from insightaxis_api.store import Bars, CandleStore
 
 from .conftest import AUTH, FakeProvider
+from .signed_client import TestClient
 
 
 def sim(o, c, t, fee=0.0, slip=0.0):
