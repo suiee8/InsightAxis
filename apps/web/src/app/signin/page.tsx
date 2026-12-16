@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PageTitle } from "@/components/PageTitle";
 import type { Metadata } from "next";
 import { Suspense } from "react";
@@ -17,6 +18,7 @@ export default function SignIn({ searchParams }: PageProps<"/signin">) {
     <p>Access is limited to Google accounts approved by the host.</p>
     <Suspense><SignInFeedback searchParams={searchParams} /></Suspense>
     <form action="/auth/google" method="post"><button type="submit" className="button primary">Sign in with Google</button></form>
+    <p><Link href="/privacy">Privacy policy</Link> &middot; <Link href="/terms">Terms of use</Link> &middot; <Link href="/risk-disclaimer">Risk disclaimer</Link></p>
     </section>
   </div>;
 }

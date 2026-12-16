@@ -152,6 +152,14 @@ class Boundary:
             return await refuse(503, "Authentication unavailable.")
         # Internal ASGI state cannot be supplied through HTTP headers.
         scope["ia.verified"] = True
+        if (method, path) == ("GET", "/internal/ready") and not scope["query_string"]:
+            state = scope["app"].state
+            ready = all(not task.done() for task in state.required_tasks)
+            if self.settings.app_mode == "private-host":
+                ready = ready and await asyncio.to_thread(state.sessions.ready)
+            return await JSONResponse(
+                {"ready": ready}, 200 if ready else 503, headers={"cache-control": "no-store"}
+            )(scope, receive, send)
         if ws:
             return await self.app(scope, receive, send)
         delivered = started = False

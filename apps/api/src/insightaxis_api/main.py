@@ -51,6 +51,7 @@ from .middleware import (
     TokenBucketLimiter,
 )
 from .ops import router as ops_router
+from .privacy import router as privacy_router
 from .private_host import PrivateHostMiddleware
 from .providers import Provider, build_providers
 from .relay import RelayHub
@@ -76,12 +77,12 @@ def create_app(
     configure_logging(settings.log_level)
     if settings.app_mode == "demo":
         raise ValueError("Demo uses the read-only web snapshot server. Do not start FastAPI.")
-    if settings.env.lower() in ("production","prod") and settings.app_mode != "private-host":
+    if settings.env.lower() in ("production", "prod") and settings.app_mode != "private-host":
         raise ValueError("Production API requires private-host mode.")
     if settings.app_mode == "private-host":
         from .security import require_strong_keys
 
-        require_strong_keys(settings.auth_secret,settings.api_token,settings.master_secret)
+        require_strong_keys(settings.auth_secret, settings.api_token, settings.master_secret)
         if settings.ai_allow_private_urls:
             raise ValueError("Private-host AI providers must use public HTTPS URLs.")
 
@@ -191,6 +192,11 @@ def create_app(
                 provider_review_loop(ledger_store, app.state.ai),
                 name="post-trade-review",
             )
+        app.state.required_tasks = [
+            t
+            for t in (ledger_task, shadow_task, manual_task, adaptive_task, quant_task, reviewer_task)
+            if t is not None
+        ]
         app.state.clock.start()
         # Load exchange market lists in the background so the first search is fast.
         prewarm = asyncio.create_task(_prewarm(provs), name="prewarm-markets")
@@ -242,6 +248,7 @@ def create_app(
 
     app.state.settings = settings
     app.include_router(router)
+    app.include_router(privacy_router)
     app.include_router(ops_router)
     app.include_router(ai_router)
     app.include_router(ledger_router)
@@ -279,6 +286,7 @@ def create_app(
             settings.allowed_emails,
             settings.workspace_owner,
         )
+        app.state.sessions = sessions
         app.add_middleware(PrivateHostMiddleware, sessions=sessions)
     app.add_middleware(Boundary, settings=settings)
     return app

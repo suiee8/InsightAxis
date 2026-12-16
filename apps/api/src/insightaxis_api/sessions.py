@@ -2,6 +2,7 @@
 
 import hashlib
 import hmac
+import logging
 import re
 import secrets
 import sqlite3
@@ -14,6 +15,7 @@ ABSOLUTE = 28800
 FRESH = 300
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS accounts(email TEXT PRIMARY KEY, subject TEXT UNIQUE NOT NULL);
+CREATE TABLE IF NOT EXISTS removed_accounts(email_hash TEXT PRIMARY KEY, binding_hash TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS sessions (
  digest TEXT PRIMARY KEY, subject TEXT NOT NULL, email TEXT NOT NULL, started INTEGER NOT NULL,
  issued INTEGER NOT NULL, expires INTEGER NOT NULL, elevated_until INTEGER NOT NULL);
@@ -46,7 +48,7 @@ OWNER = {
         r"rules)"
     ),
     "POST": (
-        r"ai/(?:complete|stream|env/import|providers(?:/[a-f0-9]{8,32}/test)?)|verdicts|"
+        r"privacy|ai/(?:complete|stream|env/import|providers(?:/[a-f0-9]{8,32}/test)?)|verdicts|"
         r"evidence/paper/watch|ledger/(?:resolve|[A-Za-z0-9-]{8,64}/risk)|learning/(?:hypotheses|"
         r"quant/(?:warm|snapshot|track/[a-f0-9]{64}|manual/[a-f0-9]{64}/[a-f0-9]{64}|"
         r"adaptive/(?:pause|resume|restore|rollback)|automation/(?:pause|resume|refresh)))|"
@@ -77,6 +79,7 @@ def permitted(method, path, role, fresh):
     sensitive = method == "DELETE" or (
         name.startswith(
             (
+                "privacy",
                 "ai/providers",
                 "ai/env",
                 "ai/budgets",
@@ -119,12 +122,32 @@ class Sessions:
             db.execute("BEGIN IMMEDIATE")
             yield db
 
+    def ready(self):
+        if not self.path.is_file():
+            return False
+        try:
+            with closing(
+                sqlite3.connect(self.path.absolute().as_uri() + "?mode=ro", uri=True, timeout=1)
+            ) as db:
+                db.execute("SELECT digest FROM sessions LIMIT 0")
+            return True
+        except (ValueError, sqlite3.Error):
+            return False
+
     def mac(self, text):
         return hmac.new(self.secret, text, hashlib.sha256).hexdigest()
 
     def audit(self, db, now, subject, event, outcome):
         actor = self.mac(("audit:" + subject).encode()) if subject else None
         db.execute("INSERT INTO audit VALUES(?,?,?,?)", (now, actor, event, outcome))
+        if outcome in ("denied", "missing"):
+            # One alert per ten failures in the current five-minute UTC window.
+            count = db.execute(
+                "SELECT COUNT(*) FROM audit WHERE at>=? AND outcome IN ('denied','missing')",
+                (now - now % 300,),
+            ).fetchone()[0]
+            if count and count % 10 == 0:
+                logging.getLogger("insightaxis.audit").warning("security-threshold")
 
     def current(self, db, handle, now):
         row = db.execute(
@@ -150,6 +173,7 @@ class Sessions:
                     (
                         x
                         for x in (
+                            "privacy",
                             "ai/providers",
                             "ai/env",
                             "ai/budgets",
@@ -254,6 +278,12 @@ class Sessions:
                 ):
                     self.audit(db, now, subject, "login", "denied")
                     return None
+                removed = db.execute(
+                    "SELECT binding_hash FROM removed_accounts WHERE email_hash=?", (digest(email),)
+                ).fetchone()
+                if removed and not hmac.compare_digest(removed[0], digest(email + "\0" + sub)):
+                    self.audit(db, now, sub, "subject mismatch", "denied")
+                    return None
                 db.execute("INSERT OR IGNORE INTO accounts VALUES(?,?)", (email, sub))
                 if not db.execute(
                     "SELECT 1 FROM accounts WHERE email=? AND subject=?", (email, sub)
@@ -276,6 +306,53 @@ class Sessions:
                 else:
                     db.execute("DELETE FROM sessions WHERE digest=?", (digest(handle),))
                 self.audit(db, now, subject, op, "allowed")
+                return {"ok": True}
+            elif op in ("personal-export", "personal-delete", "browser-clear"):
+                confirmed = op == "personal-export" or params.get("confirmation") == (
+                    "CLEAR BROWSER" if op == "browser-clear" else "DELETE PROFILE"
+                )
+                if row["elevated_until"] <= now or not confirmed:
+                    self.audit(db, now, subject, op, "denied")
+                    return None
+                if op == "browser-clear":
+                    self.audit(db, now, subject, op, "allowed")
+                    return {"ok": True}
+                email = row["email"]
+                if op == "personal-export":
+                    self.audit(db, now, subject, op, "allowed")
+                    actor = self.mac(("audit:" + subject).encode())
+                    history = db.execute(
+                        "SELECT event,outcome,COUNT(*) AS count,MAX(at) AS last_at FROM audit "
+                        "WHERE actor=? GROUP BY event,outcome ORDER BY event,outcome",
+                        (actor,),
+                    )
+                    count = db.execute(
+                        "SELECT count(*) FROM sessions WHERE subject=? AND expires>?", (subject, now)
+                    ).fetchone()[0]
+                    return {
+                        "profile": {
+                            "email": email,
+                            "googleSubject": subject,
+                            "owner": email == self.owner,
+                            "activeSessions": count,
+                            "securitySummary": [dict(r) for r in history],
+                        }
+                    }
+                # A newly assigned address must never inherit an existing private workspace.
+                db.execute(
+                    "INSERT OR REPLACE INTO removed_accounts VALUES(?,?)",
+                    (digest(email), digest(email + "\0" + subject)),
+                )
+                db.execute(
+                    "DELETE FROM challenges WHERE parent IN (SELECT digest FROM sessions WHERE subject=?)",
+                    (subject,),
+                )
+                db.execute("DELETE FROM sessions WHERE subject=?", (subject,))
+                db.execute("DELETE FROM accounts WHERE subject=? AND email=?", (subject, email))
+                db.execute(
+                    "UPDATE audit SET actor=NULL WHERE actor=?", (self.mac(("audit:" + subject).encode()),)
+                )
+                self.audit(db, now, None, op, "completed")
                 return {"ok": True}
             elif op == "export":
                 ok = row["email"] == self.owner and row["elevated_until"] > now

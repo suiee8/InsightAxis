@@ -6,7 +6,7 @@ import { permitRequest } from "./quota";
 import { bounded } from "./input";
 import { appMode } from "./mode";
 
-type Result = { owner?: boolean; fresh?: boolean; token?: string; maxAge?: number; receipt?: string; ok?: boolean };
+type Result = { profile?: Record<string,unknown>; owner?: boolean; fresh?: boolean; token?: string; maxAge?: number; receipt?: string; ok?: boolean };
 export async function command(op: string, fields: Record<string, unknown> = {}): Promise<Result | null> {
   const token = apiToken();
   if (!token || appMode() !== "private-host") return null;
@@ -65,7 +65,7 @@ export function protect<A extends unknown[]>(fn:(req:Request,...args:A)=>Promise
     const market=read && /^\/api\/v1\/(?:time|instrument|candles|quotes|heatmap|derivatives|symbols\/search)$/.test(path);
     if (!market && !user.owner) return deny(403);
     const exporting=url.searchParams.has("export");
-    const sensitive=exporting || req.method==="DELETE" || (!read &&
+    const sensitive=path==="/api/v1/privacy" || exporting || req.method==="DELETE" || (!read &&
       /^\/api\/(?:ai\/(?:providers|env|chain|budgets)|v1\/learning\/quant\/(?:adaptive|automation))/.test(path));
     if ((exporting && !await command("export",{handle})) || (sensitive && !user.fresh))
       return deny(403,"Verify your identity again from the account menu first.");

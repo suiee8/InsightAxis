@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect } from "react";
 
 export function AccountControls() {
@@ -17,6 +18,7 @@ export function AccountControls() {
     };
   },[]);
   return <details><summary>Account</summary>
+    <Link href="/privacy/manage">Manage my data</Link>
     <form action="/auth/verify" method="post"><button type="submit">Verify identity</button></form>
     <form action="/auth/signout" method="post"><button type="submit">Sign out</button></form>
     <form action="/auth/everywhere" method="post"><button type="submit">Sign out everywhere</button></form>

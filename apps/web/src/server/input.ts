@@ -6,6 +6,10 @@ const market = {
   timeframe: z.enum(["1m","3m","5m","15m","30m","1h","2h","4h","6h","12h","1d"]),
 };
 const bodies: Record<string,z.ZodType> = {
+  "/api/v1/privacy": z.union([
+    z.strictObject({action:z.literal("export")}),
+    z.strictObject({action:z.literal("clear"),confirmation:z.literal("CLEAR WORKSPACE DATA")}),
+  ]),
   "/api/analyze": z.strictObject({...market, paperPlan:z.boolean().optional(),
     policy:z.record(z.string().max(40),z.number().positive().max(1e9)).optional()}),
   "/api/chat": z.strictObject({verdictId:z.string().regex(/^[A-Za-z0-9-]{8,64}$/),

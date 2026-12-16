@@ -52,7 +52,7 @@ try {
     if (req.url==="/auth/google" && req.headers.origin!==origin) console.log("Unexpected form origin");
     const up=request({hostname:"127.0.0.1",port:13000,path:req.url,method:req.method,
       headers:{...req.headers,"x-forwarded-proto":"https"}},r=>{
-        if(req.url==="/auth/google" && r.statusCode===303){
+        if((req.url==="/auth/google" || req.url==="/auth/verify-profile") && r.statusCode===303){
           const login=new URL(r.headers.location,origin);
           if(login.origin==="https://accounts.google.com"){
             const q=login.searchParams;
@@ -64,7 +64,7 @@ try {
         }
         res.writeHead(r.statusCode,r.headers);r.pipe(res);
       });
-    up.on("error",()=>{res.writeHead(502);res.end();});
+    up.on("error",()=>{if(!res.headersSent) res.writeHead(502);res.end();});
     req.pipe(up);
   });
   await new Promise((resolve,reject)=>server.once("error",reject).listen(18443,"127.0.0.1",resolve));
@@ -108,6 +108,24 @@ try {
   check(session?.secure&&session.httpOnly&&session.sameSite==="Lax",stage);
   stage="authorized read";
   check((await ctx.request.get(origin+"/api/v1/time")).ok(),stage);
+  stage="private data controls";
+  check((await ctx.request.get(origin+"/health")).ok(),stage);
+  await page.goto(origin+"/privacy/manage");
+  await page.getByRole("button",{name:"Download JSON"}).waitFor();
+  const denied=await page.evaluate(async()=> (await fetch("/auth/personal-export",{method:"POST"})).status);
+  stage="stale export status "+denied;
+  check(denied===403,stage+" fresh identity ("+denied+")");
+  check((await ctx.request.post(origin+"/auth/personal-delete",{
+    headers:{origin:"https://untrusted.example.test","x-ia-confirm":"DELETE PROFILE"}
+  })).status()===403,stage);
+  stage="profile verification";
+  await Promise.all([
+    page.waitForResponse(r=>r.url()===origin+"/privacy/manage" && r.status()===200,{timeout:8000}),
+    page.getByRole("button",{name:"Verify identity"}).click()
+  ]);
+  stage="verified export";
+  const exported=await ctx.request.post(origin+"/auth/personal-export",{headers:{origin}});
+  check(exported.ok() && (await exported.json()).email==="owner@example.test",stage);
   stage="sign-out";
   check((await ctx.request.post(origin+"/auth/signout",{headers:{origin},maxRedirects:0})).status()===303,stage);
   check((await ctx.request.get(origin+"/api/v1/time")).status()===401,stage);

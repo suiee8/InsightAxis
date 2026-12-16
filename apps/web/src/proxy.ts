@@ -35,7 +35,7 @@ function render(request: NextRequest) {
 // Navigation only. API routes and actions enforce their own policy.
 export async function proxy(request: NextRequest) {
   const path=request.nextUrl.pathname;
-  if (appMode()!=="private-host" || ["/signin","/health"].includes(path) ||
+  if (appMode()!=="private-host" || ["/signin","/health","/privacy","/terms","/risk-disclaimer"].includes(path) ||
       path.startsWith("/auth/") || path.startsWith("/api/")) return render(request);
   const handle=sessionHandle(request);
   if (!handle || !await command("check",{handle}))

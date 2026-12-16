@@ -25,7 +25,7 @@ export function privateConfig() {
 }
 
 type Config = ReturnType<typeof privateConfig>;
-type Ticket = { kind: "login"; state: string; nonce: string; verifier: string; step: boolean; exp: number };
+type Ticket = { kind: "login"; state: string; nonce: string; verifier: string; step: boolean; privacy?: boolean; exp: number };
 function sign(data: Ticket, config: Config) {
   const payload = Buffer.from(JSON.stringify(data)).toString("base64url");
   return payload + "." + createHmac("sha256", config.secret).update(payload).digest("base64url");
@@ -45,8 +45,8 @@ export function readTicket(token: string | undefined, config: Config): Ticket | 
 export function setHostCookie(response: NextResponse, name: string, value: string, maxAge: number) {
   response.cookies.set({ name, value, maxAge, secure: true, httpOnly: true, sameSite: "lax", path: "/" });
 }
-export function startLogin(config: Config, step=false) {
-  const ticket: Ticket = { kind: "login", step, state: random(), nonce: random(), verifier: random(), exp: now()+600 };
+export function startLogin(config: Config, step=false, privacy=false) {
+  const ticket: Ticket = { kind: "login", step, privacy, state: random(), nonce: random(), verifier: random(), exp: now()+600 };
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   url.search = new URLSearchParams({
     client_id: config.clientId, redirect_uri: config.origin+"/auth/callback", response_type: "code",

@@ -17,6 +17,8 @@ app = FastAPI()
 app.state.api_token = os.environ["IA_API_TOKEN"]
 owner = "owner@example.test"
 sessions = Sessions(root / "fixture.sqlite", os.environ["AUTH_SECRET"], owner, owner)
+app.state.sessions = sessions
+app.state.required_tasks = []
 app.add_middleware(PrivateHostMiddleware, sessions=sessions)
 app.add_middleware(Boundary, settings=settings)
 

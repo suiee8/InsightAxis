@@ -16,7 +16,7 @@ globalThis.fetch=async (input,init)=>{
       return new Response(null,{status:403});
     const iat=Math.floor(Date.now()/1000);
     const token=encode({alg:"RS256",kid:"fixture"})+"."+encode({
-      nonce,iss:"https://accounts.google.com",aud:"fixture",sub:"test-owner",iat,exp:iat+90,
+      nonce,iss:"https://accounts.google.com",aud:"fixture",sub:"test-owner",auth_time:iat,iat,exp:iat+90,
       email:"owner@example.test",email_verified:true,
     });
     const signature=crypto.sign("sha256",Buffer.from(token),privateKey).toString("base64url");
