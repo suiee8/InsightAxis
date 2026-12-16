@@ -39,8 +39,12 @@ export async function proxy(request: NextRequest) {
   if (appMode()!=="private-host" || ["/signin","/health","/manifest.webmanifest","/icon.png","/opengraph-image","/app-192.png","/app-512.png","/privacy","/terms","/risk-disclaimer"].includes(path) ||
       path.startsWith("/auth/") || path.startsWith("/api/")) return render(request);
   const handle=sessionHandle(request);
-  if (!handle || !await command("check",{handle}))
-    return NextResponse.redirect(new URL("/signin",privateConfig().origin));
+  if (!handle || !await command("check",{handle})) {
+    const response = NextResponse.redirect(new URL("/signin", privateConfig().origin));
+    response.headers.set("Cache-Control", "private, no-store");
+    response.headers.set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+    return response;
+  }
   return render(request);
 }
 

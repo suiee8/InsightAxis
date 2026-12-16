@@ -10,6 +10,8 @@ const securityHeaders = [
     {key:"Strict-Transport-Security",value:"max-age=31536000"}
   ] : []),
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+  { key: "Cross-Origin-Embedder-Policy", value: "require-corp" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Content-Security-Policy-Report-Only", value: "require-trusted-types-for 'script'" },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -40,6 +42,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      ...["/_next/static/:path*", "/_next/image", "/design", "/atlas/specimens/:path*"].map(source => ({
+        source,
+        headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'none'; base-uri 'none'" }],
+      })),
       { source: "/alerts/sw.js", headers: [
         { key: "Service-Worker-Allowed", value: "/alerts/" },
         { key: "Cache-Control", value: "no-store" },

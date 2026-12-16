@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { analyze, captureAnalysis, engineFingerprint, entryGrid, MIN_BARS, type OverlayItem } from "@insightaxis/agent";
 import type { Bar } from "@insightaxis/indicators";
 import { activeMarket } from "@/lib/markets";
-import { positionItems, rank, type Candidate, type ModelStatus, type PaperPlan, type PlanScore } from "@/lib/perp-plan";
+import { positionItems, rank, type Candidate, type ModelStatus, type PaperPlan, type PlanScore, type Barrier } from "@/lib/perp-plan";
 import { AnalysisError, internalApi } from "./analysis";
 import { internalFetch, authHeaders } from "./token";
 import { defaultPrecision, timeframeMs, toBars, type AnalyzeRequest, type CandlesPayload, type Timeframe } from "./analysis-input";
@@ -12,7 +12,7 @@ type Frame = {
   market?:Market; development?:Development;
   symbol:string; timeframe:string; observed:number; context:PaperPlan["context"]; models:ModelStatus[];
   replays?:PaperPlan["replays"];
-  barriers?:import("@/lib/perp-plan").Barrier[];
+  barriers?:Barrier[];
   series:Partial<Record<Timeframe,CandlesPayload>>; report:string|null; offHours:boolean|null; calendar:string;
 };
 type Forecast = { sigma:number; mae75?:number; mfe50?:number; scores:Record<string,PlanScore> };

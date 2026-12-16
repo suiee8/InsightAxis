@@ -82,6 +82,7 @@ try {
   const res=await page.goto(origin+"/signin");
   const headers=res.headers();
   for(const key of ["strict-transport-security","content-security-policy","cross-origin-opener-policy",
+      "cross-origin-embedder-policy","cross-origin-resource-policy",
       "permissions-policy","x-content-type-options","referrer-policy"]) check(headers[key],stage);
   const csp=headers["content-security-policy"];
   const nonce=csp.match(/'nonce-([^']+)'/)?.[1];

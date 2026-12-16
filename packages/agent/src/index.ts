@@ -10,7 +10,12 @@ export type { ChatMessage, ToolCall } from "./prompt";
 export { caveatsFor, confidenceFor, NOT_ADVICE, renderText } from "./render";
 export { validate, bareNumber, placeholdersIn, PLACEHOLDER } from "./validator";
 export type { Issue, ModelOutput } from "./validator";
-export type * from "./types";
+export type {
+  Fact, UnavailableId, Unavailable, Signal, ToolResult, Plan,
+  EngineUsed, Flags, Evidence, Packet, BookSample, DerivativesInput,
+  MacroInput, Instrument, Fetchers, ToolContext, Bias, ProviderRef,
+  Attempt, ForwardReview, Verdict,
+} from "./types";
 export { evaluateAlert } from "./alerts";
 export type { AlertCtx, AlertKind, AlertRule, Evaluation, Fired } from "./alerts";
 export { biasLabelOf, changeMindOf, confidenceOf, ewSummaryOf, overlayOf, patternOf, scenariosOf, setupOf, waveTypeOf, OVERLAY_GROUPS, UNCALIBRATED } from "./extras";
