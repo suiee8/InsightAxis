@@ -109,7 +109,7 @@ if (accessibilityOnly) {
 
 try {
   // A provider card so the settings page is checked with content, not empty.
-  const mk = await fetch(`${API}/api/v1/ai/providers`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ preset: "openai", label: "A11y card", model: "m-1", key: "release-test-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }) });
+  const mk = await fetch(`${API}/api/v1/ai/providers`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ preset: "openai", label: "A11y card", model: "m-1", key: "fixture-" + "x".repeat(32) }) });
   const cardId = (await mk.json()).id;
 
   // ---- 2. accessibility, desktop and phone, every page ---------------------------------------------------
