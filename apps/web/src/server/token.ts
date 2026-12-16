@@ -1,4 +1,6 @@
-﻿import fs from "node:fs";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { createHmac } from "node:crypto";
+import fs from "node:fs";
 import path from "node:path";
 
 /**
@@ -6,6 +8,7 @@ import path from "node:path";
  * is imported by route handlers and the alert loop, never by client code. It comes from IA_API_TOKEN, or from the file
  * the API wrote (IA_API_TOKEN_FILE; in Docker a volume shared read-only with this container).
  */
+export const identity = new AsyncLocalStorage<string>();
 let cached: string | null = null;
 
 function candidates(): string[] {
@@ -32,7 +35,14 @@ export function apiToken(): string | null {
 /** Headers for a call to the API. Empty when no token is known; the API then answers 401 and the caller says so. */
 export function authHeaders(): Record<string, string> {
   const t = apiToken();
-  return t ? { "x-ia-token": t } : {};
+  if (!t) return {};
+  const headers: Record<string,string> = {"x-ia-token":t};
+  if (process.env.APP_MODE === "private-host") {
+    const actor=identity.getStore();
+    if (actor==="worker") headers["x-ia-worker"]=createHmac("sha256",process.env.AUTH_SECRET!).update("worker:v1").digest("hex");
+    else if (actor) headers["x-ia-session"]=actor;
+  }
+  return headers;
 }
 
 export function resetTokenCache(): void {

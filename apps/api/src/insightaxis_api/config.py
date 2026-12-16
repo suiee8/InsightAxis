@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     app_mode: Literal["local", "demo", "private-host"] = Field(
         "local", validation_alias=AliasChoices("APP_MODE", "app_mode")
     )
+    auth_secret: SecretStr | None = Field(default=None, validation_alias="AUTH_SECRET")
+    allowed_emails: str = Field(default="", validation_alias="ALLOWED_EMAILS")
+    workspace_owner: str = Field(default="", validation_alias="WORKSPACE_OWNER_EMAIL")
     env: str = "dev"
     log_level: str = "INFO"
     # Exact origins allowed for CORS and for WebSocket Origin checks. No wildcards.

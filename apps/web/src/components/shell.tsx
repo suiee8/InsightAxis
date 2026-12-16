@@ -1,5 +1,6 @@
 "use client";
 
+import { AccountControls } from "./AccountControls";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PUBLIC_MODE } from "@/lib/config";
@@ -35,7 +36,7 @@ export function Mast() {
           <IntentLink href="/status" aria-current={path === "/status" ? "page" : undefined}>Status</IntentLink>
           {PUBLIC_MODE !== "demo" && <IntentLink href="/settings/ai" aria-current={path.startsWith("/settings/") ? "page" : undefined}>Settings</IntentLink>}
           {PUBLIC_MODE === "private-host" &&
-            <form action="/auth/signout" method="post"><button type="submit">Sign out</button></form>}
+            <AccountControls />}
         </nav>
       </div>
     </header>

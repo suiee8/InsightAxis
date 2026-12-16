@@ -1,5 +1,6 @@
 "use client";
 
+import { authorizeExport } from "@/lib/authorize-export";
 import { edgeStatus, type EdgeStatus } from "@/components/EdgeStatus";
 import { CostLabel, MarketCell, SignalCell, planCostR } from "@/components/phase12/TradeCells";
 import { activeMarket, tradingPath } from "@/lib/markets";
@@ -109,7 +110,8 @@ async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
 
 const filters = [["symbol", "Asset"], ["timeframe", "Timeframe"], ["setup", "Setup"], ["outcome", "Outcome"], ["source", "Source"]] as const;
 
-function exportRows(rows: Row[]) {
+async function exportRows(rows: Row[]) {
+  if (!await authorizeExport()) return;
   const keys = ["verdict_id", "created_at", "venue", "symbol", "timeframe", "setup", "source", "provider_label", "model", "status", "outcome", "r", "packet_hash", "engine_fingerprint"] as const;
   const cell = (value: unknown) => {
     const text = String(value ?? "");
@@ -399,7 +401,7 @@ export function LedgerView({ onCalibration }: { onCalibration: (calibration: Cal
                           <small className="ai-meta">Verdict {r.verdict_id}</small>
                           <small className="ai-meta">Packet {r.packet_hash || "Unrecorded"}</small>
                           <small className="ai-meta">Engine {r.engine_fingerprint ?? "Unrecorded"}</small>
-                          <a className="phase12-cell-line" href={`/api/v1/verdicts/${encodeURIComponent(r.verdict_id)}`} download>Download analysis record</a>
+                          <a className="phase12-cell-line" href={`/api/v1/verdicts/${encodeURIComponent(r.verdict_id)}?export=json`} download>Download analysis record</a>
                         </details>
                       </td>
                     </tr>

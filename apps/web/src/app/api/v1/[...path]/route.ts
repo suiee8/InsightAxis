@@ -1,3 +1,4 @@
+import { protect } from "@/server/session";
 ﻿import { NextResponse } from "next/server";
 import { allowedV1 } from "@/server/guard";
 import { demoSnapshot } from "@/server/demo";
@@ -14,9 +15,9 @@ async function handler(req: Request, ctx: Ctx): Promise<Response> {
   return forward(req, `/api/v1/${path}`);
 }
 
-export const GET = handler;
-export const POST = handler;
-export const PATCH = handler;
-export const DELETE = handler;
+export const GET = protect(handler);
+export const POST = protect(handler);
+export const PATCH = protect(handler);
+export const DELETE = protect(handler);
 
-export const PUT = handler;
+export const PUT = protect(handler);

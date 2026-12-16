@@ -5,6 +5,9 @@ services:
     ports: !reset []
     environment:
       APP_MODE: private-host
+      AUTH_SECRET: ${AUTH_SECRET:?set the session signing secret}
+      ALLOWED_EMAILS: ${ALLOWED_EMAILS:?set approved email addresses}
+      WORKSPACE_OWNER_EMAIL: ${WORKSPACE_OWNER_EMAIL:?set the approved owner of the existing private workspace}
       IA_AI_ALLOW_PRIVATE_URLS: "false"
       IA_API_TOKEN: ${IA_API_TOKEN:?set the private service token}
       IA_MASTER_SECRET: ${IA_MASTER_SECRET:?set the private encryption secret}

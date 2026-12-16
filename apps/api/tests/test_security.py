@@ -196,6 +196,9 @@ def test_private_api_requires_token_for_market_reads(settings: Settings) -> None
     private = settings.model_copy(
         update={
             "app_mode": "private-host",
+            "allowed_emails": "owner@example.test",
+            "workspace_owner": "owner@example.test",
+            "auth_secret": SecretStr("a"*32),
             "api_token": SecretStr(key),
             "master_secret": SecretStr("m" * 32),
         }
@@ -205,5 +208,5 @@ def test_private_api_requires_token_for_market_reads(settings: Settings) -> None
     ) as client:
         assert client.get("/health").json() == {"status": "ok", "mode": "private-host"}
         assert client.get("/api/v1/time").status_code == 401
-        assert client.get("/api/v1/time", headers={"x-ia-token": key}).status_code == 200
-        assert client.get("/api/v1/ops/status", headers={"x-ia-token": key}).status_code == 200
+        assert client.get("/api/v1/time", headers={"x-ia-token": key}).status_code == 401
+        assert client.get("/api/v1/ops/status", headers={"x-ia-token": key}).status_code == 401

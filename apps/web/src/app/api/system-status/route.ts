@@ -1,3 +1,4 @@
+import { protect } from "@/server/session";
 import { readFile } from "node:fs/promises";
 import { appMode } from "@/server/mode";
 import { internalApi } from "@/server/analysis";
@@ -32,7 +33,7 @@ async function recorder() {
   } catch { return null; }
 }
 
-export async function GET() {
+async function handleGET() {
   const mode = appMode();
   if (mode === "demo") return Response.json({ mode, checked: Date.now(), api: null, stats: null, archive: null, recorder: null });
   const [api, index, archive, health] = await Promise.all([
@@ -44,3 +45,5 @@ export async function GET() {
     headers: { "cache-control": "no-store" },
   });
 }
+
+export const GET = protect(handleGET);

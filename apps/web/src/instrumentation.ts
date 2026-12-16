@@ -1,4 +1,4 @@
-﻿/** Runs once when the Next server starts. Starts the alert and paper loops (Node runtime only; not during `next build`). */
+/** Runs once when the Next server starts. Starts the alert and paper loops (Node runtime only; not during `next build`). */
 export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME === "nodejs" && process.env.NEXT_PHASE !== "phase-production-build") {
     const { appMode } = await import("./server/mode");
@@ -14,9 +14,12 @@ export async function register(): Promise<void> {
     const { startAlertLoop } = await import("./server/alert-loop");
     const { startPaperLoop, startShadowLoop } = await import("./server/paper-loop");
     const { startQuantLoop } = await import("./server/quant-loop");
-    startAlertLoop();
-    startPaperLoop();
-    startShadowLoop();
-    startQuantLoop();
+    const { identity } = await import("./server/token");
+    identity.run("worker", () => {
+      startAlertLoop();
+      startPaperLoop();
+      startShadowLoop();
+      startQuantLoop();
+    });
   }
 }

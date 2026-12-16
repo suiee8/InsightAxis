@@ -26,6 +26,9 @@ const connectSrc = [
 ].join(" ");
 
 const securityHeaders = [
+  ...(process.env.NEXT_PUBLIC_APP_MODE === "private-host" ? [
+    {key:"Strict-Transport-Security",value:"max-age=31536000"}
+  ] : []),
   {
     key: "Content-Security-Policy",
     value: [

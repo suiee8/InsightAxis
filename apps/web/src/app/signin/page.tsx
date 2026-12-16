@@ -5,14 +5,18 @@ export const metadata: Metadata = { title: "Sign in", robots: { index: false, fo
 
 async function SignInFeedback({ searchParams }: Pick<PageProps<"/signin">, "searchParams">) {
   const { refused } = await searchParams;
-  return refused ? <p role="alert">This sign-in could not be verified. Retry with an approved account.</p> : null;
+  if (!refused) return null;
+  return <p role="alert">{refused==="busy" ? "Sign-in is temporarily unavailable. Wait a minute and try again." :
+    refused==="fresh" ? "Google did not confirm a recent sign-in with the same account. Sensitive actions remain locked." :
+    "We could not verify your sign-in. Try again with an approved account."}</p>;
 }
 
 export default function SignIn({ searchParams }: PageProps<"/signin">) {
-  return <div className="wrap">
+  return <div className="wrap"><section className="evidence-panel"><p className="project-eyebrow">InsightAxis · Private workspace</p>
     <PageTitle primary="Sign in to" accent="InsightAxis" />
     <p>Access is limited to Google accounts approved by the host.</p>
     <Suspense><SignInFeedback searchParams={searchParams} /></Suspense>
-    <form action="/auth/google" method="get"><button type="submit" className="button primary">Sign in with Google</button></form>
+    <form action="/auth/google" method="post"><button type="submit" className="button primary">Sign in with Google</button></form>
+    </section>
   </div>;
 }

@@ -1,3 +1,4 @@
+import { protect } from "@/server/session";
 import { after, NextResponse } from "next/server";
 import { activeMarket } from "@/lib/markets";
 import { AnalysisError } from "@/server/analysis";
@@ -47,7 +48,7 @@ const globalJobs = globalThis as typeof globalThis & { insightAxisReplayJobs?: J
 const jobs = globalJobs.insightAxisReplayJobs ??= { active: null, byMarket: new Map() };
 const marketKey = (venue: string, symbol: string, timeframe: string) => JSON.stringify([venue, symbol, timeframe]);
 
-export async function GET(req: Request): Promise<Response> {
+async function handleGET(req: Request): Promise<Response> {
   const q = new URL(req.url).searchParams;
   if (!activeMarket(q.get("venue") ?? "", q.get("symbol") ?? "")) {
     return NextResponse.json({ detail: "Market not supported." }, { status: 404 });
@@ -63,7 +64,7 @@ export async function GET(req: Request): Promise<Response> {
   });
 }
 
-export async function POST(req: Request): Promise<Response> {
+async function handlePOST(req: Request): Promise<Response> {
   if (!sameOrigin(req)) return NextResponse.json({ detail: "Cross-site request refused." }, { status: 403 });
   const data = await req.clone().json().catch(() => null) as Record<string, unknown> | null;
   const parsed = parseReplay({
@@ -93,3 +94,7 @@ export async function POST(req: Request): Promise<Response> {
   });
   return NextResponse.json({ status: "running" }, { status: 202 });
 }
+
+export const GET = protect(handleGET);
+
+export const POST = protect(handlePOST);

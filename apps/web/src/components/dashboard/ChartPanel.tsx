@@ -1,5 +1,6 @@
 "use client";
 
+import { authorizeExport } from "@/lib/authorize-export";
 import { specsFor } from "@insightaxis/indicators";
 import type { DegreeId, EwState } from "@insightaxis/ew-engine";
 import type { Layer, PatternEvent } from "@insightaxis/patterns";
@@ -414,7 +415,8 @@ export function ChartPanel() {
     engineRef.current?.keyboard(action);
   };
 
-  const exportPng = (): void => {
+  const exportPng = async () => {
+    if (!await authorizeExport()) return;
     const canvas = engineRef.current?.screenshot();
     if (!canvas) return;
     canvas.toBlob((blob) => {

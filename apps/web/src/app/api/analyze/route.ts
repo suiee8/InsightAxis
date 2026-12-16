@@ -1,3 +1,4 @@
+import { protect } from "@/server/session";
 import { NextResponse } from "next/server";
 import { policy } from "@/lib/plan-quality";
 import { analyzePerp } from "@/server/perp-plan";
@@ -11,7 +12,7 @@ export const maxDuration = 300;
 const MAX_RUNNING = 2;
 let running = 0;
 
-export async function POST(req: Request): Promise<Response> {
+async function handlePOST(req: Request): Promise<Response> {
   if (!sameOrigin(req)) return NextResponse.json({ detail: "Cross-site request refused." }, { status: 403 });
   if (!(req.headers.get("content-type") ?? "").includes("application/json")) return NextResponse.json({ detail: "Send JSON." }, { status: 415 });
   const body: unknown = await req.json().catch(() => null);
@@ -41,3 +42,5 @@ export async function POST(req: Request): Promise<Response> {
     running--;
   }
 }
+
+export const POST = protect(handlePOST);

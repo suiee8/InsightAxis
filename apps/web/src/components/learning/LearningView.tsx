@@ -131,7 +131,7 @@ export function LearningView() {
             {overview.data.recent.map(row => <option key={row.id} value={row.id}>{row.symbol} · {row.timeframe} · {row.stream} · {new Date(row.created_at).toLocaleString()}</option>)}
           </select></label>
           {record && <>
-            <p>{labels(record.coverage)} · {labels(record.setup ?? "unknown")} · <a href={`/api/v1/learning/verdicts/${encodeURIComponent(record.id)}`} download>Download dossier</a></p>
+            <p>{labels(record.coverage)} · {labels(record.setup ?? "unknown")} · <a href={`/api/v1/learning/verdicts/${encodeURIComponent(record.id)}?export=json`} download>Download dossier</a></p>
             {record.resolved || (record.has_plan && record.stream !== "replay") ?
               <LearningOutcome key={record.id} id={record.id} timeframe={record.timeframe} money={number} poll={record.stream !== "replay"} /> :
               <p>{record.has_plan ? "This replay decision has no resolved simulation outcome." : "This analysis produced no trade plan."}</p>}

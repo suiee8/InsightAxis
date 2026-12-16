@@ -234,7 +234,17 @@ def create_app(
     )
     app.add_middleware(RequestLogMiddleware)
     if settings.app_mode == "private-host" and settings.api_token:
-        app.add_middleware(PrivateHostMiddleware, token=settings.api_token.get_secret_value())
+        from .sessions import Sessions
+
+        sessions = Sessions(
+            settings.data_dir / "sessions.sqlite",
+            settings.auth_secret.get_secret_value() if settings.auth_secret else "",
+            settings.allowed_emails,
+            settings.workspace_owner,
+        )
+        app.add_middleware(
+            PrivateHostMiddleware, token=settings.api_token.get_secret_value(), sessions=sessions
+        )
     return app
 
 

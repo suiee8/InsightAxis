@@ -1,3 +1,4 @@
+import { protect } from "@/server/session";
 import { demoSnapshot } from "@/server/demo";
 import { appMode } from "@/server/mode";
 import { NextResponse } from "next/server";
@@ -16,7 +17,7 @@ function defaultReplay(index: Phase12Index | null, symbol = "BTC/USDT") {
   return receipt && validScope(receipt.id) ? readPhase12<Scope>(`stats/${receipt.id}.json`) : null;
 }
 
-export async function GET(req: Request) {
+async function handleGET(req: Request) {
   if (appMode() === "demo") return demoSnapshot(req);
   const params = new URL(req.url).searchParams;
   const id = params.get("scope");
@@ -60,7 +61,7 @@ export async function GET(req: Request) {
   return NextResponse.json({ index, batch, freshness }, options);
 }
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   if (appMode() === "demo") return demoSnapshot(req);
   if (!sameOrigin(req)) return NextResponse.json({ detail: "Cross-site request refused." }, { status: 403 });
   const body = await req.json().catch(() => null) as { action?: string } | null;
@@ -82,3 +83,7 @@ export async function POST(req: Request) {
   return NextResponse.json({ changed, expected: scopes.length },
     { ...options, status: changed === scopes.length ? 200 : 409 });
 }
+
+export const GET = protect(handleGET);
+
+export const POST = protect(handlePOST);
