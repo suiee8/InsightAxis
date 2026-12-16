@@ -50,3 +50,44 @@ The following settings require GitHub administrator access and were not applied 
 - Local lockfile SBOMs contain 67 web and 62 API components. The Python licence check uses matching installed metadata plus four version-specific Linux wheel reviews against the lock hashes. The reports are regenerable under artifacts/security-step4. Include image-level results before sign-off.
 - At the initial runtime review, both Compose files passed quiet configuration validation. Actionlint passed. Docker's Linux daemon was unavailable. Image builds, TLS ingress, real outbound policy, runtime licence inventory, Trivy, remote CI, CodeQL, Semgrep, Gitleaks, full page accessibility and ZAP still require execution. Live Google tenant behavior and external provider availability remain unverified.
 - See [remediation verification](SECURITY-REPORT.md) for subsequent results. No completed scan establishes immunity from future vulnerabilities.
+
+## Proposed release security policy
+
+The maintainer should triage critical dependency findings within 24 hours and
+high findings within 72 hours. Target remediation or containment within 48
+hours for critical findings, seven days for high, 30 days for medium and 90
+days for low. Active incidents require immediate containment. Track the affected
+revision, exposure, owner, due date and confirming scan privately. Review any
+exception independently and give it an expiry date. The operator must confirm
+these targets and assign contacts before relying on them.
+
+Separate devices may hold concurrent private sessions for one approved
+identity. Rotation replaces the current handle without restarting the absolute
+lifetime. Revoke all sessions on device loss or suspected compromise. Verify
+denial on every device after account removal. No per-person cap is enforced.
+Private access to the backend WebSocket remains denied. Any future browser
+stream needs a short single-use ticket bound to an authorized HTTPS session,
+origin validation and disconnection on session expiry or revocation.
+
+### Custody and rotation inventory
+
+| Material | Custodian and purpose | Recovery action |
+|---|---|---|
+| Google client secret | Identity administrator, OAuth token exchange | Replace at issuer and update private web. Verify callbacks and MFA. |
+| Session secret and handles | Workspace operator, keyed proofs and database-backed login | Rotate web and API together. Revoke sessions and outstanding challenges. |
+| API credential | Workspace operator, signed service requests | Rotate both ends. Verify the old proof is refused. |
+| Master secret | Workspace owner, HKDF-SHA256 and AES-256-GCM provider encryption | Follow the isolated replacement and backup procedure above. |
+| Provider and notification tokens | Account owners, issuer-specific credentials | Revoke at source and replace through approved settings or protected injection. |
+| VAPID key | Notification operator, P-256 Web Push identity | Replace separately from ephemeral encryption keys and renew subscriptions. |
+| TLS key and certificate | Network administrator, private HTTPS | Replace as a pair. Verify chain, hostname and renewal alarm. |
+| Backup protection | Recovery custodian, external encrypted storage | Keep recovery material separate. Prove recovery in isolation. |
+
+Record the responsible person, backup contact, issuance, last rotation,
+expiry and next review outside the repository. Never record credential values
+in the inventory. Review access after personnel or host changes. Follow
+[incident operations](OPERATIONS.md) on suspected disclosure.
+
+Internal links still use HTTP inside isolated Docker networks. Signatures
+authenticate requests but cannot conceal traffic from a compromised host.
+Do not extend this trust boundary across hosts or shared networks. Encrypted
+service transport and outbound network enforcement remain unverified.

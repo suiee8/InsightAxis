@@ -1,8 +1,16 @@
 # InsightAxis ASVS Level 2 review
 
-Phase 28, Step 7 review against Step 0 · 2026-12-16 · Source baseline `77528a0`
+Phase 28 remediation, updated 2026-12-17 against Step 0 · 2026-12-16 · Source baseline `77528a0`
 
 This is a review queue, not a certification. The [threat model](THREAT-MODEL.md) defines T01–T13, the baseline observations and the release decisions. Step numbers below identify the primary implementation owner in that plan. The current table records review status. Unverified rows remain open.
+
+## Remediation review
+
+The [runtime policy](RUNTIME-SECURITY.md) defines session concurrency, key
+custody, rotation and remediation targets. Private browser access to the backend
+stream is denied. The two stream rows remain partial because there is no
+approved private ticket flow. The five remaining gaps cover workflow ownership,
+import budgets, two transport controls and network destination policy.
 
 ## Scope and method
 
@@ -10,8 +18,8 @@ Use [OWASP ASVS 5.0.0](https://asvs.owasp.org/) and its [versioned English requi
 
 | Status | Count | Interpretation |
 |---|---:|---|
-| Partial | 98 | A relevant control or design exists in at least one path. End-to-end coverage remains unverified. |
-| Gap | 11 | The target needs an implementation or documented decision missing from the reviewed paths. |
+| Partial | 104 | A relevant control or design exists in at least one path. End-to-end coverage remains unverified. |
+| Gap | 5 | The target needs an implementation or documented decision missing from the reviewed paths. |
 | Review | 58 | Insufficient information for an implementation judgment. Inspect and verify before release. |
 | External | 20 | Requires operator, infrastructure or identity-provider evidence. Delegation does not prove compliance. |
 | N/A* | 53 | Proposed exclusion for the stated architecture. Confirm the reason against every deployment before accepting it. |
@@ -139,8 +147,8 @@ Requirement numbering and level assignments are adapted from the OWASP ASVS proj
 | V4.3.2 | 2 | N/A* | No GraphQL introspection endpoint | T07 | 2 |
 | V4.4.1 | 1 | Partial | Require encrypted external sockets | T07 | 2 |
 | V4.4.2 | 2 | Review | Check explicit origins at upgrade | T07 | 2 |
-| V4.4.3 | 2 | Gap | Bind streams to authenticated sessions or scoped tickets | T07 | 2 |
-| V4.4.4 | 2 | Gap | Link stream issuance to an authenticated HTTPS session | T07 | 2 |
+| V4.4.3 | 2 | Partial | Bind streams to authenticated sessions or scoped tickets | T07 | 2 |
+| V4.4.4 | 2 | Partial | Link stream issuance to an authenticated HTTPS session | T07 | 2 |
 
 ## V5 — File handling
 
@@ -201,7 +209,7 @@ Requirement numbering and level assignments are adapted from the OWASP ASVS proj
 | Requirement | L | Status | Check or scope reason | Threat | Step |
 |---|---|---|---|---|---|
 | V7.1.1 | 2 | Partial | Document idle and absolute bounds | T02 | 1 |
-| V7.1.2 | 2 | Gap | Set parallel-session policy | T02 | 1 |
+| V7.1.2 | 2 | Partial | Set parallel-session policy | T02 | 1 |
 | V7.1.3 | 2 | Partial | Document issuer and local session responsibilities | T02 | 1 |
 | V7.2.1 | 1 | Partial | Validate session on server at every decision point | T02 | 1 |
 | V7.2.2 | 1 | Partial | Verify dynamic session handles independent of service keys | T02 | 1 |
@@ -281,8 +289,8 @@ Requirement numbering and level assignments are adapted from the OWASP ASVS proj
 
 | Requirement | L | Status | Check or scope reason | Threat | Step |
 |---|---|---|---|---|---|
-| V11.1.1 | 2 | Gap | Define key lifecycle, custody and emergency rotation | T08 | 4 |
-| V11.1.2 | 2 | Gap | Maintain an inventory of keys, algorithms and owners | T08 | 4 |
+| V11.1.1 | 2 | Partial | Define key lifecycle, custody and emergency rotation | T08 | 4 |
+| V11.1.2 | 2 | Partial | Maintain an inventory of keys, algorithms and owners | T08 | 4 |
 | V11.2.1 | 2 | Partial | Review cryptographic library use | T08 | 4 |
 | V11.2.2 | 2 | Review | Verify versioned migration and algorithm replacement | T08 | 4 |
 | V11.2.3 | 2 | Review | Check effective strength and entropy for every key | T08 | 4 |
@@ -346,7 +354,7 @@ Requirement numbering and level assignments are adapted from the OWASP ASVS proj
 
 | Requirement | L | Status | Check or scope reason | Threat | Step |
 |---|---|---|---|---|---|
-| V15.1.1 | 1 | Gap | Set remediation deadlines for dependency risks | T09 | 4 |
+| V15.1.1 | 1 | Partial | Set remediation deadlines for dependency risks | T09 | 4 |
 | V15.1.2 | 2 | Partial | Build versioned SBOM with transitive components | T09 | 4 |
 | V15.1.3 | 2 | Partial | Identify costly operations and quotas | T09 | 4 |
 | V15.2.1 | 1 | Review | Assess deployed dependencies against patch deadlines | T09 | 4 |

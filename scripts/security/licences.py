@@ -87,6 +87,9 @@ def review(item, use_installed):
     for entry in licenses or [{}]:
         raw = entry.get("license", {})
         label = entry.get("expression") or raw.get("id") or raw.get("name") or ""
+        # The setuptools vendor copy retains the upstream LICENSE and classifier.
+        if item["purl"] == "pkg:pypi/autocommand@2.2.2" and label == "LGPLv3":
+            label = "LGPL-3.0-only"
         expression = NAMES.get(label, label).replace(
             "Apache-2.0 WITH LLVM-exception", "Apache-2.0-with-LLVM-exception"
         )

@@ -12,9 +12,17 @@ does not authorize a push, deployment or public link.
 - [x] Exercise synthetic archive import fixtures and isolated operational restore.
 - [ ] Clear or explicitly mitigate all release-blocking findings. Require
   independent review of each accepted exception, expiry date and owner.
-- [ ] Triage secret scanner matches privately. If a credential was ever real,
+- [x] Triage the reported history matches. The 10 exact historical locations
+  are synthetic fixtures. The scoped follow-up scan returned zero matches.
+- [x] Check rebuilt application images, scoped dependency audits and the
+  npm/Python image licence inventory. See the report for versions and limits.
+- [ ] Independently confirm history exceptions. If a credential was ever real,
   revoke it at the issuer, review usage and document containment. Never include
   candidate values in an issue or commit.
+- [ ] Confirm ownership across multi-step workflows, archive resource limits,
+  service-to-service transport and network-level destination restrictions.
+  Review session concurrency, remediation deadlines and key custody with
+  named operators. Private backend streaming stays disabled.
 - [ ] Verify clean CI on the exact release revision. Include both CodeQL languages,
   Semgrep, history scanning, dependency and image checks, licence decisions,
   SBOMs, browser authorization, accessibility and passive baseline results.

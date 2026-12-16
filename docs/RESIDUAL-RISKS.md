@@ -24,3 +24,17 @@ Review these risks before any release, after a material incident or change of
 provider, and at least monthly during operation. Track the owner, due date,
 verification result and any accepted exception privately. Keep sensitive
 incident records outside Git. Use the [incident and recovery runbook](OPERATIONS.md).
+
+## Remediation follow-up
+
+The isolated service network uses signed HTTP. A compromised container or
+host with network visibility may still observe plaintext. The application
+gateway and Docker network boundary do not demonstrate independent outbound
+firewall enforcement. Keep the stack on one trusted host and verify network
+policy before hosting. Do not enable private browser streaming as a workaround.
+
+Five ASVS gaps and deployment-specific reviews remain. Legacy malformed
+records may fail stricter decoding. A local scan using an existing database
+may miss new disclosures. APK packages are resolved at build time, so the
+base digest alone does not reproduce a runtime image. Retain release image
+digests and matching SBOMs. Rebuild and scan the exact revision in CI.
