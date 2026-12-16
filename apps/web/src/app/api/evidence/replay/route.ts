@@ -39,7 +39,7 @@ async function proxy(req: Request) {
   }
 }
 
-export const maxDuration = 900;
+export const maxDuration = 300;
 
 type Job = { status: "running" | "done" | "failed"; detail?: string; completed?: number; total?: number };
 type Jobs = { active: string | null; byMarket: Map<string, Job> };

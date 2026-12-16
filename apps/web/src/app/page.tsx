@@ -17,7 +17,7 @@ export default function DashboardPage() {
     <div className="facet-wrap project-home">
       <section className="project-hero" aria-labelledby="page-title">
         <div className="project-hero-copy">
-          <p className="project-eyebrow">Market research workspace</p>
+          <p className="project-eyebrow">{process.env.NEXT_PUBLIC_APP_MODE === "demo" ? "Read-only demo · Market snapshot" : "Market research workspace"}</p>
           <PageTitle id="page-title" className="project-hero-title" primary={<ProjectName />} accent="Dashboard" />
           <p>Track four Binance markets, inspect engine signals, and follow paper trades from plan to outcome.</p>
           <div className="project-actions">
