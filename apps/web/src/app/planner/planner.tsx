@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Verdict } from "@insightaxis/agent";
 import { PositionRisk } from "@/components/dashboard/PositionRisk";
 
@@ -24,11 +24,11 @@ export function Planner() {
   const spot = result && activeMarket("binance", result.symbol)?.marketType === "spot";
   const share = spot && plan && stopDistance > 0 ? (plan.entry + plan.stop) * costRate / stopDistance : null;
 
-  async function analyze(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (request.current) return;
-    // Do not serialize controls into the page URL before hydration.
-    const controls = event.currentTarget.elements;
+  const fields = useRef<HTMLFieldSetElement>(null);
+  async function analyze() {
+    if (request.current || !fields.current) return;
+    // This action sends only the explicit JSON request. No native form submission.
+    const controls = fields.current.elements;
     const market = controls.namedItem("planner-market");
     const timeframe = controls.namedItem("planner-timeframe");
     if (!(market instanceof HTMLSelectElement) || !(timeframe instanceof HTMLSelectElement)) return;
@@ -76,7 +76,7 @@ export function Planner() {
   }
 
   return <>
-    <form method="post" className="evidence-panel planner-fields" onSubmit={analyze} aria-label="Analyze a market">
+    <fieldset ref={fields} className="evidence-panel planner-fields" aria-label="Analyze a market">
       <div className="planner-field">
         <label htmlFor="planner-market">Market</label>
         <select id="planner-market" disabled={busy}>
@@ -89,8 +89,8 @@ export function Planner() {
           {intervals.map(value => <option key={value}>{value}</option>)}
         </select>
       </div>
-      <button type="submit" className="button primary" disabled={busy}>{busy ? "Analyzing…" : "Analyze"}</button>
-    </form>
+      <button type="button" onClick={analyze} className="button primary" disabled={busy}>{busy ? "Analyzing…" : "Analyze"}</button>
+    </fieldset>
     <p role="status">{message}</p>
     {result && <section className="evidence-panel" aria-label="Descriptive engine read">
       <h2>{result.symbol} · {result.timeframe}</h2><p>{result.biasLabel} · {result.confidence} confidence</p>

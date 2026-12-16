@@ -46,7 +46,10 @@ def unchanged_attributes(url, html):
     return (
         bool(expected)
         and actual == expected
-        and any(content and value in content for _, _, content in actual)
+        and any(
+            content and value.casefold() in content.casefold()
+            for _, _, content in actual
+        )
     )
 
 
@@ -62,7 +65,11 @@ def classify(alert, msg):
         or alert.get("method") != "GET"
     ):
         return False
-    if len(status.split()) < 2 or status.split()[1] not in {"200", "404"} or headers.get("Set-Cookie"):
+    if (
+        len(status.split()) < 2
+        or status.split()[1] not in {"200", "404"}
+        or headers.get("Set-Cookie")
+    ):
         return False
     controls = {
         s.strip().lower()

@@ -47,6 +47,8 @@ class Review(unittest.TestCase):
         ref.status = 200
         ref.read.return_value = b'<input value="demo">'
         self.assertTrue(classify(self.alert, self.message))
+        self.alert["url"] = "http://127.0.0.1:3000/trading?market=DEMO"
+        self.assertTrue(classify(self.alert, self.message))
         ref.read.return_value = b'<input value="default">'
         self.assertFalse(classify(self.alert, self.message))
 
