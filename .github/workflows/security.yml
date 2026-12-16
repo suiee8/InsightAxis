@@ -113,6 +113,9 @@ jobs:
           docker compose build
           docker compose --profile cache pull --ignore-buildable
           python3 scripts/security/verify_ingress.py insightaxis-ingress insightaxis-egress
+          python3 scripts/security/test_zap_review.py
+      - name: Private service TLS and egress with isolated credentials
+        run: python3 scripts/security/private_stack.py
       - name: CycloneDX and licence review
         run: |
           mkdir -p reports
@@ -149,6 +152,10 @@ jobs:
           node scripts/e2e/phase8.mjs --accessibility-only
       - name: OWASP ZAP passive baseline on isolated loopback
         if: ${{ !cancelled() }}
-        run: docker run --rm --network host ghcr.io/zaproxy/zaproxy:2.17.1 zap-baseline.py -t http://127.0.0.1:3000 -m 1
+        run: |
+          set -o pipefail
+          docker run --rm --network host -v "$PWD/scripts/security/zap_review.py:/review.py:ro" \
+            ghcr.io/zaproxy/zaproxy:2.17.1 zap-baseline.py -t http://127.0.0.1:3000 -m 1 --hook /review.py 2>&1 |
+            grep -E '^(POLICY-CHECK [0-9-]+ (verified|review) [0-9]+|POLICY-COMPLETE|FAIL-NEW: [0-9]+ )'
       - if: always()
         run: docker compose down

@@ -27,7 +27,11 @@ export function Planner() {
   async function analyze(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (request.current) return;
-    const form = new FormData(event.currentTarget);
+    // Do not serialize controls into the page URL before hydration.
+    const controls = event.currentTarget.elements;
+    const market = controls.namedItem("planner-market");
+    const timeframe = controls.namedItem("planner-timeframe");
+    if (!(market instanceof HTMLSelectElement) || !(timeframe instanceof HTMLSelectElement)) return;
     const controller = new AbortController();
     request.current = controller;
     setBusy(true);
@@ -36,7 +40,7 @@ export function Planner() {
     setMessage("Reading the selected market…");
     try {
       const response = await fetch("/api/analyze", { method: "POST", headers: { "content-type": "application/json" },
-        signal: controller.signal, body: JSON.stringify({ venue: "binance", symbol: form.get("market"), timeframe: form.get("timeframe") }) });
+        signal: controller.signal, body: JSON.stringify({ venue: "binance", symbol: market.value, timeframe: timeframe.value }) });
       const body = await response.json();
       if (!response.ok) {
         setMessage(typeof body.detail === "string" ? body.detail : "Analysis is temporarily unavailable.");
@@ -72,16 +76,16 @@ export function Planner() {
   }
 
   return <>
-    <form className="evidence-panel planner-fields" onSubmit={analyze} aria-label="Analyze a market">
+    <form method="post" className="evidence-panel planner-fields" onSubmit={analyze} aria-label="Analyze a market">
       <div className="planner-field">
         <label htmlFor="planner-market">Market</label>
-        <select id="planner-market" name="market" disabled={busy}>
+        <select id="planner-market" disabled={busy}>
           {ACTIVE_MARKETS.map(market => <option key={market.id} value={market.symbol}>{market.name} · {marketTypeLabel(market)}</option>)}
         </select>
       </div>
       <div className="planner-field">
         <label htmlFor="planner-timeframe">Timeframe</label>
-        <select id="planner-timeframe" name="timeframe" defaultValue="4h" disabled={busy}>
+        <select id="planner-timeframe" defaultValue="4h" disabled={busy}>
           {intervals.map(value => <option key={value}>{value}</option>)}
         </select>
       </div>

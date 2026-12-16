@@ -45,13 +45,20 @@ def certs():
         "/CN=Disposable CA",
         "-addext",
         "basicConstraints=critical,CA:TRUE",
+        "-addext",
+        "keyUsage=critical,keyCertSign,cRLSign",
+        "-addext",
+        "subjectKeyIdentifier=hash",
     )
     for host in ("api", "web", "egress", "ingress", "localhost"):
         csr = folder / "identity.csr"
         purpose = "clientAuth" if host == "ingress" else "serverAuth"
         config = folder / "extensions"
         config.write_text(
-            f"subjectAltName=DNS:{host}\nextendedKeyUsage={purpose}\n", encoding="ascii"
+            f"subjectAltName=DNS:{host}\nextendedKeyUsage={purpose}\n"
+            "basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\n"
+            "subjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid:always\n",
+            encoding="ascii",
         )
         run(
             openssl,
