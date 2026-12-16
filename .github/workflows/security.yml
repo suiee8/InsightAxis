@@ -145,6 +145,7 @@ jobs:
           curl -fsS --retry 15 --retry-connrefused http://127.0.0.1:3000/health >/dev/null
           npm ci --ignore-scripts --no-audit
           node node_modules/playwright-core/cli.js install --with-deps chromium
+          node scripts/security/response-policy.mjs
           node scripts/e2e/phase8.mjs --accessibility-only
       - name: OWASP ZAP passive baseline on isolated loopback
         if: ${{ !cancelled() }}
