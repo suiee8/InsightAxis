@@ -25,8 +25,11 @@ it("checks both sides, net costs, uncertainty, fallback and custom limits",()=>{
     const d=p.side==="long"?2:-2;
     expect(p.stop).toBe(100-d);
     expect(p.targets).toEqual([100+2*d,100+3*d,100+4*d]);
-    expect(p.estimate?.net).toBeCloseTo(-.0012*(p.stop+100)/2);
-    expect(p.breakeven).toBeCloseTo((1+p.costShare)/3);
+    const atStop=.0012*(100+p.stop)/2;
+    const atTarget=.0012*(100+p.targets[0]!)/2;
+    expect(p.estimate?.net).toBeCloseTo(-(2*atStop+atTarget)/3,10);
+    expect(p.breakeven).toBeCloseTo((1+atStop)/(3+atStop-atTarget),10);
+    expect(estimate({...cell,p:p.breakeven!},2,atStop,atTarget).net).toBeCloseTo(0,10);
     expect(p.estimate?.bound[0]).toBeLessThan(0);
   }
   expect(estimate({...cell,carry:-.012},2,.1).net).toBeCloseTo(-.112);
@@ -42,4 +45,17 @@ it("blocks stale, closed, unknown and thin markets",()=>{
   expect(checks("XAG","4h",now,now,14400000,market,null,defaults)).toContain("UNKNOWN_MARKET");
   expect(checks("XAG","4h",now,now,14400000,market,true,defaults)).toContain("CLOSED");
   expect(checks("BTC","1h",now,now,3600000,{...market,quoteAt:now-60001},null,defaults)).toContain("STALE");
+});
+it("rounds up to the first legal tick for the fee at each side's actual stop",()=>{
+  const result=buildPlans(bars.slice(0,2),.6,defaults,market,dev,0,JSON.stringify);
+  expect(result.plans).toHaveLength(2);
+  for(const p of result.plans){
+    const sign=p.side==="long"?1:-1;
+    const distance=Math.abs(p.entry-p.stop);
+    expect(distance).toBeCloseTo(sign===1?1.59:1.62);
+    expect(p.costShare).toBeLessThanOrEqual(defaults.maxCost/100);
+    const closer=p.stop+sign*market.tick;
+    expect(.0012*(p.entry+closer)/Math.abs(p.entry-closer)).toBeGreaterThan(defaults.maxCost/100);
+    expect(p.codes).not.toContain("COST");
+  }
 });

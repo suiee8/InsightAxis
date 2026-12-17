@@ -151,6 +151,51 @@ def model(db, scope, key):
     return m
 
 
+def loss_context(similar):
+    """Count resolved reference outcomes, including winners in the denominator."""
+    arms = [r["original"] for r in similar]
+    losses = [a for a in arms if a["net_r"] < 0]
+    return {
+        "n": len(arms),
+        "cost_losses": sum(a.get("gross_r", -1) >= 0 for a in losses),
+        "recovered_stops": sum(bool(a.get("recovered")) for a in losses if a["exit"] == "sl"),
+        "expired_losses": sum(a["exit"] == "expired" for a in losses),
+    }
+
+
+def comparable_outcomes(db, scope, symbol, data, cutoff, span):
+    """Walk backwards by whole horizons so bursts cannot crowd out older history."""
+    before = cutoff
+    similar = []
+    while len(similar) < 60:
+        # Use the indexed start to jump past every overlapping capture. Match the
+        # setup before reserving a slot, without selecting on profit or loss.
+        rows = db.execute(
+            """SELECT * FROM adaptive_log WHERE scope=? AND symbol=? AND result IS NOT NULL
+            AND settled<=? AND end<=? AND start<=?
+            ORDER BY start DESC, (stream='paper') DESC, id""",
+            (scope, symbol, cutoff, before, before - 48 * span),
+        )
+        for row in rows:
+            if row["end"] > before:
+                continue
+            prior = unpack(row)
+            d = prior["data"]
+            if (
+                d["trend"] != data["trend"]
+                or d["champion"]["side"] != data["champion"]["side"]
+                or d["context"].get("setup") != data["context"].get("setup")
+            ):
+                continue
+            before = row["start"]
+            if comparable(prior):
+                similar.append(prior["results"])
+            break
+        else:
+            return similar
+    return similar
+
+
 def record(db, engine, tf, symbol, data, now, stream="paper", original=None):
     scope = f"{engine}/{tf}"
     key = json_sha256([scope, symbol, data["as_of"], stream])
@@ -187,19 +232,10 @@ def record(db, engine, tf, symbol, data, now, stream="paper", original=None):
     paused = disabled(db)
     similar = []
     if plans and stream != "history":
-        matches = db.execute(
-            """SELECT * FROM adaptive_log WHERE scope=? AND symbol=? AND result IS NOT NULL
-            AND settled<=? AND end<=? ORDER BY start DESC LIMIT 500""",
-            (scope, symbol, now, now),
-        )
-        similar = [
-            r["results"]
-            for r in independent(unpack(x) for x in matches)
-            if r["data"]["trend"] == data["trend"]
-            and r["data"]["champion"]["side"] == data["champion"]["side"]
-            and r["data"]["context"].get("setup") == data["context"].get("setup")
-        ]
+        cutoff = min(now, data["as_of"] + span)
+        similar = comparable_outcomes(db, scope, symbol, data, cutoff, span)
     data["similar"] = len(similar)
+    data["loss_context"] = loss_context(similar)
     if similar:
         data["prior_loss"] = sum(x["original"]["net_r"] < 0 for x in similar) / len(similar)
         opposite = [
@@ -236,7 +272,7 @@ def record(db, engine, tf, symbol, data, now, stream="paper", original=None):
                 decision["reason"] = (
                     f"Original loss estimate exceeds {m.get('reject', 0.3):.0%}."
                     if decision["originalLoss"] > m.get("reject", 0.3)
-                    else "No permitted levels meet both loss and expected return limits."
+                    else "No plan passed the risk, cost and expected return checks."
                 )
         chosen = decision["choice"]
         entry[role] = decision | {"version": mid, "plan": plans.get(chosen), "id": key}
@@ -411,8 +447,26 @@ async def settle(studies, history, now):
         with studies.connect() as db:
             db.execute(
                 "UPDATE adaptive_log SET result=?,settled=?,retry=? WHERE id=? AND settled IS NULL",
-                (record_json.dumps(results) if results else None, now if results else None, now + 900000, r["id"]),
+                (
+                    record_json.dumps(results) if results else None,
+                    now if results else None,
+                    now + 900000,
+                    r["id"],
+                ),
             )
+
+
+def comparable(r):
+    arms = r["results"]
+    return (
+        arms
+        and arms["original"]["acted"]
+        and r["data"].get("inputs_hashes")
+        and r["data"]["volatility"] is not None
+        and all(
+            not a.get("ambiguous") and a["funding_r"] is not None for k, a in arms.items() if k != "opposite"
+        )
+    )
 
 
 def independent(rows):
@@ -422,18 +476,7 @@ def independent(rows):
         if r["start"] < boundary.get(symbol, 0):
             continue
         boundary[symbol] = r["end"]
-        arms = r["results"]
-        if (
-            arms
-            and arms["original"]["acted"]
-            and r["data"].get("inputs_hashes")
-            and r["data"]["volatility"] is not None
-            and all(
-                not a.get("ambiguous") and a["funding_r"] is not None
-                for k, a in arms.items()
-                if k != "opposite"
-            )
-        ):
+        if comparable(r):
             yield r
 
 
@@ -441,7 +484,11 @@ def qualify(rows, m):
     predictions = [decide(r["data"], r["plans"], m) for r in rows]
     results = [r["results"][p["choice"]] for r, p in zip(rows, predictions, strict=True)]
     taken = [x for x in results if x["acted"]]
-    if len(taken) < 5 or sum(x["stress_r"] for x in taken) <= 0:
+    # Compare over all opportunities, including zero returns on skipped signals.
+    if len(taken) < 5 or any(
+        sum(x[key] for x in taken) <= max(0, sum(r["results"]["original"][key] for r in rows))
+        for key in ("net_r", "stress_r")
+    ):
         return None
     loss = sum(x["net_r"] < 0 for x in taken) / len(taken)
     if loss >= sum(r["results"]["original"]["net_r"] < 0 for r in rows) / len(rows):
@@ -454,8 +501,11 @@ def fit(rows, scope, now, settings=None):
     if len(training) < 30 or len(calibration) < 60 or len(validation) < 30:
         return []
     candidates = []
-    for tree in [False, True] if len(training) >= 500 else [False]:
-        m = train(training, calibration, tree)
+    variants = [(False, False), (False, True)]
+    if len(training) >= 500:
+        variants.append((True, False))
+    for tree, loss_aware in variants:
+        m = train(training, calibration, tree, loss_context=loss_aware)
         if m is None:
             continue
         options = []
@@ -474,7 +524,8 @@ def fit(rows, scope, now, settings=None):
             samples=len(training),
             training_hash=json_sha256([r["id"] for r in rows]),
         )
-        candidates.append((qualify(validation, m), m))
+        # Keep the trial in the multiple-testing count even if calibration failed.
+        candidates.append((qualify(validation, m) if options else None, m))
     return candidates
 
 
@@ -642,6 +693,10 @@ def tags(r):
     if (d["volatility"] or 0) >= 0.8:
         labels.append("high volatility")
     if a["net_r"] < 0:
+        if a.get("gross_r", -1) >= 0 and a.get("funding_r") is not None:
+            labels.append("fees or funding erased gross gain")
+        if a.get("cost_r", 0) >= 1:
+            labels.append("execution cost reached the full stop distance")
         if r["results"].get("opposite", CASH)["net_r"] > 0:
             labels.append("opposite profitable")
         if a.get("exit") == "sl" and "break" in str(c.get("setup")).lower():
@@ -657,34 +712,102 @@ def metrics(rows):
     def summary(arms):
         trades = [a for a in arms if a["acted"]]
         n = len(trades)
+        detailed = [
+            a
+            for a in trades
+            if all(a.get(k) is not None for k in ("gross_r", "cost_r", "funding_r"))
+            and not a.get("ambiguous")
+        ]
         return {
             "n": n,
             "loss": sum(a["net_r"] < 0 for a in trades) / n if n else None,
             "win": sum(a["net_r"] > 0 for a in trades) / n if n else None,
             "net": sum(a["net_r"] for a in trades),
+            "costs": {
+                "n": len(detailed),
+                "gross": sum(a["gross_r"] for a in detailed),
+                "execution": sum(a["cost_r"] for a in detailed),
+                "funding": sum(a["funding_r"] for a in detailed),
+                "erased": sum(a["gross_r"] >= 0 > a["net_r"] for a in detailed),
+                "losingTargets": sum(a.get("exit") == "tp" and a["net_r"] < 0 for a in detailed),
+                "overRisk": sum(a["cost_r"] >= 1 for a in detailed),
+                "maxCost": max((a["cost_r"] for a in detailed), default=None),
+            },
         }
 
     skipped = [r["results"]["original"]["net_r"] for r in rows if r["active"]["choice"] == "skip"]
     return {
         "original": summary([r["results"]["original"] for r in rows]),
         "adaptive": summary([r["results"][r["active"]["choice"]] for r in rows]),
+        "sameDecisions": bool(rows) and all(r["active"]["choice"] == "original" for r in rows),
         "avoided": sum(x < 0 for x in skipped),
         "missed": sum(x > 0 for x in skipped),
     }
 
 
+def stream_metrics(valid, counts):
+    """Keep imported paths, on-time paper observations and dashboard captures separate."""
+    streams = {}
+    for stream in ("paper", "history", "live"):
+        group = [r for r in valid if r["stream"] == stream]
+        by_market = defaultdict(list)
+        for row in group:
+            by_market[row["symbol"]].append(row)
+        attempts, settled = counts.get(stream, (0, 0))
+        streams[stream] = {
+            "count": attempts,
+            "completed": settled,
+            "excluded": settled - len(group),
+            "metrics": metrics(group),
+            "markets": {symbol: metrics(data) for symbol, data in sorted(by_market.items())},
+        }
+    return streams
+
+
+def paper_windows(rows):
+    """Select forward windows across timeframes per symbol, before checking the outcome."""
+    paper = list(independent(r for r in rows if r["stream"] == "paper"))
+
+    def totals(arms):
+        trades = [a for a in arms if a["acted"]]
+        return {
+            "fills": len(trades),
+            "net": sum(a["net_r"] for a in trades),
+            "stress": (
+                sum(a["stress_r"] for a in trades)
+                if all(a.get("stress_r") is not None for a in trades)
+                else None
+            ),
+        }
+
+    return {
+        "count": len(paper),
+        "original": totals(r["results"]["original"] for r in paper),
+        "adaptive": totals(r["results"][r["active"]["choice"]] for r in paper),
+        "sameDecisions": all(r["active"]["choice"] == "original" for r in paper),
+    }
+
+
 def report(studies, offset=0):
     with studies.connect() as db:
-        states = {scope: record_json.loads(blob) for scope, blob in db.execute("SELECT * FROM adaptive_state")}
+        # Counts and outcomes must describe the same instant even while a worker settles a trade.
+        db.execute("BEGIN")
+        states = {
+            scope: record_json.loads(blob) for scope, blob in db.execute("SELECT * FROM adaptive_state")
+        }
         events = [
             dict(at=at, scope=scope, action=action, details=record_json.loads(blob))
             for at, scope, action, blob in db.execute(
                 "SELECT * FROM adaptive_events ORDER BY rowid DESC LIMIT 30"
             )
         ]
-        count, completed = db.execute(
-            "SELECT count(*),count(result) FROM adaptive_log WHERE result IS NOT NULL OR settled IS NULL"
-        ).fetchone()
+        counts = {
+            stream: (n, done)
+            for stream, n, done in db.execute(
+                """SELECT stream, count(*), count(result) FROM adaptive_log
+                   WHERE result IS NOT NULL OR settled IS NULL GROUP BY stream"""
+            )
+        }
         rows = [
             unpack(r)
             for r in db.execute("SELECT * FROM adaptive_log WHERE result IS NOT NULL ORDER BY start,id")
@@ -698,6 +821,8 @@ def report(studies, offset=0):
             continue
         groups[r["symbol"] + " " + r["tf"] + " " + tags(r)[0]].append(r)
     valid = [r for g in groups.values() for r in g]
+    streams = stream_metrics(valid, counts)
+    streams["paper"]["windows"] = paper_windows(rows)
     months = defaultdict(list)
     for r in valid:
         months[time.strftime("%Y-%m", time.gmtime(r["start"] / 1000))].append(r)
@@ -709,15 +834,17 @@ def report(studies, offset=0):
                 "tags": tags(r),
                 "basis": ((r["original"] or {}).get("plan") or {}).get("basis", []),
                 "confidence": r["data"]["confidence"],
+                "lossContext": r["data"].get("loss_context"),
             }
         )
     return dict(
         paused=paused,
-        count=count,
-        completed=completed,
+        count=sum(n for n, _ in counts.values()),
+        completed=sum(done for _, done in counts.values()),
         states=states,
         events=events,
         metrics=metrics(valid),
+        streams=streams,
         groups={k: metrics(g) for k, g in groups.items()},
         months={k: metrics(g) for k, g in months.items()},
         reviews=reviews,

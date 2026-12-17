@@ -4,11 +4,12 @@ import json
 import math
 import sqlite3
 import subprocess
+import tempfile
 from pathlib import Path
 
 import numpy as np
-from insightaxis_api import record_json
 import talib
+from insightaxis_api import record_json
 from insightaxis_api.ledger.store import LedgerStore
 from insightaxis_api.store import Bars
 from insightaxis_api.timeframes import Timeframe
@@ -26,6 +27,7 @@ from phase25_data import (
     epoch_ms,
     fingerprint,
 )
+from phase25_runtime import registered_code, registered_family
 from price_replay import TICKS, priced
 from stop_replay import digest, sigma, volatility_plan
 
@@ -74,15 +76,26 @@ def prior():
 
 def build():
     ROOT.mkdir(exist_ok=True, parents=True)
-    subprocess.run(
-        [
-            "node",
-            "--input-type=module",
-            "-e",
-            "import {rolldown} from 'rolldown';const b=await rolldown({input:'scripts/research/phase25_engine.ts',platform:'node'});await b.write({file:'data/quant-research/phase25/engine.mjs',format:'esm'});await b.close()",
-        ],
-        check=True,
-    )
+    # A local rebuild must never overwrite the recorder with unregistered bytes.
+    expected = registered_family()["code"]["engine.mjs"]
+    with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+        output = Path(tmp) / "engine.mjs"
+        subprocess.run(
+            [
+                "node",
+                "--input-type=module",
+                "-e",
+                "import {rolldown} from 'rolldown';const b=await rolldown({input:'scripts/research/phase25_engine.ts',platform:'node'});await b.write({file:process.argv[1],format:'esm'});await b.close()",
+                str(output),
+            ],
+            check=True,
+        )
+        if digest(output.read_bytes()) != expected:
+            raise ValueError("Unregistered Phase 25 bundle")
+        if not ENGINE.exists():
+            output.replace(ENGINE)
+    if digest(ENGINE.read_bytes()) != expected:
+        raise ValueError("Engine drift")
     parent = json.loads(LEGACY.read_bytes())["family"]
     if (
         subprocess.check_output(["node", str(ENGINE)], text=True).strip()
@@ -104,23 +117,14 @@ def family_for(parent, inputs):
             ENGINE,
         ]
     }
-    for name, expected in parent["code"].items():
-        paths = [
-            Path(__file__).with_name(name),
-            Path("apps/api/src/insightaxis_api/ledger") / name,
-            Path("docs") / name,
-            Path("apps/api") / name,
-            Path(name),
-        ]
-        if not any(p.is_file() and digest(p.read_bytes()) == expected for p in paths):
-            raise ValueError("Parent drift " + name)
+    registration = registered_code(parent, code)
     return {
         "parent": fingerprint(parent),
         "prior": 229,
         "prior_ids": prior(),
         "cap": 261,
         "holm_slots": parent["holm_slots"] + 64,
-        "code": code,
+        "code": registration,
         "inputs": inputs,
         "window": [D0, D1],
         "warmup": 1000,

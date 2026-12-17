@@ -34,6 +34,24 @@ Funding records numbered 126 each for BTC and ETH and 252 each for gold and silv
 
 ## Operating the collector
 
+### Recorder repair on 17 December 2026
+
+The security update that replaced orjson changed five Python files used by the recorder. The Python and JavaScript lockfiles also changed. The prior identity check stopped at the first changed parent file. The 418 consecutive failed attempts occurred before scoring began. No trading decision was due.
+
+The [runtime checker](../scripts/research/phase25_runtime.py) distinguishes the registered experiment from its current dependencies. It checks the exact original report and parent, requires the reviewed files, serializer, locked dependencies and numerical package versions, and verifies unchanged files including the engine bundle. The scheduler pins the checker and records its digest alongside the daily receipt. Unexpected changes still stop collection. Rebuilding now checks the bundle before installation. Do not update digests to silence a mismatch.
+
+The [offline check](../scripts/research/phase25_verify.py) reproduced all 5,680 saved comparison rows byte for byte and all 32 trial results, without new downloads or writes to the journal. The existing scheduled task collected the four missing 16 December symbol-days and completed the subsequent verification at 07:02 UTC on 17 December. The health check then found 16 complete symbol-days, zero blocked trials and zero missed decisions. First eligible capture is 21 December at 00:03 UTC. A separate test using fresh data in a temporary folder did not enter the journal.
+
+Run these checks from the repository root to reproduce the offline validation and read the live health report.
+
+```powershell
+apps/api/.venv/Scripts/python.exe scripts/research/phase25_verify.py
+apps/api/.venv/Scripts/python.exe scripts/research/forward_health.py
+apps/api/.venv/Scripts/python.exe -m pytest -q scripts/research/test_phase25.py scripts/research/test_phase25_runtime.py
+```
+
+### Collection schedule
+
 The Windows task **InsightAxis Phase 25 Evidence** runs as the current interactive account, with a one-minute trigger, no overlapping instances and a 15-minute execution limit. Before the first forward window it skips work after completing the daily update. The account must be logged in and the machine awake with network access. Missed entries are never reconstructed. Each run can stage one missing complete symbol-day. Receipt conflicts block affected comparisons. Recovery requires preserving prior receipts and trial identities.
 
 The first scoring windows start no earlier than December 21, 2026 UTC. Each trial freezes a warm-up anchor, embargo and three consecutive scoring blocks of the greater of 120 days and 36 complete 49-bar windows rounded up to whole days. First and last boundaries appear in the evidence table. Forward decisions are timestamped before the next open. Settlement waits for maturity and complete funding-day boundaries. No interim significance tests or automatic promotion are performed. A missing classifier keeps the policy disabled even if a diagnostic comparison eventually passes.

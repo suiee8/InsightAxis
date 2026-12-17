@@ -4,6 +4,7 @@ import numpy as np
 
 from ..market_scope import MARKETS
 from .learning_calibration import DAY_MS, EMBARGO_MS, fit_logistic, sigmoid
+from .risk import FEE_BPS, SLIPPAGE_BPS
 from .shadow_policy import STUDY, deflated_sharpe
 from .temporal_risk import BLOCK_DAYS, BOOTSTRAP_SEED
 
@@ -11,13 +12,29 @@ SYMBOLS = [m["symbol"] for m in MARKETS]
 BASE = "original"
 
 
-def features(d, p):
+def target_cost_share(plan):
+    entry, target = plan["entry"], plan["target1"]
+    friction = (FEE_BPS + SLIPPAGE_BPS) / 10000 * (entry + target)
+    return friction / max(1e-12, abs(target - entry))
+
+
+def eligible_structure(plan, atr):
+    """A candidate may veto expensive or poorly spaced entries, never change side."""
+    if not atr or atr <= 0:
+        return False
+    sign = 1 if plan["side"] == "long" else -1
+    risk = sign * (plan["entry"] - plan["stop"])
+    room = sign * (plan["target1"] - plan["entry"])
+    return bool(0.5 * atr <= risk <= 5 * atr and room >= risk and target_cost_share(plan) <= 1 / 3)
+
+
+def features(d, p, *, loss_context=False):
     a = d["champion"]
     s = 1 if a["side"] == "long" else -1
     c = d["context"]
     vol = d["volatility"] or 0
     trend = s * d["trend"]
-    return [
+    values = [
         d["confidence"],
         d.get("prior_loss", 0.5) if d.get("similar", 0) >= 30 else 0.5,
         d.get("opposite_success", 0.5),
@@ -38,14 +55,31 @@ def features(d, p):
         *[int(d["symbol"] == symbol) for symbol in SYMBOLS],
         *[int(d["as_of"] % DAY_MS // (DAY_MS // 3) == i) for i in range(3)],
     ]
+    if loss_context:
+        # The snapshot is frozen at capture. Never derive features from this plan's outcome.
+        history = d.get("loss_context") or {}
+        n = history.get("n", 0)
+        values.extend(
+            [
+                min(5.0, target_cost_share(p)),
+                int(n >= 30),
+                history.get("cost_losses", 0) / n if n >= 30 else 0.0,
+                history.get("recovered_stops", 0) / n if n >= 30 else 0.0,
+                history.get("expired_losses", 0) / n if n >= 30 else 0.0,
+            ]
+        )
+    return values
 
 
-def examples(rows):
+def examples(rows, *, loss_context=False):
     for r in rows:
         for k, p in r["plans"].items():
             arm = r["results"][k]
             if k != "opposite" and arm["acted"] and not arm.get("ambiguous") and arm["funding_r"] is not None:
-                yield features(r["data"], p), [int(arm["net_r"] < 0), int(arm["exit"] == "tp"), arm["net_r"]]
+                yield (
+                    features(r["data"], p, loss_context=loss_context),
+                    [int(arm["net_r"] < 0), int(arm["exit"] == "tp"), arm["net_r"]],
+                )
 
 
 def folds(rows):
@@ -84,8 +118,14 @@ def boost(x, y):
     return trees
 
 
-def raw(model, x):
+def normalize(model, x):
     z = (np.asarray(x) - model["mean"]) / model["scale"]
+    # A previously constant history count can change after the 30th observation.
+    return np.clip(z, -5, 5) if model.get("loss_context") else z
+
+
+def raw(model, x):
+    z = normalize(model, x)
     if "trees" in model:
         return np.column_stack(
             [
@@ -96,13 +136,15 @@ def raw(model, x):
     return np.column_stack((np.ones(len(z)), z)) @ np.asarray(model["weights"]).T
 
 
-def train(training, calibration, tree=False):
-    x, y = map(np.asarray, zip(*examples(training), strict=True))
-    cx, cy = map(np.asarray, zip(*examples(calibration), strict=True))
+def train(training, calibration, tree=False, *, loss_context=False):
+    x, y = map(np.asarray, zip(*examples(training, loss_context=loss_context), strict=True))
+    cx, cy = map(np.asarray, zip(*examples(calibration, loss_context=loss_context), strict=True))
     if any(len(set(col)) < 2 for col in [y[:, 0], cy[:, 0], y[:, 1], cy[:, 1]]):
         return None
     m = {"mean": x.mean(0).tolist(), "scale": np.maximum(x.std(0), 1e-6).tolist(), "threshold": 0.2}
-    z = (x - m["mean"]) / m["scale"]
+    if loss_context:
+        m["loss_context"] = True
+    z = normalize(m, x)
     if tree:
         m["trees"] = [boost(z, col) for col in y.T]
     else:
@@ -119,14 +161,18 @@ def decide(d, plans, m):
         return {"choice": "original", "action": "unvalidated"}
     names = [k for k in plans if k != "opposite"]
     scores = {}
-    for k, v in zip(names, raw(m, [features(d, plans[k]) for k in names]), strict=True):
+    vectors = [features(d, plans[k], loss_context=m.get("loss_context", False)) for k in names]
+    for k, v in zip(names, raw(m, vectors), strict=True):
         loss, target = [float(sigmoid(a + b * v[i])) for i, (a, b) in enumerate(m["cal"])]
         scores[k] = {"loss": loss, "target": target, "expected": float(v[2])}
     base = scores["original"]["loss"]
     allowed = [
         k
         for k, q in scores.items()
-        if base <= m.get("reject", 0.3) and q["loss"] < m["threshold"] and q["expected"] > 0
+        if base <= m.get("reject", 0.3)
+        and q["loss"] < m["threshold"]
+        and q["expected"] > 0
+        and (not m.get("loss_context") or eligible_structure(plans[k], d["context"].get("atr")))
     ]
     key = min(allowed, key=lambda k: (scores[k]["loss"], -scores[k]["expected"]), default="skip")
     return {
@@ -134,6 +180,20 @@ def decide(d, plans, m):
         "action": {"skip": "rejected", "original": "accepted"}.get(key, "adjusted"),
         "originalLoss": base,
         **scores.get(key, scores["original"]),
+    }
+
+
+def market_performance(indices, returns, stress):
+    """Compare the same chronological opportunities, counting a skipped trade as cash."""
+    middle = len(indices) // 2
+    halves = (indices[:middle], indices[middle:])
+    return {
+        "active_net_r": float(returns[0, indices].sum()),
+        "candidate_net_r": float(returns[1, indices].sum()),
+        "active_stress_r": float(stress[0, indices].sum()),
+        "candidate_stress_r": float(stress[1, indices].sum()),
+        "half_net_r": [float(returns[1, part].sum()) for part in halves],
+        "half_stress_r": [float(stress[1, part].sum()) for part in halves],
     }
 
 
@@ -182,19 +242,33 @@ def compare(rows, trials):
     ]
     dsr = deflated_sharpe(returns[1], list(returns), max(2, trials))
     coverage = {}
+    markets = {}
     participation = []
     for symbol in SYMBOLS:
         idx = [i for i, r in enumerate(rows) if r["symbol"] == symbol]
+        idx.sort(key=lambda i: rows[i]["start"])
+        markets[symbol] = market_performance(idx, returns, stress)
         participation.append(sum(b[i]["acted"] for i in idx))
         coverage[symbol] = (
             sum(b[i]["acted"] for i in idx) >= 30 and sum(b[i]["net_r"] - a[i]["net_r"] for i in idx) > 0
         )
     report["market_counts"] = dict(zip(SYMBOLS, participation, strict=True))
+    report["market_returns"] = markets
     if min(participation) < STUDY["promotion"]["minimum_each_market"]:
         return report
     gates = {
         "lower_loss": bool(high < 0),
-        "profit": bool(returns[1].mean() > 0 and stress[1].mean() > max(0, stress[0].mean())),
+        "profit": bool(
+            returns[1].mean() > max(0, returns[0].mean()) and stress[1].mean() > max(0, stress[0].mean())
+        ),
+        "each_market_profitable": all(
+            m["candidate_net_r"] > max(0, m["active_net_r"])
+            and m["candidate_stress_r"] > max(0, m["active_stress_r"])
+            for m in markets.values()
+        ),
+        "both_halves_profitable": all(
+            min(*m["half_net_r"], *m["half_stress_r"]) > 0 for m in markets.values()
+        ),
         "drawdown": dd(returns[1]) <= dd(returns[0]),
         "calibration": bool(
             abs(np.mean(errors)) <= 0.05

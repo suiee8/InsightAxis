@@ -1,0 +1,1459 @@
+{
+  "audit": {
+    "BTCUSDT-1h": {},
+    "BTCUSDT-4h": {
+      "breakout": {
+        "gaps": 5,
+        "adverse_gap_pct": 8.808623469960942,
+        "intervals": [
+          {
+            "block_days": 7,
+            "n": 270,
+            "net_95_pct": [
+              2.6136770286915754,
+              21.323868251775167
+            ],
+            "paired_95_pp": [
+              13.277014814813588,
+              37.76374154384777
+            ]
+          },
+          {
+            "block_days": 28,
+            "n": 68,
+            "net_95_pct": [
+              2.4013596751434942,
+              20.73641306398829
+            ],
+            "paired_95_pp": [
+              13.669794671556351,
+              37.399749987479034
+            ]
+          },
+          {
+            "block_days": 90,
+            "n": 21,
+            "net_95_pct": [
+              2.5851308308870573,
+              20.67686575592524
+            ],
+            "paired_95_pp": [
+              11.180414404370643,
+              38.22816189649853
+            ]
+          }
+        ]
+      }
+    },
+    "ETHUSDT-1h": {},
+    "ETHUSDT-4h": {},
+    "XAUUSD-15m": {},
+    "XAUUSD-1h": {},
+    "XAUUSD-4h": {},
+    "XAGUSD-15m": {},
+    "XAGUSD-1h": {},
+    "XAGUSD-4h": {},
+    "year_cases": 704,
+    "positions": 54497
+  },
+  "verified_training_panels": 156,
+  "swing_audit": {
+    "cases": 128,
+    "positions": 2619
+  },
+  "controls": {
+    "BTCUSDT": {
+      "timing": {
+        "draws": 5000,
+        "net_2_5_50_97_5_pct": [
+          -1.7610392381384485,
+          3.501691446377586,
+          10.52011419991353
+        ],
+        "at_least_as_high": 103,
+        "median_trades": 114.0
+      },
+      "exposure": {
+        "fraction_pct": 1.1850518808168244,
+        "minute_marked_drawdown_pct": 1.8918185013274136,
+        "passive_net_pct": 1069.4918137638663,
+        "passive_daily_drawdown_pct": 76.62925085545055,
+        "fractional_daily_net_pct": 4.227867241512762,
+        "fractional_daily_drawdown_pct": 1.454501780612505
+      },
+      "same_decision_clock": {
+        "decisions": 8593,
+        "engine": {
+          "trades": 538,
+          "net_pct": -15.012168385886692,
+          "stress_pct": -30.885406708585595,
+          "gross_pct": 4.496369951704993,
+          "max_closed_drawdown_pct": 19.378563548519356,
+          "net_win_pct": 39.405204460966544,
+          "profit_factor": 0.802642313459279,
+          "without_best_three_pct": -17.791334522184354,
+          "friction_pct": 18.72339059222081,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 21.672552664188352,
+          "ambiguous": 0,
+          "gaps": 6,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            -0.46509687674120004,
+            -5.9122144001812815,
+            -6.25781846348874,
+            -0.26891683829212143,
+            -4.019039175854012,
+            1.1340544207236292
+          ]
+        },
+        "breakout": {
+          "trades": 113,
+          "net_pct": 8.298120748874481,
+          "stress_pct": 6.2150410269753875,
+          "gross_pct": 10.42162597431533,
+          "max_closed_drawdown_pct": 1.5186171912314306,
+          "net_win_pct": 47.78761061946903,
+          "profit_factor": 1.6344121292118208,
+          "without_best_three_pct": 6.435535159774619,
+          "friction_pct": 2.0360738653250747,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 71.56769911504425,
+          "ambiguous": 0,
+          "gaps": 4,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            2.49233892094316,
+            0.5381454314814071,
+            0.7074419584846225,
+            1.5326639679808407,
+            2.758716398333827,
+            0.025937422716726388
+          ]
+        }
+      }
+    },
+    "ETHUSDT": {
+      "timing": {
+        "draws": 5000,
+        "net_2_5_50_97_5_pct": [
+          -2.853732437234756,
+          2.5144222766074864,
+          9.377575239540091
+        ],
+        "at_least_as_high": 384,
+        "median_trades": 110.0
+      },
+      "exposure": {
+        "fraction_pct": 0.964693090146986,
+        "minute_marked_drawdown_pct": 1.5807993213413751,
+        "passive_net_pct": 1628.2643392190753,
+        "passive_daily_drawdown_pct": 79.30274252388737,
+        "fractional_daily_net_pct": 4.560773919316774,
+        "fractional_daily_drawdown_pct": 1.3122005600932907
+      },
+      "same_decision_clock": {
+        "decisions": 8377,
+        "engine": {
+          "trades": 550,
+          "net_pct": -18.964704093482,
+          "stress_pct": -32.355212975921,
+          "gross_pct": -2.9306559533273657,
+          "max_closed_drawdown_pct": 21.616049486764787,
+          "net_win_pct": 37.45454545454546,
+          "profit_factor": 0.7575497332134052,
+          "without_best_three_pct": -21.34324093363692,
+          "friction_pct": 16.484353813859855,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 18.104484848484848,
+          "ambiguous": 0,
+          "gaps": 8,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            1.2606041675612856,
+            -3.59787751023275,
+            -5.4965437444892356,
+            -6.6316207545876305,
+            -5.53070943033791,
+            -0.41155621153260435
+          ]
+        },
+        "breakout": {
+          "trades": 102,
+          "net_pct": 7.378388606788144,
+          "stress_pct": 5.948112717526333,
+          "gross_pct": 8.82775462718417,
+          "max_closed_drawdown_pct": 1.8677443946337746,
+          "net_win_pct": 49.01960784313725,
+          "profit_factor": 1.6737918353402894,
+          "without_best_three_pct": 5.494646282712856,
+          "friction_pct": 1.4171203478484686,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 79.63251633986928,
+          "ambiguous": 0,
+          "gaps": 6,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            4.709084142551312,
+            0.3166028939973087,
+            0.14275772288647737,
+            1.3655253314028393,
+            1.2101511748737526,
+            -0.4993749999999908
+          ]
+        }
+      }
+    }
+  },
+  "other_venues": {
+    "bitstamp": {
+      "traded_minutes": 1736369,
+      "annual": [
+        {
+          "year": 2013,
+          "trades": 51,
+          "net_pct": 10.164406781777569,
+          "stress_pct": 9.484520253310368,
+          "gross_pct": 10.84840582271398,
+          "max_closed_drawdown_pct": 0.4993750000000019,
+          "net_win_pct": 62.745098039215684,
+          "profit_factor": 3.046373199324621,
+          "without_best_three_pct": 8.192268630899147,
+          "friction_pct": 0.6486173934497875,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 55.35816993464053,
+          "ambiguous": 0,
+          "gaps": 48,
+          "uncertain_funding": 0,
+          "net_brier": null
+        },
+        {
+          "year": 2014,
+          "trades": 15,
+          "net_pct": 2.740761890584298,
+          "stress_pct": 2.558898725512937,
+          "gross_pct": 2.9229228967655896,
+          "max_closed_drawdown_pct": 0.5951105302828386,
+          "net_win_pct": 53.333333333333336,
+          "profit_factor": 3.5718910672650415,
+          "without_best_three_pct": 0.9550021474760584,
+          "friction_pct": 0.18013836306338826,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 69.11111111111111,
+          "ambiguous": 0,
+          "gaps": 15,
+          "uncertain_funding": 0,
+          "net_brier": null
+        },
+        {
+          "year": 2015,
+          "trades": 31,
+          "net_pct": 4.0212207816520795,
+          "stress_pct": 3.434176911988329,
+          "gross_pct": 4.611468052065182,
+          "max_closed_drawdown_pct": 0.7045506889259756,
+          "net_win_pct": 54.83870967741935,
+          "profit_factor": 2.4094058819410913,
+          "without_best_three_pct": 2.2019533880861086,
+          "friction_pct": 0.5756982677244403,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 68.81774193548387,
+          "ambiguous": 0,
+          "gaps": 31,
+          "uncertain_funding": 0,
+          "net_brier": null
+        },
+        {
+          "year": 2016,
+          "trades": 35,
+          "net_pct": 1.6982738889994797,
+          "stress_pct": 0.8310773215430389,
+          "gross_pct": 2.5726756818337027,
+          "max_closed_drawdown_pct": 2.5726875720870956,
+          "net_win_pct": 51.42857142857142,
+          "profit_factor": 1.3168066856933023,
+          "without_best_three_pct": -0.03615616185417281,
+          "friction_pct": 0.8549574406822432,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 70.79,
+          "ambiguous": 0,
+          "gaps": 35,
+          "uncertain_funding": 0,
+          "net_brier": null
+        },
+        {
+          "year": 2017,
+          "trades": 24,
+          "net_pct": 5.032646591385381,
+          "stress_pct": 4.66576373629215,
+          "gross_pct": 5.400755075496133,
+          "max_closed_drawdown_pct": 0.4993749999999797,
+          "net_win_pct": 66.66666666666666,
+          "profit_factor": 3.4646843672154626,
+          "without_best_three_pct": 3.2103376529544647,
+          "friction_pct": 0.35806414826062816,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 78.12638888888888,
+          "ambiguous": 0,
+          "gaps": 23,
+          "uncertain_funding": 0,
+          "net_brier": null
+        }
+      ],
+      "total": {
+        "trades": 156,
+        "net_pct": 25.760402629832434,
+        "stress_pct": 22.571410979196173,
+        "gross_pct": 29.03165456882766,
+        "max_closed_drawdown_pct": 2.572687572087129,
+        "net_win_pct": 58.333333333333336,
+        "profit_factor": 2.4364765526618193,
+        "without_best_three_pct": 23.509068508936124,
+        "friction_pct": 2.933974427858662,
+        "funding_pct": 0.0,
+        "mean_holding_hours": 66.32029914529915,
+        "ambiguous": 0,
+        "gaps": 152,
+        "uncertain_funding": 0,
+        "net_brier": null
+      },
+      "adverse_gap_pct": -33.288356657514754
+    },
+    "BTCUSDT": {
+      "exchange_comparison_hours": 38076,
+      "hourly_return_correlation": 0.948455452191949,
+      "additional_examples": 9652
+    },
+    "ETHUSDT": {
+      "exchange_comparison_hours": 38077,
+      "hourly_return_correlation": 0.9496527341335123,
+      "additional_examples": 5057
+    }
+  },
+  "sensitivity": {
+    "BTCUSDT-1h-stress": {
+      "symbol": "BTCUSDT",
+      "timeframe": "1h",
+      "cases": [
+        {
+          "parameters": [
+            20,
+            1,
+            1.0,
+            0
+          ],
+          "trades": 446,
+          "net_pct": 5.790227032998074,
+          "stress_pct": -7.214795367778404,
+          "gross_pct": 20.612521300437294,
+          "max_closed_drawdown_pct": 10.24968230967267,
+          "net_win_pct": 38.34080717488789,
+          "profit_factor": 1.0889985565711473,
+          "without_best_three_pct": 3.9636023340764437,
+          "friction_pct": 13.403352822247369,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 26.269730941704037,
+          "ambiguous": 0,
+          "gaps": 3,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            6.244102072375957,
+            -5.373575806056474,
+            -4.613109091220336,
+            5.669501392526932,
+            6.007590022835041,
+            -1.5188805119068949
+          ]
+        },
+        {
+          "parameters": [
+            16,
+            1,
+            1.0,
+            0
+          ],
+          "trades": 477,
+          "net_pct": 11.533382677228099,
+          "stress_pct": -3.331614553991813,
+          "gross_pct": 28.677639090599705,
+          "max_closed_drawdown_pct": 8.566043727928585,
+          "net_win_pct": 39.62264150943396,
+          "profit_factor": 1.162053502620569,
+          "without_best_three_pct": 9.607593903857016,
+          "friction_pct": 14.993202172361606,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 25.681726065688327,
+          "ambiguous": 0,
+          "gaps": 3,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            6.499165283351704,
+            -3.654302315588609,
+            -4.452525474188651,
+            8.690547421317095,
+            5.84383843186449,
+            -1.110592581913894
+          ]
+        },
+        {
+          "parameters": [
+            24,
+            1,
+            1.0,
+            0
+          ],
+          "trades": 429,
+          "net_pct": 6.9239271818576364,
+          "stress_pct": -5.686094772151562,
+          "gross_pct": 21.214649884644142,
+          "max_closed_drawdown_pct": 10.540988708769072,
+          "net_win_pct": 38.6946386946387,
+          "profit_factor": 1.109983254796503,
+          "without_best_three_pct": 5.077727473493665,
+          "friction_pct": 12.852566101886564,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 26.101204351204352,
+          "ambiguous": 0,
+          "gaps": 3,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            6.500820460063506,
+            -6.169312913365765,
+            -4.11640135465362,
+            6.501789641200317,
+            6.395398034089617,
+            -1.5188805119068949
+          ]
+        },
+        {
+          "parameters": [
+            20,
+            5,
+            1.0,
+            0
+          ],
+          "trades": 438,
+          "net_pct": 5.37285589027785,
+          "stress_pct": -7.321835214999528,
+          "gross_pct": 19.801061266637944,
+          "max_closed_drawdown_pct": 11.44550086601277,
+          "net_win_pct": 38.35616438356164,
+          "profit_factor": 1.084527068367953,
+          "without_best_three_pct": 3.5523814343629168,
+          "friction_pct": 13.037737319722575,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 27.209969558599695,
+          "ambiguous": 0,
+          "gaps": 3,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            6.396325588722296,
+            -5.3061051665429515,
+            -5.915722896499931,
+            5.436476064427986,
+            7.029517571167121,
+            -1.4926494179496541
+          ]
+        },
+        {
+          "parameters": [
+            20,
+            15,
+            1.0,
+            0
+          ],
+          "trades": 434,
+          "net_pct": 6.178853989154032,
+          "stress_pct": -6.752668935079065,
+          "gross_pct": 20.89815949558742,
+          "max_closed_drawdown_pct": 10.898350097436971,
+          "net_win_pct": 38.70967741935484,
+          "profit_factor": 1.0974697145468235,
+          "without_best_three_pct": 4.344987463352679,
+          "friction_pct": 13.20908101999612,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 26.946313364055303,
+          "ambiguous": 0,
+          "gaps": 3,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            5.8437942140712185,
+            -5.498018626426093,
+            -4.893540934005413,
+            6.631779355412215,
+            5.300168622576118,
+            -0.5955139927081632
+          ]
+        },
+        {
+          "parameters": [
+            20,
+            1,
+            0.8,
+            0
+          ],
+          "trades": 510,
+          "net_pct": -2.3442794832345903,
+          "stress_pct": -18.66695944846901,
+          "gross_pct": 17.245271274972197,
+          "max_closed_drawdown_pct": 13.045537145422214,
+          "net_win_pct": 35.294117647058826,
+          "profit_factor": 0.9742257602299033,
+          "without_best_three_pct": -4.001735654590077,
+          "friction_pct": 17.68685348509805,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 19.18173202614379,
+          "ambiguous": 0,
+          "gaps": 3,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            1.716153587202962,
+            -4.777476626019961,
+            -6.65962726258279,
+            3.6945615121040554,
+            5.403650331942145,
+            -1.1704286140186704
+          ]
+        },
+        {
+          "parameters": [
+            20,
+            1,
+            1.2,
+            0
+          ],
+          "trades": 389,
+          "net_pct": 6.795262125368118,
+          "stress_pct": -3.438854226042032,
+          "gross_pct": 18.11032465163942,
+          "max_closed_drawdown_pct": 9.580528033127301,
+          "net_win_pct": 40.3598971722365,
+          "profit_factor": 1.1245164746985359,
+          "without_best_three_pct": 4.93887022945938,
+          "friction_pct": 10.43212950969901,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 33.44331619537275,
+          "ambiguous": 0,
+          "gaps": 4,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            6.249427955522413,
+            -4.166788746247818,
+            -4.411900564312954,
+            6.793095008758088,
+            4.202629285300419,
+            -1.3984669777878045
+          ]
+        },
+        {
+          "parameters": [
+            20,
+            1,
+            1.0,
+            1
+          ],
+          "trades": 417,
+          "net_pct": 9.988784788209436,
+          "stress_pct": -2.481804740469562,
+          "gross_pct": 24.048967662874766,
+          "max_closed_drawdown_pct": 8.57067266657544,
+          "net_win_pct": 41.247002398081534,
+          "profit_factor": 1.1657949299503239,
+          "without_best_three_pct": 8.09334871783054,
+          "friction_pct": 12.511410434181006,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 29.910551558753,
+          "ambiguous": 0,
+          "gaps": 4,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            6.119523365525459,
+            -3.271371775114962,
+            -4.218618435252941,
+            5.57212948031276,
+            7.208181875989483,
+            -1.1583982728411657
+          ]
+        }
+      ],
+      "passive_prices": [
+        [
+          7195.24,
+          28923.63
+        ],
+        [
+          28923.63,
+          46216.93
+        ],
+        [
+          46216.93,
+          16542.4
+        ],
+        [
+          16541.77,
+          42283.58
+        ],
+        [
+          42283.58,
+          93576.0
+        ],
+        [
+          93576.0,
+          84349.94
+        ]
+      ]
+    },
+    "BTCUSDT-4h-stress": {
+      "symbol": "BTCUSDT",
+      "timeframe": "4h",
+      "cases": [
+        {
+          "parameters": [
+            20,
+            1,
+            1.0,
+            0
+          ],
+          "trades": 146,
+          "net_pct": 12.792922665730844,
+          "stress_pct": 10.153629088676364,
+          "gross_pct": 15.494934890804846,
+          "max_closed_drawdown_pct": 1.5186171912314417,
+          "net_win_pct": 50.68493150684932,
+          "profit_factor": 1.7722409942761332,
+          "without_best_three_pct": 10.816416715646326,
+          "friction_pct": 2.5475957142569303,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 71.17214611872147,
+          "ambiguous": 0,
+          "gaps": 4,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            5.133255270147474,
+            1.6748535551063926,
+            0.2045341702045178,
+            2.449421046121625,
+            2.758716398333827,
+            0.025937422716726388
+          ]
+        },
+        {
+          "parameters": [
+            16,
+            1,
+            1.0,
+            0
+          ],
+          "trades": 157,
+          "net_pct": 10.896856123316878,
+          "stress_pct": 8.07753153329578,
+          "gross_pct": 13.789159471512713,
+          "max_closed_drawdown_pct": 2.2542906988968214,
+          "net_win_pct": 47.13375796178344,
+          "profit_factor": 1.5919583129616532,
+          "without_best_three_pct": 8.953644589880572,
+          "friction_pct": 2.746675560070001,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 71.121974522293,
+          "ambiguous": 0,
+          "gaps": 5,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            4.65491414316499,
+            1.3443881063556429,
+            0.24088282266179206,
+            1.9391814115826245,
+            2.296611630599865,
+            0.025937422716726388
+          ]
+        },
+        {
+          "parameters": [
+            24,
+            1,
+            1.0,
+            0
+          ],
+          "trades": 140,
+          "net_pct": 11.99934078392706,
+          "stress_pct": 9.51942218278765,
+          "gross_pct": 14.534946344702737,
+          "max_closed_drawdown_pct": 1.6452362323694958,
+          "net_win_pct": 50.71428571428571,
+          "profit_factor": 1.739641924455776,
+          "without_best_three_pct": 10.036741019392004,
+          "friction_pct": 2.3885843503647775,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 68.62785714285714,
+          "ambiguous": 0,
+          "gaps": 4,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            4.676963365249964,
+            1.0555605808202806,
+            0.2045341702045178,
+            2.670353128714864,
+            2.8866616802271317,
+            0.025937422716726388
+          ]
+        },
+        {
+          "parameters": [
+            20,
+            5,
+            1.0,
+            0
+          ],
+          "trades": 145,
+          "net_pct": 13.031392984949441,
+          "stress_pct": 10.399387727100029,
+          "gross_pct": 15.725628876104004,
+          "max_closed_drawdown_pct": 1.5431999518881856,
+          "net_win_pct": 51.724137931034484,
+          "profit_factor": 1.8047378581512963,
+          "without_best_three_pct": 11.050683805621041,
+          "friction_pct": 2.5425186287284762,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 72.20298850574713,
+          "ambiguous": 0,
+          "gaps": 4,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            5.551284668640455,
+            1.6843720035106813,
+            0.1936396570719534,
+            2.4776355102932746,
+            2.5492632511440405,
+            0.018319085699425308
+          ]
+        },
+        {
+          "parameters": [
+            20,
+            15,
+            1.0,
+            0
+          ],
+          "trades": 146,
+          "net_pct": 13.22692710543263,
+          "stress_pct": 10.579943620209132,
+          "gross_pct": 15.936751300290686,
+          "max_closed_drawdown_pct": 1.5359088678854937,
+          "net_win_pct": 51.369863013698634,
+          "profit_factor": 1.7895808997897005,
+          "without_best_three_pct": 11.238360661883394,
+          "friction_pct": 2.5522828864830456,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 71.04965753424658,
+          "ambiguous": 0,
+          "gaps": 4,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            5.500620885516172,
+            1.7015414040619126,
+            0.20512480339949235,
+            2.574145007054396,
+            2.6357461685101224,
+            0.03239971313895307
+          ]
+        },
+        {
+          "parameters": [
+            20,
+            1,
+            0.8,
+            0
+          ],
+          "trades": 168,
+          "net_pct": 10.225367584688083,
+          "stress_pct": 6.639833196606726,
+          "gross_pct": 13.930597844916836,
+          "max_closed_drawdown_pct": 1.8914722211379353,
+          "net_win_pct": 43.452380952380956,
+          "profit_factor": 1.4446006753638387,
+          "without_best_three_pct": 8.313058619394198,
+          "friction_pct": 3.496404328455527,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 55.02728174603175,
+          "ambiguous": 0,
+          "gaps": 5,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            4.020984480183842,
+            1.2076031921177899,
+            -0.7448351380463292,
+            2.893811326381668,
+            1.6999716928565611,
+            0.805506159403957
+          ]
+        },
+        {
+          "parameters": [
+            20,
+            1,
+            1.2,
+            0
+          ],
+          "trades": 136,
+          "net_pct": 11.499404578741057,
+          "stress_pct": 9.431760894364905,
+          "gross_pct": 13.6057680672508,
+          "max_closed_drawdown_pct": 1.3105340373116392,
+          "net_win_pct": 52.94117647058824,
+          "profit_factor": 1.8462062042599394,
+          "without_best_three_pct": 9.551914379801207,
+          "friction_pct": 2.0050108938193785,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 81.82585784313726,
+          "ambiguous": 0,
+          "gaps": 4,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            5.331639301201174,
+            1.1620429042922487,
+            0.07705855099471304,
+            1.844963914129094,
+            2.682986488127592,
+            -0.017605941639120548
+          ]
+        },
+        {
+          "parameters": [
+            20,
+            1,
+            1.0,
+            1
+          ],
+          "trades": 145,
+          "net_pct": 9.429379541284511,
+          "stress_pct": 6.958721279825175,
+          "gross_pct": 11.956641204169372,
+          "max_closed_drawdown_pct": 1.7886805844418263,
+          "net_win_pct": 51.724137931034484,
+          "profit_factor": 1.5778710318080416,
+          "without_best_three_pct": 7.513916594927417,
+          "friction_pct": 2.4238508690344807,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 74.31862068965518,
+          "ambiguous": 0,
+          "gaps": 5,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            4.655176057078281,
+            1.337954288003984,
+            -0.9722234729138024,
+            2.6853396458415,
+            1.508431861208237,
+            -0.0383305364436759
+          ]
+        }
+      ],
+      "passive_prices": [
+        [
+          7195.24,
+          28923.63
+        ],
+        [
+          28923.63,
+          46216.93
+        ],
+        [
+          46216.93,
+          16542.4
+        ],
+        [
+          16541.77,
+          42283.58
+        ],
+        [
+          42283.58,
+          93576.0
+        ],
+        [
+          93576.0,
+          84349.94
+        ]
+      ]
+    },
+    "ETHUSDT-1h-stress": {
+      "symbol": "ETHUSDT",
+      "timeframe": "1h",
+      "cases": [
+        {
+          "parameters": [
+            20,
+            1,
+            1.0,
+            0
+          ],
+          "trades": 444,
+          "net_pct": -0.729742902263053,
+          "stress_pct": -11.285563276158717,
+          "gross_pct": 11.078214036977707,
+          "max_closed_drawdown_pct": 10.991043085461595,
+          "net_win_pct": 35.13513513513514,
+          "profit_factor": 0.9931026337948876,
+          "without_best_three_pct": -2.4587903819302537,
+          "friction_pct": 11.784833784373173,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 28.04114114114114,
+          "ambiguous": 0,
+          "gaps": 3,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            7.857003116306083,
+            0.44337768040652037,
+            -3.4036993119940906,
+            -1.6325193887163691,
+            -2.934545902006225,
+            -0.648882738162182
+          ]
+        },
+        {
+          "parameters": [
+            16,
+            1,
+            1.0,
+            0
+          ],
+          "trades": 464,
+          "net_pct": -0.9299692536753335,
+          "stress_pct": -12.049644463943054,
+          "gross_pct": 11.591378752733839,
+          "max_closed_drawdown_pct": 10.918761842066594,
+          "net_win_pct": 35.3448275862069,
+          "profit_factor": 0.9907974374649247,
+          "without_best_three_pct": -2.6614662360424757,
+          "friction_pct": 12.43525125248515,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 28.350323275862067,
+          "ambiguous": 0,
+          "gaps": 3,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            7.249429550118358,
+            0.36223365857355194,
+            -3.0763640044350504,
+            -1.6768862165000287,
+            -2.8493002100820286,
+            -0.5864153981407716
+          ]
+        },
+        {
+          "parameters": [
+            24,
+            1,
+            1.0,
+            0
+          ],
+          "trades": 419,
+          "net_pct": 3.651148237004942,
+          "stress_pct": -6.556110561765016,
+          "gross_pct": 14.969847711878682,
+          "max_closed_drawdown_pct": 8.02674372567762,
+          "net_win_pct": 36.754176610978526,
+          "profit_factor": 1.060377686334306,
+          "without_best_three_pct": 1.845796242727804,
+          "friction_pct": 11.081185615322365,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 28.898050914876688,
+          "ambiguous": 0,
+          "gaps": 3,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            8.442938537697842,
+            0.9772412860885371,
+            -2.91890057172417,
+            0.7367976576093449,
+            -2.494128986970723,
+            -0.7350917363258991
+          ]
+        },
+        {
+          "parameters": [
+            20,
+            5,
+            1.0,
+            0
+          ],
+          "trades": 447,
+          "net_pct": -2.0416557451642947,
+          "stress_pct": -12.488010380664537,
+          "gross_pct": 9.647869931622877,
+          "max_closed_drawdown_pct": 13.396991812390112,
+          "net_win_pct": 34.45190156599553,
+          "profit_factor": 0.974175261615785,
+          "without_best_three_pct": -3.7477392657741415,
+          "friction_pct": 11.79566873414328,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 28.067971662938106,
+          "ambiguous": 0,
+          "gaps": 4,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            8.659268286623757,
+            0.8471238070700382,
+            -4.2640347631384685,
+            -2.969645930490672,
+            -3.657156944586304,
+            -0.11300486567836776
+          ]
+        },
+        {
+          "parameters": [
+            20,
+            15,
+            1.0,
+            0
+          ],
+          "trades": 442,
+          "net_pct": -3.202848239889322,
+          "stress_pct": -13.439832345896196,
+          "gross_pct": 8.241063671092942,
+          "max_closed_drawdown_pct": 12.552391172234667,
+          "net_win_pct": 34.61538461538461,
+          "profit_factor": 0.9566767023181186,
+          "without_best_three_pct": -4.889466608705395,
+          "friction_pct": 11.48204466912604,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 28.30682503770739,
+          "ambiguous": 0,
+          "gaps": 4,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            6.1660134869461425,
+            1.7678081059301798,
+            -5.225671075999294,
+            -2.9325148676858204,
+            -2.2970485972659604,
+            -0.32311236727941006
+          ]
+        },
+        {
+          "parameters": [
+            20,
+            1,
+            0.8,
+            0
+          ],
+          "trades": 532,
+          "net_pct": -7.757155619026024,
+          "stress_pct": -21.459193034642087,
+          "gross_pct": 8.32907013450801,
+          "max_closed_drawdown_pct": 15.266687336351081,
+          "net_win_pct": 32.142857142857146,
+          "profit_factor": 0.9129753135489193,
+          "without_best_three_pct": -9.344008691995997,
+          "friction_pct": 16.254293767442896,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 19.53079573934837,
+          "ambiguous": 0,
+          "gaps": 2,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            5.397865660346257,
+            1.8661582864784698,
+            -5.6545170155119955,
+            -4.037841171697809,
+            -4.6276325279464015,
+            -0.499043181731218
+          ]
+        },
+        {
+          "parameters": [
+            20,
+            1,
+            1.2,
+            0
+          ],
+          "trades": 395,
+          "net_pct": 1.5913982822024941,
+          "stress_pct": -6.782077318146751,
+          "gross_pct": 10.71446788357131,
+          "max_closed_drawdown_pct": 9.513928631874546,
+          "net_win_pct": 37.46835443037975,
+          "profit_factor": 1.0314685250351376,
+          "without_best_three_pct": -0.17996812318509248,
+          "friction_pct": 9.0939334261058,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 35.29995780590717,
+          "ambiguous": 0,
+          "gaps": 4,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            8.289915668764758,
+            1.6252754293699878,
+            -4.39067120812362,
+            -0.7985447778243171,
+            -1.5635528812731558,
+            -1.1235320666998616
+          ]
+        },
+        {
+          "parameters": [
+            20,
+            1,
+            1.0,
+            1
+          ],
+          "trades": 434,
+          "net_pct": 0.07766345320361356,
+          "stress_pct": -10.02654129917737,
+          "gross_pct": 11.31308936254245,
+          "max_closed_drawdown_pct": 10.564252893444781,
+          "net_win_pct": 36.405529953917046,
+          "profit_factor": 1.004905713507257,
+          "without_best_three_pct": -1.6668662037540027,
+          "friction_pct": 11.012004472965192,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 30.09477726574501,
+          "ambiguous": 0,
+          "gaps": 4,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            9.549100945233867,
+            -3.5054559826078635,
+            -3.826480941986532,
+            -0.7672141972482449,
+            0.42532999665272353,
+            -1.2194084477985312
+          ]
+        }
+      ],
+      "passive_prices": [
+        [
+          129.16,
+          736.42
+        ],
+        [
+          736.42,
+          3676.23
+        ],
+        [
+          3676.22,
+          1196.13
+        ],
+        [
+          1196.13,
+          2281.87
+        ],
+        [
+          2281.87,
+          3337.78
+        ],
+        [
+          3337.78,
+          2237.59
+        ]
+      ]
+    },
+    "ETHUSDT-4h-stress": {
+      "symbol": "ETHUSDT",
+      "timeframe": "4h",
+      "cases": [
+        {
+          "parameters": [
+            20,
+            1,
+            1.0,
+            0
+          ],
+          "trades": 150,
+          "net_pct": 9.328763057487333,
+          "stress_pct": 7.361550096134417,
+          "gross_pct": 11.331740350363617,
+          "max_closed_drawdown_pct": 1.5635877448211266,
+          "net_win_pct": 46.666666666666664,
+          "profit_factor": 1.5390131517060748,
+          "without_best_three_pct": 7.389870638065332,
+          "friction_pct": 1.9407032836593883,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 78.85811111111111,
+          "ambiguous": 0,
+          "gaps": 5,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            5.457974736347881,
+            1.2912918125892903,
+            0.20418054000552743,
+            1.6797033598309863,
+            1.2101511748737526,
+            -0.7481265624999844
+          ]
+        },
+        {
+          "parameters": [
+            16,
+            1,
+            1.0,
+            0
+          ],
+          "trades": 158,
+          "net_pct": 9.021819286750187,
+          "stress_pct": 6.924907290124338,
+          "gross_pct": 11.159529683003955,
+          "max_closed_drawdown_pct": 2.2725163048956665,
+          "net_win_pct": 46.20253164556962,
+          "profit_factor": 1.5025494902582266,
+          "without_best_three_pct": 7.0883703657603325,
+          "friction_pct": 2.080567045011805,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 81.05242616033756,
+          "ambiguous": 0,
+          "gaps": 7,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            5.718696773354437,
+            1.6267623731260894,
+            0.570295934196885,
+            0.6950484201427631,
+            0.9571257969365199,
+            -0.7481265624999844
+          ]
+        },
+        {
+          "parameters": [
+            24,
+            1,
+            1.0,
+            0
+          ],
+          "trades": 142,
+          "net_pct": 8.635130795399215,
+          "stress_pct": 6.807888055381173,
+          "gross_pct": 10.493376550326893,
+          "max_closed_drawdown_pct": 1.5515152966113277,
+          "net_win_pct": 46.478873239436616,
+          "profit_factor": 1.521402331948634,
+          "without_best_three_pct": 6.708539606661934,
+          "friction_pct": 1.7931651903224204,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 75.3169014084507,
+          "ambiguous": 0,
+          "gaps": 4,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            4.3502997665684,
+            0.7781199018564555,
+            0.45531883709826193,
+            1.8219181734009382,
+            1.2472470914284717,
+            -0.24999999999999467
+          ]
+        },
+        {
+          "parameters": [
+            20,
+            5,
+            1.0,
+            0
+          ],
+          "trades": 150,
+          "net_pct": 9.318418806831463,
+          "stress_pct": 7.354645197181386,
+          "gross_pct": 11.317833733540184,
+          "max_closed_drawdown_pct": 1.5729312086746106,
+          "net_win_pct": 47.333333333333336,
+          "profit_factor": 1.541021317702651,
+          "without_best_three_pct": 7.38707835043082,
+          "friction_pct": 1.9381737899479314,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 80.14144444444445,
+          "ambiguous": 0,
+          "gaps": 4,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            4.79058871785103,
+            2.225114324732269,
+            -0.04426401874971786,
+            1.6844916200079663,
+            1.1608104889038406,
+            -0.7481265624999844
+          ]
+        },
+        {
+          "parameters": [
+            20,
+            15,
+            1.0,
+            0
+          ],
+          "trades": 152,
+          "net_pct": 7.599172107396446,
+          "stress_pct": 5.653541627025738,
+          "gross_pct": 9.580354624047938,
+          "max_closed_drawdown_pct": 1.700018487788213,
+          "net_win_pct": 46.05263157894737,
+          "profit_factor": 1.4220551839357254,
+          "without_best_three_pct": 5.698547498199469,
+          "friction_pct": 1.9249605715339142,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 78.32883771929825,
+          "ambiguous": 0,
+          "gaps": 5,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            3.8113590441413825,
+            1.2268376554471994,
+            -0.005579746794226459,
+            1.8990702111892466,
+            1.247354051343863,
+            -0.7481265624999844
+          ]
+        },
+        {
+          "parameters": [
+            20,
+            1,
+            0.8,
+            0
+          ],
+          "trades": 167,
+          "net_pct": 5.787836349830022,
+          "stress_pct": 3.211683653123676,
+          "gross_pct": 8.4278377225107,
+          "max_closed_drawdown_pct": 2.115589620594649,
+          "net_win_pct": 39.52095808383233,
+          "profit_factor": 1.253750587676767,
+          "without_best_three_pct": 3.9256229425799427,
+          "friction_pct": 2.5970383205761625,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 65.56766467065869,
+          "ambiguous": 0,
+          "gaps": 4,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            4.033885308480412,
+            1.0142718313800314,
+            0.5386528951093039,
+            0.5418614833065272,
+            0.33662352907937176,
+            -0.7481265624999844
+          ]
+        },
+        {
+          "parameters": [
+            20,
+            1,
+            1.2,
+            0
+          ],
+          "trades": 148,
+          "net_pct": 6.058696387265861,
+          "stress_pct": 4.485367442561694,
+          "gross_pct": 7.65552822842559,
+          "max_closed_drawdown_pct": 1.779609991228004,
+          "net_win_pct": 44.5945945945946,
+          "profit_factor": 1.3699629268183007,
+          "without_best_three_pct": 4.173333355634989,
+          "friction_pct": 1.570757344617391,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 86.1481981981982,
+          "ambiguous": 0,
+          "gaps": 5,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            3.590990734943267,
+            1.5648488621469614,
+            -0.1598998877265445,
+            0.9063632066483196,
+            0.8134777179454877,
+            -0.7481265624999844
+          ]
+        },
+        {
+          "parameters": [
+            20,
+            1,
+            1.0,
+            1
+          ],
+          "trades": 154,
+          "net_pct": 5.940476596128774,
+          "stress_pct": 4.029886975278152,
+          "gross_pct": 7.885889486645703,
+          "max_closed_drawdown_pct": 2.49740216221801,
+          "net_win_pct": 42.857142857142854,
+          "profit_factor": 1.3183970940071044,
+          "without_best_three_pct": 4.06174619901476,
+          "friction_pct": 1.9215931727238524,
+          "funding_pct": 0.0,
+          "mean_holding_hours": 78.67229437229437,
+          "ambiguous": 0,
+          "gaps": 5,
+          "uncertain_funding": 0,
+          "net_brier": null,
+          "annual": [
+            5.021989205765043,
+            1.4410585484345928,
+            -0.945414568047831,
+            0.8421443070815382,
+            0.3026807198980075,
+            -0.7481265624999844
+          ]
+        }
+      ],
+      "passive_prices": [
+        [
+          129.16,
+          736.42
+        ],
+        [
+          736.42,
+          3676.23
+        ],
+        [
+          3676.22,
+          1196.13
+        ],
+        [
+          1196.13,
+          2281.87
+        ],
+        [
+          2281.87,
+          3337.78
+        ],
+        [
+          3337.78,
+          2237.59
+        ]
+      ]
+    }
+  }
+}

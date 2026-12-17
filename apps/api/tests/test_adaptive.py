@@ -75,6 +75,11 @@ async def test_durable_retry_and_duplicate(tmp_path):
     a.cycle(q, T + 3 * DAY_MS)
     report = a.report(q)
     assert report["completed"] == 1 and report["states"][SCOPE]["samples"] == 1
+    assert report["streams"]["paper"]["completed"] == 1
+    assert report["streams"]["paper"]["windows"]["count"] == 1
+    assert report["streams"]["history"]["completed"] == 0
+    assert "windows" not in report["streams"]["history"]
+    assert report["streams"]["paper"]["markets"][SYMBOLS[0]] == report["metrics"]
     assert "higher timeframe conflict" in report["reviews"][0]["tags"]
 
 
@@ -164,6 +169,31 @@ def sample(i):
     )
 
 
+def test_paper_windows_keep_skips_and_reserve_the_whole_horizon():
+    first = sample(0)
+    first["active"] = {"choice": "skip"}
+    overlap = sample(1) | {"symbol": first["symbol"], "start": first["start"] + 1}
+    other = sample(1) | {"start": first["start"]}
+    following = sample(4) | {"start": first["end"]}
+    imported = sample(3) | {"stream": "history"}
+    dashboard = sample(2) | {"stream": "live"}
+    result = a.paper_windows([overlap, other, imported, dashboard, following, first])
+    assert result["count"] == 3 and not result["sameDecisions"]
+    assert result["original"] == pytest.approx({"fills": 3, "net": 1.3, "stress": 0.8})
+    assert result["adaptive"] == pytest.approx({"fills": 2, "net": 2.4, "stress": 2.0})
+
+
+def test_unusable_first_paper_window_cannot_be_replaced_by_a_later_winner():
+    bad = sample(0)
+    bad["results"]["original"]["ambiguous"] = True
+    overlap = sample(4) | {"start": bad["start"] + 1}
+    assert a.paper_windows([bad, overlap])["count"] == 0
+    legacy = sample(1)
+    del legacy["results"]["original"]["stress_r"]
+    result = a.paper_windows([legacy])
+    assert result["original"]["stress"] is None and result["sameDecisions"]
+
+
 def test_purged_training_and_decisions():
     rows = [sample(i) for i in range(220)]
     assert len(list(a.independent(rows + rows))) == len(rows)
@@ -184,6 +214,33 @@ def test_gates_and_rollback():
     assert not compare([r | {"candidate": r["active"]} for r in rows], 2)["pass"]
     reverse = [r | {"previous": r["candidate"]} for r in rows]
     assert compare(a.rollback_window(reverse), 2)["interval"][0] < 0
+
+
+def test_shared_policy_cannot_hide_one_losing_market_or_period():
+    rows = [sample(i) for i in range(240)]
+    for r in rows:
+        if r["symbol"] == SYMBOLS[-1] and r["candidate"]["choice"] == "original":
+            r["results"]["narrow"] = r["results"]["original"] | {"net_r": 0.6, "stress_r": -0.1}
+            r["candidate"]["choice"] = "narrow"
+    loss = compare(rows, 2)
+    assert loss["gates"]["profit"] and loss["gates"]["coverage"]
+    assert loss["market_returns"][SYMBOLS[-1]]["candidate_stress_r"] < 0
+    assert not loss["gates"]["each_market_profitable"] and not loss["pass"]
+    for r in rows[120:]:
+        if "narrow" in r["results"]:
+            r["results"]["narrow"].update(net_r=1.7, stress_r=1.5)
+    unstable = compare(rows, 2)
+    assert unstable["gates"]["profit"] and unstable["gates"]["each_market_profitable"]
+    assert not unstable["gates"]["both_halves_profitable"] and not unstable["pass"]
+    assert unstable["market_returns"] == compare(rows[::-1], 2)["market_returns"]
+
+
+def test_no_evidence_for_one_market_never_advances():
+    rows = [r for r in map(sample, range(360)) if r["symbol"] != SYMBOLS[-1]]
+    out = compare(rows, 2)
+    assert out["market_counts"][SYMBOLS[-1]] == 0
+    assert out["market_returns"][SYMBOLS[-1]]["half_net_r"] == [0, 0]
+    assert not out["pass"]
 
 
 def test_automatic_deployment_then_regression_rollback(tmp_path):
@@ -284,3 +341,150 @@ def test_authenticated_review_and_live_save(client):
     assert client.get(path, headers=AUTH).json()["count"] == 1
     assert client.post(path + "/restore", headers=AUTH).status_code == 200
     assert client.get(path, headers=AUTH).json()["paused"]
+
+
+def test_loss_context_requires_evidence_and_keeps_legacy_shape():
+    similar = [
+        {"original": {"exit": "tp", "gross_r": 0.1, "net_r": -0.1}},
+        {"original": {"exit": "sl", "recovered": True, "net_r": -1.1}},
+        {"original": {"exit": "expired", "net_r": -0.1}},
+        {"original": {"exit": "tp", "net_r": 2}},
+    ] * 8
+    ctx = a.loss_context(similar)
+    assert ctx == {"n": 32, "cost_losses": 8, "recovered_stops": 8, "expired_losses": 8}
+    d = D | {"loss_context": ctx}
+    assert features(d, P) == features(D, P)
+    assert features(d, P, loss_context=True)[-4:] == [1, 0.25, 0.25, 0.25]
+    sparse = D | {"loss_context": a.loss_context(similar[:29])}
+    assert features(sparse, P, loss_context=True)[-4:] == [0, 0, 0, 0]
+    rows = [sample(i) for i in range(220)]
+    x, y, _ = folds(rows)
+    m = train(x, y, loss_context=True)
+    assert m["loss_context"] and len(m["mean"]) == len(features(d, P)) + 5
+    assert decide(d, a.alternatives(d), m)["choice"] != "opposite"
+
+
+def test_reduced_losses_cannot_hide_worse_net_performance(monkeypatch):
+    rows = [sample(i) for i in range(240)]
+    for row in rows:
+        row["results"]["weaker"] = {
+            "acted": True,
+            "net_r": 0.01,
+            "stress_r": 0.005,
+            "funding_r": 0,
+            "exit": "tp",
+        }
+        row["candidate"]["choice"] = "weaker"
+    monkeypatch.setattr(a, "decide", lambda *args: {"choice": "weaker"})
+    assert a.qualify(rows, {}) is None
+    assert not compare(rows, 2)["gates"]["profit"]
+
+
+def test_loss_context_is_frozen_at_close(tmp_path):
+    q = QuantStudies(tmp_path / "ledger")
+    with q.connect() as db:
+        for i in (0, 1):
+            d = D | {"as_of": D["as_of"] - (i + 1) * DAY_MS}
+            captured = T - (i + 1) * DAY_MS
+            key = a.record(db, ENGINE, "15m", SYMBOLS[0], d, captured)["id"]
+            results = {"original": {"acted": True, "net_r": -1, "funding_r": 0, "exit": "expired"}}
+            db.execute(
+                "UPDATE adaptive_log SET result=?,settled=? WHERE id=?",
+                (record_json.dumps(results), T + i, key),
+            )
+        now = a.record(db, ENGINE, "15m", SYMBOLS[0], D, T + 2)
+        assert now["similar"] == 1
+        body = db.execute("SELECT body FROM adaptive_log WHERE id=?", (now["id"],)).fetchone()
+        assert record_json.loads(body[0])["data"]["loss_context"]["expired_losses"] == 1
+
+
+def test_dense_captures_do_not_crowd_out_independent_history(tmp_path):
+    q = QuantStudies(tmp_path / "ledger")
+    body = record_json.dumps({"data": D})
+    result = record_json.dumps({"original": {"acted": True, "net_r": 1, "funding_r": 0}})
+    with q.connect() as db:
+        db.executemany(
+            "INSERT INTO adaptive_log VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+            [
+                (
+                    str(i),
+                    SCOPE,
+                    "paper",
+                    SYMBOLS[0],
+                    "15m",
+                    T + i * MS,
+                    T + (i + 48) * MS,
+                    0,
+                    body,
+                    result,
+                    T + (i + 48) * MS,
+                )
+                for i in range(1500)
+            ],
+        )
+        rows = a.comparable_outcomes(db, SCOPE, SYMBOLS[0], D, T + 1500 * MS, MS)
+        assert len(rows) == 31
+        assert not a.comparable_outcomes(db, SCOPE, SYMBOLS[1], D, T + 1500 * MS, MS)
+
+
+def test_failed_calibration_never_reaches_validation(monkeypatch):
+    rows = [sample(i) for i in range(220)]
+
+    def reject_calibration(group, model):
+        assert len(group) == 60
+        return None
+
+    monkeypatch.setattr(a, "qualify", reject_calibration)
+    trials = a.fit(rows, SCOPE, T + 221 * DAY_MS)
+    assert len(trials) == 2 and all(score is None for score, _ in trials)
+
+
+def test_loss_aware_model_rejects_cost_dominated_targets():
+    low_risk = P | {"entry": 100, "stop": 99.9, "target1": 100.2}
+    data = D | {"champion": low_risk, "context": {"atr": 0.1}}
+    plans = {"original": low_risk}
+    legacy = constant_model(-4)
+    assert decide(data, plans, legacy)["action"] == "accepted"
+    model = constant_model(-4) | {"loss_context": True}
+    for v in model["weights"]:
+        v.extend([0] * 5)
+    model["mean"].extend([0] * 5)
+    model["scale"].extend([1] * 5)
+    assert decide(data, plans, model)["action"] == "rejected"
+    assert decide(D, {"original": P}, model)["action"] == "accepted"
+
+
+def test_cost_attribution_excludes_missing_or_ambiguous_components():
+    plan = {"acted": True, "gross_r": 0.2, "cost_r": 0.22, "funding_r": 0.01, "net_r": -0.01, "exit": "tp"}
+    rows = [
+        {"results": {"original": arm, "skip": a.CASH}, "active": {"choice": "skip"}}
+        for arm in [plan, plan | {"ambiguous": True}, plan | {"funding_r": None}, a.CASH]
+    ]
+    result = a.metrics(rows)
+    assert not result["sameDecisions"]
+    assert result["adaptive"]["costs"]["n"] == 0
+    assert result["original"]["costs"] == {
+        "n": 1,
+        "gross": 0.2,
+        "execution": 0.22,
+        "funding": 0.01,
+        "erased": 1,
+        "losingTargets": 1,
+        "overRisk": 0,
+        "maxCost": 0.22,
+    }
+
+
+def test_forward_totals_do_not_mix_in_imported_losses():
+    original = sample(1)
+    imported = sample(3) | {"stream": "history"}
+    imported["results"]["original"].update(gross_r=-1.0, cost_r=20.0, net_r=-21.0)
+    streams = a.stream_metrics([original, imported], {"paper": (4, 2), "history": (1, 1)})
+    assert streams["paper"]["excluded"] == 1
+    assert streams["paper"]["metrics"]["sameDecisions"]
+    assert streams["paper"]["metrics"]["original"]["net"] == pytest.approx(1.2)
+    assert streams["history"]["metrics"]["original"]["net"] == -21
+    assert streams["history"]["metrics"]["original"]["costs"]["overRisk"] == 1
+    assert streams["history"]["metrics"]["original"]["costs"]["maxCost"] == 20
+    assert streams["live"]["metrics"]["original"]["costs"]["maxCost"] is None
+    assert "execution cost reached the full stop distance" in a.tags(imported)

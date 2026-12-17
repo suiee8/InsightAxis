@@ -9,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path("data/quant-research/phase25")
 FAMILY = "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3"
+RUNTIME = "3785a03c2a61d712c85b21118db33d61d832711f7f2444d098812a9bdc96d889"
 AMENDMENT = {
     "silver_v1.py": "5ad0ee296732b2de35018946c02f14177ef8a092e9791d1b666278b26e793553",
     "silver_crosscheck.py": "d737a777c83782eea8e548daa3741c4435856c05692835aef22e313614fd7d34",
@@ -20,7 +21,7 @@ AMENDMENT = {
 
 
 def tick():
-    for name, expected in AMENDMENT.items():
+    for name, expected in (AMENDMENT | {"phase25_runtime.py": RUNTIME}).items():
         if (
             hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
             != expected
@@ -43,8 +44,21 @@ def tick():
     if (
         previous.get("day") == str(day)
         and previous.get("amendment") == AMENDMENT
+        and previous.get("runtime") == RUNTIME
         and time.time() * 1000 < first
     ):
+        # A completed daily import must not conceal a new dependency or bundle
+        # mismatch until midnight. This path needs no numerical or API imports.
+        from phase25_runtime import registered_code
+
+        parent = json.loads(Path("docs/interval-recovery.json").read_bytes())["family"]
+        current = {}
+        for name in report["family"]["code"]:
+            path = (
+                ROOT / name if name == "engine.mjs" else Path(__file__).with_name(name)
+            )
+            current[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+        registered_code(parent, current)
         return
     for name in (
         "POLARS_MAX_THREADS",
@@ -68,6 +82,7 @@ def tick():
                     "day": str(day),
                     "completed": datetime.now(UTC).isoformat(),
                     "amendment": AMENDMENT,
+                    "runtime": RUNTIME,
                 }
             )
         )
@@ -91,6 +106,7 @@ def scheduled():
             {
                 "attempt": stamp,
                 "error": type(exc).__name__,
+                "detail": str(exc)[:160] if type(exc) is ValueError else None,
                 "ok": prior.get("ok"),
                 "failures": prior.get("failures", 0) + 1,
             },

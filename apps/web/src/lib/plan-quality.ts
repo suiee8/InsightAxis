@@ -1,5 +1,6 @@
 import type { Bar } from "./market/types";
 import type { Candidate } from "./perp-plan";
+import { barrierPayoff, SIMULATED_SIDE_COST } from "./reference-tools";
 
 export const discretionary="Plan available (unvalidated, discretionary)";
 export type Tier="Evidence-qualified"|typeof discretionary|"No trade";
@@ -36,10 +37,13 @@ export const messages={
   DEVELOPMENT:"A verified descriptive cell for this geometry is unavailable.",
 };
 export type Code=keyof typeof messages;
-export function estimate(c:Cell,r:number,cost:number):Estimate {
+export function estimate(c:Cell,r:number,cost:number,targetCost=cost):Estimate {
   const carry=c.carry??0;
-  const net=(p:number)=>p*(r+1)-1-cost+carry;
-  const breakeven=(1+cost-carry)/(1+r);
+  // The descriptive grid may only have mean cost. An actual plan has two distinct exits.
+  const win=r-targetCost;
+  const loss=1+cost;
+  const net=(p:number)=>p*win-(1-p)*loss+carry;
+  const breakeven=(loss-carry)/(loss+win);
   return {...c,net:net(c.p),bound:[net(c.interval[0]),net(c.interval[1])],cost,breakeven,edge:c.p-breakeven};
 }
 
@@ -77,21 +81,24 @@ export function buildPlans(bars:Bar[],atr:number,config:Policy,market:Market,dev
     const recent=bars.slice(-20);
     const anchor=sign===1?Math.min(...recent.map(b=>b.l)):Math.max(...recent.map(b=>b.h));
     const needed=Math.max(1,config.minAtr)*ref.value;
-    const units=Math.ceil(Math.max(needed,entry*.0024/(config.maxCost/100+.0012*sign))/tick);
+    const allowance=config.maxCost/100+SIMULATED_SIDE_COST*sign;
+    const units=allowance>0?Math.ceil(Math.max(needed,entry*2*SIMULATED_SIDE_COST/allowance)/tick):Infinity;
     const structural=units*tick>ref.value*config.maxAtr;
     const ticks=structural?Math.round(sign*(entry-anchor)/tick):units;
     const distance=ticks*tick;
     const stop=entry-sign*distance;
     const targets=[2,3,4].map(x=>entry+sign*x*distance);
-    const cost=.0012*(entry+stop)/distance;
     const codes:Code[]=[];
     if(!(ticks>0&&distance<entry/3&&entry>0&&stop>0&&targets.every(t=>t>0&&Number.isFinite(t))))continue;
+    const payoff=barrierPayoff(entry,stop,targets[0]!);
+    if(!payoff)continue;
+    const cost=payoff.stopCost;
     if(distance<config.minAtr*ref.value||(!structural&&distance>config.maxAtr*ref.value)
       ||(structural&&Math.abs(stop-anchor)>tick*.501))codes.push("RISK");
-    if(!(cost<=config.maxCost/100))codes.push("COST");
+    if(cost>config.maxCost/100+1e-12||payoff.win<=0)codes.push("COST");
     if(config.minRR>2)codes.push("REWARD");
     const cell=dev?.multiple===2?dev.sides[side]:undefined;
-    const stats=cell?estimate(cell,2,cost):undefined;
+    const stats=cell?estimate(cell,2,cost,payoff.targetCost):undefined;
     if(!stats)codes.push("DEVELOPMENT");
     plans.push({id:id([side,entry,stop,targets,dev?.fingerprint,config]),side,entry,stop,targets,kind:"market",multiple:2,
       rr:[2,3,4],costShare:cost,score:null,estimate:stats,breakeven:stats?.breakeven,codes,

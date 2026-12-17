@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { replayExplanation } from "./evidence-explainer";
-import { calculateRisk } from "./reference-tools";
+import { barrierPayoff, calculateRisk } from "./reference-tools";
 
 describe("deterministic reference text and estimates", () => {
   it("uses only recorded inputs and does not turn missing information into zeros", () => {
@@ -22,5 +22,25 @@ describe("deterministic reference text and estimates", () => {
     expect(result.cases[2].breakeven!).toBeGreaterThan(result.cases[0].breakeven!);
     expect(calculateRisk({ ...input, percent: 1.1 }, model)).toBeNull();
     expect(calculateRisk({ ...input, target: 100.01 }, model)?.cases[0].breakeven).toBeNull();
+  });
+
+  it("charges both actual prices and flags targets that cannot cover turnover on either side", () => {
+    for (const sign of [-1, 1]) {
+      const stop = 100 - sign * 2;
+      const target = 100 + sign * 4;
+      const p = barrierPayoff(100, stop, target)!;
+      expect(p.win).toBeCloseTo(2 - .0012 * (100 + target) / 2);
+      expect(p.loss).toBeCloseTo(1 + .0012 * (100 + stop) / 2);
+      expect(p.win * p.breakeven! - p.loss * (1 - p.breakeven!)).toBeCloseTo(0, 12);
+      expect(barrierPayoff(100, stop, target, 0)?.breakeven).toBeCloseTo(1 / 3);
+      const narrow = barrierPayoff(100, stop, 100 + sign * .1)!;
+      expect(narrow.win).toBeLessThan(0);
+      expect(narrow.breakeven).toBeNull();
+    }
+    expect(barrierPayoff(100, 99, 98)).toBeNull();
+    expect(barrierPayoff(100, 100, 101)).toBeNull();
+    expect(barrierPayoff(100, 101, -1)).toBeNull();
+    expect(barrierPayoff(100, 99, Infinity)).toBeNull();
+    expect(barrierPayoff(100, 99, 101, -.01)).toBeNull();
   });
 });

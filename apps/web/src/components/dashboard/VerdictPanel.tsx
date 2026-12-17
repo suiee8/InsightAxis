@@ -3,6 +3,7 @@
 import { negativeExpectancy, NEGATIVE_EXPECTANCY } from "@/lib/replay-warning";
 import { EdgeStatusLabel, type EdgeStatus } from "@/components/EdgeStatus";
 import { defaults, labels, type Policy } from "@/lib/plan-quality";
+import { barrierPayoff } from "@/lib/reference-tools";
 import { EvidenceTable } from "./EvidenceTable";
 import { PositionRisk } from "./PositionRisk";
 import { AskPanel } from "./AskPanel";
@@ -530,6 +531,8 @@ function Result({ v }: { v: DisplayVerdict }) {
 
 function PlanTable({ v, money }: { v: DisplayVerdict; money: (x: number) => string }) {
   const p = v.plan as NonNullable<Verdict["plan"]>;
+  const first = p.targets[0];
+  const payoff = first == null ? null : barrierPayoff(p.entry, p.stop, first);
   return (
     <section>
       <table className="vd-plan">
@@ -562,7 +565,14 @@ function PlanTable({ v, money }: { v: DisplayVerdict; money: (x: number) => stri
         </tbody>
         <tfoot>
           <tr>
-            <td colSpan={3}>{p.basis.join(" ")} Reward to risk is measured from the entry, the worse end of the zone.</td>
+            <td colSpan={3}>{p.basis.join(" ")} Gross reward to risk uses the displayed entry.
+              {payoff && <p>
+                {payoff.win <= 0
+                  ? <strong>TP1 does not cover estimated trading costs.</strong>
+                  : <>TP1 pays {(payoff.win / payoff.loss).toFixed(2)} times the stop loss after costs.</>}
+                {" "}Assumes 0.10% fees and 0.02% slippage per side. Funding and gaps are excluded.
+              </p>}
+            </td>
           </tr>
         </tfoot>
       </table>
