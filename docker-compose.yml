@@ -174,7 +174,7 @@ services:
     mem_limit: 192m
     cpus: 0.5
     pids_limit: 32
-    image: valkey/valkey:8-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f
+    image: valkey/valkey:9-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
     profiles: ["cache"]
     logging:
       driver: local
