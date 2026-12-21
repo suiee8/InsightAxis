@@ -8,7 +8,7 @@ See the [locked dependency inventory](docs/dependency-licenses.md) for direct, t
 
 | Component | Version | License | How it is used |
 |---|---|---|---|
-| Next.js | 16.4.6 | MIT | Web framework (App Router, Turbopack) |
+| Next.js | 16.5.2 | MIT | Web framework (App Router, Turbopack) |
 | React / React DOM | 19.2.9 | MIT | UI |
 | babel-plugin-react-compiler | 1.0.0 | MIT | React Compiler (build time) |
 | Tailwind CSS | 4.3.3 | MIT | Styling utilities |
@@ -26,7 +26,6 @@ See the [locked dependency inventory](docs/dependency-licenses.md) for direct, t
 | aiohttp | 3.14.5 | Apache-2.0 AND MIT | HTTP client used by ccxt |
 | cryptography | 50.0.2 | Apache-2.0 OR BSD-3-Clause | Credential encryption and Web Push support. Bundled components carry their own notices. |
 | certifi | 2026.11.20 | MPL-2.0 | Certificate bundle used by the HTTP stack. Preserve its notices when redistributing. |
-| orjson | 3.13.0 | MPL-2.0 AND (Apache-2.0 OR MIT) | JSON log encoding (unmodified library; MPL file-level copyleft does not reach our code) |
 | numpy | 2.5.5 | BSD-3-Clause (+ bundled permissive) | Numerics |
 | Polars | 2.1.0 | MIT | Columnar computation (Phase 2+) |
 | numba / llvmlite | 0.68.1 / 0.50.0 | BSD-2-Clause; llvmlite BSD-2-Clause AND Apache-2.0 WITH LLVM-exception | JIT for heavy loops (Phase 3+) |
@@ -43,7 +42,7 @@ See the [locked dependency inventory](docs/dependency-licenses.md) for direct, t
 |---|---|---|
 | TypeScript | 5.9.3 | Apache-2.0 |
 | Vitest | 5.1.1 | MIT |
-| ESLint / eslint-config-next | 9.39.5 / 16.4.6 | MIT |
+| ESLint / eslint-config-next | 9.39.5 / 16.5.2 | MIT |
 | playwright-core | 1.65.1 | Apache-2.0 (drives the locally installed Edge/Chrome; no browser download) |
 | axe-core | 4.14.1 | MPL-2.0 (accessibility checks in `scripts/e2e/phase8.mjs`; not shipped, not linked into the app) |
 | http-ece | 1.2.1 | MIT (decrypts push messages in an API test as an independent reference; not shipped) |
@@ -80,4 +79,4 @@ The starfield and opening particles are adapted from the Facet Crystal Observato
 - **Binance public data.** The app can fetch exchange history and public archive files. Binance service terms and the [Binance Public Data project](https://github.com/binance/binance-public-data) govern their respective service and archive access. The project’s software licence grants no separate rights to redistribute exchange data. [Binance terms](https://www.binance.com/en/terms)
 - **Yahoo Finance.** The optional legacy connection is intended for personal use and shows delayed data. The yfinance package licence applies to the library. Yahoo’s separate terms apply to quotes and history. [Yahoo terms](https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html)
 - **Repository contents.** The repository contains no market data files. The tracked evidence reports contain aggregate findings and provenance, and the tracked numerical test fixtures contain generated inputs. Imported archives, data stores and credentials live in local, ignored paths.
-- **Optional tools.** AGPL/GPL tools above are outside the core dependency graph. MPL components such as orjson, certifi and optional development tools have file-level obligations. Retain their licence and copyright notices when distributing those components. For binary bundles review licence and NOTICE files from the exact wheels and npm packages you ship.
+- **Optional tools.** AGPL/GPL tools above are outside the core dependency graph. MPL components such as certifi and optional development tools have file-level obligations. Retain their licence and copyright notices when distributing those components. For binary bundles review licence and NOTICE files from the exact wheels and npm packages you ship.
