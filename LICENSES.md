@@ -17,7 +17,7 @@ See the [locked dependency inventory](docs/dependency-licenses.md) for direct, t
 | Three.js | 0.187.0 | MIT | Interactive Charging Bull on the Dashboard |
 | Bricolage Grotesque | Fontsource 5.3.1 | SIL OFL 1.1 | Self-hosted Latin wordmark font and accompanying license in `apps/web/public/fonts/`. |
 | Latin Modern Roman 10 Italic | | GUST Font License | Italic page headings. Unmodified font and license in `apps/web/public/fonts/`. |
-| TradingView Lightweight Charts™ | 5.2.1 | Apache-2.0 | Chart engine. NOTICE: "TradingView Lightweight Charts™ Copyright (c) 2025 TradingView, Inc. https://www.tradingview.com/". The in-chart logo is off; the attribution link is in the site footer, as the license allows. |
+| TradingView Lightweight Charts™ | 5.2.1 | Apache-2.0 | Chart engine. The web app ships the upstream [license](apps/web/public/licenses/lightweight-charts/LICENSE.txt) and [NOTICE](apps/web/public/licenses/lightweight-charts/NOTICE.txt). The site footer displays the attribution and links to TradingView and the license. |
 | FastAPI | 0.165.0 | MIT | API |
 | Starlette | 1.10.0 | BSD-3-Clause | ASGI toolkit (via FastAPI) |
 | Uvicorn | 0.54.0 | BSD-3-Clause | ASGI server |

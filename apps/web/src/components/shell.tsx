@@ -60,7 +60,10 @@ export function Footer() {
         <Link href="/terms" prefetch={false}>Terms</Link>
         <Link href="/risk-disclaimer" prefetch={false}>Risk disclaimer</Link>
       </nav>
-      <a className="footer-credit" href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">Charts by TradingView Lightweight Charts™</a>
+      <a className="footer-credit" href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">
+        TradingView Lightweight Charts™ © 2025 TradingView, Inc.
+      </a>
+      <a className="footer-credit" href="/licenses/lightweight-charts/LICENSE.txt">Chart license</a>
     </footer>
   );
 }
