@@ -1,89 +1,93 @@
 # InsightAxis
 
-[Release notes](docs/RELEASE-NOTES.md) | [Changes](CHANGELOG.md) | [Performance](docs/PERFORMANCE.md) | [Contributing](CONTRIBUTING.md) | [Security](SECURITY.md) | [MIT license](LICENSE)
+InsightAxis helps market researchers replay closed candles, inspect why a trading plan appears or disappears, and journal simulated trades for Bitcoin, Ethereum, gold and silver.
 
-Start with **Take a tour** on the dashboard. Use **/** to find a market and
-**?** for keyboard help. Open **Settings** for chart time, alerts, optional
-providers and privacy controls. The public demo is read-only.
+**[Try the two-candle replay](#run-the-replay).** The synthetic price rises from 112.08 to 113.84, yet the engine changes its verdict from **Long** to **No Trade**. The first target drops below the minimum reward of 1 unit per unit of risk (1R).
 
-![InsightAxis dashboard with four synthetic market quotes](docs/screenshots/dashboard.png)
+| Candle 279 · Long | Candle 280 · No Trade |
+| --- | --- |
+| ![Long at 112.08 with 1.41R to the first target](docs/screenshots/planner-279.png) | ![No Trade at 113.84 because 0.84R falls below the 1.00R minimum](docs/screenshots/planner-280.png) |
+
+[View the full Planner screenshot](docs/screenshots/planner.png) or reproduce both decisions locally without an account, exchange connection or AI provider.
+
+## Run the replay
+
+Use a Git checkout, Node.js 24 and npm. From the repository root, install the locked dependencies and start the Next.js web app. Installation needs network access.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm run build
+npm start
+```
+
+Open [Planner](http://127.0.0.1:3000/planner). Switch between **Candle 279** and **Candle 280**. The chart shows the last 48 candles available at each decision. The engine sees the full history up to that close.
+
+| Daily close | Verdict | Entry | Stop | First target |
+| --- | --- | ---: | ---: | ---: |
+| 279 · 112.08 | Long | 112.08 | 108.78 | 116.72 |
+| 280 · 113.84 | No Trade | — | — | — |
+
+Levels are rounded to two decimals. Each row evaluates a fresh setup. The second decision says nothing about whether the first plan filled or how it ended. These are [synthetic test candles](apps/web/src/server/fixtures/engine-golden-candles.json). **All plans are unvalidated.** Confidence describes the engine's evidence, not a measured win probability.
+
+### Why a higher close can rule out a plan
+
+Both closes show an evidence balance of **0.82**, above the [engine's threshold](packages/agent/src/engineVerdict.ts) of 0.25 for a long lean. The [plan builder](packages/agent/src/plans.ts) checks two more conditions.
+
+- **Stop distance** stays at 1.50 times the average true range (ATR) on both candles, above the 0.50 ATR minimum.
+- **Reward at the first target** falls from 1.41R to **0.84R**. Candle 280 fails the 1.00R minimum even though the directional evidence still points up.
+
+The [Planner example](apps/web/src/server/planner-example.ts) runs the same [analyst](packages/agent/src/analyze.ts) twice with no language model. It slices the candles **before** computing indicators and sets the clock to each close. The server caches the two results. Switching candles makes no analysis request and saves nothing to the ledger.
+
+- [Planner regression test](apps/web/src/server/planner-example.test.ts) checks both decisions, the chart windows and rejection of insufficient history.
+- [Full replay test](apps/web/src/server/engine-golden.test.ts) checks 161 decisions on the same 280 candles after the 120-bar warm-up. It compares a digest of the entire sequence, including the 81 plans. This catches changes in behavior. It does not evaluate profitability.
+- [Multi-timeframe replay](packages/agent/src/replay.ts) drops incomplete buckets when rebuilding longer intervals. That prevents future data entering a decision but leaves less history for slow indicators. [Replay tests](packages/agent/test/replay.test.ts) cover missing bars, forming candles and consistency when later data arrives.
+
+## Run the full workspace
+
+Stop the web-only server with Ctrl+C. Install [uv](https://docs.astral.sh/uv/) for the FastAPI service. The [Python project](apps/api/pyproject.toml) supports Python 3.12 and 3.13. From the repository root run
+
+```sh
+npm run preview
+```
+
+The launcher installs missing web dependencies, syncs the locked Python environment, builds the web app and starts both services. Use the URLs it prints if the default ports are occupied. Check [API health](http://127.0.0.1:8000/health) and open the [dashboard](http://127.0.0.1:3000/). Use `npm run dev` for hot reload.
+
+Local mode needs no sign-in or exchange keys. It starts background paper workers and requests public market data. A fresh install has no prior paper history. Cache and ledger files live under the ignored `data/` directory by default. Keep local mode on loopback. See [deployment modes](docs/DEPLOYMENT.md) before hosting.
+
+**Getting a 503 about run provenance?** Historical replay and backtests [record the source revision](apps/api/src/insightaxis_api/provenance.py). A ZIP download lacks Git metadata. Use a clone or supply the actual 40-character source commit in `IA_CODE_COMMIT` when running an exported revision.
+
+1. **Find a market.** Press `/` to search or open Markets. Trading supports BTC and ETH spot plus BTC, ETH, gold and silver USDT perpetuals on Binance. Metals prices refer to contracts. Use `?` for shortcuts.
+2. **Inspect a setup.** Open Trading, choose a perpetual, wait for the refresh and select **Analyze**. Inspect the chart levels or the reasons the engine withheld a plan. [Plan quality and evidence](docs/PHASE27.md) are separate. A stale feed can block analysis. Check Status and [data fallbacks](docs/providers.md) before retrying.
+3. **Keep a record.** In Planner, analyze a market and save a plan with a note when available. That journal stays in your browser. Trading's **Paper-trade this plan** records an eligible simulation in the local service. Neither submits an exchange order.
+4. **Review outcomes.** Learning tracks paper observations and promotion checks. Evidence and Backtests support historical work. See [forward review](docs/architecture.md#forward-review), [paper studies](docs/QUANT-PAPER.md) and [verified archive setup](docs/phases/phase-11-full-history.md#verified-input-and-replay) for `IA_EVIDENCE_DIR`.
+
+Optional AI providers can explain engine output and may incur charges. Keep keys server-side. See [example configuration](.env.example), Settings and [provider review controls](docs/LEARNING-DESIGN.md#operating-the-learning-loop).
 
 <details>
-<summary>Mobile settings preview</summary>
+<summary>Dashboard and mobile settings</summary>
+
+![Dashboard with four demonstration quotes](docs/screenshots/dashboard.png)
 
 <img src="docs/screenshots/settings.png" width="390" alt="Mobile settings with the workspace tour and release information" />
 </details>
 
-These screenshots use demonstration values. They show no live prices, account
-details or published research results.
-
-[Autonomous paper research on Windows](docs/PHASE28.md) covers installation, health checks, recovery, and the latest [44 Analyze results](docs/phase28-verification.json).
-
-InsightAxis is a local-first market charting and research workspace for BTC and ETH spot and BTC, ETH, gold and silver USDT perpetuals on Binance. It combines exchange charts, deterministic technical analysis, historical replay, and paper trading. Optional AI providers explain results grounded in the analysis engine's output.
-
-Open Trading, select a **USDT perpetual** and click **Analyze** after the background refresh. [Phase 27](docs/PHASE27.md) separates structural plan quality from evidence of an edge across 11 intervals. [Available features](docs/CAPABILITIES.md) include discretionary paper plans on 1h, 4h and 1d for crypto and 4h and 1d for metals when checks pass. **Paper-trade this plan** creates a tier-labelled simulation. All current plans remain unvalidated. No policy is evidence-qualified.
-
-[Development coverage](docs/MODEL-COVERAGE.md) · [Model results](docs/MODEL-REPORT.md) · [Phase 24 verification](docs/PHASE24-ACCEPTANCE.md) · [Corrected pricing and fill audit](docs/PRICE-REPLAY.md) · [Interval recovery](docs/INTERVAL-RECOVERY.md) | [Alternate sources](docs/ALTERNATE-SOURCES.md) · [Phase 25 timeframe evidence](docs/PHASE25.md) · [Analyze rejection audit](docs/ANALYZE-BLOCKERS.md)
-
-**Edge status is Unvalidated.** InsightAxis supports research and paper trading. [Evidence report](docs/EVIDENCE.md) · [Four-asset calibration results](docs/FOUR-ASSET-CALIBRATION-RESULTS.md)
-
-## Run locally without Docker
-
-Install Node.js 24 with npm and [uv](https://docs.astral.sh/uv/). Then clone the repository and start the stack.
+## Verify locally
 
 ```sh
-git clone https://github.com/suiee8/InsightAxis.git
-cd InsightAxis
-npm run preview
-```
-
-The preview launcher installs the locked dependencies on first use, builds the production web app on every start, and prints the web and API URLs. The default addresses are the [Dashboard](http://127.0.0.1:3000/) and [API health](http://127.0.0.1:8000/health). Stop both services with Ctrl+C. Use `npm run dev` when editing code with hot reload. The app stores its local cache and ledger under the ignored `data/` directory unless you configure another path.
-
-## Workspace
-
-| Page | What you can do |
-| --- | --- |
-| [Dashboard](http://localhost:3000/) | Track current quotes, paper observations, and project status alongside the 3D bull. |
-| [Trading](http://localhost:3000/trading) | Use one price chart with volume, optional indicators, drawings, bar replay, and analyst verdicts. |
-| [Markets](http://localhost:3000/atlas) | Open instrument detail pages and jump directly to their charts. |
-| [Evidence](http://localhost:3000/evidence) and [Backtests](http://localhost:3000/backtest) | Review archive coverage, replay results, forward observations, and simulated strategy runs. |
-| [Planner](http://localhost:3000/planner) and [Collection](http://localhost:3000/collection) | Size simulated positions, keep a browser journal, and review saved research. |
-| [Status](http://localhost:3000/status), [Alerts](http://localhost:3000/alerts), and [Settings](http://localhost:3000/settings/ai) | Check data freshness, configure notifications, and manage optional AI providers. |
-
-Current quotes stream from public Binance feeds and animate in the direction of the last price change. A quote can fall back to a REST snapshot or a timestamped stored close during an interruption. Saved entries and replay prices represent their recorded observations. The metals quotes are perpetual-contract prices. [Market data and fallback behavior](docs/providers.md)
-
-Use **Analyze** to record the engine's inputs and verdict. Open **Learning** from the analyst panel to browse dossiers, inspect outcomes and post-mortems, and see the evidence available for offline calibration. [Analysis and feedback](docs/architecture.md#forward-review)
-
-See [Adaptive recommendations](docs/ADAPTIVE-LEARNING.md) for automatic filtering, level selection, evidence requirements and rollback controls.
-
-The local paper worker records champion and challenger decisions for BTC, ETH, gold, and silver on closed four-hour candles. The Learning page reports independent outcomes and promotion gates. Provider reviews are opt-in and start with a separate fallback order under AI Models. [Paper learning and review operations](docs/LEARNING-DESIGN.md#operating-the-learning-loop)
-
-Analyze marks trade levels and confirmed Fibonacci swings. The Learning page also tracks quantitative paper studies on 15m, 1h, 4h and 1d. [Quantitative paper studies and public archives](docs/QUANT-PAPER.md)
-
-## Configuration
-
-- **Historical evidence.** Point `IA_EVIDENCE_DIR` at an existing verified Binance archive for receipt-backed replay. A fresh install starts with an empty local paper ledger. [Verified archive setup](docs/phases/phase-11-full-history.md#verified-input-and-replay)
-- **Optional AI.** Open **Settings** to add and test an AI provider. The deterministic analyst works without a provider or exchange API keys. Keep credentials in server configuration and follow the names in [the environment example](.env.example).
-- **Hosting.** The web app supports local use, a hash-pinned read-only demo, and private hosting with a Google sign-in allow-list. [Deployment guide](docs/DEPLOYMENT.md)
-
-## Verification
-
-```sh
-npm run lint
+npm test --workspace @insightaxis/web -- planner-example.test.ts engine-golden.test.ts
 npm run typecheck
+npm run lint
 npm test
-npm run build
 ```
 
-With the local web and API running, `npm run e2e` exercises the workspace with the installed browser. `npm run e2e:design` runs the responsive layout and accessibility audit and writes the report to `artifacts/workspace-audit/`. See [the verification ledger](PROGRESS.md#verification-ledger) for the latest results.
+The full checks require uv. With the web server running on port 3000 and Edge installed on Windows, `node scripts/security/planner.mjs` tests the replay, a refused request, retry and stale selection handling. It intercepts live analysis. On other platforms the script uses Playwright Chromium. The full workspace also has [navigation](scripts/e2e/market-navigation.mjs) and [responsive accessibility](scripts/e2e/phase21-visual-audit.mjs) checks.
 
-## Project documentation
+## Further reading
 
-| Topic | Guide |
+| Question | Start here |
 | --- | --- |
-| Current release and checks | [Project status](PROGRESS.md) |
-| Interface, layout, and motion | [Design system](docs/DESIGN-SYSTEM.md) |
-| Application and service boundaries | [Architecture](docs/architecture.md) |
-| Exchange checks and paper logging | [Live acceptance checklist](docs/LIVE-ACCEPTANCE.md) |
-| Reporting and access control | [Security policy](SECURITY.md) |
-| Project, dependency, and data terms | [Licence notices](LICENSES.md) |
+| How do the browser, analyst and API fit together? | [Architecture](docs/architecture.md) · [Capabilities](docs/CAPABILITIES.md) · [Design system](docs/DESIGN-SYSTEM.md) |
+| What has been evaluated? | [Evidence](docs/EVIDENCE.md) · [Model coverage](docs/MODEL-COVERAGE.md) · [Model results](docs/MODEL-REPORT.md) · [Pricing and fills](docs/PRICE-REPLAY.md) |
+| How does paper research run? | [Windows operations](docs/PHASE28.md) · [Adaptive recommendations](docs/ADAPTIVE-LEARNING.md) · [Interval recovery](docs/INTERVAL-RECOVERY.md) · [Alternate sources](docs/ALTERNATE-SOURCES.md) |
+| How can I inspect a change? | [Release notes](docs/RELEASE-NOTES.md) · [Changelog](CHANGELOG.md) · [Verification ledger](PROGRESS.md#verification-ledger) · [Performance](docs/PERFORMANCE.md) · [Contributing](CONTRIBUTING.md) |
+| Where are the publication terms? | [Security policy](SECURITY.md) · [Project license](LICENSE) · [Dependency and data notices](LICENSES.md) |

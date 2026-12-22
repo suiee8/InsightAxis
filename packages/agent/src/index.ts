@@ -3,6 +3,7 @@ export type { AnalyzeInput, LlmClient, LlmRequest, LlmResult, Prepared } from ".
 export { captureAnalysis } from "./analysisSnapshot";
 export type { AnalysisSnapshot } from "./analysisSnapshot";
 export { engineOutput, LEAN } from "./engineVerdict";
+export { MIN_RR1, MIN_STOP_ATR } from "./plans";
 export { AGENT_VERSION } from "./facts";
 export { buildPacket, canonical, evidenceOf, hashPacket } from "./packet";
 export { buildMessages, buildToolMessages, packetForModel, SYSTEM_PROMPT, TOOL_DEFS, TOOL_NAMES } from "./prompt";

@@ -135,7 +135,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           result=0
-          for image in insightaxis-api insightaxis-web valkey/valkey:8-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f insightaxis-egress insightaxis-ingress; do
+          for image in insightaxis-api insightaxis-web "$(docker compose --profile cache config --images valkey)" insightaxis-egress insightaxis-ingress; do
             docker image inspect "$image" >/dev/null
             docker save "$image" -o "$RUNNER_TEMP/check.tar"
             docker run --rm -v "$RUNNER_TEMP/check.tar:/image.tar:ro" aquasec/trivy:0.77.0 image --input /image.tar --scanners vuln --severity HIGH,CRITICAL --exit-code 1 || result=1

@@ -47,22 +47,29 @@ def candles_sha256(bars: Bars) -> str:
 
 
 @cache
+def _git_head() -> str:
+    # Cache the revision of this running process, never a timeout or a failed lookup.
+    head = subprocess.run(
+        ["git", "rev-parse", "HEAD"],  # noqa: S607
+        cwd=Path(__file__).resolve().parent,
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=2,
+    ).stdout.strip()
+    if not COMMIT_RE.fullmatch(head):
+        raise ValueError("Invalid Git revision")
+    return head
+
+
 def code_commit() -> str | None:
     for key in ("IA_CODE_COMMIT", "GITHUB_SHA"):
         configured = os.environ.get(key, "")
         if COMMIT_RE.fullmatch(configured):
             return configured
     try:
-        head = subprocess.run(
-            ["git", "rev-parse", "HEAD"],  # noqa: S607
-            cwd=Path(__file__).resolve().parent,
-            capture_output=True,
-            text=True,
-            check=True,
-            timeout=2,
-        ).stdout.strip()
-        return head if COMMIT_RE.fullmatch(head) else None
-    except (OSError, subprocess.SubprocessError):
+        return _git_head()
+    except (OSError, subprocess.SubprocessError, ValueError):
         return None
 
 

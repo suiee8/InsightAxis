@@ -1,6 +1,6 @@
 # Licenses
 
-[MIT](LICENSE) is the release candidate licence for InsightAxis's own material and matches the package declarations. Maintainer confirmation is pending. MIT preserves the copyright and permission notice and includes a warranty and liability disclaimer. Apache-2.0 adds an express patent grant, patent termination and additional redistribution requirements including relevant NOTICE material and marking modified files. Choosing Apache-2.0 would require updating the project declarations and confirming contributor rights. Either choice leaves each dependency licence and its obligations in place.
+The [MIT license](LICENSE) covers InsightAxis's original code. Keep the copyright and permission notice with copies or substantial portions of the software. Third-party dependencies, artwork, fonts and data retain their respective terms.
 
 See the [locked dependency inventory](docs/dependency-licenses.md) for direct, transitive, platform and development packages. The tables below highlight runtime and distribution considerations.
 
@@ -22,7 +22,7 @@ See the [locked dependency inventory](docs/dependency-licenses.md) for direct, t
 | Starlette | 1.10.0 | BSD-3-Clause | ASGI toolkit (via FastAPI) |
 | Uvicorn | 0.54.0 | BSD-3-Clause | ASGI server |
 | Pydantic / pydantic-settings | 2.14.4 / 2.16.3 | MIT | Schemas, validation, settings |
-| ccxt | 4.5.93 | MIT | Exchange history (REST); backend relay fallback from Phase 2 |
+| ccxt | 4.5.64 | MIT | Exchange history (REST); backend relay fallback from Phase 2 |
 | aiohttp | 3.14.5 | Apache-2.0 AND MIT | HTTP client used by ccxt |
 | cryptography | 50.0.2 | Apache-2.0 OR BSD-3-Clause | Credential encryption and Web Push support. Bundled components carry their own notices. |
 | certifi | 2026.11.20 | MPL-2.0 | Certificate bundle used by the HTTP stack. Preserve its notices when redistributing. |
@@ -71,6 +71,8 @@ See the [locked dependency inventory](docs/dependency-licenses.md) for direct, t
 
 
 ## Fonts and design attribution
+
+The dashboard uses the [Charging Bull model](apps/web/public/atlas-bull.glb) and its [static preview](apps/web/public/atlas-bull.webp). Both files match the artwork restored in [pull request #5](https://github.com/suiee8/InsightAxis/pull/5). Three.js renders the model. Its MIT license covers the renderer and grants no rights to the artwork. No separate license for reuse of the artwork is documented here.
 
 The starfield and opening particles are adapted from the Facet Crystal Observatory template supplied by the maintainer, who confirmed permission to reuse and commit it. The template retains its own rights. The Latin Modern Roman italic font by Bogusław Jackowski and Janusz M. Nowacki is distributed under its [GUST Font License](apps/web/public/fonts/GUST-FONT-LICENSE.txt).
 

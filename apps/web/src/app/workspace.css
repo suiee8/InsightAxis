@@ -228,6 +228,23 @@ main :is(section, h2, details)[id] { scroll-margin-block-start: 124px; }
 .planner-fields select, .planner-note textarea { max-width: 100%; padding: 6px 9px; background: var(--canvas); border: 1px solid var(--line); border-radius: var(--radius-control); color: var(--ink); }
 .planner-note { max-width: 520px; margin-block: 12px; }
 .planner-note textarea { min-height: 78px; resize: vertical; }
+.planner-example { padding: clamp(16px, 2.5vw, 32px); }
+.planner-example header { justify-content: space-between; }
+.planner-example h2 { font: 600 1.35rem var(--workspace-display); }
+.planner-example header span, .planner-example figcaption { font-size: .88rem; color: var(--muted); }
+.example-columns { display: grid; grid-template-columns: 1.25fr 1fr; align-items: center; gap: clamp(16px, 3vw, 44px); margin-top: 18px; }
+.example-columns figure { margin: 0; }
+.example-columns svg { display: block; width: 100%; }
+.example-columns figcaption { margin-top: 8px; font-variant-numeric: tabular-nums; }
+.example-columns [role="group"] { display: flex; gap: 8px; flex-wrap: wrap; }
+.example-columns button { min-height: 44px; }
+.example-columns button.button[aria-pressed="true"] { color: var(--canvas); background: var(--ink); }
+.example-columns h3 { margin: 12px 0 0; font: 600 1.65rem var(--workspace-display); }
+.example-columns p { line-height: 1.5; color: var(--accent-text); }
+@media (max-width: 760px) {
+  .example-columns { grid-template-columns: minmax(0, 1fr); }
+  .planner-field, .planner-fields select { min-width: 0; width: 100%; margin-inline-start: 0; }
+}
 
 @media (max-width: 1030px) {
   .site-mast-inner { grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; min-height: auto; }

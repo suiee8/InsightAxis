@@ -2,6 +2,7 @@
 
 ## Current release
 
+- Planner includes a [synthetic daily replay](README.md#run-the-replay) with two adjacent decisions from the frozen engine fixture. The replay works without FastAPI. Market analysis and position sizing need the full workspace.
 - The Dashboard, Markets, market details, and Trading watchlist share streaming Binance quotes for Bitcoin, Ethereum, gold, and silver. Market cards label their last available source and timestamp.
 - Trading uses one price chart with volume overlaid. Chart settings control indicators, patterns, drawings, and export. Bar Replay replaces the chart while selected.
 - The workspace has a shared starfield, particle entrances, dual-font page headlines, and automatic 3D on the Dashboard. Reduced-motion preferences apply across the interface.
@@ -9,6 +10,19 @@
 - Local, demo, and private-host modes have distinct data and access boundaries. [Deployment](docs/DEPLOYMENT.md)
 
 ## Verification ledger
+
+### Planner replay
+
+The [example tests](apps/web/src/server/planner-example.test.ts) verify both decisions, the two 48-candle windows and the minimum history requirement. At candle 280 the stop clears the distance requirement, but the first target offers 0.84R against a 1.00R minimum. The [browser check](scripts/security/planner.mjs) verifies that explanation, keyboard selection and the selected button's text color on hover. It intercepts market requests to check refusal, retry and stale results.
+
+| Check | Command | Local result |
+| --- | --- | --- |
+| Web and analyst integration | `npm test --workspace @insightaxis/web` | 234 tests passed |
+| Standalone web app | `npm run build` then `npm start` | Planner served the fixture without a market connection |
+| Planner in Edge | `node scripts/security/planner.mjs` | Passed on port 3000 |
+| All JavaScript workspaces | `npm run test --workspaces --if-present` | 563 tests passed, including the 234 web tests |
+
+### Earlier workspace checks
 
 The workspace checks below were run for [the streaming-quote and motion revision](https://github.com/suiee8/InsightAxis/commit/db70439a178ee9b462b86e12699a1bfb269dc78e). The documentation cleanup has its own local path and file-scope checks.
 
