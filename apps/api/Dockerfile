@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # InsightAxis API. Build context: repository root.
-FROM cgr.dev/chainguard/wolfi-base@sha256:cfff18f50a493b2187d38f35387a4ba2c906ecbc9fc80c3434fdb526837ed063 AS base
+FROM cgr.dev/chainguard/wolfi-base@sha256:0832f44406b8c9adac5783a829e2cae1daa7a7f32f56e61135f13151995385fc AS base
 RUN apk add --no-cache python-3.13 libstdc++ libgomp
 FROM base AS build
 COPY --from=ghcr.io/astral-sh/uv@sha256:96f40d3904aad8d0bd010539001d36c8e2188b981e1334471a90c4a1d93bb490 /uv /uvx /bin/
