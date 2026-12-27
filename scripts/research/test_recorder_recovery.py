@@ -100,3 +100,23 @@ def test_live_health_requires_worker_state(tmp_path, monkeypatch):
         assert check.live_issues([trial]) == expected
     worker.put(check.ROOT / "recorder-health.json", {"ok": stamp})
     assert check.live_issues([trial]) == []
+
+
+def test_timer_dispatch(monkeypatch):
+    import runpy
+    from pathlib import Path
+
+    import phase25_tick
+
+    calls = []
+    monkeypatch.setattr(phase25_tick, "scheduled", lambda: calls.append("evidence"))
+    monkeypatch.setattr(worker, "main", calls.append)
+    path = Path(__file__).resolve().parents[2] / "deploy/recorder/run.py"
+    dispatch = runpy.run_path(str(path))["dispatch"]
+    dispatch("evidence", 3)
+    dispatch("pulse", 4)
+    dispatch("batch", 4)
+    dispatch("batch", 5)
+    with pytest.raises(ValueError):
+        dispatch("unknown", 10)
+    assert calls == ["evidence", "pulse", "batch"]
