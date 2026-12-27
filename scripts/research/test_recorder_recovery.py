@@ -120,3 +120,39 @@ def test_timer_dispatch(monkeypatch):
     with pytest.raises(ValueError):
         dispatch("unknown", 10)
     assert calls == ["evidence", "pulse", "batch"]
+
+
+def test_silver_window_accepts_only_verified_empty_minutes():
+    import silver_window
+
+    minutes = [
+        (0, 4, 4, 4, 4, 0, 0),
+        (60000, 5, 5, 5, 5, 2, 2),
+        (120000, 5, 5, 5, 5, 0, 0),
+    ]
+    bars = [(0, 5, 5, 5, 5, 2, 2)]
+    rows = [{"a": 9, "T": 60010, "p": "5", "q": "2", "m": False}]
+
+    def tape(lo, hi):
+        assert (lo, hi) == (0, 180000)
+        return rows, "receipt"
+
+    assert silver_window.compare(minutes, bars, 3, tape) == [
+        {"start": 0, "trades": 1, "sha256": "receipt"}
+    ]
+    with pytest.raises(ValueError):
+        silver_window.compare(minutes, [], 3, tape)
+    rows[0]["T"] = 10
+    with pytest.raises(ValueError):
+        silver_window.compare(minutes, bars, 3, tape)
+
+
+def test_silver_window_never_refetches_missing_candles(monkeypatch, tmp_path):
+    import silver_window
+
+    monkeypatch.setattr(silver_window.rest, "ROOT", tmp_path)
+    monkeypatch.setattr(
+        silver_window, "get_rows", lambda *args: pytest.fail("unexpected read")
+    )
+    with pytest.raises(ValueError, match="original candle receipt"):
+        silver_window.recorded("1m", 0, 60000, [])

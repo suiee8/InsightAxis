@@ -33,3 +33,16 @@ All 32 targeted tests passed. The offline replay reproduced 5,680 saved observat
 Use the [deployment instructions](../deploy/recorder/README.md) for cutover. The archive is a rehearsal snapshot and must be regenerated from the latest data after the laptop workers stop. The current Windows jobs still need an awake, connected laptop. The earlier missed slots remain unavailable.
 
 Run `apps/api/.venv/Scripts/python.exe deploy/recorder/check.py --live` for current counts and health. Omit `--live` to reproduce the stored model using the local inputs.
+
+## Silver window review, 27 December 2026
+
+The native XAGUSDT candles and the bars aggregated from one-minute observations disagreed in two forward windows. The independent review matched all 56 disputed three-minute candles out of 1,002 and all nine disputed five-minute candles out of 199 to aggregate trades. Each accepted difference involved a minute with no trades. The review requires matching prices and volumes at both resolutions and rejects truncated or discontinuous responses. The results explain the differences without rewriting a candle, replaying a missed decision or changing eligibility.
+
+Run the following from the project root with the original local receipts. The first argument is the trial interval. The second is the decision boundary in UTC milliseconds. Omit the fetch flag for offline replay after the trade receipts are cached under the ignored artifacts directory.
+
+~~~powershell
+apps/api/.venv/Scripts/python.exe scripts/research/silver_window.py 3m 1798394040000 --fetch
+apps/api/.venv/Scripts/python.exe scripts/research/silver_window.py 1m 1798394340000 --fetch
+~~~
+
+The tool requires the original candle requests. It only fetches public aggregate trades for disputed bars. A missing or inconsistent input stops the review. These checks are diagnostic. The frozen forward study can still reject a conflicting future observation.
