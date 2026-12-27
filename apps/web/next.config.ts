@@ -46,6 +46,13 @@ const nextConfig: NextConfig = {
         source,
         headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'none'; base-uri 'none'" }],
       })),
+      // Workers load same-origin chunks and market data. Meshopt decodes the bull model with WebAssembly.
+      { source: "/_next/static/chunks/turbopack-worker-:hash.js", headers: [
+        { key: "Content-Security-Policy", value: [
+          "default-src 'none'", "script-src 'self' 'wasm-unsafe-eval'", "base-uri 'none'", "frame-ancestors 'none'",
+          "connect-src 'self' wss://stream.binance.com:9443 wss://fstream.binance.com wss://stream.bybit.com wss://data-stream.binance.vision",
+        ].join("; ") },
+      ] },
       { source: "/alerts/sw.js", headers: [
         { key: "Service-Worker-Allowed", value: "/alerts/" },
         { key: "Cache-Control", value: "no-store" },

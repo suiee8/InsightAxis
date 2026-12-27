@@ -37,7 +37,7 @@ try {
   console.log("PASS Atlas market pages and unknown-market 404");
 
   for (const width of [1440, 390]) {
-    const context = await browser.newContext({ viewport: { width, height: 864 }, reducedMotion: "reduce" });
+    const context = await browser.newContext({ viewport: { width, height: 864 }, reducedMotion: "no-preference" });
     const page = await context.newPage();
     const errors = [];
     trackErrors(page, errors);
@@ -49,6 +49,12 @@ try {
     const nav = name => page.getByRole("navigation", { name: "Workspace", exact: true }).getByRole("link", { name, exact: true });
 
     await page.goto(base, navigation);
+    if (width <= 760) {
+      const stage = page.locator(".bull-stage");
+      await stage.locator("img").waitFor();
+      assert.equal(await stage.locator("canvas").count(), 0, "Mobile starts with the poster");
+      await stage.click();
+    }
     await page.locator('.bull-stage[data-model-ready="true"] canvas').waitFor();
     assert.equal(await page.locator(".bull-canvas").evaluate(node => getComputedStyle(node).scale), "0.765");
     assert.equal(await page.locator(".bull-stage button").count(), 0);
@@ -58,10 +64,12 @@ try {
     const animatedLayers = () => stars.evaluateAll(surfaces =>
       surfaces.filter(surface => surface.getAnimations().some(animation => animation.playState === "running")).length,
     );
+    await page.emulateMedia({ reducedMotion: "reduce" });
     assert.equal(await animatedLayers(), 0, "Reduced motion keeps the starfield still");
     assert.equal(await page.locator(".starfield-entrance").isVisible(), false);
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    assert.ok(await animatedLayers() > 0, "Starfield layers animate when motion is enabled");
+    if (width <= 760) assert.equal(await animatedLayers(), 0, "Small screens keep a static starfield");
+    else assert.ok(await animatedLayers() > 0, "Desktop starfield animates when motion is enabled");
     await page.emulateMedia({ reducedMotion: "reduce" });
     assert.equal(await animatedLayers(), 0, "The animation stops when reduced motion is enabled again");
 
@@ -169,7 +177,7 @@ try {
     assert.equal(await timeframe.inputValue(), "1d");
 
     assert.deepEqual(errors, []);
-    console.log(`PASS ${width}px · automatic 3D · starfield motion preference · deep links · one chart · ${bars} candles · quote recovery and direction · planner journal`);
+    console.log(`PASS ${width}px · 3D rendering · starfield motion preference · deep links · one chart · ${bars} candles · quote recovery and direction · planner journal`);
     await context.close();
   }
 } finally {

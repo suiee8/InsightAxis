@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { AnimatedPrice } from "@/components/AnimatedPrice";
 import { IntentLink } from "@/components/IntentLink";
 import { PUBLIC_MODE } from "@/lib/config";
-import { ACTIVE_MARKETS, marketTypeLabel, tradingPath } from "@/lib/markets";
+import { ACTIVE_MARKETS, CHART_MARKETS, marketTypeLabel, tradingPath } from "@/lib/markets";
 import { timeLabel } from "@/lib/phase12";
 import { useMarketQuotes } from "@/lib/market/use-market-quotes";
 import { useResource } from "@/lib/use-resource";
@@ -12,7 +12,7 @@ import { useResource } from "@/lib/use-resource";
 const demo = PUBLIC_MODE === "demo";
 
 export function MarketQuotes({ marketId, headingLevel = 2 }: { marketId?: string; headingLevel?: 2 | 3 }) {
-  const markets = useMemo(() => marketId ? ACTIVE_MARKETS.filter(market => market.id === marketId) : ACTIVE_MARKETS, [marketId]);
+  const markets = useMemo(() => marketId ? CHART_MARKETS.filter(market => market.id === marketId) : ACTIVE_MARKETS, [marketId]);
   const Heading = headingLevel === 2 ? "h2" : "h3";
   const feed = useResource<{ venues: string[] }>(demo ? null : "/api/v1/evidence/live-venues", 60_000);
   const result = useMarketQuotes(markets, feed.data?.venues);

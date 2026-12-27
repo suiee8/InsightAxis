@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { CHART_MARKETS } from "@/lib/markets";
 import { appMode } from "@/server/mode";
 import { privateConfig } from "@/server/host-auth";
 import { command, sessionHandle } from "@/server/session";
@@ -27,7 +28,13 @@ function render(request: NextRequest) {
   const headers = new Headers(request.headers);
   headers.set("x-nonce",nonce);
   headers.set("content-security-policy",policy);
-  const response=NextResponse.next({request:{headers}});
+  // Validate before loading.tsx can stream a 200 for a missing market.
+  // Keep this inside render so private-host authentication still runs first.
+  const slug = /^\/atlas\/([^/]+)\/?$/.exec(request.nextUrl.pathname)?.[1];
+  const missing = slug && slug !== "specimens" && !CHART_MARKETS.some(market => market.id === slug);
+  const response = missing
+    ? NextResponse.rewrite(new URL("/not-found", request.url), { status: 404, request: { headers } })
+    : NextResponse.next({ request: { headers } });
   response.headers.set("Content-Security-Policy",policy);
   response.headers.set("Cache-Control","private, no-store");
   return response;

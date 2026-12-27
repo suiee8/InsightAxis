@@ -18,11 +18,17 @@ def collect(report):
     if datetime.fromtimestamp(clock / 1000, UTC).date() != today:
         raise ValueError("Day changed during validation")
     with closing(sqlite3.connect(ROOT / "forward.sqlite")) as db:
-        run(report, db, clock, blocked)
+        problems = run(report, db, clock, blocked)
 
     progress = checked(ROOT / "progress.json")
     progress["amendments"] = health["amendments"]
     atomic(ROOT / "progress.json", progress)
+
+    if problems:
+        from insightaxis_api.ledger.automation import put
+
+        put(ROOT / "last-capture-errors.json", {"at": clock, "errors": problems})
+        raise ValueError("Capture unavailable for " + str(len(problems)) + " trials")
 
     # Preserve the one-symbol-per-pass limit and never replace a receipt.
     for i in range((today - END).days):
