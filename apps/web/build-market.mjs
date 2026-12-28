@@ -1,4 +1,5 @@
 // Serve the public feed as one same-origin module, without a chunk loader.
+// Use the Rolldown version already pinned by Vite in the audited workspace lockfile.
 import { rolldown } from "rolldown";
 
 if (process.env.NEXT_PUBLIC_APP_MODE === "demo" && process.env.NEXT_PUBLIC_LIVE_MARKETS === "true") {
