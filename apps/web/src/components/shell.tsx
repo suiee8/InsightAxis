@@ -85,7 +85,7 @@ export function Footer() {
         <WorkspaceGuide shortcuts />
         <Link href="/about" prefetch={false}>About</Link>
         <Link href="/methodology" prefetch={false}>Methodology</Link>
-        <Link href="/data-health" prefetch={false}>Data coverage</Link>
+        <Link href="/evidence#archive" prefetch={false}>Data coverage</Link>
         {PUBLIC_MODE !== "demo" && <Link href="/alerts" prefetch={false}>Alerts</Link>}
         <Link href="/privacy" prefetch={false}>Privacy</Link>
         <Link href="/terms" prefetch={false}>Terms</Link>
