@@ -3,7 +3,8 @@
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { timeLabel } from "@/lib/phase12";
 import { AnimatedPrice } from "@/components/AnimatedPrice";
 import { EdgeStatusLabel } from "@/components/EdgeStatus";
 import { PageTitle } from "@/components/PageTitle";
@@ -47,23 +48,13 @@ function MarketOverview({ current, live, venues, onSelect }: {
   const quote = quoteFor(current);
   const chartFallback = live && candlePrice !== null && (!quote || (quote.stored && chartStreaming));
   const last = chartFallback ? candlePrice : quote?.last;
-  const change = quote?.change;
-  return (
-    <>
-      <header className="trading-heading">
-        <div>
-          <p className="project-eyebrow">Trading workspace</p>
-          <PageTitle primary={current.name} accent={current.symbol.split(":")[0]} />
-          <p>Binance · {marketTypeLabel(current)}</p>
-        </div>
-        {last != null && <div className="trading-quote">
-          <strong><AnimatedPrice key={currentMarket} value={last} animate={live && (chartFallback || !quote?.stored)} /> <small>USDT</small></strong>
-          {change != null && <span className="market-change" data-dir={change >= 0 ? "up" : "down"}>{percent(change)} <small>24h</small></span>}
-          {quote?.stored && !chartFallback && <small>{quote.source}</small>}
-        </div>}
-      </header>
-      <aside className="panel trading-markets" aria-labelledby="watch-title">
-        <div className="panel-head"><h2 id="watch-title">Watchlist</h2></div>
+  const change = chartFallback ? null : quote?.change;
+  const sheet = useRef<HTMLDialogElement>(null);
+  const [choosing, setChoosing] = useState(false);
+  const provenance = chartFallback ? `Chart price · ${tf}` : quote
+    ? [quote.source, quote.timestamp ? timeLabel(quote.timestamp) : null].filter(Boolean).join(" · ")
+    : "Quote unavailable";
+  const watchlist = (
         <ul className="wl-list">
           {ACTIVE_MARKETS.map(item => {
             const key = watchKey(item);
@@ -72,16 +63,40 @@ function MarketOverview({ current, live, venues, onSelect }: {
             const itemPrice = itemQuote?.last ?? (selected && chartFallback ? candlePrice : null);
             return <li key={key}>
               <button type="button" className="wl-item" data-venue={item.venue} data-symbol={item.symbol}
-                aria-pressed={selected} onClick={() => onSelect(item)}>
+                aria-pressed={selected} onClick={() => { sheet.current?.close(); onSelect(item); }}>
                 <span>{item.name}</span>
                 {itemPrice !== null && <span className="wl-last" title={itemQuote?.source}>
                   <AnimatedPrice value={itemPrice} animate={Boolean(venues?.includes(item.venue)) && !itemQuote?.stored} />
                 </span>}
-                <small className="wl-name">{item.marketType === "perp" ? "Perpetual" : "Spot"}</small>
+                <small className="wl-name">{item.marketType === "perp" ? "Perpetual" : "Spot"} · {selected && chartFallback ? "Chart price" : itemQuote?.source ?? "Unavailable"}</small>
               </button>
             </li>;
           })}
         </ul>
+  );
+  return (
+    <>
+      <header className="trading-heading">
+        <div>
+          <button className="switch-market button" aria-haspopup="dialog" onClick={() => { setChoosing(true); sheet.current?.showModal(); }}>Watchlist ▾</button>
+          <PageTitle primary={current.name} accent={current.symbol.split(":")[0]} />
+          <p>Binance · {marketTypeLabel(current)}</p>
+        </div>
+        {last == null && <small role="status">{provenance}</small>}
+        {last != null && <div className="trading-quote">
+          <strong><AnimatedPrice key={currentMarket} value={last} animate={live && (chartFallback || !quote?.stored)} /> <small>USDT</small></strong>
+          {change != null && <span className="market-change" data-dir={change >= 0 ? "up" : "down"}>{percent(change)} <small>24h</small></span>}
+          <small className="quote-source">{provenance}</small>
+        </div>}
+      </header>
+      <aside className="panel trading-markets" aria-labelledby="watch-title">
+        <div className="panel-head"><h2 id="watch-title">Watchlist</h2></div>
+        {!choosing && watchlist}
+        <dialog className="research-sheet" ref={sheet} onClose={() => setChoosing(false)} aria-label="Choose a market">
+          <form method="dialog"><button className="button">Close</button></form>
+          <h2>Binance markets</h2>
+          {choosing && watchlist}
+        </dialog>
       </aside>
     </>
   );

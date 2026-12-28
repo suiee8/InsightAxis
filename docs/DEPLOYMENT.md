@@ -41,6 +41,10 @@ The Next.js proxy handles navigation redirects. Private route handlers independe
 
 ## Demo
 
+[The hosted demo](https://insightaxis.vercel.app/) uses Vercel project **insightaxis** with root **apps/web**. Stage the workspace manifests, packages, web sources and market registry from a single Git revision. Include the reviewed snapshot as `apps/web/public-demo.json` only in the deployment bundle. Set `IA_CODE_COMMIT` to the revision, `APP_ORIGIN` to the HTTPS origin and the snapshot path to `public-demo.json`. Supply the same demo configuration at build time and runtime.
+
+After deployment, check the dashboard quote labels, the trading chart and both Planner closes. Confirm that a quote response includes the demo source header. For local development, run `npm run verify:ui` with the local web app and API running. Set `IA_WEB_URL` if the web port differs from 3000.
+
 Build with `NEXT_PUBLIC_APP_MODE` and run with `APP_MODE` both set to demo. Start only the web process. Set `IA_DEMO_SNAPSHOT_FILE` to an operator-reviewed JSON object with `source` set to `demo`, an ISO UTC `publishedAt`, and a `routes` object whose keys are permitted API paths plus lexically sorted URL parameters. Set `IA_DEMO_SNAPSHOT_SHA256` to that file’s lowercase SHA-256. Keep private ledger records and credential values out of the snapshot. Unknown or unverified views report unavailable. Start the demo without provider keys, local database mounts or stats-worker access. `IA_ALLOW_DEMO_INDEXING` opts into indexing when both build mode and runtime mode are demo.
 
 ## API boundaries and checks

@@ -36,13 +36,14 @@ export function MarketQuotes({ marketId, headingLevel = 2 }: { marketId?: string
                   <Heading>{marketId ? "Latest quote" : <IntentLink href={`/atlas/${market.id}`}>{market.name}</IntentLink>}</Heading>
                   <p>{marketTypeLabel(market)}</p>
                 </div>
-                <span>{market.symbol.split("/")[0]}</span>
+                <span aria-hidden="true">{market.symbol.split("/")[0]}</span>
               </div>
               <div className="market-card-value">
                 {quote ? <><strong><AnimatedPrice value={quote.last} animate={!demo && !quote.stored} /></strong> <small>USDT</small></> :
                   <span className={data || error ? undefined : "skeleton quote-placeholder"}>{data || error ? "Quote unavailable" : "Checking quote…"}</span>}
               </div>
               <div className="market-card-meta">
+                {change == null && <span className="quote-unknown">24h unavailable</span>}
                 {change != null && <span className="market-change" data-dir={change >= 0 ? "up" : "down"}>
                   {change >= 0 ? "+" : ""}{change.toFixed(2)}% <small>24h</small>
                 </span>}

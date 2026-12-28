@@ -140,6 +140,7 @@ export function ChartPanel() {
   const [load, setLoad] = useState<LoadState | null>(null);
   const [olderBusy, setOlderBusy] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [legendOpen, setLegendOpen] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const optionsId = useId();
   const [comparisonKey, setComparisonKey] = useState("");
@@ -432,9 +433,19 @@ export function ChartPanel() {
   const supported = inst?.timeframes;
 
   return (
-    <section className="panel chart-panel" aria-label={`${symbol} chart`}>
+    <section className="panel chart-panel" data-legend={legendOpen} aria-label={`${symbol} chart`}>
       <div className="chart-toolbar">
         <div className="tool-groups chart-quick-controls">
+          <select className="compact-timeframe" aria-label="Timeframe" value={tf} onChange={event => {
+            const next = TIMEFRAMES.find(value => value === event.target.value);
+            if (next) setPrefs({ tf: next });
+          }}>
+            {TIMEFRAMES.map(value => <option key={value} value={value} disabled={supported ? !supported.includes(value) : false}>
+              {value === "1d" ? "1D" : value}
+            </option>)}
+          </select>
+          <button type="button" className="compact-legend" aria-pressed={legendOpen}
+            onClick={() => setLegendOpen(!legendOpen)}>Legend</button>
           <div className="filter-list" role="group" aria-label="Timeframe">
             {TIMEFRAMES.map((t) => {
               const off = supported ? !supported.includes(t) : false;

@@ -2,6 +2,7 @@
 
 import { WorkspaceGuide } from "./WorkspaceGuide";
 import { AccountControls } from "./AccountControls";
+import { useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PUBLIC_MODE } from "@/lib/config";
@@ -20,6 +21,7 @@ const sections = [
 
 export function Mast() {
   const path = usePathname();
+  const menu = useRef<HTMLDialogElement>(null);
 
   return (
     <header className="site-mast">
@@ -27,6 +29,21 @@ export function Mast() {
         <IntentLink className="facet-wordmark" href="/" aria-label="InsightAxis dashboard">
           <ProjectName />
         </IntentLink>
+        <button className="compact-menu button" onClick={() => menu.current?.showModal()} aria-haspopup="dialog">Menu</button>
+        <dialog className="research-sheet" ref={menu} aria-label="Workspace menu">
+          <form method="dialog"><button className="button">Close</button></form>
+          <nav aria-label="Workspace">
+            <button className="button" onClick={() => {
+              menu.current?.close();
+              window.dispatchEvent(new Event("ia:search"));
+            }}>Search markets</button>
+            {sections.map(({ href, label }) => <Link key={href} href={href} prefetch={false}
+              aria-current={path === href ? "page" : undefined} onClick={() => menu.current?.close()}>{label}</Link>)}
+            <Link href="/status" onClick={() => menu.current?.close()}>Status</Link>
+            <Link href="/settings" onClick={() => menu.current?.close()}>Settings</Link>
+            {PUBLIC_MODE === "private-host" && <AccountControls />}
+          </nav>
+        </dialog>
         <nav className="site-navigation" aria-label="Workspace">
           <button type="button" className="market-search-launch" aria-haspopup="dialog"
             aria-keyshortcuts="Control+k Meta+k" onClick={() => window.dispatchEvent(new Event("ia:search"))}>Search <kbd>/</kbd></button>

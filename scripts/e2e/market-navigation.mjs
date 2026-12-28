@@ -49,30 +49,18 @@ try {
     const nav = name => page.getByRole("navigation", { name: "Workspace", exact: true }).getByRole("link", { name, exact: true });
 
     await page.goto(base, navigation);
-    if (width <= 760) {
-      const stage = page.locator(".bull-stage");
-      await stage.locator("img").waitFor();
-      assert.equal(await stage.locator("canvas").count(), 0, "Mobile starts with the poster");
-      await stage.click();
-    }
-    await page.locator('.bull-stage[data-model-ready="true"] canvas').waitFor();
-    assert.equal(await page.locator(".bull-canvas").evaluate(node => getComputedStyle(node).scale), "0.765");
-    assert.equal(await page.locator(".bull-stage button").count(), 0);
+    assert.equal(await page.locator(".bull-stage, .starfield-surface").count(), 0);
     assert.equal(await page.locator(".market-card").count(), 4);
-    assert.equal(await page.getByRole("button", { name: "Tools", exact: true }).count(), 0);
-    const stars = page.locator(".starfield-surface");
-    const animatedLayers = () => stars.evaluateAll(surfaces =>
-      surfaces.filter(surface => surface.getAnimations().some(animation => animation.playState === "running")).length,
-    );
+    await page.goto(new URL("/about", base).href, navigation);
+    if (width <= 760) await page.locator(".bull-stage").click();
+    await page.locator('.bull-stage[data-model-ready="true"] canvas').waitFor();
     await page.emulateMedia({ reducedMotion: "reduce" });
-    assert.equal(await animatedLayers(), 0, "Reduced motion keeps the starfield still");
-    assert.equal(await page.locator(".starfield-entrance").isVisible(), false);
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    if (width <= 760) assert.equal(await animatedLayers(), 0, "Small screens keep a static starfield");
-    else assert.ok(await animatedLayers() > 0, "Desktop starfield animates when motion is enabled");
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    assert.equal(await animatedLayers(), 0, "The animation stops when reduced motion is enabled again");
-
+    assert.equal(await page.locator(".starfield-surface").evaluateAll(nodes =>
+      nodes.some(node => node.getAnimations().some(anim => anim.playState === "running"))), false);
+    await page.goto(base, navigation);
+    const openMenu = async () => {
+      if (width <= 760) await page.getByRole("button", { name: "Menu", exact: true }).click();
+    };
     const search = page.getByRole("dialog", { name: "Search symbols" });
     assert.equal(await page.locator('dialog[aria-label="Search symbols"]').count(), 0, "Search mounts on first use");
     await page.keyboard.press("Control+k");
@@ -80,6 +68,7 @@ try {
     await page.keyboard.press("Escape");
     await search.waitFor({ state: "hidden" });
 
+    await openMenu();
     await nav("Markets").click();
     const marketsSection = page.getByRole("region", { name: "Binance markets" });
     await marketsSection.getByRole("link", { name: "Gold", exact: true }).click();
@@ -99,7 +88,8 @@ try {
     assert.equal(await page.locator(".chart-host").count(), 1);
     await page.getByRole("button", { name: "Live chart", exact: true }).click();
 
-    await page.locator('.wl-item[data-symbol="BTC/USDT"]').click();
+    if (width <= 760) await page.getByRole("button", { name: /Watchlist/ }).click();
+    await page.locator('.wl-item[data-symbol="BTC/USDT"]:visible').click();
     await page.waitForURL(/market=btc/);
     const requireHistory = process.env.IA_REQUIRE_HISTORY === "1";
     await page.waitForFunction(required => {
@@ -131,6 +121,7 @@ try {
       quotes: {},
       last_closes: { "binance:BTC/USDT": { price: 105, ts: 1_800_000_000_000, timeframe: "4h" } },
     } }));
+    await openMenu();
     await nav("Dashboard").click();
     const cachedPrice = page.locator(".market-card").filter({ has: page.getByRole("heading", { name: "Bitcoin", exact: true }) });
     await cachedPrice.getByText("Stored 4h close", { exact: false }).waitFor();
@@ -164,6 +155,7 @@ try {
         plan: { entry: 3850, stop: 3830 },
       } });
     });
+    await openMenu();
     await nav("Planner").click();
     const market = page.getByLabel("Market", { exact: true });
     const timeframe = page.getByLabel("Timeframe", { exact: true });

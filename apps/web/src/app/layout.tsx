@@ -1,6 +1,5 @@
 import { connection } from "next/server";
 import type { Metadata, Viewport } from "next";
-import { Starfield } from "@/components/Starfield";
 import { DemoBanner } from "@/components/SystemStatus";
 import { SearchLauncher } from "@/components/search/SearchLauncher";
 import { Footer, Mast } from "@/components/shell";
@@ -8,6 +7,7 @@ import { DESIGN_TOKENS } from "@/lib/design-tokens";
 import "./globals.css";
 import "./workspace.css";
 import "./finish.css";
+import "./research.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_ORIGIN ?? "http://localhost:3000"),
@@ -36,7 +36,6 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <a className="skip" href="#main">
           Skip to content
         </a>
-        <Starfield />
         <div className="shell">
           <Mast />
           <DemoBanner />

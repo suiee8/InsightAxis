@@ -1,14 +1,16 @@
 # InsightAxis
 
+[Open the demo](https://insightaxis.vercel.app/) · [Trading chart](https://insightaxis.vercel.app/trading) · [Planner](https://insightaxis.vercel.app/planner)
+
+The public site uses a read-only snapshot. Check the source and timestamp beside each price. On phones, open **Watchlist** to switch markets.
+
 InsightAxis helps market researchers replay closed candles, inspect why a trading plan appears or disappears, and journal simulated trades for Bitcoin, Ethereum, gold and silver.
 
 **[Try the two-candle replay](#run-the-replay).** The synthetic price rises from 112.08 to 113.84, yet the engine changes its verdict from **Long** to **No Trade**. The first target drops below the minimum reward of 1 unit per unit of risk (1R).
 
-| Candle 279 · Long | Candle 280 · No Trade |
-| --- | --- |
-| ![Long at 112.08 with 1.41R to the first target](docs/screenshots/planner-279.png) | ![No Trade at 113.84 because 0.84R falls below the 1.00R minimum](docs/screenshots/planner-280.png) |
+![Planner comparing the previous and next synthetic closes](docs/screenshots/planner.png)
 
-[View the full Planner screenshot](docs/screenshots/planner.png) or reproduce both decisions locally without an account, exchange connection or AI provider.
+Select **Previous close** or **Next close** to update the chart and explanation. The table keeps both decisions visible.
 
 ## Run the replay
 

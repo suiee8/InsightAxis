@@ -33,15 +33,27 @@ export function ReplayExample({ reads }: { reads: SampleRead[] }) {
     <div className="example-columns">
       <figure>
         <CandleWindow bars={read.bars} />
-        <figcaption>Last {read.bars.length} candles · Close {last.c.toFixed(2)} USDT</figcaption>
+        <figcaption>{new Date(last.t).toISOString().slice(0, 10)} UTC · Last {read.bars.length} candles · Close {last.c.toFixed(2)} USDT</figcaption>
       </figure>
       <div>
         <div role="group" aria-label="Replay through candle">
           {reads.map(({ count }, i) => <button key={count} type="button" className="button"
-            aria-pressed={index === i} onClick={() => setIndex(i)}>Candle {count}</button>)}
+            aria-pressed={index === i} onClick={() => setIndex(i)}>{i === 0 ? "Previous close" : "Next close"} · Candle {count}</button>)}
         </div>
         <div aria-live="polite" aria-atomic="true">
           <h3>{read.biasLabel}</h3>
+          <table className="replay-compare">
+            <caption>Daily close comparison · USDT</caption>
+            <thead><tr><th scope="col">Measure</th>{reads.map(r => <th scope="col" key={r.count} aria-current={r === read ? "true" : undefined}>{r.count}</th>)}</tr></thead>
+            <tbody>{[
+              ["Direction", ...reads.map(r => r.biasLabel)],
+              ["Entry", ...reads.map(r => r.plan?.entry.toFixed(2) ?? "No entry")],
+              ["Invalidation", ...reads.map(r => r.plan?.invalidation?.toFixed(2) ?? "None")],
+              ["Stop", ...reads.map(r => r.plan?.stop.toFixed(2) ?? "No stop")],
+              ["First target", ...reads.map(r => r.plan?.targets[0]?.toFixed(2) ?? "No target")],
+            ].map(([label, ...values]) => <tr key={label}><th scope="row">{label}</th>
+              {values.map((value, i) => <td key={reads[i]!.count} data-active={index === i}>{value}</td>)}</tr>)}</tbody>
+          </table>
           <p>{read.summary}</p>
         </div>
       </div>

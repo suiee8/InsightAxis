@@ -1,0 +1,170 @@
+/* Research views use the existing theme tokens and reserve motion for the introduction. */
+.research-heading, .research-sheet form {
+  display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:16px;
+}
+.research-heading { padding-block: 28px 16px; }
+.research-heading h1 { font: 600 2rem/1.2 var(--workspace-display); letter-spacing:-.035em; margin:0; }
+.research-heading .project-actions { margin:0; }
+.project-home .dashboard-section { margin-top:24px; }
+.project-home .section-heading h2 { font-size:1.15rem; letter-spacing:-.015em; }
+.project-home .market-cards {
+  display:block; background:var(--surface); border:1px solid var(--line);
+  border-radius:12px; overflow:hidden;
+}
+.project-home .market-card {
+  display:grid; grid-template-columns:1.1fr .95fr 2fr auto; align-items:center;
+  gap:20px; padding:16px 22px; background:none; border:0; border-radius:0;
+  font-variant-numeric:tabular-nums;
+}
+.project-home .market-card + .market-card {border-top:1px solid var(--line)}
+.project-home .market-card:is(:hover,:focus-within) {background:var(--hover)}
+.project-home .market-card:has(a:active) {transform:none}
+.project-home .market-card-header {align-items:center; justify-content:flex-start}
+.project-home .market-card-value {text-align:right}
+.project-home .market-card-value strong {font-size:1.2rem}
+.project-home .market-card-meta {display:grid; grid-template-columns:1fr 2fr; align-items:center; gap:16px; font-size:.8rem}
+.project-home .market-change {text-align:right}
+.project-home .market-chart-link {margin:0; padding:10px 0}
+.project-home .project-summary {border-radius:10px; background:transparent}
+.intro-model {position:relative; max-width:460px; margin:auto}
+.compact-menu.button, .switch-market.button {display:none}
+.research-sheet {
+  position:fixed; inset:auto 0 0; width:min(100%,480px); max-height:85dvh; margin:0 auto;
+  background:var(--surface); color:var(--ink); border:1px solid var(--line);
+  padding:16px 20px max(24px,env(safe-area-inset-bottom)); border-radius:18px 18px 0 0;
+}
+.research-sheet::backdrop {background:color-mix(in srgb,var(--canvas) 72%,transparent)}
+.research-sheet form {justify-content:flex-end}
+.research-sheet nav {display:grid}
+.research-sheet nav a {padding:12px 8px; border-bottom:1px solid var(--line)}
+.research-sheet [aria-current], .replay-compare [data-active="true"] {color:var(--workspace-accent)}
+.trading-heading h1 {font-size:2rem}
+.trading-heading h1 em {font:500 .95rem var(--mono); color:var(--muted)}
+.trading-quote {justify-content:flex-end; font-variant-numeric:tabular-nums}
+.trading-quote .quote-source {flex-basis:100%; text-align:right; font: .8rem var(--sans)}
+.trading-markets .wl-name {grid-column:1/-1; color:var(--muted)}
+.trading-markets .wl-item {padding:10px 8px; row-gap:6px}
+.replay-compare {width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; font-size:.875rem}
+.replay-compare caption {text-align:left; color:var(--muted)}
+.replay-compare :is(td,th) {padding:7px 3px; text-align:right; border-bottom:1px solid var(--line)}
+.replay-compare th:first-child {text-align:left; font-weight:500}
+@media(max-width:1050px) {
+  .site-mast-inner .site-navigation, .site-mast-inner .site-utility {display:none}
+  .site-mast .site-mast-inner {display:flex; justify-content:space-between; min-height:50px}
+  .compact-menu.button {display:inline-flex; min-height:44px; background:none; border:none}
+  .project-home .market-card-meta {display:flex; align-items:flex-start}
+}
+@media(max-width:760px) {
+  .research-heading {padding:12px 0 0; gap:12px}
+  .research-heading h1 {font-size:1.65rem}
+  .project-home .market-card {grid-template-columns:1fr 1fr; gap:6px; padding:14px}
+  .project-home .market-card-header > span {display:none}
+  .project-home .market-card-meta {grid-column:1/-1; flex-flow:row-reverse wrap; justify-content:space-between; align-items:center; gap:4px; font-size:.76rem}
+  .project-home .market-card-value {align-self:start}
+  .project-home .market-card-value strong {font-size:1.05rem}
+  .project-home .market-chart-link {justify-self:end; grid-area:3/2; padding:4px 0}
+  .project-home .market-card-header a::after {display:none}
+  .project-home .market-chart-link::after {content:""; position:absolute; inset:0}
+  .project-home .market-chart-link {position:static}
+  .project-home .market-card-header a {position:relative; z-index:1}
+  .trading-page {padding-top:10px}
+  .trading-page .dash-grid {grid-template-areas:"heading" "chart" "verdict"; gap:5px}
+  .trading-page .trading-markets {display:contents}
+  .trading-markets > :is(.panel-head,.wl-list) {display:none}
+  .trading-markets .research-sheet .wl-list {display:grid;grid-template-columns:1fr}
+  .trading-heading {display:block; position:relative}
+  .switch-market.button {display:flex; float:right; padding-inline:9px; font-size:.8rem; min-height:44px}
+  .trading-heading h1 {font-size:1.22rem}
+  .trading-heading h1 em {font-size:.75rem}
+  .trading-heading p:last-child {margin-top:3px; font-size:.75rem}
+  .trading-quote {justify-content:flex-start; margin-top:6px; gap:3px 10px}
+  .trading-quote .quote-source {text-align:left; font-size:.75rem}
+  .trading-page .chart-layout {gap:4px; margin:0; padding:0}
+  .trading-page .chart-layout button {padding-inline:6px; font-size:.8rem}
+  .chart-layout .chart-zone {font-size:0}
+  .chart-layout .chart-zone select {font-size:.78rem}
+}
+
+.compact-timeframe, .compact-legend {display:none}
+@media(max-width:760px) {
+  .trading-page .chart-quick-controls > .filter-list {display:none}
+  .trading-page :is(.compact-timeframe,.compact-legend) {
+    display:inline-flex; min-height:36px; align-items:center; background:var(--surface);
+    color:var(--ink); padding:4px 9px; border-radius:6px; border:1px solid var(--line); font-size:.82rem;
+  }
+  .trading-page .compact-legend[aria-pressed=true] {color:var(--workspace-accent)}
+  .trading-page [data-legend=false] :is(.legend-pane, .legend) {display:none}
+  .trading-page .chart-toolbar {padding:3px 5px}
+  .shell:has(.trading-page) .mode-banner {margin:0; padding:3px; font-size:.75rem}
+  .trading-page .trading-heading {margin:0}
+  .trading-page .chart-quick-controls {display:flex; gap:4px; flex-wrap:wrap}
+  .trading-page .chart-quick-controls .chart-options-toggle {min-height:36px}
+}
+
+.intro-model .bull-stage {position:relative; width:100%; min-height:clamp(220px,40vw,360px); margin:0}
+
+/* Align the research pages with the masthead and keep each quote on a common grid. */
+.project-home.facet-wrap { padding-block: clamp(20px, 2.5vw, 36px) 12px; }
+.project-home .research-heading { padding: 0; }
+.project-home .dashboard-section { margin-top: clamp(20px, 2vw, 32px); }
+.project-home .market-card-value { margin: 0; min-height: 0; }
+.project-home .project-summary { display: flex; flex-direction: column; gap: 12px; }
+.project-home .project-summary > :last-child { margin-top: auto; }
+.wrap:has(> .planner-example) { width: calc(100% - 2 * var(--gutter)); max-width: 1296px; }
+.wrap:has(> .planner-example) .page-intro { padding-block: clamp(20px, 2.5vw, 36px) 16px; }
+.planner-example { margin-bottom: 24px; padding: clamp(16px, 2vw, 28px); }
+.planner-example .example-columns { gap: clamp(20px, 3vw, 40px); }
+.planner-example .example-columns [role="group"] {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+}
+.planner-example .example-columns button {
+  min-width: 0; height: auto; padding: 8px; white-space: normal; text-wrap: balance;
+  justify-content: center; text-align: center;
+}
+.planner-example .replay-compare { margin-block: 6px 12px; }
+.planner-example .replay-compare :is(td, th) { padding-block: 9px; }
+.trading-page.wrap-wide { max-width: 1600px; margin-inline: auto; }
+@media (min-width: 761px) {
+  .project-home .market-card {
+    grid-template-columns: minmax(132px, 1fr) minmax(126px, .8fr) minmax(0, 1.7fr) auto;
+    gap: clamp(12px, 2.5vw, 40px); padding: 14px clamp(16px, 2vw, 28px);
+  }
+  .project-home .market-card-meta {
+    display: grid; grid-template-columns: 1fr 2fr; align-items: center; gap: clamp(12px, 2vw, 32px);
+  }
+  .trading-page.wrap-wide { width: calc(100% - 2 * clamp(20px, 3vw, 48px)); padding-block: 24px; }
+  .trading-page .dash-grid { grid-template-columns: clamp(190px, 16vw, 232px) minmax(0, 1fr); gap: 16px 20px; }
+  .trading-page .trading-markets .wl-list { grid-template-columns: minmax(0, 1fr); }
+  .trading-page .trading-heading { margin: 0; }
+  .trading-markets .wl-item { padding: 12px; row-gap: 8px; }
+}
+@media (min-width: 761px) and (max-width: 1050px) {
+  .project-home .market-card-meta { grid-template-columns: 1fr; gap: 4px; }
+  .project-home .market-change { text-align: left; }
+  .trading-page .dash-grid { gap: 12px; }
+  .trading-markets .wl-item { padding-inline: 8px; }
+  .trading-page .chart-quick-controls .filter-list { gap: 2px; }
+  .trading-page .chart-quick-controls .filter-list button { padding-inline: 4px; }
+}
+@media (max-width: 900px) {
+  .planner-example .example-columns { grid-template-columns: minmax(0, 1fr); }
+  .planner-example figure { width: 100%; max-width: 560px; margin-inline: auto; }
+}
+@media (max-width: 760px) {
+  .project-home .market-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto;
+    gap: 4px 8px; padding: 14px;
+  }
+  .project-home .market-card-header { grid-row: 1 / 3; align-self: center; }
+  .project-home .market-card-value { grid-area: 1 / 2; }
+  .project-home .market-card-meta { display: contents; }
+  .project-home .market-card-meta > :first-child { grid-area: 2 / 2; justify-self: end; }
+  .project-home .market-card-meta > :nth-child(2) { grid-area: 3 / 1; text-wrap: balance; }
+  .project-home .market-chart-link { grid-area: 3 / 2; }
+  .project-home .project-actions { width: 100%; }
+  .project-home .project-actions .button { flex: 1; justify-content: center; text-align: center; }
+  .trading-page .trading-heading { padding-bottom: 4px; }
+  .trading-page .chart-toolbar { padding: 5px 6px; }
+  .planner-example header { gap: 6px; }
+}

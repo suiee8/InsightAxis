@@ -25,7 +25,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present && uv run --project apps/api ruff check apps/api",
     "e2e": "node scripts/e2e/market-navigation.mjs",
-    "e2e:design": "node scripts/e2e/phase21-visual-audit.mjs"
+    "e2e:design": "node scripts/e2e/phase21-visual-audit.mjs",
+    "verify:ui": "npm run typecheck --workspace @insightaxis/web && npm run lint --workspace @insightaxis/web && npm run test --workspace @insightaxis/web && npm run e2e && npm run e2e:design"
   },
   "devDependencies": {
     "axe-core": "^4.14.1",
