@@ -1,5 +1,5 @@
 /* Research views use the existing theme tokens and reserve motion for the introduction. */
-.research-heading, .research-sheet form {
+.research-heading, .research-sheet .sheet-actions {
   display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:16px;
 }
 .research-heading { padding-block: 28px 16px; }
@@ -34,7 +34,7 @@
   padding:16px 20px max(24px,env(safe-area-inset-bottom)); border-radius:18px 18px 0 0;
 }
 .research-sheet::backdrop {background:color-mix(in srgb,var(--canvas) 72%,transparent)}
-.research-sheet form {justify-content:flex-end}
+.research-sheet .sheet-actions {justify-content:flex-end}
 .research-sheet nav {display:grid}
 .research-sheet nav a {padding:12px 8px; border-bottom:1px solid var(--line)}
 .research-sheet [aria-current], .replay-compare [data-active="true"] {color:var(--workspace-accent)}

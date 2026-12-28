@@ -31,7 +31,9 @@ export function Mast() {
         </IntentLink>
         <button className="compact-menu button" onClick={() => menu.current?.showModal()} aria-haspopup="dialog">Menu</button>
         <dialog className="research-sheet" ref={menu} aria-label="Workspace menu">
-          <form method="dialog"><button className="button">Close</button></form>
+          <div className="sheet-actions">
+            <button type="button" className="button" onClick={() => menu.current?.close()}>Close</button>
+          </div>
           <nav aria-label="Workspace">
             <button className="button" onClick={() => {
               menu.current?.close();

@@ -94,7 +94,9 @@ function MarketOverview({ current, live, venues, onSelect }: {
         <div className="panel-head"><h2 id="watch-title">Watchlist</h2></div>
         {!choosing && watchlist}
         <dialog className="research-sheet" ref={sheet} onClose={() => setChoosing(false)} aria-label="Choose a market">
-          <form method="dialog"><button className="button">Close</button></form>
+          <div className="sheet-actions">
+            <button type="button" className="button" onClick={() => sheet.current?.close()}>Close</button>
+          </div>
           <h2>Binance markets</h2>
           {choosing && watchlist}
         </dialog>
