@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { timeLabel } from "@/lib/phase12";
+import { PUBLIC_MODE } from "@/lib/config";
 import { AnimatedPrice } from "@/components/AnimatedPrice";
 import { EdgeStatusLabel } from "@/components/EdgeStatus";
 import { PageTitle } from "@/components/PageTitle";
@@ -138,7 +139,7 @@ export function Dashboard() {
     <div className={`wrap-wide trading-page${colorMode === "mono" ? "" : ` ${colorMode}`}`}>
       <section className="dash-grid" aria-label="Trading workspace">
         <MarketOverview current={current} live={live && ready} venues={venues} onSelect={selectMarket} />
-        {live && ready ? <ChartWorkspace /> :
+        {ready && (live || PUBLIC_MODE === "demo") ? <ChartWorkspace /> :
           <ChartMessage>
             {feed.error ? <div role="alert"><p>The market feed could not be reached.</p><button type="button" className="button" onClick={feed.retry}>Retry feed</button></div> :
               venues && !live ? <LiveOff label="Live chart" /> : <p role="status">Connecting to market data…</p>}
