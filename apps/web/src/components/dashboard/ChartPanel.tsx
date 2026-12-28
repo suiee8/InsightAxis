@@ -26,7 +26,10 @@ import { IndicatorPicker } from "./IndicatorPicker";
 import { PatternPicker } from "./PatternPicker";
 import { PatternList, type PatternView } from "./PatternList";
 
-const DEFAULT_HISTORY = 2000;
+import { PUBLIC_LIVE } from "@/lib/config";
+
+// Keep the first public chart to a single exchange request. Pan left for older bars.
+const DEFAULT_HISTORY = PUBLIC_LIVE ? 500 : 2000;
 const OLDER_PAGE = 5000;
 const UTC_DAY = 86_400_000;
 
@@ -56,7 +59,7 @@ function ProfileView({ mode, profile }: { mode: "visible" | "session" | "off"; p
       <h3>{mode === "session" ? "UTC session volume profile" : "Visible range volume profile"}</h3>
       <p>Observed trades only, up to the latest 20,000 captured while the profile is on. Earlier trades and gaps in the feed are unavailable.</p>
       {!profile?.supported || !bins.length ? (
-        <p role="status">{!profile ? "Waiting for trade observationsâ€¦" : !profile.supported ? "Trade-level data is unavailable for this feed." : "No recorded trades in this range."}</p>
+        <p role="status">{!profile ? "Waiting for trade observations…" : !profile.supported ? "Trade-level data is unavailable for this feed." : "No recorded trades in this range."}</p>
       ) : (
         <ol>
           {[...bins].reverse().filter((bin) => bin.quantity > 0).map((bin) => {
@@ -531,7 +534,7 @@ export function ChartPanel() {
             count={draw.count} onUndo={() => store?.undo()} onRedo={() => store?.redo()} onClear={() => store?.clear()} />
         </div>
       </div>
-      {comparisonStream ? <p className="comparison-status" role="status">{comparisonStatus?.key === comparisonStream ? comparisonStatus.message : "Loading comparisonâ€¦"}</p> : null}
+      {comparisonStream ? <p className="comparison-status" role="status">{comparisonStatus?.key === comparisonStream ? comparisonStatus.message : "Loading comparison…"}</p> : null}
       {profileEnabled ? <ProfileView mode={profileMode} profile={profile?.key === key ? profile : null} /> : null}
 
       {selectedDrawing ? (
@@ -573,11 +576,11 @@ export function ChartPanel() {
                 </div>
               </div>
             ) : current?.phase !== "ready" ? (
-              <span className="chart-note" role="status">Connecting to {symbol}â€¦</span>
+              <span className="chart-note" role="status">Connecting to {symbol}…</span>
             ) : null}
             {olderBusy ? (
               <span className="chart-note" aria-live="polite">
-                Loading older barsâ€¦
+                Loading older bars…
               </span>
             ) : null}
           </div>

@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import dynamic from "next/dynamic";
+import { ChartWorkspace } from "./ChartWorkspace";
+import { VerdictPanel } from "./VerdictPanel";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { timeLabel } from "@/lib/phase12";
-import { PUBLIC_MODE } from "@/lib/config";
+import { PUBLIC_LIVE, PUBLIC_MODE } from "@/lib/config";
 import { AnimatedPrice } from "@/components/AnimatedPrice";
 import { EdgeStatusLabel } from "@/components/EdgeStatus";
 import { PageTitle } from "@/components/PageTitle";
@@ -17,16 +18,6 @@ import { streamKey } from "@/lib/market/types";
 import { useMarketQuotes } from "@/lib/market/use-market-quotes";
 import { useResource } from "@/lib/use-resource";
 import { LiveOff } from "./LiveOff";
-
-const ChartWorkspace = dynamic(() => import("./ChartWorkspace").then(m => m.ChartWorkspace), {
-  ssr: false,
-  loading: () => <ChartMessage>Preparing the chart…</ChartMessage>,
-});
-
-const VerdictPanel = dynamic(() => import("./VerdictPanel").then(m => m.VerdictPanel), {
-  ssr: false,
-  loading: () => <p role="status">Loading analyst verdict…</p>,
-});
 
 const percent = (value: number) => `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`;
 
@@ -112,8 +103,8 @@ export function Dashboard() {
   const colorMode = useDashboard(s => s.colorMode);
   const select = useDashboard(s => s.select);
   const [hydrated, setHydrated] = useState(false);
-  const feed = useResource<{ venues: string[] }>("/api/v1/evidence/live-venues", 60_000);
-  const venues = feed.data?.venues;
+  const feed = useResource<{ venues: string[] }>(PUBLIC_LIVE ? null : "/api/v1/evidence/live-venues", 60_000);
+  const venues = PUBLIC_LIVE ? ["binance"] : feed.data?.venues;
   const live = venues?.includes(selected.venue) ?? false;
 
   useEffect(() => {

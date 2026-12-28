@@ -45,8 +45,16 @@ button:disabled { opacity: .55; }
 .skip:focus { position: fixed; top: 12px; left: 12px; z-index: 50; background: var(--panel); padding: 10px 16px; }
 .shell { position: relative; min-height: 100vh; display: flex; flex-direction: column; }
 #main { flex: 1; }
-#main > :first-child { animation: ia-route-enter 320ms var(--ease-entrance) both; }
-@keyframes ia-route-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+/* Start on content mount. No exit delay or transparent frame between pages. */
+@media (prefers-reduced-motion: no-preference) {
+  #main > :is(.facet-wrap, .wrap, .wrap-wide, .preferences) {
+    animation: ia-route-enter 200ms cubic-bezier(.22,.68,.32,1);
+  }
+}
+@keyframes ia-route-enter {
+  from { opacity: .87; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 .wrap, .wrap-wide { margin-inline: auto; width: calc(100% - 2 * var(--gutter)); max-width: 1320px; }
 .wrap-wide { width: calc(100% - 2 * var(--gutter-wide)); max-width: 1800px; }
 .mast { position: relative; border-bottom: 1px solid var(--line); background: var(--black); }

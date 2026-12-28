@@ -5,7 +5,7 @@ import { AccountControls } from "./AccountControls";
 import { useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { PUBLIC_MODE } from "@/lib/config";
+import { PUBLIC_LIVE, PUBLIC_MODE } from "@/lib/config";
 import { IntentLink } from "./IntentLink";
 import { ProjectName } from "./ProjectName";
 
@@ -39,7 +39,7 @@ export function Mast() {
               menu.current?.close();
               window.dispatchEvent(new Event("ia:search"));
             }}>Search markets</button>
-            {sections.map(({ href, label }) => <Link key={href} href={href} prefetch={false}
+            {sections.map(({ href, label }) => <Link key={href} href={href} prefetch={PUBLIC_LIVE}
               aria-current={path === href ? "page" : undefined} onClick={() => menu.current?.close()}>{label}</Link>)}
             <Link href="/status" onClick={() => menu.current?.close()}>Status</Link>
             <Link href="/settings" onClick={() => menu.current?.close()}>Settings</Link>
@@ -51,7 +51,7 @@ export function Mast() {
             aria-keyshortcuts="Control+k Meta+k" onClick={() => window.dispatchEvent(new Event("ia:search"))}>Search <kbd>/</kbd></button>
           {sections.map(({ href, label }) => {
             const active = path === href || (href !== "/" && path.startsWith(`${href}/`));
-            return <IntentLink key={href} href={href} aria-current={active ? "page" : undefined}>{label}</IntentLink>;
+            return <IntentLink warm key={href} href={href} aria-current={active ? "page" : undefined}>{label}</IntentLink>;
           })}
         </nav>
         <nav className="site-utility" aria-label="Account and services">

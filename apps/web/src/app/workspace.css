@@ -48,7 +48,6 @@
   44% { opacity: .58; }
   100% { transform: translate3d(0, 0, 0) scale(.69); opacity: 0; visibility: hidden; }
 }
-#main > .project-home { animation: none; }
 .shell { z-index: 1; }
 @media (prefers-reduced-motion: reduce) {
   .starfield-entrance { display: none; }

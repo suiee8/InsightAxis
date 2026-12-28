@@ -3,14 +3,14 @@
 import { EdgeStatusLabel } from "@/components/EdgeStatus";
 import { IntentLink } from "@/components/IntentLink";
 import { MarketQuotes } from "@/components/MarketQuotes";
-import { PUBLIC_MODE } from "@/lib/config";
+import { PUBLIC_LIVE, PUBLIC_MODE } from "@/lib/config";
 import { timeLabel, type Phase12Index } from "@/lib/phase12";
 import { useResource } from "@/lib/use-resource";
 
 const demo = PUBLIC_MODE === "demo";
 
 export function MarketDashboard() {
-  const research = useResource<{ index: Phase12Index | null }>(demo ? "/api/phase12?view=evidence" : "/api/phase12", 60_000);
+  const research = useResource<{ index: Phase12Index | null }>(PUBLIC_LIVE ? null : demo ? "/api/phase12?view=evidence" : "/api/phase12", 60_000);
   const index = research.data?.index;
   const watchCount = index?.watches.filter(watch => watch.enabled).length;
 
@@ -40,7 +40,7 @@ export function MarketDashboard() {
                 <div><dt>Open positions</dt><dd>{index.paper.open ?? "Unrecorded"}</dd></div>
               </dl>
               <p>Published {timeLabel(index.updated)}</p>
-            </> : research.error ? <p>{demo ? "Paper trade results are unavailable on the public site." : "Paper trade results are temporarily unavailable."}</p> :
+            </> : PUBLIC_LIVE || research.error ? <p>{demo ? "Paper trade results are unavailable on the public site." : "Paper trade results are temporarily unavailable."}</p> :
               research.data ? <p>Paper tracking results will appear after the first statistics publication.</p> :
               <p role="status">Checking paper tracking…</p>}
             {research.error && !demo && <button type="button" className="button mini-btn" onClick={research.retry}>Retry statistics</button>}
