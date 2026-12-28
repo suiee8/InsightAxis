@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { ChartWorkspace } from "./ChartWorkspace";
+import dynamic from "next/dynamic";
 import { VerdictPanel } from "./VerdictPanel";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { timeLabel } from "@/lib/phase12";
 import { PUBLIC_LIVE, PUBLIC_MODE } from "@/lib/config";
 import { AnimatedPrice } from "@/components/AnimatedPrice";
@@ -18,6 +18,12 @@ import { streamKey } from "@/lib/market/types";
 import { useMarketQuotes } from "@/lib/market/use-market-quotes";
 import { useResource } from "@/lib/use-resource";
 import { LiveOff } from "./LiveOff";
+
+// Keep the browser-only chart engine out of the initial route bundle.
+const ChartWorkspace = dynamic(() => import("./ChartWorkspace").then(m => m.ChartWorkspace), {
+  ssr: false,
+  loading: () => <section className="panel chart-panel" aria-label="Trading chart" aria-busy="true" />,
+});
 
 const percent = (value: number) => `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`;
 
@@ -107,7 +113,7 @@ export function Dashboard() {
   const venues = PUBLIC_LIVE ? ["binance"] : feed.data?.venues;
   const live = venues?.includes(selected.venue) ?? false;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     let active = true;
     async function restoreMarket() {
       if (!useDashboard.persist.hasHydrated()) await useDashboard.persist.rehydrate();

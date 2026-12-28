@@ -2,7 +2,7 @@
 
 import { WorkspaceGuide } from "./WorkspaceGuide";
 import { AccountControls } from "./AccountControls";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PUBLIC_LIVE, PUBLIC_MODE } from "@/lib/config";
@@ -22,6 +22,18 @@ const sections = [
 export function Mast() {
   const path = usePathname();
   const menu = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    if (!PUBLIC_LIVE) return;
+    // Fetch the chart between interactions, before the first Trading visit.
+    const warmChart = () => { void import("./dashboard/ChartWorkspace").catch(() => undefined); };
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(warmChart, { timeout: 2000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = window.setTimeout(warmChart, 1000);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   return (
     <header className="site-mast">
