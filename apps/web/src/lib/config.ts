@@ -2,6 +2,7 @@
 const strip = (u: string): string => u.replace(/\/+$/, "");
 
 export const PUBLIC_MODE = process.env.NEXT_PUBLIC_APP_MODE || "local";
+export const PUBLIC_LIVE = PUBLIC_MODE === "demo" && process.env.NEXT_PUBLIC_LIVE_MARKETS === "true";
 export const API_URL = "";
 
 /** WebSocket bases: public exchange market-data endpoints plus the backend relay. */

@@ -1,5 +1,6 @@
 "use client";
 
+import { PUBLIC_LIVE } from "@/lib/config";
 import { useState } from "react";
 import type { SampleRead } from "@/server/planner-example";
 
@@ -22,13 +23,13 @@ function CandleWindow({ bars }: Pick<SampleRead, "bars">) {
 }
 
 export function ReplayExample({ reads }: { reads: SampleRead[] }) {
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(PUBLIC_LIVE ? 1 : 0);
   const read = reads[index]!;
   const last = read.bars.at(-1)!;
-  return <section className="evidence-panel planner-example" aria-label="Synthetic replay">
+  return <section className="evidence-panel planner-example" aria-label={PUBLIC_LIVE ? "Binance daily replay" : "Synthetic replay"}>
     <header>
       <h2>One candle later</h2>
-      <span>Synthetic BTC/USDT · Daily · Engine only</span>
+      <span>{PUBLIC_LIVE ? "Binance" : "Synthetic"} BTC/USDT · Daily · Engine only</span>
     </header>
     <div className="example-columns">
       <figure>

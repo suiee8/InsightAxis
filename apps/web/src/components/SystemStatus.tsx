@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { PUBLIC_MODE } from "@/lib/config";
+import { PUBLIC_LIVE, PUBLIC_MODE } from "@/lib/config";
 import { timeLabel } from "@/lib/phase12";
 
 type Snapshot = {
@@ -29,12 +29,13 @@ function useStatus(refresh: number, auto = false) {
   return state;
 }
 export function DemoBanner() {
+  if (PUBLIC_LIVE) return <p className="mode-banner" role="status">Binance market data · Refreshes every 5 seconds · Read only</p>;
   return PUBLIC_MODE === "demo" ? <p className="mode-banner" role="status"><span className="badge" data-state="demo"><span aria-hidden="true">●</span>Demo</span> data, not exchange quotes</p> : null;
 }
 export function StatusChip() {
   const state = useStatus(0, true);
   const data = state?.data;
-  const label = PUBLIC_MODE === "demo" ? "Demo data" : state?.error || (data && !data.api) ? "Service offline"
+  const label = PUBLIC_LIVE ? "Binance markets" : PUBLIC_MODE === "demo" ? "Demo data" : state?.error || (data && !data.api) ? "Service offline"
     : data ? (data.api?.freshness.some(m => m.last_close != null && data.checked - m.last_close <= 8*3_600_000) ? "Data ready" : "Data status") : "Checking";
   return <Link href="/status" className="mast-control status-chip" aria-label={`Service status, ${label}`}>{label}</Link>;
 }
@@ -55,7 +56,7 @@ export function StatusDetails() {
   return <>
     <p>Checked {timeLabel(d.checked)} <button type="button" className="button mini-btn" onClick={() => setRefresh(v=>v+1)}>Refresh</button></p>
     <div className="status-grid">
-      {row("Market feed", demo ? "Demo snapshot" : fresh ? "Recent exchange candles" : cached ? "Cached exchange history" : "Unavailable",
+      {row("Market feed", PUBLIC_LIVE ? "Binance · 5 second refresh" : demo ? "Demo snapshot" : fresh ? "Recent exchange candles" : cached ? "Cached exchange history" : "Unavailable",
         d.api ? Math.max(...d.api.freshness.map(m=>m.last_close ?? 0)) || null : null, "Open Trading to see the current stream status.")}
       {row("Statistics publication", d.stats ? (d.checked-d.stats>3_600_000 ? "Last publication is over one hour old" : "Published") : "No publication available",
         d.stats, "Refresh to check for new results.")}

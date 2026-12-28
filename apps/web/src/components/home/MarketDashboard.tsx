@@ -40,7 +40,7 @@ export function MarketDashboard() {
                 <div><dt>Open positions</dt><dd>{index.paper.open ?? "Unrecorded"}</dd></div>
               </dl>
               <p>Published {timeLabel(index.updated)}</p>
-            </> : research.error ? <p>{demo ? "This snapshot has no paper trade results." : "Paper trade results are temporarily unavailable."}</p> :
+            </> : research.error ? <p>{demo ? "Paper trade results are unavailable on the public site." : "Paper trade results are temporarily unavailable."}</p> :
               research.data ? <p>Paper tracking results will appear after the first statistics publication.</p> :
               <p role="status">Checking paper tracking…</p>}
             {research.error && !demo && <button type="button" className="button mini-btn" onClick={research.retry}>Retry statistics</button>}

@@ -1,3 +1,5 @@
+import { PUBLIC_LIVE } from "@/lib/config";
+import { publicMarket } from "./public-market";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { realpath, lstat, readFile } from "node:fs/promises";
@@ -7,9 +9,16 @@ const snapshotRoutes = /^\/api\/(phase12|v1\/(quotes|symbols\/search|instrument|
 export async function demoSnapshot(request: Request): Promise<Response> {
   const { pathname, searchParams } = new URL(request.url);
   if (request.method !== "GET") return Response.json({ detail: "Demo is read-only." }, { status: 403 });
-  if (pathname === "/api/v1/evidence/live-venues") return Response.json({ venues: [], demo: true });
+  if (pathname === "/api/v1/evidence/live-venues") return Response.json({ venues: PUBLIC_LIVE ? ["binance"] : [], demo: true });
   if (pathname === "/api/v1/alerts/events") return Response.json({ events: [], demo: true });
+  if (PUBLIC_LIVE && pathname === "/api/v1/market-read") {
+    const { marketRead } = await import("./market-read");
+    return marketRead(searchParams);
+  }
   if (!snapshotRoutes.test(pathname)) return Response.json({ detail: "Unavailable in the demo." }, { status: 503 });
+  if (PUBLIC_LIVE && ["/api/v1/quotes", "/api/v1/instrument", "/api/v1/candles"].includes(pathname)) {
+    return publicMarket(pathname, searchParams);
+  }
   const file = process.env.IA_DEMO_SNAPSHOT_FILE;
   const expected = process.env.IA_DEMO_SNAPSHOT_SHA256;
   if (file && expected && /^[0-9a-f]{64}$/.test(expected)) {

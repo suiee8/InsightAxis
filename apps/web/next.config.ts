@@ -24,7 +24,7 @@ const nextConfig: NextConfig = {
   experimental: { turbopackScopeHoisting: false, turbopackChunking: { maxChunkSize: 175000 } },
   poweredByHeader: false,
   output: process.env.VERCEL ? undefined : "standalone",
-  outputFileTracingIncludes: process.env.APP_MODE === "demo" ? { "/*": ["./public-demo.json"] } : {},
+  outputFileTracingIncludes: process.env.APP_MODE === "demo" && process.env.NEXT_PUBLIC_LIVE_MARKETS !== "true" ? { "/*": ["./public-demo.json"] } : {},
   outputFileTracingRoot: monorepoRoot,
   outputFileTracingExcludes: { "/*": ["../../data/**/*", "../../.env*"] },
   transpilePackages: ["@insightaxis/indicators", "@insightaxis/patterns", "@insightaxis/ew-engine", "@insightaxis/agent"],

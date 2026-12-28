@@ -1,5 +1,6 @@
 "use client";
 
+import { PUBLIC_LIVE } from "@/lib/config";
 import { useEffect, useRef, useState } from "react";
 import type { Verdict } from "@insightaxis/agent";
 import { PositionRisk } from "@/components/dashboard/PositionRisk";
@@ -44,7 +45,9 @@ export function Planner() {
     clearRead();
     setMessage("Reading the selected market…");
     try {
-      const response = await fetch("/api/analyze", { method: "POST", headers: { "content-type": "application/json" },
+      const response = PUBLIC_LIVE
+        ? await fetch("/api/v1/market-read?" + new URLSearchParams({venue:"binance",symbol:market.value,timeframe:timeframe.value}), {signal:controller.signal})
+        : await fetch("/api/analyze", { method: "POST", headers: { "content-type": "application/json" },
         signal: controller.signal, body: JSON.stringify({ venue: "binance", symbol: market.value, timeframe: timeframe.value }) });
       const body = await response.json();
       if (!response.ok) {

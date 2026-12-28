@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { AnimatedPrice } from "@/components/AnimatedPrice";
 import { IntentLink } from "@/components/IntentLink";
-import { PUBLIC_MODE } from "@/lib/config";
+import { PUBLIC_LIVE, PUBLIC_MODE } from "@/lib/config";
 import { ACTIVE_MARKETS, CHART_MARKETS, marketTypeLabel, tradingPath } from "@/lib/markets";
 import { timeLabel } from "@/lib/phase12";
 import { useMarketQuotes } from "@/lib/market/use-market-quotes";
@@ -39,7 +39,7 @@ export function MarketQuotes({ marketId, headingLevel = 2 }: { marketId?: string
                 <span aria-hidden="true">{market.symbol.split("/")[0]}</span>
               </div>
               <div className="market-card-value">
-                {quote ? <><strong><AnimatedPrice value={quote.last} animate={!demo && !quote.stored} /></strong> <small>USDT</small></> :
+                {quote ? <><strong><AnimatedPrice value={quote.last} animate={(!demo || PUBLIC_LIVE) && !quote.stored} /></strong> <small>USDT</small></> :
                   <span className={data || error ? undefined : "skeleton quote-placeholder"}>{data || error ? "Quote unavailable" : "Checking quote…"}</span>}
               </div>
               <div className="market-card-meta">

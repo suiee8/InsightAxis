@@ -11,7 +11,7 @@ export default async function PlannerPage() {
   return <div className="wrap"><header className="page-intro"><PageTitle primary="Trade" accent="planner" />
     <p>Compare two daily closes or analyze a market and save a paper plan. All plans are unvalidated.</p>
   </header>
-    <ReplayExample reads={reads} />
+    {reads.length ? <ReplayExample reads={reads} /> : <p>Daily Binance candles are temporarily unavailable.</p>}
     <Planner />
   </div>;
 }

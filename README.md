@@ -1,8 +1,8 @@
 # InsightAxis
 
-[Open the demo](https://insightaxis.vercel.app/) · [Trading chart](https://insightaxis.vercel.app/trading) · [Planner](https://insightaxis.vercel.app/planner)
+[Open live markets](https://insightaxis.vercel.app/) · [Trading chart](https://insightaxis.vercel.app/trading) · [Planner](https://insightaxis.vercel.app/planner)
 
-The public site uses a read-only snapshot. Check the source and timestamp beside each price. On phones, open **Watchlist** to switch markets.
+The public site refreshes Binance quotes and charts every five seconds. Check the source and timestamp beside each price. On phones, open **Watchlist** to switch markets.
 
 InsightAxis helps market researchers replay closed candles, inspect why a trading plan appears or disappears, and journal simulated trades for Bitcoin, Ethereum, gold and silver.
 

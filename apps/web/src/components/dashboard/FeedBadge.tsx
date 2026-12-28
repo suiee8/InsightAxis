@@ -1,5 +1,6 @@
 "use client";
 
+import { PUBLIC_LIVE } from "@/lib/config";
 import { useEffect, useState } from "react";
 import { useMarketStore } from "@/lib/market/client";
 import { timeLabel } from "@/lib/phase12";
@@ -25,7 +26,7 @@ function label(s: StreamStatus | undefined): { text: string; state: string } {
       return { text: s.delayed ? "Awaiting delayed feed" : "Awaiting exchange update", state: "planned" };
     case "live":
       if (s.delayed) return { text: "Delayed feed", state: "delayed" };
-      if (s.transport === "poll") return { text: "Polling", state: "planned" };
+      if (s.transport === "poll") return PUBLIC_LIVE ? { text: "Live · 5s", state: "live" } : { text: "Polling", state: "planned" };
       return { text: s.transport === "relay" ? "Live · relay" : "Live", state: "live" };
     case "closed":
       return { text: "Market closed", state: "delayed" };
@@ -41,7 +42,7 @@ function label(s: StreamStatus | undefined): { text: string; state: string } {
 const TRANSPORT_TEXT = {
   direct: "browser-direct exchange WebSocket",
   relay: "exchange stream via the InsightAxis relay",
-  poll: "free delayed source, polled by the InsightAxis relay",
+  poll: PUBLIC_LIVE ? "Binance exchange, refreshed every five seconds" : "free delayed source, polled by the InsightAxis relay",
 } as const;
 
 /** Data-freshness badge for one charted stream. */

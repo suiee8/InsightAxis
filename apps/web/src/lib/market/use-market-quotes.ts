@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { PUBLIC_MODE } from "@/lib/config";
-import { ACTIVE_MARKETS, type ActiveMarket } from "@/lib/markets";
+import { PUBLIC_LIVE, PUBLIC_MODE } from "@/lib/config";
+import { ACTIVE_MARKETS, CHART_MARKETS, type ActiveMarket } from "@/lib/markets";
 import { useResource } from "@/lib/use-resource";
 import { getMarketClient, useMarketStore } from "./client";
 import { instrumentKey } from "./types";
@@ -13,8 +13,8 @@ const demo = PUBLIC_MODE === "demo";
 const marketKey = (market: Pick<ActiveMarket, "venue" | "symbol">) => instrumentKey(market.venue, market.symbol);
 
 export function useMarketQuotes(markets: readonly ActiveMarket[], venues?: readonly string[]) {
-  const ids = (demo ? ACTIVE_MARKETS : markets).map(marketKey).join(",");
-  const snapshot = useResource<QuoteSnapshot>(`/api/v1/quotes?${new URLSearchParams({ ids })}`, 30_000);
+  const ids = (PUBLIC_LIVE ? CHART_MARKETS : demo ? ACTIVE_MARKETS : markets).map(marketKey).join(",");
+  const snapshot = useResource<QuoteSnapshot>(`/api/v1/quotes?${new URLSearchParams({ ids })}`, PUBLIC_LIVE ? 5_000 : 30_000);
   const tickers = useMarketStore(state => state.tickers);
   const enabledVenues = venues?.join(",") ?? "";
 
@@ -28,7 +28,7 @@ export function useMarketQuotes(markets: readonly ActiveMarket[], venues?: reado
   function quoteFor(market: Pick<ActiveMarket, "venue" | "symbol">) {
     const key = marketKey(market);
     return displayQuote(snapshot.data ?? undefined, key, market.venue,
-      venues?.includes(market.venue) ? tickers[key] : undefined, demo, Boolean(snapshot.error));
+      venues?.includes(market.venue) ? tickers[key] : undefined, demo && !PUBLIC_LIVE, Boolean(snapshot.error));
   }
 
   return { ...snapshot, quoteFor };

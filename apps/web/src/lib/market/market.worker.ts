@@ -36,6 +36,7 @@ interface WorkerScope {
 const scope = globalThis as unknown as WorkerScope;
 const post = (msg: FromWorker, transfer: Transferable[] = []): void => scope.postMessage(msg, transfer);
 
+const PUBLIC_LIVE = process.env.NEXT_PUBLIC_APP_MODE === "demo" && process.env.NEXT_PUBLIC_LIVE_MARKETS === "true";
 const PAGE = 5000;
 const MAX_BARS = 250_000;
 const MAX_BUFFER = 20_000;
@@ -540,7 +541,7 @@ const lastMeta: Record<string, { source: string; delayed: boolean; stale: boolea
 
 async function loadHistory(ctx: StreamCtx): Promise<void> {
   try {
-    const demo = process.env.NEXT_PUBLIC_APP_MODE === "demo";
+    const demo = !PUBLIC_LIVE && process.env.NEXT_PUBLIC_APP_MODE === "demo";
     const initial = candles(ctx.ref, { limit: demo ? "500" : String(Math.min(PAGE, ctx.historyBars)) }, ctx.abort.signal);
     // Start buffering early when possible. A slow or failed metadata request
     // must never block the same metadata delivered with the candles.
@@ -553,7 +554,7 @@ async function loadHistory(ctx: StreamCtx): Promise<void> {
         throw new HttpError(422, `${inst.name} has no ${ctx.ref.tf} bars on ${ctx.ref.venue}`);
       }
       ctx.inst = inst;
-      ctx.route = directRoute(ctx.ref.venue, ctx.ref.symbol, inst.market_type);
+      ctx.route = PUBLIC_LIVE ? null : directRoute(ctx.ref.venue, ctx.ref.symbol, inst.market_type);
       ctx.asm = ctx.route ? new LiveBarAssembler(TF_MS[ctx.ref.tf], { fillGaps: ctx.route.fillGaps }) : null;
       setStatus(ctx, { transport: inst.transport, delayed: inst.delayed });
       syncSockets(); // Start buffering trades while the initial history is in flight.
@@ -595,7 +596,7 @@ async function loadHistory(ctx: StreamCtx): Promise<void> {
     ctx.live = true;
     setStatus(ctx, {
       state: body.stale || demo ? "stale" : ctx.remoteState && ctx.remoteState !== "live" ? ctx.remoteState :
-        inst.transport === "poll" && ctx.remoteState === "live" ? "live" : "waiting",
+        PUBLIC_LIVE || (inst.transport === "poll" && ctx.remoteState === "live") ? "live" : "waiting",
       delayed: inst.delayed || body.delayed,
       detail: demo ? "Read-only demonstration snapshot." : body.stale ? "Upstream unavailable; showing stored history." : ctx.status.detail,
     });
@@ -626,7 +627,7 @@ async function loadHistory(ctx: StreamCtx): Promise<void> {
 async function backfill(ctx: StreamCtx): Promise<void> {
   if (!ctx.live || !ctx.bars.length) return;
   ctx.live = false;
-  setStatus(ctx, { state: "reconnecting", detail: "Reconnected; backfilling missed bars." });
+  if (!PUBLIC_LIVE) setStatus(ctx, { state: "reconnecting", detail: "Reconnected; backfilling missed bars." });
   try {
     const since = Math.max(ctx.bank.lastCommittedTime, (ctx.bars[0] as Bar).t);
     const body = await candles(ctx.ref, { since: String(since), limit: String(PAGE) }, ctx.abort.signal);
@@ -643,7 +644,7 @@ async function backfill(ctx: StreamCtx): Promise<void> {
       ctx.buffer = [];
       for (const b of buffered) deliver(ctx, b.ev, b.recvAt, b.exchTs, true);
     }
-    const privatePoll = process.env.NEXT_PUBLIC_APP_MODE !== "demo" && !ctx.route;
+    const privatePoll = PUBLIC_LIVE || (process.env.NEXT_PUBLIC_APP_MODE !== "demo" && !ctx.route);
     const state = privatePoll ? (body.stale ? "stale" : "live") : ctx.status.transport === "poll" ? (ctx.remoteState ?? "waiting") :
       freshExchangeEvent(ctx, epochNow()) ? "live" : "waiting";
     if (privatePoll) { setStatus(ctx, { state, transport: "poll", detail: "Latest exchange REST refresh." }); return; }
@@ -656,10 +657,10 @@ async function backfill(ctx: StreamCtx): Promise<void> {
   }
 }
 
-if (process.env.NEXT_PUBLIC_APP_MODE !== "demo") {
+if (PUBLIC_LIVE || process.env.NEXT_PUBLIC_APP_MODE !== "demo") {
   setInterval(() => {
     for (const ctx of streams.values()) if (!ctx.route && ctx.live) void backfill(ctx);
-  }, 15_000);
+  }, PUBLIC_LIVE ? 5_000 : 15_000);
 }
 
 /** Change the indicator set on a loaded stream: recompute the bank over the stored bars and resend. */

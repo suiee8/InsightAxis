@@ -1,4 +1,6 @@
 import { analyze, LEAN, MIN_RR1, MIN_STOP_ATR, type Verdict } from "@insightaxis/agent";
+import { PUBLIC_LIVE } from "@/lib/config";
+import { closedMarket } from "./market-read";
 import candles from "./fixtures/engine-golden-candles.json";
 import { timeframeMs } from "./analysis-input";
 
@@ -19,8 +21,8 @@ function explainReplay({ bias, evidence, facts, summary }: Verdict) {
 
 // Use the two final closes of the regression fixture. Only the prefix reaches
 // the engine or the chart. No provider, live prices, sizing or ledger writes.
-export async function sampleRead(count: number) {
-  const bars = candles.slice(0, count).map(([t, o, h, l, c, v]) => ({
+export async function sampleRead(count: number, history = candles) {
+  const bars = history.slice(0, count).map(([t, o, h, l, c, v]) => ({
     t: t!, o: o!, h: h!, l: l!, c: c!, v: v!, closed: true,
   }));
   const tfMs = timeframeMs("1d");
@@ -38,6 +40,13 @@ export type SampleRead = Awaited<ReturnType<typeof sampleRead>>;
 
 let cached: Promise<SampleRead[]> | undefined;
 
-export function plannerExamples() {
+export async function plannerExamples() {
+  if (PUBLIC_LIVE) {
+    try {
+      const { bars } = await closedMarket({ venue: "binance", symbol: "BTC/USDT", timeframe: "1d" });
+      const history = bars.map(b => [b.t,b.o,b.h,b.l,b.c,b.v]);
+      return await Promise.all([sampleRead(history.length - 1,history), sampleRead(history.length,history)]);
+    } catch { return []; }
+  }
   return cached ??= Promise.all([sampleRead(candles.length - 1), sampleRead(candles.length)]);
 }
