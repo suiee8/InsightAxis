@@ -81,11 +81,6 @@
 @media (prefers-reduced-motion: reduce) {
   .skeleton::after { animation: none; }
 }
-@media (max-width: 760px) {
-  .starfield-entrance, .starfield-layer:not(:first-child) { display: none; }
-  .starfield-surface { animation: none; will-change: auto; }
-  .starfield-layer { transition: none; }
-}
 @media (max-width: 1220px) {
   .site-mast-inner { grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-2); }
   .site-mast-inner > .facet-wordmark { padding-block: var(--space-3); }

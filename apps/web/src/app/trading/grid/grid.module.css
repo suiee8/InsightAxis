@@ -12,7 +12,7 @@
 
 .heading { padding: 14px 2px; }
 .heading h1, .summary h2 { margin: 0; font: 600 1.25rem/1.25 var(--workspace-display); letter-spacing: -.025em; }
-.heading span, .summary { color: var(--muted); font-size: .8rem; }
+.heading > span, .summary { color: var(--muted); font-size: .8rem; }
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

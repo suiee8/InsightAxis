@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { WorkspaceGuide } from "@/components/WorkspaceGuide";
 import { IntentLink } from "@/components/IntentLink";
 import { MarketDashboard } from "@/components/home/MarketDashboard";
+import { PageTitle } from "@/components/PageTitle";
 
 const description = "Exchange charts, rule-based market analysis, and paper-trading research for Bitcoin, Ethereum, gold, and silver.";
 export const metadata: Metadata = {
@@ -16,7 +17,7 @@ export default function DashboardPage() {
       <header className="research-heading">
         <div>
           <p className="project-eyebrow">Binance · Market research</p>
-          <h1>Dashboard</h1>
+          <PageTitle primary="Dashboard" className="dashboard-title" />
         </div>
         <div className="project-actions">
           <WorkspaceGuide />

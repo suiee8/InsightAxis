@@ -6,7 +6,7 @@ export const metadata = pageMetadata("Learning", "Inspect recorded analysis doss
 
 export default function LearningPage() {
   return <div className="wrap-wide">
-    <header className="page-intro"><PageTitle primary="Trade" accent="learning" animate={false} /></header>
+    <header className="page-intro"><PageTitle primary="Trade" accent="learning" /></header>
     {process.env.NEXT_PUBLIC_APP_MODE === "demo" ? (
       <section className="evidence-panel">
         <h2>Adaptive recommendations</h2>
