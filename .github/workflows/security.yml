@@ -32,8 +32,9 @@ jobs:
       - run: npm run lint
       - name: Unit tests including anonymous route inventory and import fixtures
         run: |
+          node --test deploy/market-collector/market.test.js
           npm run test --workspaces --if-present
-          uv run --locked --project apps/api pytest -c apps/api/pyproject.toml apps/api/tests scripts/evidence/test_binance_import.py scripts/research/test_recorder_recovery.py scripts/research/test_phase25_runtime.py scripts/research/test_phase28.py scripts/research/test_hourly.py -q --tb=short --show-capture=no
+          uv run --locked --project apps/api pytest -c apps/api/pyproject.toml apps/api/tests scripts/evidence/test_binance_import.py scripts/research/test_recorder_recovery.py scripts/research/test_phase25_runtime.py scripts/research/test_phase28.py scripts/research/test_hourly.py scripts/research/test_trade_history.py -q --tb=short --show-capture=no
       - name: Private production build
         env:
           APP_ORIGIN: https://127.0.0.1:18443
