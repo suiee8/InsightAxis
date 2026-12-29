@@ -18,7 +18,6 @@ import { useLiveQuote } from "@/lib/live-quote";
 import { getMarketClient, useMarketStore, type VolumeProfileMsg } from "@/lib/market/client";
 import { LatencyStats } from "@/lib/market/latency";
 import { TIMEFRAMES, epochNow, streamKey, type Instrument, type StreamRef } from "@/lib/market/types";
-import { Icon } from "../icons";
 import { DrawingInfo } from "./DrawingInfo";
 import { DrawingControls } from "./DrawingControls";
 import { venueLabel } from "./FeedBadge";
@@ -304,14 +303,16 @@ export function ChartPanel() {
         loadedKey.current = k;
         setLoad({ key: k, phase: "ready", instrument: m.instrument });
         const last = m.bars.c.at(-1);
-        if (last !== undefined) useLiveQuote.getState().set(k, last);
+        if (last !== undefined && !m.keepView && !m.prepended) useLiveQuote.getState().set(k, last, null);
       },
       onUpdates: (m) => {
         const eng = engineRef.current;
         if (!eng) return;
         const drawnNow = eng.applyUpdates(m.updates);
-        const last = m.updates.at(-1);
-        if (last) useLiveQuote.getState().set(k, last.bar.c);
+        // A late final candle can amend the previous minute. Never display its
+        // close as the new price while a more recent candle is forming.
+        const last = eng.lastBar();
+        if (last && last.t === m.updates.at(-1)?.bar.t) useLiveQuote.getState().set(k, last.c, m.exchTs);
         // Messages buffered during a history fetch are drawn but not counted as live latency.
         if (m.replay || !drawnNow) return;
         // Tick-to-pixel: Lightweight Charts draws in the rAF it scheduled inside update();
@@ -340,6 +341,7 @@ export function ChartPanel() {
     });
     return () => {
       close();
+      useLiveQuote.getState().clear(k);
       cancelAnimationFrame(raf);
     };
   }, [venue, symbol, tf, retry]);
@@ -500,7 +502,7 @@ export function ChartPanel() {
               }}>
                 <option value="">Compare symbol</option>
                 {watchlist.filter((item) => watchKey(item) !== watchKey(selected)).map((item) => (
-                  <option value={watchKey(item)} key={watchKey(item)}>{item.symbol} Â· {venueLabel(item.venue)}</option>
+                  <option value={watchKey(item)} key={watchKey(item)}>{item.symbol} · {venueLabel(item.venue)}</option>
                 ))}
               </select>
               <select className="chart-compare" aria-label="Volume profile" value={profileMode} onChange={(event) => {
@@ -552,7 +554,7 @@ export function ChartPanel() {
         <div className="chart-stage">
           {stride > 1 ? (
             <span className="chart-note chart-overview" title="Zoom in for individual candles and signals.">
-              Overview Â· up to {stride} candles per point
+              Overview · up to {stride} candles per point
             </span>
           ) : null}
           <div
@@ -567,7 +569,6 @@ export function ChartPanel() {
             {current?.phase === "error" ? (
               <div className="chart-overlay">
                 <div className="empty" role="alert">
-                  <Icon name="pulse" />
                   <h3>History unavailable</h3>
                   <p>The candle service could not load this market. {current.retryInMs > 0
                     ? `Retrying in ${Math.round(current.retryInMs / 1000)} s.`

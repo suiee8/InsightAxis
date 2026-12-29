@@ -37,10 +37,12 @@ const scope = globalThis as unknown as WorkerScope;
 const post = (msg: FromWorker, transfer: Transferable[] = []): void => scope.postMessage(msg, transfer);
 
 const PUBLIC_LIVE = process.env.NEXT_PUBLIC_APP_MODE === "demo" && process.env.NEXT_PUBLIC_LIVE_MARKETS === "true";
+const SNAPSHOT_ONLY = process.env.NEXT_PUBLIC_APP_MODE === "demo" && !PUBLIC_LIVE;
 const PAGE = 5000;
 const MAX_BARS = 250_000;
 const MAX_BUFFER = 20_000;
 const STREAM_STALE_MS = 30_000;
+const FALLBACK_AFTER_MS = 12_000;
 
 interface Buffered {
   ev: BarEvent[];
@@ -62,6 +64,7 @@ interface StreamCtx {
   asm: LiveBarAssembler | null;
   bars: Bar[];
   live: boolean;
+  refreshing: boolean;
   buffer: Buffered[];
   maxSeq: number;
   abort: AbortController;
@@ -96,9 +99,10 @@ class HttpError extends Error {
 async function getJson<T>(path: string, params: Record<string, string>, signal?: AbortSignal): Promise<T> {
   const q = new URLSearchParams(params);
   const res = await fetch(`${apiUrl}${path}?${q}`, {
+    cache: "no-store",
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
   });
-  if (process.env.NEXT_PUBLIC_APP_MODE !== "demo" && /demo|fixture/i.test(res.headers.get("x-ia-source") ?? "")) {
+  if (!SNAPSHOT_ONLY && /demo|fixture/i.test(res.headers.get("x-ia-source") ?? "")) {
     throw new HttpError(503, "Demo or fixture data is blocked in this mode.");
   }
   if (!res.ok) {
@@ -186,7 +190,15 @@ function directSocket(p: Protocol): ManagedSocket {
     const base = wsUrls[p.id] ?? wsUrls[venueOf(p.id)] ?? "";
     s = new ManagedSocket(p, base, {
       onMessage: (raw, recvAt) => onDirectMessage(p, raw, recvAt),
-      onStatus: (status) => post({ type: "feed", status }),
+      onStatus: (status) => {
+        post({ type: "feed", status });
+        if (status.state !== "offline" && status.state !== "reconnecting") return;
+        for (const ctx of streams.values()) {
+          if (ctx.route?.protocol !== p || !ctx.live) continue;
+          if (status.state === "offline") setStatus(ctx, { state: "stale", detail: "Browser offline." });
+          else if (ctx.status.state === "live") setStatus(ctx, { state: "reconnecting", detail: "Exchange connection interrupted." });
+        }
+      },
       onReconnected: () => {
         for (const ctx of streams.values()) if (ctx.route?.protocol === p) void backfill(ctx);
       },
@@ -217,7 +229,7 @@ function relaySocket(): ManagedSocket {
 const tickerItems = new Map<string, WatchRef>();
 
 function syncSockets(): void {
-  if (process.env.NEXT_PUBLIC_APP_MODE === "demo") return;
+  if (SNAPSHOT_ONLY) return;
   const want = new Map<string, Set<string>>(PROTOCOLS.map((p) => [p.id, new Set<string>()]));
   const relayKeys = new Set<string>();
   for (const ctx of streams.values()) {
@@ -268,6 +280,7 @@ function onDirectMessage(p: Protocol, raw: string, recvAt: number): void {
     return;
   }
   const venue = venueOf(p.id);
+  if (!Number.isFinite(m.eventTime) || Math.abs(recvAt + (clock.venueOffsetMs[venue] ?? 0) - m.eventTime) > STREAM_STALE_MS) return;
   sockets.get(p.id)?.noteLag(m.eventTime, recvAt, clock.venueOffsetMs[venue] ?? null);
   if (m.kind === "ticker") {
     for (const w of tickerItems.values()) {
@@ -282,6 +295,9 @@ function onDirectMessage(p: Protocol, raw: string, recvAt: number): void {
     if (ctx.route?.protocol !== p || ctx.route.sym !== m.sym || !ctx.asm) continue;
     let events: BarEvent[] = [];
     if (m.kind === "trades") {
+      // Each Binance frame contains one aggregate with a unique last trade ID.
+      // Replayed frames after a reconnect must not add the same volume twice.
+      if (venue === "binance" && m.trades[0]!.seq <= ctx.maxSeq) continue;
       if (ctx.profileTrades) {
         ctx.profileTrades.push(...m.trades);
         if (ctx.profileTrades.length > 21_000) ctx.profileTrades.splice(0, ctx.profileTrades.length - 20_000);
@@ -433,8 +449,8 @@ setInterval(() => {
   const now = epochNow();
   for (const ctx of streams.values()) {
     if (!ctx.live) continue;
-    const quiet = exchangeAge(ctx, now);
-    if (ctx.status.state === "live" && ctx.status.transport !== "poll" && Math.abs(quiet) > STREAM_STALE_MS) {
+    const quiet = ctx.status.state === "polling" ? now - (ctx.status.lastUpdateAt ?? 0) : exchangeAge(ctx, now);
+    if ((ctx.status.state === "polling" || (ctx.status.state === "live" && ctx.status.transport !== "poll")) && Math.abs(quiet) > STREAM_STALE_MS) {
       setStatus(ctx, { state: "stale", detail: quiet < 0 ? "Exchange timestamp ahead of clock." : `No update for ${Math.round(quiet / 1000)} s.` });
     }
     post({ type: "stream-status", status: { ...ctx.status } });
@@ -458,8 +474,11 @@ function deliver(ctx: StreamCtx, events: BarEvent[], recvAt: number, exchTs: num
   const exchangeNow = (replay ? epochNow() : recvAt) + (clock.venueOffsetMs[ctx.ref.venue] ?? 0);
   const fresh = exchTs !== null && Math.abs(exchangeNow - exchTs) <= STREAM_STALE_MS;
   if (fresh) ctx.status.dataTime = Math.max(ctx.status.dataTime ?? 0, exchTs);
-  if (fresh && ctx.status.state !== "live" && ctx.status.transport !== "poll") {
-    setStatus(ctx, { state: "live", cachedAt: null, detail: "" });
+  if (fresh && ctx.status.state !== "live" && (ctx.route || ctx.status.transport !== "poll")) {
+    setStatus(ctx, {
+      state: "live", cachedAt: null, detail: "",
+      ...(ctx.route ? { transport: "direct", delayed: ctx.inst?.delayed ?? false } : {}),
+    });
   }
   post({ type: "updates", key: ctx.key, updates, recvAt, exchTs, replay });
   if (found && (found.reset || found.events.length)) post({ type: "patterns", key: ctx.key, events: found.events, reset: found.reset });
@@ -541,8 +560,7 @@ const lastMeta: Record<string, { source: string; delayed: boolean; stale: boolea
 
 async function loadHistory(ctx: StreamCtx): Promise<void> {
   try {
-    const demo = !PUBLIC_LIVE && process.env.NEXT_PUBLIC_APP_MODE === "demo";
-    const initial = candles(ctx.ref, { limit: demo ? "500" : String(Math.min(PAGE, ctx.historyBars)) }, ctx.abort.signal);
+    const initial = candles(ctx.ref, { limit: SNAPSHOT_ONLY ? "500" : String(Math.min(PAGE, ctx.historyBars)) }, ctx.abort.signal);
     // Start buffering early when possible. A slow or failed metadata request
     // must never block the same metadata delivered with the candles.
     const prepareFeed = ctx.inst ? Promise.resolve() : Promise.race([
@@ -554,13 +572,13 @@ async function loadHistory(ctx: StreamCtx): Promise<void> {
         throw new HttpError(422, `${inst.name} has no ${ctx.ref.tf} bars on ${ctx.ref.venue}`);
       }
       ctx.inst = inst;
-      ctx.route = PUBLIC_LIVE ? null : directRoute(ctx.ref.venue, ctx.ref.symbol, inst.market_type);
+      ctx.route = SNAPSHOT_ONLY ? null : directRoute(ctx.ref.venue, ctx.ref.symbol, inst.market_type);
       ctx.asm = ctx.route ? new LiveBarAssembler(TF_MS[ctx.ref.tf], { fillGaps: ctx.route.fillGaps }) : null;
-      setStatus(ctx, { transport: inst.transport, delayed: inst.delayed });
+      setStatus(ctx, { transport: ctx.route ? "direct" : inst.transport, delayed: inst.delayed });
       syncSockets(); // Start buffering trades while the initial history is in flight.
     });
     const [body] = await Promise.all([initial, prepareFeed]);
-    if (process.env.NEXT_PUBLIC_APP_MODE !== "demo" && /demo|fixture/i.test(body.source)) {
+    if (!SNAPSHOT_ONLY && /demo|fixture/i.test(body.source)) {
       throw new HttpError(503, "Demo or fixture candles are blocked in this mode.");
     }
     const inst = ctx.inst;
@@ -595,10 +613,10 @@ async function loadHistory(ctx: StreamCtx): Promise<void> {
     ctx.attempt = 0;
     ctx.live = true;
     setStatus(ctx, {
-      state: body.stale || demo ? "stale" : ctx.remoteState && ctx.remoteState !== "live" ? ctx.remoteState :
-        PUBLIC_LIVE || (inst.transport === "poll" && ctx.remoteState === "live") ? "live" : "waiting",
+      state: body.stale || SNAPSHOT_ONLY ? "stale" : ctx.remoteState && ctx.remoteState !== "live" ? ctx.remoteState :
+        inst.transport === "poll" && ctx.remoteState === "live" ? "polling" : "waiting",
       delayed: inst.delayed || body.delayed,
-      detail: demo ? "Read-only demonstration snapshot." : body.stale ? "Upstream unavailable; showing stored history." : ctx.status.detail,
+      detail: SNAPSHOT_ONLY ? "Read-only demonstration snapshot." : body.stale ? "Upstream unavailable. Showing stored history." : "",
     });
     if (ctx.route) replayRaw(ctx);
     else {
@@ -623,51 +641,77 @@ async function loadHistory(ctx: StreamCtx): Promise<void> {
   }
 }
 
-/** After a reconnect: fetch everything since the last committed bar and merge it in. */
-async function backfill(ctx: StreamCtx): Promise<void> {
-  if (!ctx.live || !ctx.bars.length) return;
-  ctx.live = false;
-  if (!PUBLIC_LIVE) setStatus(ctx, { state: "reconnecting", detail: "Reconnected; backfilling missed bars." });
+/** Buffer a reconnect to fill gaps, but never block an active stream on a routine refresh. */
+async function backfill(ctx: StreamCtx, fallback = false): Promise<void> {
+  if (!ctx.live || ctx.refreshing || !ctx.bars.length) return;
+  ctx.refreshing = true;
+  const lastReceipt = ctx.status.lastUpdateAt;
+  const buffer = !fallback || !ctx.route || epochNow() >= ctx.bars.at(-1)!.t + TF_MS[ctx.ref.tf];
+  if (buffer) ctx.live = false;
+  // A newer socket update wins over both a late HTTP response and a failed request.
+  const applicable = () => streams.get(ctx.key) === ctx && (buffer || ctx.status.lastUpdateAt === lastReceipt);
+  if (!fallback && ctx.status.state === "live") setStatus(ctx, { state: "reconnecting", detail: "Checking for missed bars." });
   try {
     const since = Math.max(ctx.bank.lastCommittedTime, (ctx.bars[0] as Bar).t);
+    // The public gateway caps incremental requests at 99 bars. After a long sleep
+    // reload the current window instead of walking through obsolete pages.
+    if (PUBLIC_LIVE && epochNow() - since >= 99 * TF_MS[ctx.ref.tf]) {
+      restart(ctx);
+      return;
+    }
     const body = await candles(ctx.ref, { since: String(since), limit: String(PAGE) }, ctx.abort.signal);
-    if (streams.get(ctx.key) !== ctx) return;
+    if (!applicable()) return;
+    if (body.stale || /demo|fixture/i.test(body.source)) throw new Error("No current candles.");
     const rows = toBars(body.columns);
+    if (!rows.length || rows.at(-1)!.t < ctx.bars.at(-1)!.t) throw new Error("No recent candles.");
     const events: BarEvent[] = rows.map((b) => (b.closed ? { kind: "close", bar: b, final: true } : { kind: "forming", bar: b }));
-    ctx.live = true;
-    deliver(ctx, events, epochNow(), null, true);
-    if (ctx.asm) {
-      ctx.asm.seed(ctx.bars.slice(-3), ctx.maxSeq);
-      replayRaw(ctx);
+    const received = epochNow();
+    deliver(ctx, events, received, null, true);
+    ctx.asm?.seed(ctx.bars.slice(-3), ctx.maxSeq);
+    if (ctx.route || !wsUrls.relay) {
+      setStatus(ctx, {
+        state: "polling", transport: "poll", delayed: body.delayed || !!ctx.inst?.delayed,
+        cachedAt: null, lastUpdateAt: received, dataTime: null, detail: "Refreshing candles while waiting for the exchange stream.",
+      });
     } else {
+      setStatus(ctx, { state: freshExchangeEvent(ctx, received) ? "live" : "waiting", detail: "" });
+    }
+  } catch (error) {
+    if (!applicable()) return;
+    if (error instanceof HttpError && error.status === 413) {
+      restart(ctx);
+      return;
+    }
+    // Keep the current chart and subscription on a failed refresh. In particular,
+    // a temporary HTTP outage must not discard trades received during the request.
+    setStatus(ctx, { state: "stale", detail: "Candle refresh failed. Retrying." });
+  } finally {
+    ctx.refreshing = false;
+    if (buffer && streams.get(ctx.key) === ctx) {
+      ctx.live = true;
+      replayRaw(ctx);
       const buffered = ctx.buffer;
       ctx.buffer = [];
       for (const b of buffered) deliver(ctx, b.ev, b.recvAt, b.exchTs, true);
     }
-    const privatePoll = PUBLIC_LIVE || (process.env.NEXT_PUBLIC_APP_MODE !== "demo" && !ctx.route);
-    const state = privatePoll ? (body.stale ? "stale" : "live") : ctx.status.transport === "poll" ? (ctx.remoteState ?? "waiting") :
-      freshExchangeEvent(ctx, epochNow()) ? "live" : "waiting";
-    if (privatePoll) { setStatus(ctx, { state, transport: "poll", detail: "Latest exchange REST refresh." }); return; }
-    setStatus(ctx, { state, detail: `Backfilled ${rows.length} bar${rows.length === 1 ? "" : "s"} after reconnect.` });
-  } catch (e) {
-    if (streams.get(ctx.key) !== ctx) return;
-    // Too much missed (413) or the API failed: reload from scratch.
-    void e;
-    restart(ctx);
   }
 }
 
-if (PUBLIC_LIVE || process.env.NEXT_PUBLIC_APP_MODE !== "demo") {
+if (!SNAPSHOT_ONLY) {
   setInterval(() => {
-    for (const ctx of streams.values()) if (!ctx.route && ctx.live) void backfill(ctx);
-  }, PUBLIC_LIVE ? 5_000 : 15_000);
+    const now = epochNow();
+    for (const ctx of streams.values()) {
+      if (!ctx.live || (!ctx.route && wsUrls.relay)) continue;
+      if (ctx.status.state !== "live" || Math.abs(exchangeAge(ctx, now)) > FALLBACK_AFTER_MS) void backfill(ctx, true);
+    }
+  }, 5_000);
 }
 
 /** Change the indicator set on a loaded stream: recompute the bank over the stored bars and resend. */
 function setSpecs(ctx: StreamCtx, specs: IndicatorSpec[]): void {
   ctx.specs = specs;
   ctx.bank = new IndicatorBank(specs);
-  if (!ctx.live || !ctx.bars.length) return; // applied when history arrives
+  if (!ctx.bars.length) return; // applied when history arrives, including during a refresh
   const meta = lastMeta[ctx.key];
   if (meta) snapshot(ctx, meta, 0, true);
 }
@@ -722,6 +766,7 @@ function openStream(ref: StreamRef, specs: IndicatorSpec[], historyBars: number)
     asm: null,
     bars: [],
     live: false,
+    refreshing: false,
     buffer: [],
     maxSeq: -1,
     abort: new AbortController(),

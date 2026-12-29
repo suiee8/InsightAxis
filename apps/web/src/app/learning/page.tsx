@@ -12,7 +12,7 @@ export default function LearningPage() {
         <h2>Adaptive recommendations</h2>
         <p>The private app records each trade idea and checks the next 48 candles. It compares the original plan with adjusted levels, a skipped trade and the opposite direction.</p>
         <p>A model can filter trades or adjust levels only after it passes independent paper tests. The opposite direction stays hypothetical.</p>
-        <p>This read-only demo excludes private recommendations, performance records and model controls.</p>
+        <p>Recommendations, performance records and model controls are available only in the private workspace.</p>
       </section>
     ) : <LearningView />}
   </div>;

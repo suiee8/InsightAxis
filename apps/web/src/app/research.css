@@ -42,7 +42,13 @@
 .trading-heading h1 em {font:500 .95rem var(--mono); color:var(--muted)}
 .trading-quote {justify-content:flex-end; font-variant-numeric:tabular-nums}
 .trading-quote .quote-source {flex-basis:100%; text-align:right; font: .8rem var(--sans)}
-.trading-markets .wl-name {grid-column:1/-1; color:var(--muted)}
+.trading-markets .wl-name {color:var(--muted)}
+.trading-markets .panel-head small, .trading-markets .research-sheet p {color:var(--muted);font-size:.75rem}
+.trading-markets .market-change, .trading-markets .wl-status {text-align:right; font-size:.75rem}
+.trading-markets .wl-status {color:var(--muted); max-width:12ch}
+.chart-feed {margin-inline-start:auto; color:var(--muted); font-size:.8rem; font-variant-numeric:tabular-nums}
+.chart-feed[data-state="live"] {color:var(--workspace-accent)}
+.chart-feed:is([data-state="stale"], [data-state="delayed"], [data-state="error"]) {color:var(--warning)}
 .trading-markets .wl-item {padding:10px 8px; row-gap:6px}
 .replay-compare {width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; font-size:.875rem}
 .replay-compare caption {text-align:left; color:var(--muted)}

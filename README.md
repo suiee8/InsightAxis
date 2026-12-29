@@ -2,7 +2,9 @@
 
 [Open live markets](https://insightaxis.vercel.app/) · [Trading chart](https://insightaxis.vercel.app/trading) · [Planner](https://insightaxis.vercel.app/planner)
 
-The public site refreshes Binance quotes and charts every five seconds. Check the source and timestamp beside each price. On phones, open **Watchlist** to switch markets.
+The public site streams Binance trades and candles for [Bitcoin](https://insightaxis.vercel.app/trading?market=btc), [Ethereum](https://insightaxis.vercel.app/trading?market=eth), [gold](https://insightaxis.vercel.app/trading?market=gold) and [silver](https://insightaxis.vercel.app/trading?market=silver). BTC and ETH open on USDT spot pairs. Gold and silver use USDT perpetual contracts. Each quote shows its time in UTC. On phones, open **Watchlist** to switch markets.
+
+**Streaming** means the chart has received a recent exchange event for the selected market and interval. **5s refresh** means the chart is using periodic candle requests. **Stale** means the last price may be out of date. Analysis and replay use completed candles.
 
 InsightAxis helps market researchers replay closed candles, inspect why a trading plan appears or disappears, and journal simulated trades for Bitcoin, Ethereum, gold and silver.
 

@@ -77,7 +77,7 @@ export interface StreamStatus {
   key: string;
   transport: Transport;
   /** live: updating. stale: no update for a while. closed: market closed. error: failing. */
-  state: "loading" | "waiting" | "live" | "stale" | "closed" | "reconnecting" | "error";
+  state: "loading" | "waiting" | "live" | "polling" | "stale" | "closed" | "reconnecting" | "error";
   delayed: boolean;
   /** Last time a bar update for this stream reached the browser. */
   cachedAt?: number | null;

@@ -32,7 +32,7 @@ export function MarketDashboard() {
             <p>Review archived replay results, execution costs, and the criteria used to judge performance.</p>
             <IntentLink href="/evidence">Review evidence</IntentLink>
           </article>
-          <article className="project-summary panel">
+          {!PUBLIC_LIVE && <article className="project-summary panel">
             <h3>Paper tracking</h3>
             {index ? <>
               <dl className="project-metrics">
@@ -40,15 +40,15 @@ export function MarketDashboard() {
                 <div><dt>Open positions</dt><dd>{index.paper.open ?? "Unrecorded"}</dd></div>
               </dl>
               <p>Published {timeLabel(index.updated)}</p>
-            </> : PUBLIC_LIVE || research.error ? <p>{demo ? "Paper trade results are unavailable on the public site." : "Paper trade results are temporarily unavailable."}</p> :
+            </> : research.error ? <p>{demo ? "Paper trade results are unavailable on the public site." : "Paper trade results are temporarily unavailable."}</p> :
               research.data ? <p>Paper tracking results will appear after the first statistics publication.</p> :
               <p role="status">Checking paper tracking…</p>}
             {research.error && !demo && <button type="button" className="button mini-btn" onClick={research.retry}>Retry statistics</button>}
             <IntentLink href="/evidence#forward-paper">View paper watches</IntentLink>
-          </article>
+          </article>}
           <article className="project-summary panel">
             <h3>Workspace services</h3>
-            <p>Review data freshness, archive coverage, and the services supporting this workspace.</p>
+            <p>{PUBLIC_LIVE ? "Check when each market last reported a price." : "Review data freshness, archive coverage, and the services supporting this workspace."}</p>
             <nav aria-label="Project services">
               <IntentLink href="/status">Service status</IntentLink>
               {demo ? null : <IntentLink href="/alerts">Alerts</IntentLink>}
