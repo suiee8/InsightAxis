@@ -20,6 +20,7 @@ export default function DashboardPage() {
         </div>
         <div className="project-actions">
           <WorkspaceGuide />
+          <IntentLink className="button" href="/trading/grid">Four charts</IntentLink>
           <IntentLink className="button primary" href="/trading">Open trading</IntentLink>
         </div>
       </header>
