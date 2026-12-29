@@ -26,11 +26,19 @@ chgrp -R insightaxis data
 chmod -R g+rX data
 runuser -u insightaxis -- apps/api/.venv/bin/python deploy/recorder/check.py
 install -m 644 deploy/recorder/insightaxis@.service deploy/recorder/insightaxis@.timer /etc/systemd/system/
+install -m 644 deploy/recorder/insightaxis-health.service deploy/recorder/insightaxis-health.timer /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now insightaxis@evidence.timer insightaxis@pulse.timer insightaxis@batch.timer
-systemctl list-timers 'insightaxis@*'
+systemctl enable --now insightaxis-health.timer
+systemctl list-timers 'insightaxis*'
 ```
 
-Ensure the interpreter installed by uv is accessible to the service account outside a private home directory. Prefer a system Python installation. After one full batch interval check the jobs with `apps/api/.venv/bin/python deploy/recorder/check.py --live` and `journalctl -u 'insightaxis@*'`. Confirm a new eligible decision arrived on the host before considering the cutover complete. Power off the laptop and check again. Retain private backups of the research folder. Monitor the existing 512 MiB research limits and available disk. Move a fresh consistent copy back before switching writers if rollback is necessary. Never run two evidence writers or backfill missed decisions.
+Ensure the interpreter installed by uv is accessible to the service account outside a private home directory. Prefer a system Python installation. After one full batch interval check the jobs with `apps/api/.venv/bin/python deploy/recorder/check.py --live --daily` and `journalctl -u 'insightaxis@*'`. Confirm a new eligible decision arrived on the host before considering the cutover complete. Power off the laptop and check again. Retain private backups of the research folder. Monitor the existing 512 MiB research limits and available disk. Move a fresh consistent copy back before switching writers if rollback is necessary. Never run two evidence writers or backfill missed decisions.
 
 A clean check reports zero blocked studies, gaps and worker issues. The two loss values compare published probabilities against the fixed baseline for the same resolved outcomes. Lower Brier loss is better. These are descriptive diagnostics and never change trial eligibility. Server snapshots remain on the host until separately synchronized to the application.
+
+## Health and recovery
+
+The health timer runs five minutes apart, offset from the capture jobs. A failed check is visible in `systemctl --failed` and `journalctl -u insightaxis-health.service`. This is local monitoring on the host. It cannot detect loss of the entire host from outside. The daily check requires a restored backup, the same UTC cutoff as the published snapshot and a nonempty [forecast evaluation](../../docs/HOURLY-RESEARCH.md).
+
+Before cutover, verify provider capacity, private persistent storage, outbound market access and backup retention within free limits. Rehearse on a disposable copy with timers disabled. Retain the laptop as the fallback. If an instance is unavailable or reclaimed, confirm the previous writer has stopped before resuming from a verified backup. Record missing intervals as gaps.
