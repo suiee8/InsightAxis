@@ -25,6 +25,24 @@ FEATURES = [
 MARKETS = {"BTCUSDT", "ETHUSDT", "XAUUSDT", "XAGUSDT"}
 
 
+def numeric_matrix(rows, width):
+    """Check JSON types before NumPy can convert booleans or strings to numbers."""
+    if not isinstance(rows, list) or any(
+        not isinstance(row, list)
+        or len(row) != width
+        or any(type(value) not in (int, float) for value in row)
+        for row in rows
+    ):
+        raise ValueError("expected numeric JSON rows")
+    try:
+        matrix = np.asarray(rows, dtype=float)
+    except OverflowError as exc:
+        raise ValueError("numeric value outside float range") from exc
+    if not np.isfinite(matrix).all():
+        raise ValueError("non-finite numeric value")
+    return matrix
+
+
 def probability(logits):
     return 1 / (1 + np.exp(-np.clip(logits, -30, 30)))
 
@@ -54,15 +72,9 @@ def fit(x, y, test):
 
 
 def evaluate(rows, end):
-    if not rows:
+    if rows == []:
         return {"status": "insufficient data", "scored": 0}
-    matrix = np.asarray(rows, dtype=float)
-    if (
-        matrix.ndim != 2
-        or matrix.shape[1] != len(FEATURES) + 2
-        or not np.isfinite(matrix).all()
-    ):
-        raise ValueError("invalid sample matrix")
+    matrix = numeric_matrix(rows, len(FEATURES) + 2)
     t, x, y = matrix[:, 0], matrix[:, 1:-1], matrix[:, -1]
     if (
         np.any(t < 0)

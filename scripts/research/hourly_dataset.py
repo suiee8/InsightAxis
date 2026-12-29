@@ -6,26 +6,19 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 
 import numpy as np
+from hourly_experiment import FEATURES, numeric_matrix
 from insightaxis_api.ledger.automation import SYMBOLS, atomic, encode, sha
 from phase28_data import DAY, START, epoch, load_day
 
 HOUR = 3_600_000
-FEATURES = [
-    "last_return",
-    "six_hour_return",
-    "volatility",
-    "range",
-    "volume_ratio",
-    "taker_imbalance",
-]
 
 
 def examples(doc, symbol, day):
     if doc["symbol"] != symbol or doc["day"] != str(day) or "1h" in doc["gaps"]:
         raise ValueError("unverified hour")
-    bars = np.asarray(doc["bars"]["1h"], dtype=float)
-    if bars.shape != (24, 7) or not np.isfinite(bars).all():
-        raise ValueError("invalid shape or value")
+    bars = numeric_matrix(doc["bars"]["1h"], 7)
+    if len(bars) != 24:
+        raise ValueError("expected 24 hourly candles")
     t, o, h, low, c, volume, buy = bars.T
     if not np.array_equal(t, epoch(day) + np.arange(24) * HOUR):
         raise ValueError("missing or duplicated hour")

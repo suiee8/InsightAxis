@@ -16,6 +16,33 @@ def candles(day):
     return {"symbol": "BTCUSDT", "day": str(day), "bars": {"1h": bars}, "gaps": []}
 
 
+@pytest.mark.parametrize("invalid", [False, True, "5", None, 10**400])
+def test_invalid_candle_is_quarantined_before_float_conversion(monkeypatch, invalid):
+    def load(symbol, day):
+        doc = candles(day)
+        doc["symbol"] = symbol
+        for bar in doc["bars"]["1h"]:
+            bar[1:] = [100, 100, 100, 100, 10, 5]
+        if symbol == "BTCUSDT":
+            doc["bars"]["1h"][5][-1] = invalid
+        return doc
+
+    monkeypatch.setattr(data, "load_day", load)
+    report = data.collect(data.START + data.DAY)
+    assert report["markets"]["BTCUSDT"] == []
+    assert report["excluded"] == [["BTCUSDT", str(data.START), "ValueError"]]
+    assert len(report["markets"]["ETHUSDT"]) == 17
+    assert report["markets"]["ETHUSDT"][0][-2] == 0
+
+
+@pytest.mark.parametrize(("column", "value"), [(-1, False), (1, "0.0"), (0, True)])
+def test_invalid_sample_types_cannot_enter_training(column, value):
+    rows = data.examples(candles(data.START), "BTCUSDT", data.START)
+    rows[0][column] = value
+    with pytest.raises(ValueError, match="numeric"):
+        model.evaluate(rows, data.epoch(data.START + data.DAY))
+
+
 def test_target_and_embargo_are_excluded():
     doc = candles(data.START)
     before = data.examples(doc, "BTCUSDT", data.START)[0]
