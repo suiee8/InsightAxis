@@ -14,7 +14,7 @@ const glossary = {
   "DSR": "Deflated Sharpe ratio. It adjusts a Sharpe claim for non-normal returns and the number of alternatives tried.",
   "PBO": "Probability of backtest overfitting. It estimates how often a training winner ranks poorly in held-out training blocks.",
   "Regime": "A price environment classified as bull, bear or sideways. On replay charts the classification uses Bitcoin daily history available at the trade's entry.",
-  "Cost model": "Fees and adverse execution are charged on both entry and exit. The application replay excludes perpetual funding.",
+  "Cost model": "Fees and adverse execution are charged on both entry and exit. The older benchmark replay excludes perpetual funding.",
   "Replayed and live paper": "Replay applies recorded rules to archived candles. Live paper observes new closed candles and tracks hypothetical positions prospectively. The populations have separate statistics.",
   "Holdout": "A separate period reserved for a pre-specified confirmation test.",
 };
@@ -33,6 +33,17 @@ export default function EvidencePage() {
           <a className="button mini-btn" href="#read-evidence">Glossary</a>
         </nav>
       </header>
+      <section className="evidence-panel" aria-labelledby="setup-evidence">
+        <h2 id="setup-evidence">Wave and price action · Not validated</h2>
+        <p>None of the 12 historical tests passed all five conditions. No forward test started for these setups.
+          Gold and silver had less than two years of data and were excluded from decisions.</p>
+        <p>Four-hour Wave 3 averaged +9.77 bp across 318 BTC and ETH events. Its 95% interval ranged from −13.67 to +33.61 bp.
+          Only 48 of 81 months were positive. The minimum was 57.</p>
+        <p>The perpetual replay uses 60 minutes of notice, 12 bp round-trip costs and signed funding through December 30, 2026 UTC.
+          The archived benchmarks below use separate assumptions.</p>
+        <a className="button mini-btn" href="/trading#setup-history">Replay setups</a>{" "}
+        <a className="button mini-btn" href="/replay/scores.csv" download>Download 12 results</a>
+      </section>
       <Phase12Evidence />
       <WorkspaceDisclosure />
       <details id="read-evidence" className="evidence-panel">

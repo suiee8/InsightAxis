@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { VerdictPanel } from "./VerdictPanel";
+import { ScenarioReplay } from "./ScenarioReplay";
 import { useSearchParams } from "next/navigation";
 import { useLayoutEffect, useRef, useState } from "react";
 import { PUBLIC_LIVE, PUBLIC_MODE } from "@/lib/config";
 import { AnimatedPrice } from "@/components/AnimatedPrice";
-import { EdgeStatusLabel } from "@/components/EdgeStatus";
+
 import { PageTitle } from "@/components/PageTitle";
 import { useDashboard, watchKey, type WatchItem } from "@/lib/dashboard-store";
 import { useLiveQuote } from "@/lib/live-quote";
@@ -79,7 +79,7 @@ function MarketOverview({ current, live, venues, onSelect }: {
         <div>
           <button className="switch-market button" aria-haspopup="dialog" onClick={() => { setChoosing(true); sheet.current?.showModal(); }}>Watchlist</button>
           <PageTitle primary={current.name} accent={current.symbol.split(":")[0]} />
-          <p>{marketTypeLabel(current)}</p>
+          <p>{marketTypeLabel(current)} · <a href="#setup-history">Setup history</a></p>
         </div>
         {last == null && <small role="status">{provenance}</small>}
         {last != null && <div className="trading-quote">
@@ -145,9 +145,8 @@ export function Dashboard() {
             {feed.error ? <div role="alert"><p>The market feed could not be reached.</p><button type="button" className="button" onClick={feed.retry}>Retry feed</button></div> :
               venues && !live ? <LiveOff label="Live chart" /> : <p role="status">Connecting to market data…</p>}
           </ChartMessage>}
-        <section className="trading-analysis" aria-label="Analyst verdict">
-          <EdgeStatusLabel />
-          {ready ? <VerdictPanel live={live} disabledKnown={Boolean(venues)} /> : <p role="status">Preparing analyst verdict…</p>}
+        <section className="trading-analysis" id="setup-history" aria-label="Historical setups">
+          <ScenarioReplay key={current.symbol} symbol={current.symbol} />
           <div className="trading-followup">
             <Link href="/evidence">Trading evidence</Link>
             <Link href="/planner">Open trade planner</Link>

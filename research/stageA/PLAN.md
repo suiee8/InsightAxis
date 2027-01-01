@@ -1,0 +1,7 @@
+# Stage A engineering registration
+
+No performance trials, parameter selection, returns, targets or outcome comparisons. Only archive inventory, timestamp reconstruction, unit tests, frozen input extraction and streaming parity checks. Never consume data for December 31, 2026 or later. Use the original prediction grid for 1h open interest coverage. Preserve all 843 slots through Phase 5H including failed and unavailable cases. Future outcomes require fresh registration, including all reruns. Exactly 20,000 random permutations plus the identity, cumulative Holm at 5%. No change to historical notebooks or the live model.
+
+A daily OI observation becomes eligible after the completed day and strictly after the earliest recorded last modification of the same verified bytes. Use the next full minute, never creation time alone. Disallow observations more than 72 hours past day end, malformed endpoints or conflicting timestamps. A late upload cannot replace a newer observation. Historical first publication cannot be reconstructed from a revised file alone. No imputation. Report availability by UTC month on the Phase 5C hourly grid, including months with no eligible calls.
+
+Leak fixture only. Exercise confirmed-point timing at twice Wilder ATR(14), seeded with 14 true ranges, no retrospective placement. Emit confirmation on a close meeting the reversal distance, at most one confirmation per bar. Check features, confirmation events and unwind/crowding flags against a separate streaming replay without trade outcomes. No setup scoring or Stage B run.

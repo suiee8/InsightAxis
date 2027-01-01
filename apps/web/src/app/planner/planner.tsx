@@ -106,8 +106,7 @@ export function Planner() {
     </fieldset>
     <p role="status">{message}</p>
     {result && <section className="evidence-panel" aria-label="Descriptive engine read">
-      <h2>{result.symbol} · {result.timeframe}</h2><p>{result.biasLabel} · {result.confidence} confidence</p>
-      <p>{result.summary}</p>
+      <h2>{result.symbol} · {result.timeframe}</h2><p>Paper scenario · Not validated</p>
       {plan ? <>
         <p>Entry {plan.entry} · Stop {plan.stop}</p><p>Estimated stop-side round-trip cost {share === null ? "—" : `${share.toFixed(3)} R`}.</p>
         <p>{spot ? "Fee 10 bp and adverse slippage 2 bp per side." : "USDT perpetual. Funding and execution costs are unavailable in this planner."}</p>
