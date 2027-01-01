@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # InsightAxis web app. Build context: repository root (npm workspaces).
-FROM node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS deps
+FROM node:25-slim@sha256:81db02c4b671288a03915da9534dbd54f96d0e7c24d80ccc54f5b36b2e684370 AS deps
 WORKDIR /repo
 ENV NEXT_TELEMETRY_DISABLED=1 npm_config_fund=false npm_config_audit=false
 COPY package.json package-lock.json ./
@@ -29,7 +29,7 @@ ENV NEXT_PUBLIC_APP_MODE=$NEXT_PUBLIC_APP_MODE \
 RUN npm run build --workspace @insightaxis/web
 
 FROM cgr.dev/chainguard/wolfi-base@sha256:74d536b01031e1db25591bbad60e580f3cd971931b0137514156327da6b1ab3b AS run
-RUN apk add --no-cache libstdc++
+RUN apk add --no-cache libstdc++ libatomic
 COPY --from=deps /usr/local/bin/node /usr/local/bin/node
 RUN node --version
 WORKDIR /app
