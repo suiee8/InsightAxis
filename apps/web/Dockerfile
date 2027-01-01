@@ -29,7 +29,7 @@ ENV NEXT_PUBLIC_APP_MODE=$NEXT_PUBLIC_APP_MODE \
 RUN npm run build --workspace @insightaxis/web
 
 FROM cgr.dev/chainguard/wolfi-base@sha256:cfff18f50a493b2187d38f35387a4ba2c906ecbc9fc80c3434fdb526837ed063 AS run
-RUN apk add --no-cache libstdc++
+RUN apk add --no-cache libstdc++ libatomic
 COPY --from=deps /usr/local/bin/node /usr/local/bin/node
 RUN node --version
 WORKDIR /app
