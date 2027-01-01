@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildChatMessages, checkChatReply, PlaceholderStream, UNKNOWN_FACT, type Fact } from "../src";
+import { buildChatMessages, checkChatReply, extractJson, PlaceholderStream, UNKNOWN_FACT, type Fact } from "../src";
 
 const fact = (id: string, label: string, display: string, value: number | string = 1): Fact => ({ id, label, value, fmt: "price", display, tool: "t" });
 const facts: Fact[] = [
@@ -10,6 +10,15 @@ const facts: Fact[] = [
 ];
 const byId = new Map(facts.map((f) => [f.id, f]));
 const ctx = { symbol: "BTC/USDT", venue: "binance", timeframe: "1h", biasLabel: "Long", summary: "Trend up.", facts };
+
+describe("extractJson", () => {
+  it("selects the first fenced object and ignores surrounding prose", () => {
+    expect(extractJson('ignore {} ```JSON\n{"ok":true}\n``` ignore {}')).toEqual({ ok: true });
+  });
+  it("handles long whitespace after an unmatched fence", () => {
+    expect(extractJson('```' + " ".repeat(100_000) + '{"ok":true}')).toEqual({ ok: true });
+  });
+});
 
 describe("buildChatMessages", () => {
   it("puts the rules, the verdict and every fact id in the system message", () => {

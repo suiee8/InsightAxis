@@ -1,5 +1,6 @@
 "use client";
 
+import ShinyText from "./react-bits/ShinyText";
 import { WorkspaceGuide } from "./WorkspaceGuide";
 import { AccountControls } from "./AccountControls";
 import { useEffect, useRef } from "react";
@@ -63,7 +64,9 @@ export function Mast() {
             aria-keyshortcuts="Control+k Meta+k" onClick={() => window.dispatchEvent(new Event("ia:search"))}>Search <kbd>/</kbd></button>
           {sections.map(({ href, label }) => {
             const active = path === href || (href !== "/" && path.startsWith(`${href}/`));
-            return <IntentLink warm key={href} href={href} aria-current={active ? "page" : undefined}>{label}</IntentLink>;
+            return <IntentLink warm key={href} href={href} aria-current={active ? "page" : undefined}>
+                {active ? label : <ShinyText trigger="hover" followPointer speed={0.65}>{label}</ShinyText>}
+              </IntentLink>;
           })}
         </nav>
         <nav className="site-utility" aria-label="Account and services">

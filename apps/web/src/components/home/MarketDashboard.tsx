@@ -1,5 +1,6 @@
 "use client";
 
+import GlareHover from "../react-bits/GlareHover";
 import { EdgeStatusLabel } from "@/components/EdgeStatus";
 import { IntentLink } from "@/components/IntentLink";
 import { MarketQuotes } from "@/components/MarketQuotes";
@@ -26,13 +27,20 @@ export function MarketDashboard() {
       <section className="dashboard-section" aria-labelledby="research-title">
         <header className="section-heading"><h2 id="research-title">Research and operations</h2></header>
         <div className="project-research-grid">
-          <article className="project-summary panel">
+          <GlareHover className="axis-glare" width="100%" height="100%" glareOpacity={0.12} transitionDuration={800}><article className="project-summary panel">
             <h3>Performance review</h3>
             <EdgeStatusLabel />
-            <p>Review archived replay results, execution costs, and the criteria used to judge performance.</p>
-            <IntentLink href="/evidence">Review evidence</IntentLink>
-          </article>
-          {!PUBLIC_LIVE && <article className="project-summary panel">
+            <p>None of the 16 final tests passed. Review sample sizes, costs and uncertainty.</p>
+            <IntentLink href="/evidence#phase6">Review evidence</IntentLink>
+          </article></GlareHover>
+          <GlareHover className="axis-glare" width="100%" height="100%" glareOpacity={0.12} transitionDuration={800}>
+            <article className="project-summary panel">
+              <h3>Wave &amp; setup history</h3>
+              <p>Replay six setups on four-hour and daily bars. Follow confirmed swings and see results after costs.</p>
+              <IntentLink href="/trading#setup-history">Explore replay</IntentLink>
+            </article>
+          </GlareHover>
+          {!PUBLIC_LIVE && <GlareHover className="axis-glare" width="100%" height="100%" glareOpacity={0.12} transitionDuration={800}><article className="project-summary panel">
             <h3>Paper tracking</h3>
             {index ? <>
               <dl className="project-metrics">
@@ -45,8 +53,8 @@ export function MarketDashboard() {
               <p role="status">Checking paper tracking…</p>}
             {research.error && !demo && <button type="button" className="button mini-btn" onClick={research.retry}>Retry statistics</button>}
             <IntentLink href="/evidence#forward-paper">View paper watches</IntentLink>
-          </article>}
-          <article className="project-summary panel">
+          </article></GlareHover>}
+          <GlareHover className="axis-glare" width="100%" height="100%" glareOpacity={0.12} transitionDuration={800}><article className="project-summary panel">
             <h3>Workspace services</h3>
             <p>{PUBLIC_LIVE ? "Check when each market last reported a price." : "Review data freshness, archive coverage, and the services supporting this workspace."}</p>
             <nav aria-label="Project services">
@@ -54,7 +62,7 @@ export function MarketDashboard() {
               {demo ? null : <IntentLink href="/alerts">Alerts</IntentLink>}
               <IntentLink href="/about">About InsightAxis</IntentLink>
             </nav>
-          </article>
+          </article></GlareHover>
         </div>
       </section>
     </>

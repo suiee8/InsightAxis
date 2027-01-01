@@ -66,6 +66,7 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      { source: "/trading/grid", destination: "/trading", permanent: true },
       { source: "/atlas/specimens/:path*", destination: "/atlas", permanent: true },
       { source: "/design", destination: "/about", permanent: true },
     ];

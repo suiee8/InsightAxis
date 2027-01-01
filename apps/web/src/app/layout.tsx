@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_ORIGIN ?? "http://localhost:3000"),
   title: { default: "InsightAxis", template: "%s — InsightAxis" },
   description:
-    "InsightAxis: real-time charts and deterministic technical analysis with risk-defined, verifiable verdicts.",
+    "InsightAxis: real-time charts and historical price action with measured setup results.",
   applicationName: "InsightAxis",
   openGraph: { title: "InsightAxis", siteName: "InsightAxis", type: "website" },
   robots: process.env.NEXT_PUBLIC_APP_MODE === "demo" && process.env.IA_ALLOW_DEMO_INDEXING === "true"

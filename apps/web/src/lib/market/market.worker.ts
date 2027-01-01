@@ -77,7 +77,6 @@ interface StreamCtx {
   remoteState: StreamStatus["state"] | null;
 }
 
-let apiUrl = "";
 let wsUrls: Record<string, string> = {};
 const sockets = new Map<string, ManagedSocket>();
 let relay: ManagedSocket | null = null;
@@ -98,7 +97,7 @@ class HttpError extends Error {
 
 async function getJson<T>(path: string, params: Record<string, string>, signal?: AbortSignal): Promise<T> {
   const q = new URLSearchParams(params);
-  const res = await fetch(`${apiUrl}${path}?${q}`, {
+  const res = await fetch(`${path}?${q}`, {
     cache: "no-store",
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
   });
@@ -212,7 +211,7 @@ function relaySocket(): ManagedSocket {
   if (!relay) {
     relay = new ManagedSocket(
       relayProtocol,
-      wsUrls.relay ?? apiUrl.replace(/^http/, "ws"),
+      wsUrls.relay ?? "",
       {
         onMessage: onRelayMessage,
         onStatus: (status) => post({ type: "feed", status }),
@@ -556,7 +555,7 @@ function snapshot(ctx: StreamCtx, meta: { source: string; delayed: boolean; stal
   );
 }
 
-const lastMeta: Record<string, { source: string; delayed: boolean; stale: boolean; fetchedAt: number }> = {};
+const lastMeta = new Map<string, { source: string; delayed: boolean; stale: boolean; fetchedAt: number }>();
 
 async function loadHistory(ctx: StreamCtx): Promise<void> {
   try {
@@ -608,7 +607,7 @@ async function loadHistory(ctx: StreamCtx): Promise<void> {
     ctx.asm?.seed(bars, ctx.maxSeq);
     const meta = { source: body.source, delayed: body.delayed, stale: body.stale, fetchedAt: body.fetched_at };
     ctx.status.cachedAt = body.stale ? ctx.bars.at(-1)?.t ?? null : null;
-    lastMeta[ctx.key] = meta;
+    lastMeta.set(ctx.key, meta);
     snapshot(ctx, meta, 0);
     ctx.attempt = 0;
     ctx.live = true;
@@ -712,7 +711,7 @@ function setSpecs(ctx: StreamCtx, specs: IndicatorSpec[]): void {
   ctx.specs = specs;
   ctx.bank = new IndicatorBank(specs);
   if (!ctx.bars.length) return; // applied when history arrives, including during a refresh
-  const meta = lastMeta[ctx.key];
+  const meta = lastMeta.get(ctx.key);
   if (meta) snapshot(ctx, meta, 0, true);
 }
 
@@ -737,7 +736,7 @@ async function loadOlder(ctx: StreamCtx, n: number): Promise<void> {
     if (older.length) {
       ctx.bars = [...older, ...ctx.bars];
       // Prepending changes indicator warm-up, so the bank is recomputed once (O(N), off-tick).
-      snapshot(ctx, lastMeta[ctx.key] ?? { source: body.source, delayed: body.delayed, stale: body.stale, fetchedAt: body.fetched_at }, older.length);
+      snapshot(ctx, lastMeta.get(ctx.key) ?? { source: body.source, delayed: body.delayed, stale: body.stale, fetchedAt: body.fetched_at }, older.length);
     }
     post({ type: "older-done", key: ctx.key, added: older.length, hasMore: ctx.hasMore });
   } catch (e) {
@@ -793,7 +792,7 @@ function closeStream(key: string): void {
   if (ctx.retryTimer) clearTimeout(ctx.retryTimer);
   streams.delete(key);
   rawBuffers.delete(key);
-  delete lastMeta[key];
+  lastMeta.delete(key);
   syncSockets();
 }
 
@@ -811,10 +810,11 @@ globalThis.addEventListener?.("offline", () => allSockets().forEach((s) => s.mar
 globalThis.addEventListener?.("online", () => allSockets().forEach((s) => s.kick()));
 
 scope.onmessage = (ev: MessageEvent<ToWorker>) => {
+  // Dedicated workers normally receive an empty origin.
+  if (ev.origin && ev.origin !== globalThis.location?.origin) return;
   const m = ev.data;
   switch (m.type) {
     case "configure":
-      apiUrl = m.apiUrl;
       wsUrls = m.wsUrls;
       if (process.env.NEXT_PUBLIC_APP_MODE === "demo") break;
       void syncClock();
@@ -825,7 +825,7 @@ scope.onmessage = (ev: MessageEvent<ToWorker>) => {
       break;
     case "refresh-snapshot": {
       const ctx = streams.get(m.key);
-      const meta = lastMeta[m.key];
+      const meta = lastMeta.get(m.key);
       if (ctx?.live && meta) snapshot(ctx, meta, 0, true);
       break;
     }

@@ -47,7 +47,7 @@ export default function OpenGraphImage() {
           Research · Charts · Risk
         </div>
         <div style={{ maxWidth: 700, color: white, fontSize: 23, opacity: 0.78 }}>
-          Real-time charts and deterministic technical analysis with verifiable verdicts.
+          Real-time charts and historical price action with measured setup results.
         </div>
       </div>
     </div>,
