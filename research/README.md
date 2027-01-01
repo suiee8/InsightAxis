@@ -2,7 +2,9 @@
 
 [Weekly model and product comparison](WEEKLY-COMPARISON-2027-01-01.md)
 
-**Final decision — no validated setup.** The six setups failed both settings. No forward test was opened. The historical workspace is available in Trading → Setup history. See the [final report](stageC/REPORT.md), [all 12 scores](stageC/scores.csv), [855-slot registry](stageC/registry.csv), [open-interest audit](stageA/REPORT.md) and [confirmed swing checks](stageB/REPORT.md). The reports below preserve the earlier research chronology.
+**Phase 6 final result — No call.** None of the 16 tests passed a historical gate. The only continuation is the frozen paper observation. [Report](phase6/InsightAxis-Phase6.pdf) · [Receipts and reproduction](phase6/HANDOVER.md)
+
+**Earlier Stage C decision — no validated setup.** The six setups failed both settings. No forward test was opened. The historical workspace is available in Trading → Setup history. See the [final report](stageC/REPORT.md), [all 12 scores](stageC/scores.csv), [855-slot registry](stageC/registry.csv), [open-interest audit](stageA/REPORT.md) and [confirmed swing checks](stageB/REPORT.md). The reports below preserve the earlier research chronology.
 
 ## Historical research through Phase 5H
 
