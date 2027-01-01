@@ -20,8 +20,8 @@ REVIEWED = {
     "stop_replay.py": "94bda16fbb4af010e04095a1afd36fef06b76a39be8b7a929036222b33335dba",
     "phase25_forward.py": "a92ffab4064272f285bab54e7a9adfdcb9abdedf89751577c99adb5fd0d8d86e",
     "phase25_replay.py": "6aafb40de9ed13e81a65a863d737610ebcefb75e42fb081e43cdcbaea4e8cab3",
-    "uv.lock": "d605ced4d2886255afe01fbb10400f5ad46b39a422d4fce71f0754491d4fda71",
-    "package-lock.json": "f1ae115e422437eec75390ab2007d5bb00b92ada1f87320853e34157ab52fddc",
+    "uv.lock": "a1b44feda2764c567ac685a6f59694f6fd0f230bb8ac467dd0776e31f6d0335f",
+    "package-lock.json": "6f355393eea38575504ef4df5186f8ea88d18939ab2e982f64781c6fc81312c7",
 }
 EXTRA = {
     API
@@ -31,7 +31,7 @@ EXTRA = {
     HERE
     / "phase25_display.py": "29c464bec909122c0b00d0c943d5a7fd3f8f931d6e796ac086dc415cecaeb783",
 }
-VERSIONS = {"numpy": "2.5.5", "ta-lib": "0.8.3.post1", "pydantic-core": "2.50.5"}
+VERSIONS = {"numpy": "2.5.5", "ta-lib": "0.8.4", "pydantic-core": "2.50.5"}
 
 
 def digest(raw):

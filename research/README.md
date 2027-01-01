@@ -62,7 +62,18 @@ Run from the repository root using Python 3.13 and uv. Keep the private archives
 uv venv --python 3.13 research/.venv
 uv pip install --python research/.venv/Scripts/python.exe -r research/requirements.txt
 research/.venv/Scripts/python.exe research/verify_history.py
-research/.venv/Scripts/python.exe research/phase5/replay_source.py
 ~~~
+
+### Optional offline replay
+
+The default install excludes LightGBM because of [GHSA-fhjh-xqqj-cjf5](https://github.com/advisories/GHSA-fhjh-xqqj-cjf5). Recreate any older research environment before use. Installing a shorter requirements list alone leaves old packages installed.
+
+Only the historical model refit needs the original LightGBM 4.6.0 environment. For that step, use a disposable machine with trusted archives and no credentials. The optional command below creates an isolated Python environment. This isolates dependencies only. It does not sandbox native code or patch LightGBM.
+
+~~~powershell
+uv run --no-project --isolated --python 3.13 --with-requirements research/requirements.txt --with lightgbm==4.6.0 python research/phase5/replay_source.py
+~~~
+
+The replay and the separate metals experiment train in memory and use ordinary prediction. Never load external or previously saved models, resume a model, or request SHAP contributions with this version. Treat any exported model as output only. The CI guard checks the reviewed Python entry points for changes to these constraints.
 
 For a full Colab reproduction, the notebooks reference the original private Drive folders by timestamp. Keep those inputs in place. The aggregate CSVs alone cannot reproduce a model fit. Occupied weeks approximate independence. Historical release timing, especially for positioning data, remains uncertain.
