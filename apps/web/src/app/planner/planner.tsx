@@ -8,10 +8,8 @@ import { PositionRisk } from "@/components/dashboard/PositionRisk";
 import { ACTIVE_MARKETS, activeMarket, marketTypeLabel } from "@/lib/markets";
 
 const intervals = ["1h", "4h", "1d"];
-const paperKey = "ia.planner.paper.v1";
+import { currentJournal, paperKey, type Entry } from "@/lib/paper-journal";
 const costRate = 0.0012;
-type Entry = { id: string; symbol: string; timeframe: string; entry: number; stop: number; note: string };
-
 export function Planner() {
   const [result, setResult] = useState<Verdict | null>(null);
   const [message, setMessage] = useState("");
@@ -66,11 +64,6 @@ export function Planner() {
       request.current = null;
       if (!controller.signal.aborted) setBusy(false);
     }
-  }
-
-  function currentJournal(): Entry[] {
-    const saved: unknown = JSON.parse(localStorage.getItem(paperKey) ?? "[]");
-    return Array.isArray(saved) ? (saved as Entry[]).filter((entry) => activeMarket("binance", entry?.symbol)) : [];
   }
 
   function save() {
