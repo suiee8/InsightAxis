@@ -1,0 +1,17 @@
+trial,phase,market,h,lead,rule,p,status,scenario,plan_sha256,shuffles
+934,6,BTCUSDT,1440,60,Momentum,1,registered,final,56e9cc8dfa7386e77f8c013599c367f63075b6ce16d19c6207ff2bfacfdf0f36,99999
+935,6,BTCUSDT,1440,60,Break,1,registered,final,56e9cc8dfa7386e77f8c013599c367f63075b6ce16d19c6207ff2bfacfdf0f36,99999
+936,6,BTCUSDT,1440,60,Wave3,1,registered,final,56e9cc8dfa7386e77f8c013599c367f63075b6ce16d19c6207ff2bfacfdf0f36,99999
+937,6,BTCUSDT,1440,60,Unwind,1,registered,final,56e9cc8dfa7386e77f8c013599c367f63075b6ce16d19c6207ff2bfacfdf0f36,99999
+938,6,BTCUSDT,4320,60,Momentum,1,registered,final,56e9cc8dfa7386e77f8c013599c367f63075b6ce16d19c6207ff2bfacfdf0f36,99999
+939,6,BTCUSDT,4320,60,Break,1,registered,final,56e9cc8dfa7386e77f8c013599c367f63075b6ce16d19c6207ff2bfacfdf0f36,99999
+940,6,BTCUSDT,4320,60,Wave3,1,registered,final,56e9cc8dfa7386e77f8c013599c367f63075b6ce16d19c6207ff2bfacfdf0f36,99999
+941,6,BTCUSDT,4320,60,Unwind,1,registered,final,56e9cc8dfa7386e77f8c013599c367f63075b6ce16d19c6207ff2bfacfdf0f36,99999
+942,6,ETHUSDT,1440,60,Momentum,1,registered,final,56e9cc8dfa7386e77f8c013599c367f63075b6ce16d19c6207ff2bfacfdf0f36,99999
+943,6,ETHUSDT,1440,60,Break,1,registered,final,56e9cc8dfa7386e77f8c013599c367f63075b6ce16d19c6207ff2bfacfdf0f36,99999
+944,6,ETHUSDT,1440,60,Wave3,1,registered,final,56e9cc8dfa7386e77f8c013599c367f63075b6ce16d19c6207ff2bfacfdf0f36,99999
+945,6,ETHUSDT,1440,60,Unwind,1,registered,final,56e9cc8dfa7386e77f8c013599c367f63075b6ce16d19c6207ff2bfacfdf0f36,99999
+946,6,ETHUSDT,4320,60,Momentum,1,registered,final,56e9cc8dfa7386e77f8c013599c367f63075b6ce16d19c6207ff2bfacfdf0f36,99999
+947,6,ETHUSDT,4320,60,Break,1,registered,final,56e9cc8dfa7386e77f8c013599c367f63075b6ce16d19c6207ff2bfacfdf0f36,99999
+948,6,ETHUSDT,4320,60,Wave3,1,registered,final,56e9cc8dfa7386e77f8c013599c367f63075b6ce16d19c6207ff2bfacfdf0f36,99999
+949,6,ETHUSDT,4320,60,Unwind,1,registered,final,56e9cc8dfa7386e77f8c013599c367f63075b6ce16d19c6207ff2bfacfdf0f36,99999

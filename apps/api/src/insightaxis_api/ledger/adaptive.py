@@ -4,6 +4,7 @@ import asyncio
 import logging
 import time
 from collections import defaultdict
+from itertools import groupby
 
 import numpy as np
 
@@ -469,20 +470,45 @@ def comparable(r):
     )
 
 
-def independent(rows):
+def non_overlapping(ordered):
+    """Reserve the entire first window even if its outcome later proves unusable."""
     boundary = {}
-    for r in sorted(rows, key=lambda x: (x["start"], x["stream"] != "paper")):
+    for r in ordered:
         symbol = r["symbol"]
         if r["start"] < boundary.get(symbol, 0):
             continue
         boundary[symbol] = r["end"]
-        if comparable(r):
-            yield r
+        yield r
+
+
+def independent(rows):
+    ordered = sorted(rows, key=lambda x: (x["start"], x["stream"] != "paper"))
+    return filter(comparable, non_overlapping(ordered))
+
+
+def settled_rows(db, scope, now):
+    # One statement keeps metadata and payloads on the same SQLite snapshot.
+    # Decode only independent windows. A late settlement is reconsidered on every replay.
+    ordered = db.execute(
+        """SELECT * FROM adaptive_log WHERE scope=? AND result IS NOT NULL AND settled<=?
+           ORDER BY start""",
+        (scope, now),
+    )
+    # Preserve the original stable order for ties, including simultaneous markets.
+    prioritized = (
+        row
+        for _, group in groupby(ordered, key=lambda r: r["start"])
+        for row in sorted(group, key=lambda r: r["stream"] != "paper")
+    )
+    return filter(comparable, map(unpack, non_overlapping(prioritized)))
 
 
 def qualify(rows, m):
-    predictions = [decide(r["data"], r["plans"], m) for r in rows]
-    results = [r["results"][p["choice"]] for r, p in zip(rows, predictions, strict=True)]
+    return score_choices(rows, [decide(r["data"], r["plans"], m)["choice"] for r in rows])
+
+
+def score_choices(rows, choices):
+    results = [r["results"][choice] for r, choice in zip(rows, choices, strict=True)]
     taken = [x for x in results if x["acted"]]
     # Compare over all opportunities, including zero returns on skipped signals.
     if len(taken) < 5 or any(
@@ -511,9 +537,13 @@ def fit(rows, scope, now, settings=None):
         options = []
         m["reject"] = getattr(settings, "learning_reject_threshold", 0.3)
         limit = min(getattr(settings, "learning_loss_threshold", 0.2), m["reject"])
+        # decide ranks eligible arms by lowest predicted loss first. A stricter
+        # threshold can only discard this winner, never select a different arm.
+        widest = m | {"threshold": limit}
+        predictions = [decide(r["data"], r["plans"], widest) for r in calibration]
         for threshold in sorted({limit, min(0.1, limit), min(0.15, limit)}):
-            option = m | {"threshold": threshold}
-            score = qualify(calibration, option)
+            choices = [p["choice"] if p["loss"] < threshold else "skip" for p in predictions]
+            score = score_choices(calibration, choices)
             if score is not None:
                 options.append((score, threshold))
         m.update(
@@ -554,15 +584,7 @@ def cycle(studies, now, settings=None):
                 "SELECT count(*) FROM adaptive_log WHERE scope=? AND settled IS NULL AND end<?",
                 (scope, now - 900000),
             ).fetchone()[0]
-            rows = list(
-                independent(
-                    unpack(r)
-                    for r in db.execute(
-                        "SELECT * FROM adaptive_log WHERE scope=? AND result IS NOT NULL AND settled<=? ORDER BY start",
-                        (scope, now),
-                    )
-                )
-            )
+            rows = list(settled_rows(db, scope, now))
             trials = db.execute("SELECT count(*) FROM adaptive_models").fetchone()[0]
         s.update(samples=len(rows), overdue=pending, folds=list(map(len, folds(rows))), checked=now)
         deployed = [

@@ -5,6 +5,7 @@ import json
 import math
 import sqlite3
 import time
+import urllib.error
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -251,6 +252,7 @@ def journal(db, key):
 
 def run(report, db, clock, blocked=frozenset()):
     stats = {}
+    problems = {}
     db.execute(
         "CREATE TABLE IF NOT EXISTS journal(id TEXT,t INTEGER,kind TEXT,payload BLOB,hash TEXT,PRIMARY KEY(id,t,kind))"
     )
@@ -270,9 +272,21 @@ def run(report, db, clock, blocked=frozenset()):
             ).fetchone():
                 try:
                     captured = capture(spec, t)
+                except (TimeoutError, ConnectionError, urllib.error.URLError) as exc:
+                    problems[key] = type(exc).__name__
+                    continue
                 except ValueError as exc:
-                    if str(exc) not in ("Stale decision", "Missed capture"):
+                    if str(exc) not in (
+                        "Stale decision",
+                        "Missed capture",
+                        "3m conflict",
+                        "5m conflict",
+                        "1m conflict",
+                        "Conflicting intraday bars",
+                        "Missing native candles",
+                    ):
                         raise
+                    problems[key] = str(exc)
                     continue
                 record(db, key, t, "decision", captured)
     for trial in report["trials"]:
@@ -319,6 +333,7 @@ def run(report, db, clock, blocked=frozenset()):
                 },
             )
     publish(report, stats)
+    return problems
 
 
 def collect():

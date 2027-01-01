@@ -16,7 +16,7 @@ export interface BullFrame {
 
 export type BullRenderEvent = "ready" | "lost" | "painted" | "failed";
 
-export type BullRenderMessage = { type: "start"; canvas: OffscreenCanvas; modelUrl: string }
+export type BullRenderMessage = { type: "start"; canvas: OffscreenCanvas }
   | { type: "draw"; frame: BullFrame };
 
 const studioMipWidths = [64, 32, 16, 8, 4, 2];
@@ -68,10 +68,10 @@ function disposeModel(model: Object3D) {
 
 export async function loadBullScene(
   canvas: HTMLCanvasElement | OffscreenCanvas,
-  modelUrl: string,
   signal: AbortSignal,
   notify: (event: BullRenderEvent) => void,
 ) {
+  const modelUrl = new URL("/atlas-bull.glb", globalThis.location.origin).href;
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const sculptureRequest = fetch(modelUrl, { signal }).then(async response => {
     if (!response.ok) throw new Error(`Bull model request failed (${response.status})`);

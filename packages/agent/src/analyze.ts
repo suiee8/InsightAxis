@@ -111,8 +111,11 @@ export async function prepare(input: AnalyzeInput): Promise<Prepared> {
 
 export function extractJson(text: string): unknown {
   let t = text.trim();
-  const fence = t.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  if (fence) t = (fence[1] as string).trim();
+  const start = t.indexOf("```");
+  if (start !== -1) {
+    const end = t.indexOf("```", start + 3);
+    if (end !== -1) t = t.slice(start + 3, end);
+  }
   const a = t.indexOf("{");
   const b = t.lastIndexOf("}");
   if (a < 0 || b <= a) throw new Error("no JSON object in the answer");

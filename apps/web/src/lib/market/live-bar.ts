@@ -134,7 +134,7 @@ export class LiveBarAssembler {
   onKline(k: Kline): BarEvent[] {
     if (this.forming && k.t === this.forming.t) {
       if (k.x) return [this.finalize(k)];
-      if (k.cut === null) return [];
+      if (k.cut === null || k.cut < this.klineCut) return [];
       this.rebase(k, k.cut);
       return [{ kind: "forming", bar: { ...(this.forming as Bar) } }];
     }

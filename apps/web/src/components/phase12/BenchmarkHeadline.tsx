@@ -25,7 +25,7 @@ function Forest({ rows }: { rows: Benchmark[] }) {
         <line x1={x(0)} x2={x(0)} y1={0} y2={axis} stroke="var(--line)" strokeDasharray="4 4" />
         {eligible.map((row, i) => {
           const y = 20 + i * 36;
-          return <g key={row.id}><title>{row.id} · mean {numberLabel(row.mean_r)} · 95% CI {intervalLabel(row.mean_r_95)} · n={row.n}</title>
+          return <g key={row.id}><title>{`${row.id} · mean ${numberLabel(row.mean_r)} · 95% CI ${intervalLabel(row.mean_r_95)} · n=${row.n}`}</title>
             <text x="4" y={y + 4} fill="currentColor" fontSize="11">{row.id}</text>
             <line x1={x(row.mean_r_95![0])} x2={x(row.mean_r_95![1])} y1={y} y2={y} stroke="var(--accent)" strokeWidth={2} />
             <circle cx={x(row.mean_r!)} cy={y} r={4} fill="var(--white)" />

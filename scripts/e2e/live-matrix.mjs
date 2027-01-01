@@ -1,47 +1,65 @@
-import {chromium} from "playwright-core";
-import markets from "../../apps/api/src/insightaxis_api/market_registry.json" with {type:"json"};
+// Real exchange check for the Trading page. No fixtures or intercepted market responses.
+import assert from "node:assert/strict";
+import { chromium } from "playwright-core";
+import markets from "../../apps/api/src/insightaxis_api/market_registry.json" with { type: "json" };
 
-const base = process.env.IA_WEB_URL ?? "http://127.0.0.1:3001";
-const browser = await chromium.launch({channel:process.env.IA_BROWSER ?? "msedge"});
+const base = process.env.IA_WEB_URL ?? "http://127.0.0.1:3000";
+const browser = await chromium.launch({ channel: process.env.IA_BROWSER ?? "msedge" });
 const failures = [];
-async function probe({symbol}) {
-  const page = await browser.newPage();
-  page.on("pageerror", e => failures.push([symbol,e.message]));
-  const events = new Map();
-  page.on("websocket", socket => {
-    if (!socket.url().endsWith("/ws/v1/live")) return;
-    socket.on("framereceived", ({payload}) => {
-      const m = JSON.parse(String(payload));
-      if (m.type !== "bar" || !m.src_ts || Math.abs(Date.now()-m.src_ts)>30000) return;
-      if (m.bar[2] < Math.max(m.bar[1],m.bar[4]) || m.bar[3] > Math.min(m.bar[1],m.bar[4])) return;
-      events.get(m.id)?.add(m.src_ts);
-    });
-  });
-  try {
-    await page.goto(base+"/trading",{waitUntil:"domcontentloaded"});
-    await page.locator('.wl-item[data-symbol="'+symbol+'"]').click();
-    for (const tf of ["1m","3m","5m","15m","30m","1h","2h","4h","6h","12h","1d"]) {
-      const id = "binance:"+symbol+":"+tf;
-      const times = new Set();
-      events.set(id,times);
-      try {
-        await page.getByRole("group",{name:"Timeframe",exact:true}).getByText(tf==="1d"?"1D":tf,{exact:true}).first().click();
-        await page.waitForFunction(label=>document.body.innerText.includes(label+"\nO "),symbol+" · "+tf,{timeout:30000});
-        const until = Date.now()+30000;
-        while (times.size<2 && Date.now()<until) await page.waitForTimeout(250);
-        if(times.size<2) throw Error("Fewer than two fresh exchange timestamps");
-        await page.locator('[aria-label^="Binance feed"][data-state="live"]').first().waitFor({timeout:5000});
-        console.log("LIVE",id,times.size,Math.max(...times));
-      } catch(e) {
-        console.log("FAIL",id,e.message.slice(0,100));
-        failures.push([id,e.message.slice(0,100)]);
-      }
-      events.delete(id);
-    }
-  } finally { await page.close(); }
+const frames = process.argv.includes("--quick") ? ["1m"] :
+  ["1m", "3m", "5m", "15m", "30m", "1h", "2h", "4h", "6h", "12h", "1d"];
+
+async function check(page, market, tf) {
+  const key = market.venue + ":" + market.symbol + ":" + tf;
+  const group = page.getByRole("group", { name: "Timeframe", exact: true });
+  await group.getByRole("button", { name: tf === "1d" ? "1D" : tf, exact: true }).click();
+  // Require a drawn event and then a later exchange timestamp for this exact stream.
+  // Metadata, socket connections and REST polling alone cannot pass.
+  const sample = async (previous = 0) => {
+    const result = await page.waitForFunction(({ key, previous }) => {
+      const chart = window.__insightaxis;
+      if (chart?.loaded() !== key || chart.bars() < 2) return false;
+      const status = chart.stream();
+      const bar = chart.lastBar();
+      const ticks = chart.tickToPixel().n;
+      const headline = document.querySelector(".trading-quote [data-price]")?.getAttribute("data-price");
+      if (status?.state !== "live" || status.delayed || status.transport !== "direct" ||
+          !status.dataTime || status.dataTime <= previous || Math.abs(Date.now() - status.dataTime) > 30_000 ||
+          !ticks || !bar || bar.c <= 0 || bar.h < Math.max(bar.o, bar.c) || bar.l > Math.min(bar.o, bar.c) ||
+          Number(headline) !== bar.c) return false;
+      return { at: status.dataTime, close: bar.c, ticks, bars: chart.bars() };
+    }, { key, previous }, { timeout: 45_000, polling: 100 });
+    return result.jsonValue();
+  };
+  const first = await sample();
+  const second = await sample(first.at);
+  const status = page.getByRole("status", { name: "Binance feed: Streaming" });
+  await status.waitFor({ timeout: 5_000 });
+  assert.equal(await page.locator(".chart-host").count(), 1);
+  assert.equal(await page.locator(".chart-feed .dot, .mode-banner").count(), 0);
+  assert.ok(second.ticks >= first.ticks);
+  console.log("PASS", key, new Date(first.at).toISOString(), "->", new Date(second.at).toISOString(),
+    "price", second.close, "drawn ticks", second.ticks, "bars", second.bars);
 }
+
 try {
-  await Promise.all(markets.filter(m=>m.marketType==="perp").map(probe));
-  console.log({failures});
-  if(failures.length) process.exitCode = 1;
-} finally { await browser.close(); }
+  const page = await browser.newPage({ viewport: { width: 1366, height: 860 }, reducedMotion: "reduce" });
+  page.on("pageerror", error => failures.push(error.message));
+  await page.goto(new URL("/trading?market=btc", base).href, { waitUntil: "domcontentloaded" });
+  await page.locator(".chart-host").waitFor();
+  for (const market of markets) {
+    await page.locator('.wl-item[data-symbol="' + market.symbol + '"]').click();
+    for (const tf of frames) {
+      try {
+        await check(page, market, tf);
+      } catch (error) {
+        const message = [market.id, tf, error.message.split("\n")[0], await page.locator(".chart-feed").allTextContents()];
+        console.error("FAIL", message);
+        failures.push(message);
+      }
+    }
+  }
+  assert.deepEqual(failures, []);
+} finally {
+  await browser.close();
+}

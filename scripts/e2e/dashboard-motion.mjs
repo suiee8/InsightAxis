@@ -16,7 +16,7 @@ const profiles = [
 try {
   for (const profile of profiles) {
     const initialPage = await browser.newPage({ ...profile, javaScriptEnabled: false });
-    const response = await initialPage.goto(base, { waitUntil: "load", timeout: 45_000 });
+    const response = await initialPage.goto(new URL("/about", base).href, { waitUntil: "load", timeout: 45_000 });
     assert.equal(response?.status(), 200);
     const spark = initialPage.locator(".starfield-sparks").first();
     assert.equal(await spark.evaluate(node => getComputedStyle(node).animationName), "starfield-gather");
@@ -64,7 +64,7 @@ try {
 
       let previous;
       function sample(now) {
-        if (document.querySelector(".project-hero-title")) probe.heading ??= now;
+        if (document.querySelector(".page-intro h1")) probe.heading ??= now;
         if (document.querySelector(".starfield-sparks")?.getAnimations().some(animation => animation.playState === "running")) {
           probe.burst ??= now;
         }
@@ -75,7 +75,8 @@ try {
       }
       requestAnimationFrame(sample);
     });
-    await page.goto(base, { waitUntil: "commit" });
+    await page.goto(new URL("/about", base).href, { waitUntil: "commit" });
+    if (profile.isMobile) await page.locator(".bull-stage").click();
     await page.waitForFunction(() => window.dashboardMotion.rendered !== null, null, { timeout: 45_000 });
     await page.waitForFunction(() => parseFloat(getComputedStyle(document.querySelector(".bull-canvas")).opacity) === 1);
     const probe = await page.evaluate(() => window.dashboardMotion);
@@ -95,6 +96,7 @@ try {
 
     const navigation = page.getByRole("navigation", { name: "Workspace", exact: true });
     for (const [link, path, title] of [["Markets", "/atlas", "Market quotes"], ["Evidence", "/evidence", "Trading evidence"], ["Backtests", "/backtest", "Strategy backtests"]]) {
+      if (profile.isMobile) await page.getByRole("button", { name: "Menu", exact: true }).click();
       await navigation.getByRole("link", { name: link, exact: true }).click();
       await page.getByRole("heading", { name: title, level: 1, exact: true }).waitFor();
       await page.waitForFunction(route => window.dashboardMotion.glyphPaints[route] > 0, path);
@@ -105,17 +107,18 @@ try {
     await page.waitForFunction(previous => window.dashboardMotion.glyphPaints["/evidence"] > previous, backToEvidence);
     await page.emulateMedia({ reducedMotion: "reduce" });
     assert.equal(await page.locator(".starfield-glyphs:visible").count(), 0);
+    if (profile.isMobile) await page.getByRole("button", { name: "Menu", exact: true }).click();
     await navigation.getByRole("link", { name: "Dashboard", exact: true }).click();
-    await page.getByRole("heading", { name: /Insight\s*Axis Dashboard/, level: 1 }).waitFor();
+    await page.getByRole("heading", { name: "Dashboard", level: 1 }).waitFor();
     assert.equal(await page.locator(".starfield-entrance:visible").count(), 0);
     assert.deepEqual(errors, []);
     console.log(`PASS ${profile.viewport.width}px · white glyph formation on navigation and history · reduced motion`);
     await page.close();
   }
 
-  const fallback = await browser.newPage({ ...profiles[0], reducedMotion: "reduce" });
+  const fallback = await browser.newPage(profiles[0]);
   await fallback.addInitScript(() => { delete HTMLCanvasElement.prototype.transferControlToOffscreen; });
-  await fallback.goto(base, { waitUntil: "domcontentloaded" });
+  await fallback.goto(new URL("/about", base).href, { waitUntil: "domcontentloaded" });
   const canvas = fallback.locator('.bull-stage[data-model-ready="true"] canvas');
   await canvas.waitFor({ timeout: 45_000 });
   assert.match(await canvas.getAttribute("data-engine"), /three\.js/);
