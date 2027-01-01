@@ -1,10 +1,17 @@
 import { PageTitle } from "@/components/PageTitle";
 import { pageMetadata } from "@/lib/site-metadata";
 import { Planner } from "./planner";
+import { plannerExamples } from "@/server/planner-example";
+import { ReplayExample } from "./replay-example";
 
-export const metadata = pageMetadata("Trade planner","Review and size a simulated trade plan using an unvalidated market read.");
+export const metadata = pageMetadata("Trade planner","Inspect archived scenarios and current data availability.");
 
-export default function PlannerPage() {
+export default async function PlannerPage() {
+  const reads = await plannerExamples();
   return <div className="wrap"><header className="page-intro"><PageTitle primary="Trade" accent="planner" />
-    <p>Unvalidated decision support. Review a market read and save a simulated plan.</p></header><Planner /></div>;
+    <p>No rule qualified for a live call. The examples below are historical simulations. The journal retains previously saved paper notes.</p>
+  </header>
+    {reads.length ? <ReplayExample reads={reads} /> : <p>Daily Binance candles are temporarily unavailable.</p>}
+    <Planner />
+  </div>;
 }

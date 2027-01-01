@@ -1,3 +1,6 @@
+import { appMode } from "@/server/mode";
+import { Phase6Evidence } from "@/components/Phase6Evidence";
+import GradientText from "@/components/react-bits/GradientText";
 import { PageTitle } from "@/components/PageTitle";
 import { pageMetadata } from "@/lib/site-metadata";
 import { Phase12Evidence } from "@/components/phase12/Phase12Evidence";
@@ -14,25 +17,38 @@ const glossary = {
   "DSR": "Deflated Sharpe ratio. It adjusts a Sharpe claim for non-normal returns and the number of alternatives tried.",
   "PBO": "Probability of backtest overfitting. It estimates how often a training winner ranks poorly in held-out training blocks.",
   "Regime": "A price environment classified as bull, bear or sideways. On replay charts the classification uses Bitcoin daily history available at the trade's entry.",
-  "Cost model": "Fees and adverse execution are charged on both entry and exit. The application replay excludes perpetual funding.",
+  "Cost model": "Fees and adverse execution are charged on both entry and exit. The older benchmark replay excludes perpetual funding.",
   "Replayed and live paper": "Replay applies recorded rules to archived candles. Live paper observes new closed candles and tracks hypothetical positions prospectively. The populations have separate statistics.",
   "Holdout": "A separate period reserved for a pre-specified confirmation test.",
 };
 
 export default function EvidencePage() {
+  const demo = appMode() === "demo";
   return (
     <div className="wrap">
       <header className="page-intro">
         <PageTitle primary="Trading" accent="evidence" />
         <nav className="evidence-jump" aria-label="Evidence sections">
           <a className="button mini-btn" href="#validation">Validation status</a>
-          <a className="button mini-btn" href="#meaning">What this means</a>
+          <a className="button mini-btn" href={demo ? "#phase6" : "#meaning"}>What this means</a>
           <a className="button mini-btn" href="#market-evidence">Market evidence</a>
           <a className="button mini-btn" href="#benchmarks">Published benchmarks</a>
-          <a className="button mini-btn" href="#archive">Archive coverage</a>
+          {!demo && <a className="button mini-btn" href="#archive">Archive coverage</a>}
           <a className="button mini-btn" href="#read-evidence">Glossary</a>
         </nav>
       </header>
+      <Phase6Evidence />
+      <section className="evidence-panel" aria-labelledby="setup-evidence">
+        <h2 id="setup-evidence"><GradientText followPointer>Earlier Stage C replay</GradientText> · Not validated</h2>
+        <p>None of the 12 historical tests passed all five conditions. No forward test started for these setups.
+          Gold and silver had less than two years of data and were excluded from decisions.</p>
+        <p>Four-hour Wave 3 averaged +9.77 bp across 318 BTC and ETH events. Its 95% interval ranged from −13.67 to +33.61 bp.
+          Only 48 of 81 months were positive. The minimum was 57.</p>
+        <p>The perpetual replay uses 60 minutes of notice, 12 bp round-trip costs and signed funding through December 30, 2026 UTC.
+          The archived benchmarks below use separate assumptions.</p>
+        <a className="button mini-btn" href="/trading#setup-history">Replay setups</a>{" "}
+        <a className="button mini-btn" href="/replay/scores.csv" download>Download 12 results</a>
+      </section>
       <Phase12Evidence />
       <WorkspaceDisclosure />
       <details id="read-evidence" className="evidence-panel">

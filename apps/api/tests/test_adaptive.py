@@ -430,11 +430,11 @@ def test_dense_captures_do_not_crowd_out_independent_history(tmp_path):
 def test_failed_calibration_never_reaches_validation(monkeypatch):
     rows = [sample(i) for i in range(220)]
 
-    def reject_calibration(group, model):
+    def reject_calibration(group, choices):
         assert len(group) == 60
         return None
 
-    monkeypatch.setattr(a, "qualify", reject_calibration)
+    monkeypatch.setattr(a, "score_choices", reject_calibration)
     trials = a.fit(rows, SCOPE, T + 221 * DAY_MS)
     assert len(trials) == 2 and all(score is None for score, _ in trials)
 
@@ -488,3 +488,82 @@ def test_forward_totals_do_not_mix_in_imported_losses():
     assert streams["history"]["metrics"]["original"]["costs"]["maxCost"] == 20
     assert streams["live"]["metrics"]["original"]["costs"]["maxCost"] is None
     assert "execution cost reached the full stop distance" in a.tags(imported)
+
+
+def test_lazy_replay_keeps_ties_late_settlements_and_reserved_windows(tmp_path, monkeypatch):
+    q = QuantStudies(tmp_path / "history")
+    with q.connect() as db:
+
+        def add(key, offset, symbol, stream, settled, ambiguous=False):
+            r = sample(1)
+            r["results"]["original"]["ambiguous"] = ambiguous
+            body = record_json.dumps({"data": r["data"]})
+            db.execute(
+                "INSERT INTO adaptive_log VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                (
+                    key,
+                    SCOPE,
+                    stream,
+                    symbol,
+                    "15m",
+                    T + offset,
+                    T + offset + 48 * MS,
+                    0,
+                    body,
+                    record_json.dumps(r["results"]),
+                    T + settled * DAY_MS,
+                ),
+            )
+
+        add("first", 0, SYMBOLS[3], "history", 1)
+        add("second", 0, SYMBOLS[2], "history", 1)
+        add("late", 0, SYMBOLS[3], "paper", 2, ambiguous=True)
+        add("overlap", MS, SYMBOLS[3], "paper", 1)
+        add("next", 48 * MS, SYMBOLS[3], "paper", 2)
+        decode = a.unpack
+        for days in (1, 2, 1):
+            cutoff = T + days * DAY_MS
+            expected = list(
+                a.independent(
+                    decode(r)
+                    for r in db.execute(
+                        "SELECT * FROM adaptive_log WHERE scope=? AND result IS NOT NULL "
+                        "AND settled<=? ORDER BY start",
+                        (SCOPE, cutoff),
+                    )
+                )
+            )
+            seen = []
+
+            def track(row, seen=seen):
+                seen.append(row["id"])
+                return decode(row)
+
+            monkeypatch.setattr(a, "unpack", track)
+            assert list(a.settled_rows(db, SCOPE, cutoff)) == expected
+            assert "overlap" not in seen
+            if days == 2:
+                assert "first" not in seen and "late" in seen
+                assert [r["id"] for r in expected] == ["second", "next"]
+
+
+def test_threshold_reuse_matches_independent_scoring():
+    rows = [sample(i) for i in range(710)]
+    for i, r in enumerate(rows):
+        r["plans"]["alternate"] = P | {"entry": 99.5, "rr1": 3}
+        r["results"]["alternate"] = r["results"]["original"] | {"net_r": 0.2 if i % 2 else -0.3}
+    training, calibration, validation = folds(rows)
+    expected = []
+    for tree, loss_context in [(False, False), (False, True), (True, False)]:
+        model = train(training, calibration, tree, loss_context=loss_context)
+        options = []
+        for t in (0.1, 0.15, 0.2):
+            score = a.qualify(calibration, model | {"threshold": t})
+            if score is not None:
+                options.append((score, t))
+        threshold = min(options)[1] if options else 0.2
+        expected.append(
+            (a.qualify(validation, model | {"threshold": threshold}) if options else None, threshold)
+        )
+    results = a.fit(rows, SCOPE, T)
+    assert [(score, model["threshold"]) for score, model in results] == expected

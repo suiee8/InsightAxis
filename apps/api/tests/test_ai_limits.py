@@ -14,6 +14,7 @@ import sqlite3
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -190,7 +191,7 @@ class TestEnforcement:
         make(ai_client, "groq", label="B")
         ai_client.put("/api/v1/ai/budgets", json={"daily_requests": 3})
         mock.routes["/chat/completions"] = lambda r: (
-            (500, {"error": {"message": "boom"}}) if "openai.com" in r["url"] else chat_text("fine")(r)
+            (500, {"error": {"message": "boom"}}) if urlsplit(r["url"]).hostname == "api.openai.com" else chat_text("fine")(r)
         )
         out = complete(ai_client)
         assert out["ok"] and [a["ok"] for a in out["attempts"]] == [False, True]

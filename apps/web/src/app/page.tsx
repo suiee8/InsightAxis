@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
 import { WorkspaceGuide } from "@/components/WorkspaceGuide";
-import { BullStage } from "@/components/BullStage";
-import { IntentLink } from "@/components/IntentLink";
-import { PageTitle } from "@/components/PageTitle";
-import { ProjectName } from "@/components/ProjectName";
+import { MarketHeading, TradingLink } from "@/components/react-bits/MarketHeading";
 import { MarketDashboard } from "@/components/home/MarketDashboard";
 
 const description = "Exchange charts, rule-based market analysis, and paper-trading research for Bitcoin, Ethereum, gold, and silver.";
@@ -16,18 +13,13 @@ export const metadata: Metadata = {
 export default function DashboardPage() {
   return (
     <div className="facet-wrap project-home">
-      <section className="project-hero" aria-labelledby="page-title">
-        <div className="project-hero-copy">
-          <p className="project-eyebrow">Market research workspace</p>
-          <PageTitle id="page-title" className="project-hero-title" primary={<ProjectName />} accent="Dashboard" />
-          <p>Explore four markets, review chart signals and track paper trades from plan to outcome.</p>
-          <div className="project-actions">
-            <IntentLink className="button primary" href="/trading">Open trading</IntentLink>
-            <WorkspaceGuide />
-          </div>
+      <header className="research-heading">
+        <MarketHeading />
+        <div className="project-actions">
+          <WorkspaceGuide />
+          <TradingLink />
         </div>
-        <BullStage />
-      </section>
+      </header>
       <MarketDashboard />
     </div>
   );

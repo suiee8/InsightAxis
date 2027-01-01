@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { TimeZoneSelect } from "@/components/TimeZoneSelect";
+import { PUBLIC_LIVE, PUBLIC_MODE } from "@/lib/config";
 import { useDashboard } from "@/lib/dashboard-store";
 import { streamKey } from "@/lib/market/types";
 import { BarReplay } from "./BarReplay";
@@ -17,7 +18,9 @@ export function ChartWorkspace() {
   return (
     <div className="chart-workspace">
       <div className="chart-layout filter-list" role="group" aria-label="Chart mode">
-        <button type="button" aria-pressed={!replay} onClick={() => setReplay(false)}>Live chart</button>
+        <button type="button" aria-pressed={!replay} onClick={() => setReplay(false)}>
+          {PUBLIC_MODE === "demo" && !PUBLIC_LIVE ? "Snapshot chart" : "Chart"}
+        </button>
         <button type="button" aria-pressed={replay} onClick={() => setReplay(true)}>Bar replay</button>
         <TimeZoneSelect />
         {!replay && <StreamBadge streamKey={streamKey(stream)} venue={selected.venue} />}
