@@ -132,7 +132,7 @@ export interface WatchRef {
 }
 
 export type ToWorker =
-  | { type: "configure"; apiUrl: string; wsUrls: Record<string, string> }
+  | { type: "configure"; wsUrls: Record<string, string> }
   | { type: "open"; ref: StreamRef; specs: IndicatorSpec[]; historyBars: number }
   | { type: "refresh-snapshot"; key: string }
   | { type: "volume-profile"; key: string; range: { from: number; to: number } | null }
