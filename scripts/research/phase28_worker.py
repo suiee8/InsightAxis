@@ -323,6 +323,19 @@ def batch():
     ):
         backup(today)
         status["backupDay"] = str(today)
+    # Keep diagnostics outside the evidence and model publication paths.
+    if not status["backlog"] and (
+        status.get("researchDay") != str(today)
+        or not (ROOT / "research-checks.json").is_file()
+    ):
+        try:
+            from research_checks import daily
+
+            daily(ROOT, today)
+            status["researchDay"] = str(today)
+        except Exception as exc:
+            # An unavailable backup or failed fit must not block live observation.
+            status["problems"].append("Research checks " + type(exc).__name__)
     # A hard failure in optional enrichment must not suppress a verified learning update.
     put(ROOT / "batch.json", status)
     if (

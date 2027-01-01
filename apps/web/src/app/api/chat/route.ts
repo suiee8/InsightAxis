@@ -1,46 +1,31 @@
 import { protect } from "@/server/session";
-import { NextResponse } from "next/server";
-import { chatStream, parseChat } from "@/server/chat";
+import { parseChat } from "@/server/chat";
+import { apiLlm } from "@/server/analysis";
 import { sameOrigin } from "@/server/guard";
+import { explanation } from "@/lib/phase6";
+import { sseEncode } from "@/lib/sse";
 
 export const maxDuration = 300;
-/** Two chats at once: each can spend the user's provider quota. */
-const MAX_RUNNING = 2;
 let running = 0;
-
-async function handlePOST(req: Request): Promise<Response> {
-  if (!sameOrigin(req)) return NextResponse.json({ detail: "Cross-site request refused." }, { status: 403 });
-  if (!(req.headers.get("content-type") ?? "").includes("application/json")) return NextResponse.json({ detail: "Send JSON." }, { status: 415 });
+async function handlePOST(req: Request) {
+  if (!sameOrigin(req)) return Response.json({ detail: "Cross-site request refused." }, { status: 403 });
+  if (!req.headers.get("content-type")?.includes("application/json")) return Response.json({ detail: "Send JSON." }, { status: 415 });
   const parsed = parseChat(await req.json().catch(() => null));
-  if (typeof parsed === "string") return NextResponse.json({ detail: parsed }, { status: 422 });
-  if (running >= MAX_RUNNING) return NextResponse.json({ detail: "Two answers are already being written. Wait for one to finish." }, { status: 429 });
+  if (typeof parsed === "string") return Response.json({ detail: parsed }, { status: 422 });
+  if (running >= 2) return Response.json({ detail: "Two explanations are in progress." }, { status: 429 });
   running++;
+  const selection = await apiLlm().complete({ messages: [
+    { role: "system", content: "Choose one historical evidence topic. Return only one exact key from gates, costs, coverage, sample. Never supply a recommendation, probability, target or confidence." },
+    { role: "user", content: parsed.messages.at(-1)!.content },
+  ] }).finally(() => { running--; });
+  let text: string;
   try {
-    const res = await chatStream(parsed, req.signal);
-    if (!res.body) {
-      running--;
-      return res;
-    }
-    // Free the slot when the stream ends, whichever side ends it.
-    const reader = res.body.getReader();
-    const body = new ReadableStream<Uint8Array>({
-      async pull(ctl) {
-        const { done, value } = await reader.read();
-        if (done) {
-          running--;
-          ctl.close();
-        } else ctl.enqueue(value);
-      },
-      cancel() {
-        running--;
-        return reader.cancel();
-      },
-    });
-    return new Response(body, { status: res.status, headers: res.headers });
-  } catch (e) {
-    running--;
-    console.error("chat failed", e instanceof Error ? e.name : "error");
-    return NextResponse.json({ detail: "The chat failed unexpectedly." }, { status: 500 });
+    text = explanation(selection.ok ? selection.message.content : "gates");
+  } catch {
+    return Response.json({ detail: "Unsupported explanation. Only verified research facts are available." }, { status: 422 });
   }
+  return new Response(sseEncode("delta", { text }) + sseEncode("done", { issues: [] }), {
+    headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store" },
+  });
 }
 export const POST = protect(handlePOST);

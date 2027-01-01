@@ -215,7 +215,7 @@ export function BacktestPanel() {
           <select value={sid} onChange={(e) => setSid(e.target.value)}>
             {list.map((x) => (
               <option key={x.id} value={x.id}>
-                {x.name} Â· {x.edge_status ?? "Unvalidated"}
+                {x.name} · {x.edge_status ?? "Unvalidated"}
               </option>
             ))}
           </select>
@@ -299,7 +299,7 @@ export function BacktestPanel() {
         <div className="bt-out" aria-live="polite">
           <div className="bt-summary-strip">
             <span>{res.data.bars} bars ({day(res.data.first_t)} â€“ {day(res.data.last_t)})</span>
-            <span>Fees: {res.costs.fee_bps_per_side} bp Â· Slip: {res.costs.slippage_bps_per_side} bp</span>
+            <span>Fees {res.costs.fee_bps_per_side} bp · Slippage {res.costs.slippage_bps_per_side} bp</span>
             {res.mode === "walk_forward" ? <span className="badge" data-state="live">Out of sample</span> : null}
           </div>
           <Chart a={res.equity} b={res.buy_hold} />

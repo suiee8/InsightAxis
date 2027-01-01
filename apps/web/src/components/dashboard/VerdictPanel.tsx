@@ -177,7 +177,7 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
         </details>}
         {live && paperPlan && <EvidenceTable key={sel.symbol} symbol={sel.symbol} timeframe={tf} />}
         {!live ? (disabledKnown ? <LiveOff label="Analyst verdict" /> : <p className="ai-sub">Checking market feed settings.</p>)
-          : run.state === "idle" ? paperPlan ? <p className="vd-note">Analyze closed candles and compare paper setups. Unvalidated: paper trading only.</p> : PUBLIC_LIVE ? <p>Analyze completed Binance candles. For paper trading only.</p> : <Idle providers={providers} /> : null}
+          : run.state === "idle" ? paperPlan ? <p className="vd-note">Analyze closed candles and compare paper setups.</p> : PUBLIC_LIVE ? <p>Analysis uses completed Binance candles.</p> : <Idle providers={providers} /> : null}
         {run.state==="unavailable" && <><div className="tier-labels"><strong>Unvalidated</strong><strong>No trade</strong></div>
           <p>{run.message}</p><p>Why no evidence of an edge · Waiting for a verified market frame. No paper entry was created.</p></>}
         {run.state === "plan" && <><PerpPlanPanel plan={run.plan} chart={key}/><OverlayControls/></>}

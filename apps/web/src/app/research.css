@@ -1,4 +1,4 @@
-/* Research views use the existing theme tokens and reserve motion for the introduction. */
+/* Research views use the existing theme tokens. */
 .research-heading, .research-sheet .sheet-actions {
   display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:16px;
 }
@@ -42,7 +42,13 @@
 .trading-heading h1 em {font:500 .95rem var(--mono); color:var(--muted)}
 .trading-quote {justify-content:flex-end; font-variant-numeric:tabular-nums}
 .trading-quote .quote-source {flex-basis:100%; text-align:right; font: .8rem var(--sans)}
-.trading-markets .wl-name {grid-column:1/-1; color:var(--muted)}
+.trading-markets .wl-name {color:var(--muted)}
+.trading-markets .panel-head small, .trading-markets .research-sheet p {color:var(--muted);font-size:.75rem}
+.trading-markets .market-change, .trading-markets .wl-status {text-align:right; font-size:.75rem}
+.trading-markets .wl-status {color:var(--muted); max-width:12ch}
+.chart-feed {margin-inline-start:auto; color:var(--muted); font-size:.8rem; font-variant-numeric:tabular-nums}
+.chart-feed[data-state="live"] {color:var(--workspace-accent)}
+.chart-feed:is([data-state="stale"], [data-state="delayed"], [data-state="error"]) {color:var(--warning)}
 .trading-markets .wl-item {padding:10px 8px; row-gap:6px}
 .replay-compare {width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; font-size:.875rem}
 .replay-compare caption {text-align:left; color:var(--muted)}
@@ -167,4 +173,63 @@
   .trading-page .trading-heading { padding-bottom: 4px; }
   .trading-page .chart-toolbar { padding: 5px 6px; }
   .planner-example header { gap: 6px; }
+}
+
+/* Interactive dashboard. Keep the board still so moving prices stay legible. */
+.project-home .research-heading {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(22px, 3vw, 40px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 62% 110%, color-mix(in srgb, var(--up) 14%, transparent), transparent 63%), var(--surface);
+}
+.axis-field {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  mask-image: linear-gradient(100deg, transparent 4%, black 49%, black 67%, transparent 104%);
+}
+.project-home .dashboard-title { font-size: clamp(2rem, 4vw, 3.6rem); letter-spacing: -.05em; }
+.project-home .project-eyebrow { margin-bottom: 6px; }
+.project-actions .axis-trade {
+  min-height: 42px;
+  padding: 10px 18px;
+  font-size: .9rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.axis-trade:focus-visible { outline: 2px solid var(--workspace-accent); outline-offset: 4px; }
+.project-research-grid .axis-glare {
+  display: grid;
+  place-items: stretch;
+  border: 0;
+  background: var(--surface);
+}
+.axis-glare .project-summary { height: 100%; padding: 20px; }
+.axis-glare:focus-within { outline: 1px solid var(--workspace-accent); }
+.market-cards .market-card.spotlight-card { padding: 18px; border-radius: 12px; }
+.project-home .market-card.spotlight-card {
+  padding: 16px 22px;
+  background-color: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+.project-home .market-card .spotlight-card__border { display: none; }
+.site-navigation a:is(:focus-visible,:hover) .shiny-text { -webkit-text-fill-color: currentColor; }
+@media (max-width: 640px) {
+  .project-home .research-heading { padding: 18px; }
+  .project-home .project-actions { width: 100%; }
+  .project-actions .axis-magnet { flex: 1; }
+  .project-actions .axis-trade { width: 100%; padding-inline: 12px; }
+  .project-home .market-card.spotlight-card { padding: 14px; }
+  .axis-field { mask-image: linear-gradient(100deg, transparent 20%, black 105%); }
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .axis-field, .axis-trade .star-border__light, .axis-glare .glare-hover__glare,
+  .market-card .spotlight-card__light, .market-card .spotlight-card__edge { display: none; }
+  .gradient-text .gradient-text__content, .shiny-text { -webkit-text-fill-color: currentColor; }
 }

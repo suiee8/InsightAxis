@@ -24,7 +24,7 @@ const startedAt = Date.now();
 const report = { checks: [] };
 const check = (name, ok, detail = "") => {
   report.checks.push({ name, ok: Boolean(ok), detail });
-  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? `  (${detail})` : ""}`);
+  console.log(JSON.stringify({ result: ok ? "PASS" : "FAIL", name, detail }));
 };
 
 // ---- mock provider ------------------------------------------------------------------------------------

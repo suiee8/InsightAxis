@@ -1,8 +1,20 @@
 # InsightAxis
 
+## Final research result | No call
+
+InsightAxis is a charting and research tool. **None of the 16 frozen BTC and ETH tests passed any of the five gates.** Ten mean returns were negative after costs, four were positive without a positive lower confidence bound, and two had no priced calls. All 949 historical slots remain in the multiplicity correction. This result does not establish that an edge is impossible.
+
+[Phase 6 report](research/phase6/InsightAxis-Phase6.pdf) · [All results and reproduction](research/phase6/HANDOVER.md) · [Cost and power screen](research/phase6/screen/REPORT.md) · [Paper protocol](research/phase6/forward/PLAN.md)
+
+No further rule search will use this history. The frozen 12-month paper observation has no early promotion. Missing or stale data withholds the live verdict. Earlier examples below illustrate the simulator only.
+
+## Charting and replay
+
 [Open live markets](https://insightaxis.vercel.app/) · [Trading chart](https://insightaxis.vercel.app/trading) · [Planner](https://insightaxis.vercel.app/planner)
 
-The public site refreshes Binance quotes and charts every five seconds. Check the source and timestamp beside each price. On phones, open **Watchlist** to switch markets.
+The public site streams Binance trades and candles for [Bitcoin](https://insightaxis.vercel.app/trading?market=btc), [Ethereum](https://insightaxis.vercel.app/trading?market=eth), [gold](https://insightaxis.vercel.app/trading?market=gold) and [silver](https://insightaxis.vercel.app/trading?market=silver). BTC and ETH open on USDT spot pairs. Gold and silver use USDT perpetual contracts. Each quote shows its time in UTC. On phones, open **Watchlist** to switch markets.
+
+**Streaming** means the chart has received a recent exchange event for the selected market and interval. **5s refresh** means the chart is using periodic candle requests. **Stale** means the last price may be out of date. Analysis and replay use completed candles.
 
 InsightAxis helps market researchers replay closed candles, inspect why a trading plan appears or disappears, and journal simulated trades for Bitcoin, Ethereum, gold and silver.
 

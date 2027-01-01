@@ -48,7 +48,31 @@ def live_issues(trials=()):
     return issues
 
 
-def check(live=False):
+def daily_check(day):
+    report = read(ROOT / "research-checks.json", {})
+    if report.get("day") != str(day):
+        return None
+    result = report["experiment"]["result"]
+    restore = report["restore"]
+    if (
+        result["end_exclusive"] != str(day)
+        or result["promotion"] is not False
+        or restore["backup"] != f"{day}.sqlite"
+        or restore["verified"] <= 0
+    ):
+        return None
+    count = sum(m["scored"] for m in result["markets"].values())
+    if count == 0:
+        return None
+    return {
+        "day": report["day"],
+        "verified_backup_entries": restore["verified"],
+        "excluded_symbol_days": len(result["excluded"]),
+        "forecast_count": count,
+    }
+
+
+def check(live=False, daily=False):
     registered_family()
     for name, expected in {**AMENDMENT, "phase25_runtime.py": RUNTIME}.items():
         if digest((HERE / name).read_bytes()) != expected:
@@ -77,6 +101,12 @@ def check(live=False):
     summary["issues"] = []
     if live:
         summary["issues"] = live_issues(trials)
+    if daily:
+        summary["research"] = daily_check(
+            datetime.fromtimestamp(doc["cutoff"] / 1000, UTC).date()
+        )
+        if not summary["research"]:
+            summary["issues"].append("daily evaluation or restore missing")
     print(json.dumps(summary, indent=2))
     return int(bool(summary["blocked"] or summary["gaps"] or summary["issues"]))
 
@@ -84,4 +114,6 @@ def check(live=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--live", action="store_true")
-    sys.exit(check(parser.parse_args().live))
+    parser.add_argument("--daily", action="store_true")
+    args = parser.parse_args()
+    sys.exit(check(args.live, args.daily))

@@ -6,6 +6,13 @@ import { command, sessionHandle } from "@/server/session";
 
 // The same nonce must reach Next's renderer and the browser. Never accept a caller's nonce.
 function render(request: NextRequest) {
+  // After authentication, redirect old bookmarks without rendering the app shell.
+  if (request.nextUrl.pathname === "/data-health") {
+    const response = NextResponse.redirect(new URL("/evidence#archive", request.url));
+    response.headers.set("Cache-Control", "private, no-store");
+    response.headers.set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+    return response;
+  }
   const nonce = crypto.randomUUID().replaceAll("-", "");
   const development = process.env.NODE_ENV === "development";
   const policy = [
@@ -28,7 +35,7 @@ function render(request: NextRequest) {
   const headers = new Headers(request.headers);
   headers.set("x-nonce",nonce);
   headers.set("content-security-policy",policy);
-  // Validate before loading.tsx can stream a 200 for a missing market.
+  // Validate before rendering can stream a 200 for a missing market.
   // Keep this inside render so private-host authentication still runs first.
   const slug = /^\/atlas\/([^/]+)\/?$/.exec(request.nextUrl.pathname)?.[1];
   const missing = slug && slug !== "specimens" && !CHART_MARKETS.some(market => market.id === slug);

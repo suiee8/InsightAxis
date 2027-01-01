@@ -8,10 +8,8 @@ import { PositionRisk } from "@/components/dashboard/PositionRisk";
 import { ACTIVE_MARKETS, activeMarket, marketTypeLabel } from "@/lib/markets";
 
 const intervals = ["1h", "4h", "1d"];
-const paperKey = "ia.planner.paper.v1";
+import { currentJournal, paperKey, type Entry } from "@/lib/paper-journal";
 const costRate = 0.0012;
-type Entry = { id: string; symbol: string; timeframe: string; entry: number; stop: number; note: string };
-
 export function Planner() {
   const [result, setResult] = useState<Verdict | null>(null);
   const [message, setMessage] = useState("");
@@ -68,11 +66,6 @@ export function Planner() {
     }
   }
 
-  function currentJournal(): Entry[] {
-    const saved: unknown = JSON.parse(localStorage.getItem(paperKey) ?? "[]");
-    return Array.isArray(saved) ? (saved as Entry[]).filter((entry) => activeMarket("binance", entry?.symbol)) : [];
-  }
-
   function save() {
     if (!plan || !result) return;
     try {
@@ -106,8 +99,7 @@ export function Planner() {
     </fieldset>
     <p role="status">{message}</p>
     {result && <section className="evidence-panel" aria-label="Descriptive engine read">
-      <h2>{result.symbol} · {result.timeframe}</h2><p>{result.biasLabel} · {result.confidence} confidence</p>
-      <p>{result.summary}</p>
+      <h2>{result.symbol} · {result.timeframe}</h2><p>Paper scenario · Not validated</p>
       {plan ? <>
         <p>Entry {plan.entry} · Stop {plan.stop}</p><p>Estimated stop-side round-trip cost {share === null ? "—" : `${share.toFixed(3)} R`}.</p>
         <p>{spot ? "Fee 10 bp and adverse slippage 2 bp per side." : "USDT perpetual. Funding and execution costs are unavailable in this planner."}</p>

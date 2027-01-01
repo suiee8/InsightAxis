@@ -9,9 +9,11 @@ const scope = globalThis as unknown as BullWorkerScope;
 const notify = (event: BullRenderEvent) => scope.postMessage(event);
 let scene: Awaited<ReturnType<typeof loadBullScene>> | undefined;
 
-scope.onmessage = ({ data }) => {
+scope.onmessage = (event) => {
+  if (event.origin && event.origin !== globalThis.location.origin) return;
+  const { data } = event;
   if (data.type === "start") {
-    void loadBullScene(data.canvas, data.modelUrl, new AbortController().signal, notify).then(result => {
+    void loadBullScene(data.canvas, new AbortController().signal, notify).then(result => {
       scene = result;
       notify("ready");
     }, () => notify("failed"));

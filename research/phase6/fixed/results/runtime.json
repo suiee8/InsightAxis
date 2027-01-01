@@ -1,0 +1,11 @@
+{
+  "python": "3.13.18",
+  "numpy": "2.4.6",
+  "pandas": "2.2.3",
+  "run": "Phase6-final-20270101-150929-464708",
+  "original_manifest": "f8678797c79a9b2c8c9a5f8a889ffa77df08e222b52235719598a6dd81074756",
+  "bundle": "771c49ae9ac6b700e0ee2b28642907f44f1834827411a418662d2d4982707b6e",
+  "seed": 531906,
+  "permutations": 99999,
+  "bootstrap": 3000
+}
