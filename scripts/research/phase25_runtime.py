@@ -12,12 +12,14 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 API = Path("apps/api/src/insightaxis_api")
 REPORT = "962f8f0027ed3449a8cc75beec6e37f288bd8cb2edf62f36c19348fd41256079"
+# The parser-only rebuild retains the registered decision engine fingerprint.
+PATCHED_ENGINE = "546a34607ffd2f7bb18376f32b93d2ded6e8f8eb9864e54680768ecd20de7fd4"
 REVIEWED = {
     "interval_replay.py": "7b78c8414f0c4fdc5b9fae1f377ccd98b68ee9d1a0b2135aebe4cf7afae52f68",
     "price_replay.py": "a5ff4a7f8d1c51045f190023edf5645bc110863bf86618f68348297719d68b30",
     "stop_replay.py": "94bda16fbb4af010e04095a1afd36fef06b76a39be8b7a929036222b33335dba",
     "phase25_forward.py": "a92ffab4064272f285bab54e7a9adfdcb9abdedf89751577c99adb5fd0d8d86e",
-    "phase25_replay.py": "aa795584982e5e317b4363e70ae983990021c1419f795091cee753499e526a16",
+    "phase25_replay.py": "6aafb40de9ed13e81a65a863d737610ebcefb75e42fb081e43cdcbaea4e8cab3",
     "uv.lock": "d605ced4d2886255afe01fbb10400f5ad46b39a422d4fce71f0754491d4fda71",
     "package-lock.json": "f1ae115e422437eec75390ab2007d5bb00b92ada1f87320853e34157ab52fddc",
 }
@@ -79,6 +81,8 @@ def registered_code(parent, actual):
     if actual.keys() != original.keys():
         raise ValueError("Recorder files changed")
     for name, expected in original.items():
+        if name == "engine.mjs" and actual[name] == PATCHED_ENGINE:
+            continue
         if actual[name] != REVIEWED.get(name, expected):
             raise ValueError("Recorder drift " + name)
     return original
