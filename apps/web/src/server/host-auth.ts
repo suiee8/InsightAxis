@@ -1,4 +1,4 @@
-import { createHash, createHmac, createPublicKey, randomBytes, timingSafeEqual, verify, type JsonWebKey } from "node:crypto";
+import { createHash, createHmac, createPublicKey, randomBytes, timingSafeEqual, verify, type webcrypto } from "node:crypto";
 import type { NextResponse } from "next/server";
 
 export const SESSION_COOKIE = "__Host-ia-session";
@@ -68,7 +68,7 @@ export function verifiedEmail(claims: Claims, ticket: Ticket, config: Config): s
   const email = claims.email.toLowerCase();
   return config.allowed.has(email) ? email : null;
 }
-type SigningJwk = JsonWebKey & { kid?: string; alg?: string; use?: string };
+type SigningJwk = webcrypto.JsonWebKey & { kid?: string; alg?: string; use?: string };
 export async function finishLogin(url: URL, cookie: string | undefined, config: Config, fetcher = fetch) {
   const ticket = readTicket(cookie, config);
   const code = url.searchParams.get("code");
