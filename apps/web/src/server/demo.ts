@@ -2,7 +2,8 @@ import { PUBLIC_LIVE } from "@/lib/config";
 import { publicMarket } from "./public-market";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
-import { realpath, lstat, readFile } from "node:fs/promises";
+import { constants } from "node:fs";
+import { open, realpath } from "node:fs/promises";
 
 const snapshotRoutes = /^\/api\/(phase12|v1\/(quotes|symbols\/search|instrument|candles|heatmap|evidence\/(health|stats(?:\/paper)?)))$/;
 
@@ -23,9 +24,17 @@ export async function demoSnapshot(request: Request): Promise<Response> {
   const expected = process.env.IA_DEMO_SNAPSHOT_SHA256;
   if (file && expected && /^[0-9a-f]{64}$/.test(expected)) {
     try {
-      const info=await lstat(file);
-      if (!info.isFile() || info.size>8000000 || await realpath(file)!==resolve(file)) throw Error("Invalid snapshot");
-      const bytes = await readFile(file);
+      const handle = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+      let bytes: Buffer;
+      try {
+        const info = await handle.stat();
+        if (!info.isFile() || info.size > 8_000_000 || await realpath(file) !== resolve(file)) {
+          throw Error("Invalid snapshot");
+        }
+        bytes = await handle.readFile();
+      } finally {
+        await handle.close();
+      }
       if (createHash("sha256").update(bytes).digest("hex") === expected) {
         const snapshot = JSON.parse(bytes.toString()) as { source?: string; publishedAt?: string; routes?: Record<string, unknown> };
         searchParams.sort();
