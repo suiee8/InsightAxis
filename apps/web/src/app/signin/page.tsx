@@ -1,3 +1,5 @@
+import { PrivateFeature } from "@/components/PrivateFeature";
+import { appMode } from "@/server/mode";
 import Link from "next/link";
 import { PageTitle } from "@/components/PageTitle";
 import type { Metadata } from "next";
@@ -13,6 +15,11 @@ async function SignInFeedback({ searchParams }: Pick<PageProps<"/signin">, "sear
 }
 
 export default function SignIn({ searchParams }: PageProps<"/signin">) {
+  if (appMode() === "demo") {
+    return <PrivateFeature title="Sign in">
+      The public site works without an account. To sign in, use the private workspace address provided by your host.
+    </PrivateFeature>;
+  }
   return <div className="wrap"><section className="evidence-panel"><p className="project-eyebrow">InsightAxis · Private workspace</p>
     <PageTitle primary="Sign in to" accent="InsightAxis" />
     <p>Access is limited to Google accounts approved by the host.</p>

@@ -1,0 +1,18 @@
+{
+  "activity.csv": "f4eb4ff8fb2e5ae9de6e019d2988c9370d7b968b08b5ec2b55e3817795b702a1",
+  "comparisons.csv": "e7df62781ef93519a32c7e87d401a99deadf489082b88928cfadbfc6279b640c",
+  "decay.csv": "d2ee380b19761aa002684d79d1812136e9d9aa091764e4967bae787d34663770",
+  "dependencies.json": "3b02186eaede0e426797285abf825c9b2dae1fe59ab2bcc41a26ccb88312f8de",
+  "evaluate.py": "7fd4b07e7c5c36bf7c4b672fdf21a9f9a6daaee17706179705a0fece4c83b3b8",
+  "InsightAxis-Phase5H.ipynb": "96246104ec6c9007f566fb211fb0be1860cb8a7ed1777376ea415f3008ca9fe7",
+  "monthly.csv": "dd715313cecd642b166b8944c1b5c6c41919e370059c6118b339510f27e4c6fc",
+  "package_results.py": "980ab982637b2e31c2d295e8f1d929889e6e3008e88b5aaa66bab106aa4b566a",
+  "prepare.py": "8a31dd0ae881e85b49614b5cd366d9ecafdc2dc4effbd4290d0eb54d4898ff5e",
+  "PROTOCOL.md": "110bd12e3b23aa73a4d487eda1c741233915f03a156744217f4affa6bbfdf4dd",
+  "register.py": "4bfc62229bb21de789a0701c6c35e832cfbef01f42efdd82dc74bffbe9e351c3",
+  "registration.csv": "912996e904f50fa2fd2a0ecea502a2266bfb4ce391d2f77909ad375b64ebfb2b",
+  "registry.csv": "533586c57ebe10a0ddf0d25a85301dbebc484a692315c4bc366deba688d178ed",
+  "REPORT.md": "01fd1e7523e5f0009e4225d8db73843c9116d6832200521a796c880414f7f28d",
+  "scores.csv": "958e4584380b4e5e0786c93c49d050589bc2a1593fbea9b2e5220a200275a65e",
+  "verify.py": "4f9fc2e5cdd895caa038c98806a273166a9d2ba6211d1c1662f2fbe2cce6161c"
+}

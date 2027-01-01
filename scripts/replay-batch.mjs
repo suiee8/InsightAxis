@@ -1,7 +1,7 @@
 // Runs a fixed list of replays through the web server and prints every result, good or bad, with n and ranges.
 // The list and the parameters are fixed before any result is seen; this script never changes them.
 //   node scripts/replay-batch.mjs [out.json]
-import fs from "node:fs";
+import { replay, saveJson } from "./export-data.mjs";
 
 const BASE = process.env.IA_WEB_URL ?? "http://127.0.0.1:3000";
 const OUT = process.argv[2] ?? "artifacts/replay-batch.json";
@@ -22,13 +22,15 @@ for (const r of RUNS) {
   const { label, ...req } = r;
   const t0 = Date.now();
   const res = await fetch(`${BASE}/api/replay`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...req, ...COMMON }) });
-  const j = await res.json();
-  const wall = Date.now() - t0;
   if (!res.ok) {
-    console.log(`\n### ${label}\nFAILED HTTP ${res.status}: ${j.detail}`);
-    results.push({ label, error: j.detail });
+    console.log(`\n### ${label}\nFAILED HTTP ${res.status}`);
+    results.push({ label, error: res.status >= 500 ? "Server error" : "Request rejected" });
     continue;
   }
+  const checked = replay.safeParse(await res.json());
+  if (!checked.success) throw Error("Unexpected replay response for " + label);
+  const j = checked.data;
+  const wall = Date.now() - t0;
   const s = j.summary;
   results.push({ label, req, wall_ms: wall, decide_ms: j.decide_ms, higher: j.higher, summary: s, id: j.id });
   console.log(`\n### ${label}`);
@@ -43,5 +45,5 @@ for (const r of RUNS) {
     }
   }
 }
-fs.writeFileSync(OUT, JSON.stringify(results, null, 2));
+await saveJson(OUT, results, true);
 console.log(`\nwritten ${OUT}`);

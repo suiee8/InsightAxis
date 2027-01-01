@@ -5,7 +5,7 @@ import Link from "next/link";
 
 const steps = [
   ["Choose a market", "Compare Bitcoin, Ethereum, gold and silver on the dashboard. Check the quote time before opening a chart.", "Explore markets", "/atlas"],
-  ["Read the chart", "Open Trading and choose a time interval. Review the trend, entry and exit levels. If the analysis says to wait, there is no active setup.", "Open Trading", "/trading"],
+  ["Read the chart", "Choose a market in the watchlist and select a candle interval. Check the feed status above the chart. Bar replay steps through completed candles.", "Open Trading", "/trading"],
   ["Plan a paper trade", "Use the planner to compare potential gains and losses before saving a practice plan. No orders go to an exchange.", "Open Planner", "/planner"],
   ["Review the outcome", "Return to Collection to compare saved analyses with later price moves. Use Evidence to see how often similar ideas worked after costs.", "Open Collection", "/collection"],
 ] as const;
@@ -55,7 +55,7 @@ export function WorkspaceGuide({ shortcuts = false }: { shortcuts?: boolean }) {
           <span key={name} data-current={i <= step} />)}</div>
         <div aria-live="polite" aria-atomic="true">
           <h2>{title}</h2><p>{text}</p>
-          <Link href={href} prefetch={false} onClick={() => dialog.current?.close()}>{action} ↗</Link>
+          <Link href={href} prefetch={false} onClick={() => dialog.current?.close()}>{action}</Link>
         </div>
         <div className="guide-actions">
           <button className="button" disabled={!step} onClick={() => setStep(step-1)}>Back</button>

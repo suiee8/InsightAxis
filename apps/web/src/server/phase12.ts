@@ -44,8 +44,8 @@ export async function readCollectionIndex() {
   return index;
 }
 
-export function scopeSummary({ trades: _trades, ...summary }: Scope) {
-  return summary;
+export function scopeSummary({ meta, stress, groups, dated_path }: Scope) {
+  return { meta, stress, groups, ...(dated_path === undefined ? {} : { dated_path }) };
 }
 
 export function tradePage(snapshot: Scope, params: URLSearchParams) {
@@ -72,8 +72,8 @@ export function tradePage(snapshot: Scope, params: URLSearchParams) {
   const facets = Object.fromEntries(PHASE12_FILTERS.map((key) =>
     [key, [...new Set(snapshot.trades.map((trade) => trade[key] ?? "Unrecorded"))].sort()],
   ));
-  const { dated_path: _path, ...display } = scopeSummary(snapshot);
-  return { ...display, trades: filtered.slice((page - 1) * pageSize, page * pageSize),
+  const { meta, stress, groups } = snapshot;
+  return { meta, stress, groups, trades: filtered.slice((page - 1) * pageSize, page * pageSize),
     filtered: filtered.length, page, pageSize, facets };
 }
 
