@@ -16,6 +16,8 @@ it("serves published backtests and keeps private controls out of the public site
   const html = renderToStaticMarkup(Backtest());
   expect(html).toContain("Final historical tests");
   expect(html).toContain("All published benchmark results");
+  expect(html).toMatch(/<title>[^<]+ · mean [^<]+ · 95% CI [^<]+<\/title>/);
+  expect(html).not.toContain("<title></title>");
   expect(html).not.toContain("strategy controls");
   for (const page of [Alerts(), AiSettings(), SignIn({ params: Promise.resolve({}), searchParams: Promise.resolve({}) })]) {
     const view = renderToStaticMarkup(page);
