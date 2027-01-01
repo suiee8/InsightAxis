@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { Batch, Benchmark, Freshness, PageOfTrades, Phase12Index, ScopeSummary } from "@/lib/phase12";
 
-export type Phase12Data = { index: Phase12Index | null; batch: Batch | null; freshness: Freshness | null;
+export type Phase12Data = { source?: "published"; index: Phase12Index | null; batch: Batch | null; freshness: Freshness | null;
   benchmarks?: Benchmark[]; defaultScope?: ScopeSummary | null; defaultPage?: PageOfTrades | null };
 
 export async function phase12Json<T>(query = "", signal?: AbortSignal): Promise<T> {

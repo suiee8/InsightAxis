@@ -32,6 +32,8 @@ from .client import (
 from .crypto import KeyBox, KeyDecryptError
 from .limits import Limiter, LimitError, clean_limit, estimate_tokens
 from .presets import BY_ID, ENV_KEYS, Preset
+from .routing import model_for, tools_ok
+from .routing import usable as provider_usable
 from .store import AiStore
 
 log = logging.getLogger("insightaxis.ai")
@@ -155,7 +157,7 @@ class AiService:
             "enabled": row["enabled"],
             "key_set": row["key_enc"] is not None,
             "tool_calling_enabled": row["tool_calling"],
-            "tool_calling_eligible": self._tools_ok(row),
+            "tool_calling_eligible": tools_ok(row),
             "rpm": row.get("rpm"),
             "rpd": row.get("rpd"),
             "tpd": row.get("tpd"),
@@ -172,15 +174,15 @@ class AiService:
 
     def status(self) -> dict[str, Any]:
         rows = self.store.list_providers()
-        usable = [r for r in rows if self._usable(r)]
+        usable = [r for r in rows if provider_usable(r)]
         return {
             "master_secret": self.master_from,
             "configured": len(usable),
-            "tools_eligible": len([r for r in usable if self._tools_ok(r)]),
+            "tools_eligible": len([r for r in usable if tools_ok(r)]),
             "chain": [{"id": r["id"], "label": r["label"], "model": r["model"]} for r in usable],
             "chains": {
                 t: [
-                    {"id": r["id"], "label": r["label"], "model": self._model_for(r, t)}
+                    {"id": r["id"], "label": r["label"], "model": model_for(r, t)}
                     for r in self._chain_rows(t)
                 ]
                 for t in TASKS
@@ -229,28 +231,6 @@ class AiService:
             return None
         return self.keybox.decrypt(row["id"], row["key_enc"])
 
-    @staticmethod
-    def _model_for(row: dict[str, Any], task: str) -> str:
-        """The model a task uses on this provider: its own, else the provider's default."""
-        return str((row.get("task_models") or {}).get(task) or row["model"] or "")
-
-    def _usable(self, row: dict[str, Any], task: str = "verdict") -> bool:
-        p = BY_ID.get(row["preset"])
-        if not row["enabled"] or not self._model_for(row, task) or p is None:
-            return False
-        return not (p.key_required and row["key_enc"] is None)
-
-    def _tools_ok(self, row: dict[str, Any]) -> bool:
-        """Tool calling is for the verdict task. It counts only for the model the check passed on."""
-        lt = row["last_test"]
-        return bool(
-            row["tool_calling"]
-            and lt
-            and lt.get("ok")
-            and lt.get("tool_check_passed")
-            and lt.get("model") == self._model_for(row, "verdict")
-        )
-
     def _saved_chains(self) -> dict[str, list[str] | None]:
         saved = self.store.get_setting("chains") or {}
         return {t: saved.get(t) for t in TASKS}
@@ -262,7 +242,7 @@ class AiService:
         if task == "post_trade_review" and saved is None:
             return []
         ordered = [rows[i] for i in saved if i in rows] if saved is not None else list(rows.values())
-        return [r for r in ordered if self._usable(r, task)]
+        return [r for r in ordered if provider_usable(r, task)]
 
     # ---- settings ------------------------------------------------------------------------------
 
@@ -357,9 +337,9 @@ class AiService:
             ch["enabled"] = bool(body["enabled"])
         extra = self._limits_and_tasks(body)
         ch.update(extra)
-        if "task_models" in extra and self._model_for(
+        if "task_models" in extra and model_for(
             {**row, "task_models": extra["task_models"]}, "verdict"
-        ) != self._model_for(row, "verdict"):
+        ) != model_for(row, "verdict"):
             reset = True  # the verdict model changed: the old test says nothing about it
         if reset:
             # A different key, model or address needs a new Test connection before anything is trusted.
@@ -475,7 +455,7 @@ class AiService:
         if context_tokens is not None and not 1000 <= context_tokens <= CONTEXT_MAX_TOKENS:
             raise ConfigError(f"context_tokens must be from 1,000 to {CONTEXT_MAX_TOKENS:,}")
         preset = self._preset(row["preset"])
-        model = self._model_for(row, "verdict")
+        model = model_for(row, "verdict")
         checks: list[dict[str, Any]] = []
 
         def add(cid: str, status: str, detail: str, ms: int | None = None) -> None:
@@ -602,7 +582,7 @@ class AiService:
             "ok": ok,
             "tool_check_passed": tools_ok,
             "json_check_passed": json_ok,
-            "model": model if model is not None else self._model_for(row, "verdict"),
+            "model": model if model is not None else model_for(row, "verdict"),
             "checks": checks,
         }
         ch: dict[str, Any] = {"last_test": result}
@@ -651,7 +631,7 @@ class AiService:
                 "attempts": attempts,
             }
         if tools:
-            rows = [r for r in rows if self._tools_ok(r)]
+            rows = [r for r in rows if tools_ok(r)]
             if not rows:
                 return {
                     "ok": False,
@@ -660,7 +640,7 @@ class AiService:
                     "error": "No provider has tool calling enabled and a passed tool-calling check.",
                 }
         for row in rows:
-            model = self._model_for(row, task)
+            model = model_for(row, task)
             t = time.perf_counter()
             att: dict[str, Any] = {"provider": row["label"], "model": model, "ok": False}
             key: str | None = None
@@ -694,10 +674,8 @@ class AiService:
                 if b.scope == "budget":
                     return {"ok": False, "code": "budget_exhausted", "error": str(b), "attempts": attempts}
                 continue
-            except KeyDecryptError:
-                att.update(error="the saved key cannot be decrypted", ms=_ms(t))
-            except (ProviderError, UnsafeUrl) as e:
-                att.update(error=redact(str(e), [key] if key else [])[:300], ms=_ms(t))
+            except (KeyDecryptError, ProviderError, UnsafeUrl) as e:
+                att.update(error=_provider_error(e, key), ms=_ms(t))
             attempts.append(att)
             log.warning("ai provider failed", extra={"provider": row["id"], "error": att["error"]})
         if all(a.get("skipped") for a in attempts):
@@ -737,7 +715,7 @@ class AiService:
             return
         est = estimate_tokens(messages)
         for row in rows:
-            model = self._model_for(row, task)
+            model = model_for(row, task)
             att: dict[str, Any] = {"provider": row["label"], "model": model, "ok": False}
             key: str | None = None
             why = self.limiter.global_block(est)
@@ -773,10 +751,8 @@ class AiService:
                         yield {"event": "delta", "text": val}
                     elif kind == "usage":
                         usage = val
-            except KeyDecryptError:
-                att.update(error="the saved key cannot be decrypted", ms=_ms(t))
-            except (ProviderError, UnsafeUrl) as e:
-                att.update(error=redact(str(e), [key] if key else [])[:300], ms=_ms(t))
+            except (KeyDecryptError, ProviderError, UnsafeUrl) as e:
+                att.update(error=_provider_error(e, key), ms=_ms(t))
             else:
                 if usage:
                     self.limiter.record(
@@ -845,6 +821,12 @@ class AiService:
                 "enabled": True,
             }
         )
+
+
+def _provider_error(error: Exception, key: str | None) -> str:
+    if isinstance(error, KeyDecryptError):
+        return "the saved key cannot be decrypted"
+    return redact(str(error), [key] if key else [])[:300]
 
 
 def _ms(t0: float) -> int:

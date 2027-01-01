@@ -1,6 +1,5 @@
 import { connection } from "next/server";
 import type { Metadata, Viewport } from "next";
-import { Starfield } from "@/components/Starfield";
 import { DemoBanner } from "@/components/SystemStatus";
 import { SearchLauncher } from "@/components/search/SearchLauncher";
 import { Footer, Mast } from "@/components/shell";
@@ -8,12 +7,13 @@ import { DESIGN_TOKENS } from "@/lib/design-tokens";
 import "./globals.css";
 import "./workspace.css";
 import "./finish.css";
+import "./research.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_ORIGIN ?? "http://localhost:3000"),
   title: { default: "InsightAxis", template: "%s — InsightAxis" },
   description:
-    "InsightAxis: real-time charts and deterministic technical analysis with risk-defined, verifiable verdicts.",
+    "InsightAxis: real-time charts and historical price action with measured setup results.",
   applicationName: "InsightAxis",
   openGraph: { title: "InsightAxis", siteName: "InsightAxis", type: "website" },
   robots: process.env.NEXT_PUBLIC_APP_MODE === "demo" && process.env.IA_ALLOW_DEMO_INDEXING === "true"
@@ -36,7 +36,6 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <a className="skip" href="#main">
           Skip to content
         </a>
-        <Starfield />
         <div className="shell">
           <Mast />
           <DemoBanner />

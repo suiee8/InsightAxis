@@ -245,7 +245,7 @@ describe("venue payload parsing", () => {
 
   it("routes instruments to direct adapters or the relay", () => {
     expect(directRoute("binance", "BTC/USDT", "spot")).toMatchObject({ sym: "btcusdt" });
-    expect(directRoute("binance", "BTC/USDT:USDT", "perp")).toBeNull();
+    expect(directRoute("binance", "BTC/USDT:USDT", "perp")).toMatchObject({ sym: "btcusdt", protocol: { id: "binance-perp" } });
     expect(directRoute("bybit", "BTC/USDT:USDT", "perp")).toMatchObject({ sym: "BTCUSDT", protocol: bybitLinear });
     expect(directRoute("coinbase", "BTC/USD", "spot")).toBeNull();
     expect(directRoute("yahoo", "AAPL", "cash")).toBeNull();

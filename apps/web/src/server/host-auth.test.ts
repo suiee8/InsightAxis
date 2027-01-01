@@ -106,3 +106,11 @@ it("rejects unverified email, wrong audience and stale assertions", async ()=>{
   for(const change of [{email_verified:false},{aud:"elsewhere"},{exp:iat-1},{iat:iat-700},{iss:"other"}])
     expect(verifiedEmail({...good,...change},ticket,config)).toBeNull();
 });
+
+it("redirects old data coverage bookmarks without rendering a document", async () => {
+  vi.stubEnv("APP_MODE", "demo");
+  const response = await proxy(new NextRequest("https://app.example.test/data-health"));
+  expect(response.status).toBe(307);
+  expect(response.headers.get("location")).toBe("https://app.example.test/evidence#archive");
+  expect(response.body).toBeNull();
+});

@@ -133,6 +133,7 @@ export class ManagedSocket {
     }
     this.ws = ws;
     ws.onopen = () => {
+      if (this.ws !== ws) return;
       this.active = this.protocol.streamsInUrl ? new Set(initial) : new Set();
       this.status.connectedAt = epochNow();
       this.status.lastMessageAt = epochNow();
@@ -146,6 +147,7 @@ export class ManagedSocket {
       if (reconnected) this.handlers.onReconnected?.();
     };
     ws.onmessage = (ev: MessageEvent<string>) => {
+      if (this.ws !== ws) return;
       const recvAt = epochNow();
       this.status.lastMessageAt = recvAt;
       if (this.status.state !== "live") this.setState("live");
@@ -153,6 +155,7 @@ export class ManagedSocket {
       this.handlers.onMessage(ev.data, recvAt);
     };
     ws.onerror = () => {
+      if (this.ws !== ws) return;
       this.status.lastError = "WebSocket error";
     };
     ws.onclose = (ev) => {
@@ -232,6 +235,9 @@ export class ManagedSocket {
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
     if (this.watchdog) clearInterval(this.watchdog);
     if (this.heartbeat) clearInterval(this.heartbeat);
+    if (this.controlTimer) clearTimeout(this.controlTimer);
+    this.controlTimer = null;
+    this.controlQueue = [];
     this.reconnectTimer = null;
     this.watchdog = null;
     this.heartbeat = null;

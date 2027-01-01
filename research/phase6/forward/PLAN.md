@@ -1,0 +1,7 @@
+# Paper observation through January 1, 2028
+
+Observe the frozen 16 tests only. First daily cutoff January 1, 2027 23:00 UTC, last December 31, 2027 23:00 UTC. Review January 1, 2028 or later, after any open outcomes mature. No early promotion and no order interface. No historical candidate. Even a favorable forward period alone cannot validate a rule.
+
+Run on free hosted Colab CPU after 23:00 and before 00:00 UTC. A batch contains 16 entries, including explicit off-grid and embargo abstentions. Execute once per day. Record actual capture time separately from signal cutoff and only admit inputs closed by cutoff. Missing scheduled batches are gaps. Never recreate them after entry. Never edit a batch. OI needs an archived daily object timestamp before the cutoff and age at most 72 hours. Network or source failures produce missing observations, never a direction.
+
+Review on original non-overlapping opportunities only. Check hashes, gaps, late or duplicate captures and source availability before evaluating execution with the frozen Phase 2 settlement and funding rules. Do not count missing captures as abstentions. Use occupied priced weeks for realized power. At most 52 independent weeks in the planning approximation give 80% detectable net bp around 101.2 and 177.3 for BTC 1d and 3d and 135.9 and 236.9 for ETH. These estimates use the historical RMS barrier and family 949. Sparse calls worsen power. No automatic promotion.
