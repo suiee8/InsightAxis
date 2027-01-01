@@ -19,7 +19,7 @@ export function ChartWorkspace() {
     <div className="chart-workspace">
       <div className="chart-layout filter-list" role="group" aria-label="Chart mode">
         <button type="button" aria-pressed={!replay} onClick={() => setReplay(false)}>
-          {PUBLIC_MODE === "demo" && !PUBLIC_LIVE ? "Snapshot chart" : "Live chart"}
+          {PUBLIC_MODE === "demo" && !PUBLIC_LIVE ? "Snapshot chart" : "Chart"}
         </button>
         <button type="button" aria-pressed={replay} onClick={() => setReplay(true)}>Bar replay</button>
         <TimeZoneSelect />

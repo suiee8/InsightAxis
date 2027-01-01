@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { motionDisabled, seededRandom, subscribeMotion } from "@/lib/motion";
+import { sampleFlight, starFlight } from "@/lib/star-flight";
 
 function titlePoints(element: HTMLElement, count: number, next: () => number) {
   const range = document.createRange();
@@ -18,8 +19,10 @@ function titlePoints(element: HTMLElement, count: number, next: () => number) {
   ctx.scale(density, density);
 
   function paint(ctx: CanvasRenderingContext2D, text: string, rect: DOMRect) {
-    const { fontBoundingBoxAscent, fontBoundingBoxDescent } = ctx.measureText(text);
-    const baseline = (rect.height + fontBoundingBoxAscent - fontBoundingBoxDescent) / 2;
+    const metrics = ctx.measureText(text);
+    const ascent = metrics.fontBoundingBoxAscent ?? metrics.actualBoundingBoxAscent;
+    const descent = metrics.fontBoundingBoxDescent ?? metrics.actualBoundingBoxDescent;
+    const baseline = (rect.height + ascent - descent) / 2;
     ctx.fillText(text, rect.left - bounds.left, rect.top - bounds.top + baseline);
   }
 
@@ -75,7 +78,7 @@ export function HeadingParticles({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     const root = holder.current;
     const canvas = surface.current;
-    if (!root || !canvas || motionDisabled() || document.hidden || matchMedia("(max-width: 760px)").matches) return;
+    if (!root || !canvas || motionDisabled() || document.hidden) return;
     const intro = root.querySelector(".starfield-sparks")?.getAnimations()[0];
     // The CSS burst has already played if hydration arrived late.
     if (intro?.playState === "finished" || (typeof intro?.currentTime === "number" && intro.currentTime > 140)) return;
@@ -85,37 +88,25 @@ export function HeadingParticles({ children }: { children: ReactNode }) {
     const viewportHeight = window.innerHeight;
     if (!bounds.width || bounds.bottom <= 0 || bounds.top >= viewportHeight) return;
     const next = seededRandom(2000);
-    const mobile = viewportWidth < 600;
-    const centerX = viewportWidth / 2;
-    const centerY = viewportHeight / 2;
-    const particles = Array.from(root.parentElement!.querySelectorAll<HTMLElement>("[data-entrance-title]"),
-      part => titlePoints(part, mobile ? 110 : 160, next).map(({ x, y }, index) => {
-        const angle = next() * Math.PI * 2;
-        const depth = (next() - .17) * 440;
-        const spread = mobile ? 50 + next() * 150 : 75 + next() * 260;
-        const startX = x + Math.cos(angle) * spread;
-        const startY = y + Math.sin(angle) * spread * .6 + 42;
-        return {
-          x, y, startX, startY, depth,
-          targetX: x - centerX, targetY: y - centerY,
-          originX: (startX - centerX) * (1 - depth / 800), originY: (startY - centerY) * (1 - depth / 800),
-          delay: next() * 92, duration: 540 + next() * 240,
-          size: .62 + next() ** 1.7 * 2.55, opacity: .34 + next() * .58, flare: index % 9 === 0,
-        };
-      }),
-    );
-    if (particles.some(part => !part.length)) return;
-    const stars = particles.flat();
-    if (!stars.length) return;
+    const mobile = viewportWidth <= 760;
+    const parts = root.parentElement!.querySelectorAll<HTMLElement>("[data-entrance-title]");
+    if (!parts.length) return;
+    const count = Math.floor((mobile ? 156 : 288) / parts.length);
+    const points = Array.from(parts, part => titlePoints(part, count, next)).flat();
+    if (!points.length) return;
+    const first = Math.min(...points.map(p => p.x));
+    const span = Math.max(1, Math.max(...points.map(p => p.x)) - first);
+    const stars = points.map((p, i) => starFlight(p, (p.x - first) / span, i, mobile, next));
+    const end = Math.max(...stars.map(star => star.delay + star.duration));
 
     // Clip the buffer to the motion bounds and keep it anchored to the moving heading.
-    const padding = 40;
+    const padding = 20;
     let left = viewportWidth, top = viewportHeight, right = 0, bottom = 0;
-    for (const { x, y, startX, startY } of stars) {
-      left = Math.min(left, x, startX);
-      top = Math.min(top, y, startY);
-      right = Math.max(right, x, startX);
-      bottom = Math.max(bottom, y, startY);
+    for (const { x, y, dx, dy, bendX, bendY } of stars) {
+      left = Math.min(left, x + Math.min(0, dx) + Math.min(0, bendX));
+      top = Math.min(top, y + Math.min(0, dy) + Math.min(0, bendY));
+      right = Math.max(right, x + Math.max(0, dx) + Math.max(0, bendX));
+      bottom = Math.max(bottom, y + Math.max(0, dy) + Math.max(0, bendY));
     }
     left = Math.max(0, Math.floor(left - padding));
     top = Math.max(0, Math.floor(top - padding));
@@ -123,7 +114,8 @@ export function HeadingParticles({ children }: { children: ReactNode }) {
     const height = Math.min(viewportHeight, Math.ceil(bottom + padding)) - top;
     const ctx = canvas.getContext("2d");
     if (!ctx || width <= 0 || height <= 0) return;
-    const ratio = Math.min(devicePixelRatio, 1.7, Math.sqrt(1_000_000 / (width * height)));
+    const budget = mobile ? 420_000 : 1_000_000;
+    const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(budget / (width * height)));
     canvas.width = Math.max(1, Math.round(width * ratio));
     canvas.height = Math.max(1, Math.round(height * ratio));
     Object.assign(canvas.style, {
@@ -137,38 +129,48 @@ export function HeadingParticles({ children }: { children: ReactNode }) {
     const stop = () => {
       cancelAnimationFrame(frame);
       canvas.hidden = true;
+      canvas.width = canvas.height = 1;
       listeners.abort();
       unsubscribe();
     };
     const unsubscribe = subscribeMotion(() => { if (motionDisabled()) stop(); });
-    window.addEventListener("resize", stop, { signal: listeners.signal });
+    // Address bars on phones resize the viewport vertically while the page settles.
+    window.addEventListener("resize", () => {
+      if (document.documentElement.clientWidth !== viewportWidth) stop();
+    }, { signal: listeners.signal });
     document.addEventListener("visibilitychange", stop, { signal: listeners.signal });
 
-    const start = performance.now() - 18;
+    const start = performance.now();
     const opacitySteps = 24;
     function draw(now: number) {
       if (!ctx || !canvas || !root) return;
       const elapsed = now - start;
-      if (elapsed >= 890) return stop();
+      if (elapsed >= end) return stop();
 
       ctx.clearRect(0, 0, width, height);
       const paths: Path2D[] = [];
       for (const star of stars) {
-        const progress = (elapsed - star.delay) / star.duration;
-        if (progress <= 0 || progress >= 1) continue;
-        const remaining = (1 - progress) ** 2.35;
-        const zoom = 800 / (800 - star.depth * remaining);
-        const x = centerX - left + (star.targetX + (star.originX - star.targetX) * remaining) * zoom;
-        const y = centerY - top + (star.targetY + (star.originY - star.targetY) * remaining) * zoom;
-        const size = star.size * zoom * (.7 + remaining * 1.35);
-        const alpha = star.opacity * Math.min(1, progress * 8) * Math.min(1, (1 - progress) / .21);
-        const step = Math.round(alpha * opacitySteps);
+        const point = sampleFlight(star, elapsed);
+        if (!point) continue;
+        const { radius, tail, slope } = point;
+        const x = point.x - left, y = point.y - top;
+        const step = Math.round(point.alpha * opacitySteps);
         if (!step) continue;
         const path = paths[step] ??= new Path2D();
-        if (star.flare) drawFlare(path, x, y, size);
+        if (tail) {
+          const dx = tail * (star.dx + star.bendX * slope);
+          const dy = tail * (star.dy + star.bendY * slope);
+          const scale = radius * .65 / Math.max(1, Math.hypot(dx, dy));
+          const trail = paths[Math.ceil(step * .36)] ??= new Path2D();
+          trail.moveTo(x - dy * scale, y + dx * scale);
+          trail.lineTo(x + dx, y + dy);
+          trail.lineTo(x + dy * scale, y - dx * scale);
+          trail.closePath();
+        }
+        if (star.flare) drawFlare(path, x, y, radius);
         else {
-          path.moveTo(x + size * .5, y);
-          path.arc(x, y, size * .5, 0, Math.PI * 2);
+          path.moveTo(x + radius, y);
+          path.arc(x, y, radius, 0, Math.PI * 2);
         }
       }
 
@@ -176,13 +178,11 @@ export function HeadingParticles({ children }: { children: ReactNode }) {
         ctx.globalAlpha = step / opacitySteps;
         ctx.fill(path);
       });
-      if (paths.length && canvas.hidden) {
-        canvas.hidden = false;
-        root.dataset.glyphMotion = "true";
-      }
+      if (paths.length && canvas.hidden) canvas.hidden = false;
       frame = requestAnimationFrame(draw);
     }
 
+    root.dataset.glyphMotion = "true";
     frame = requestAnimationFrame(draw);
     return () => {
       stop();

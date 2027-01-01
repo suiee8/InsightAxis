@@ -5,7 +5,7 @@ export function PageTitle({
   primary, accent, id, className = "page-title", animate = true,
 }: {
   primary: ReactNode;
-  accent: ReactNode;
+  accent?: ReactNode;
   id?: string;
   className?: string;
   animate?: boolean;
@@ -13,8 +13,8 @@ export function PageTitle({
   const titleKey = `${typeof primary === "string" ? primary : ""} ${typeof accent === "string" ? accent : ""}`;
   return (
     <h1 id={id} className={animate ? `${className} starfield-title` : className}>
-      <span data-entrance-title>{primary}</span>{" "}
-      <em data-entrance-title>{accent}</em>
+      <span data-entrance-title>{primary}</span>
+      {accent != null && <>{" "}<em data-entrance-title>{accent}</em></>}
       {animate && <StarfieldEntrance key={titleKey} />}
     </h1>
   );

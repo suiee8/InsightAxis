@@ -79,14 +79,14 @@ try {
     await page.locator(".chart-host").waitFor();
     assert.equal(await page.locator(".chart-host").count(), 1);
     assert.equal(await page.locator(".trading-heading .badge").count(), 0);
-    assert.equal(await page.locator(".chart-workspace .badge").count(), 1);
+    assert.equal(await page.locator(".chart-workspace .chart-feed[role=status]").count(), 1);
     await page.getByRole("button", { name: "Chart settings" }).click();
     await page.getByLabel("Drawing tool", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Chart settings" }).click();
     await page.getByRole("button", { name: "Bar replay", exact: true }).click();
     await page.getByRole("region", { name: "Bar replay chart" }).waitFor();
     assert.equal(await page.locator(".chart-host").count(), 1);
-    await page.getByRole("button", { name: "Live chart", exact: true }).click();
+    await page.getByRole("button", { name: "Chart", exact: true }).click();
 
     if (width <= 760) await page.getByRole("button", { name: /Watchlist/ }).click();
     await page.locator('.wl-item[data-symbol="BTC/USDT"]:visible').click();

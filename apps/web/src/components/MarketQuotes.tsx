@@ -1,11 +1,12 @@
 "use client";
 
+import SpotlightCard from "./react-bits/SpotlightCard";
 import { useMemo } from "react";
 import { AnimatedPrice } from "@/components/AnimatedPrice";
 import { IntentLink } from "@/components/IntentLink";
-import { PUBLIC_LIVE, PUBLIC_MODE } from "@/lib/config";
+import { PUBLIC_MODE } from "@/lib/config";
 import { ACTIVE_MARKETS, CHART_MARKETS, marketTypeLabel, tradingPath } from "@/lib/markets";
-import { timeLabel } from "@/lib/phase12";
+import { quoteLabel } from "@/lib/market/quote-display";
 import { useMarketQuotes } from "@/lib/market/use-market-quotes";
 import { useResource } from "@/lib/use-resource";
 
@@ -19,7 +20,7 @@ export function MarketQuotes({ marketId, headingLevel = 2 }: { marketId?: string
   const { data, error, quoteFor } = result;
   const missing = markets.some(market => {
     const quote = quoteFor(market);
-    return !quote || quote.stored;
+    return !quote || quote.stored || (error && !quote.current);
   });
 
   return (
@@ -30,7 +31,9 @@ export function MarketQuotes({ marketId, headingLevel = 2 }: { marketId?: string
           const quote = quoteFor(market);
           const change = quote?.change;
           return (
-            <article className="panel market-card" key={key}>
+            <SpotlightCard role="article" className="panel market-card" key={key}
+              spotlightColor="var(--workspace-accent)" intensity={0.12} borderGlow={0.45}
+              spotlightSize={310} proximity={24} smoothing={0.24} flare={false}>
               <div className="market-card-header">
                 <div>
                   <Heading>{marketId ? "Latest quote" : <IntentLink href={`/atlas/${market.id}`}>{market.name}</IntentLink>}</Heading>
@@ -39,7 +42,7 @@ export function MarketQuotes({ marketId, headingLevel = 2 }: { marketId?: string
                 <span aria-hidden="true">{market.symbol.split("/")[0]}</span>
               </div>
               <div className="market-card-value">
-                {quote ? <><strong><AnimatedPrice value={quote.last} animate={(!demo || PUBLIC_LIVE) && !quote.stored} /></strong> <small>USDT</small></> :
+                {quote ? <><strong><AnimatedPrice value={quote.last} animate={!!quote.current} /></strong> <small>USDT</small></> :
                   <span className={data || error ? undefined : "skeleton quote-placeholder"}>{data || error ? "Quote unavailable" : "Checking quote…"}</span>}
               </div>
               <div className="market-card-meta">
@@ -47,14 +50,14 @@ export function MarketQuotes({ marketId, headingLevel = 2 }: { marketId?: string
                 {change != null && <span className="market-change" data-dir={change >= 0 ? "up" : "down"}>
                   {change >= 0 ? "+" : ""}{change.toFixed(2)}% <small>24h</small>
                 </span>}
-                {quote && <span>{quote.source}{quote.timestamp ? ` · ${timeLabel(quote.timestamp)}` : ""}</span>}
+                {quote && <span>{quoteLabel(quote)}</span>}
               </div>
-              <IntentLink className="market-chart-link" href={tradingPath(market)}>Open chart<span className="sr-only"> for {market.name}</span><span aria-hidden="true">↗</span></IntentLink>
-            </article>
+              <IntentLink className="market-chart-link" href={tradingPath(market)}>Open chart<span className="sr-only"> for {market.name}</span></IntentLink>
+            </SpotlightCard>
           );
         })}
       </div>
-      {(error || (data && missing)) && <div className="market-feed-notice" role="status">
+      {(error || data) && missing && <div className="market-feed-notice" role="status">
         <p>{error ? "The quote service could not be refreshed." : "Some exchange quotes are temporarily unavailable."}</p>
         <button type="button" className="button mini-btn" onClick={result.retry}>Retry quotes</button>
       </div>}

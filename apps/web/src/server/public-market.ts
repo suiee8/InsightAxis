@@ -11,7 +11,7 @@ function instrument(m: ActiveMarket) {
   return {
     venue: m.venue, symbol: m.symbol, name: m.name, asset_class: m.assetClass,
     market_type: m.marketType, base, quote: "USDT", exchange: m.venue, delayed: false,
-    transport: "poll", timeframes: frames, currency: "USDT", timezone: null, session: null,
+    transport: "direct", timeframes: frames, currency: "USDT", timezone: null, session: null,
     price_precision: m.id === "btc-perp" ? 1 : 2,
   };
 }

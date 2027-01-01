@@ -34,6 +34,7 @@ it("maps perpetual candles, preserves taker volume and separates the forming bar
   expect(fetch.mock.calls[0]![0]).toContain("https://fapi.binance.com/fapi/v1/klines?symbol=XAUUSDT");
   const body = await res.json();
   expect(body.columns.bv).toEqual([2,2]);
+  expect(body.instrument.transport).toBe("direct");
   expect(body.columns.is_closed).toEqual([true,false]);
   expect(body.stale).toBe(false);
 });

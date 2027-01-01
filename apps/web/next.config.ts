@@ -52,7 +52,7 @@ const nextConfig: NextConfig = {
         headers: [
         { key: "Content-Security-Policy", value: [
           "default-src 'none'", "script-src 'self' 'wasm-unsafe-eval'", "base-uri 'none'", "frame-ancestors 'none'",
-          process.env.APP_MODE === "demo" ? "connect-src 'self'" :
+          process.env.APP_MODE === "demo" && process.env.NEXT_PUBLIC_LIVE_MARKETS !== "true" ? "connect-src 'self'" :
             "connect-src 'self' wss://stream.binance.com:9443 wss://fstream.binance.com wss://stream.bybit.com wss://data-stream.binance.vision",
         ].join("; ") },
         ],
@@ -66,6 +66,7 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      { source: "/trading/grid", destination: "/trading", permanent: true },
       { source: "/atlas/specimens/:path*", destination: "/atlas", permanent: true },
       { source: "/design", destination: "/about", permanent: true },
     ];

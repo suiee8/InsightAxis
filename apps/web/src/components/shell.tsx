@@ -1,11 +1,12 @@
 "use client";
 
+import ShinyText from "./react-bits/ShinyText";
 import { WorkspaceGuide } from "./WorkspaceGuide";
 import { AccountControls } from "./AccountControls";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { PUBLIC_MODE } from "@/lib/config";
+import { PUBLIC_LIVE, PUBLIC_MODE } from "@/lib/config";
 import { IntentLink } from "./IntentLink";
 import { ProjectName } from "./ProjectName";
 
@@ -23,6 +24,18 @@ export function Mast() {
   const path = usePathname();
   const menu = useRef<HTMLDialogElement>(null);
 
+  useEffect(() => {
+    if (!PUBLIC_LIVE) return;
+    // Fetch the chart between interactions, before the first Trading visit.
+    const warmChart = () => { void import("./dashboard/ChartWorkspace").catch(() => undefined); };
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(warmChart, { timeout: 2000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = window.setTimeout(warmChart, 1000);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   return (
     <header className="site-mast">
       <div className="site-mast-inner facet-wrap">
@@ -39,7 +52,7 @@ export function Mast() {
               menu.current?.close();
               window.dispatchEvent(new Event("ia:search"));
             }}>Search markets</button>
-            {sections.map(({ href, label }) => <Link key={href} href={href} prefetch={false}
+            {sections.map(({ href, label }) => <Link key={href} href={href} prefetch={PUBLIC_LIVE}
               aria-current={path === href ? "page" : undefined} onClick={() => menu.current?.close()}>{label}</Link>)}
             <Link href="/status" onClick={() => menu.current?.close()}>Status</Link>
             <Link href="/settings" onClick={() => menu.current?.close()}>Settings</Link>
@@ -51,7 +64,9 @@ export function Mast() {
             aria-keyshortcuts="Control+k Meta+k" onClick={() => window.dispatchEvent(new Event("ia:search"))}>Search <kbd>/</kbd></button>
           {sections.map(({ href, label }) => {
             const active = path === href || (href !== "/" && path.startsWith(`${href}/`));
-            return <IntentLink key={href} href={href} aria-current={active ? "page" : undefined}>{label}</IntentLink>;
+            return <IntentLink warm key={href} href={href} aria-current={active ? "page" : undefined}>
+                {active ? label : <ShinyText trigger="hover" followPointer speed={0.65}>{label}</ShinyText>}
+              </IntentLink>;
           })}
         </nav>
         <nav className="site-utility" aria-label="Account and services">
@@ -73,7 +88,7 @@ export function Footer() {
         <WorkspaceGuide shortcuts />
         <Link href="/about" prefetch={false}>About</Link>
         <Link href="/methodology" prefetch={false}>Methodology</Link>
-        <Link href="/data-health" prefetch={false}>Data coverage</Link>
+        <Link href="/evidence#archive" prefetch={false}>Data coverage</Link>
         {PUBLIC_MODE !== "demo" && <Link href="/alerts" prefetch={false}>Alerts</Link>}
         <Link href="/privacy" prefetch={false}>Privacy</Link>
         <Link href="/terms" prefetch={false}>Terms</Link>

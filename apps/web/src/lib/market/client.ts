@@ -2,7 +2,7 @@
 
 import type { IndicatorSpec } from "@insightaxis/indicators";
 import { create } from "zustand";
-import { API_URL, PUBLIC_LIVE, WS_URLS } from "../config";
+import { PUBLIC_LIVE, WS_URLS } from "../config";
 import type { BookReading } from "./book";
 import {
   instrumentKey,
@@ -64,7 +64,7 @@ class MarketClient {
       ? new Worker("/market-feed.js", { type: "module", name: "market" })
       : new Worker(new URL("./market.worker.ts", import.meta.url), { type: "module", name: "market" });
     this.worker.onmessage = (ev: MessageEvent<FromWorker>) => this.dispatch(ev.data);
-    this.send({ type: "configure", apiUrl: API_URL, wsUrls: WS_URLS });
+    this.send({ type: "configure", wsUrls: WS_URLS });
   }
 
   open(ref: StreamRef, specs: IndicatorSpec[], historyBars: number, h: StreamHandlers): () => void {
