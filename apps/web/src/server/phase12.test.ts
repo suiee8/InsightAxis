@@ -57,5 +57,8 @@ describe("Phase 12 statistics contract", () => {
     expect(values.trades[0]?.net_r).toBe(0);
     expect(start.meta).toBe(scope.meta);
     expect(scopeSummary(values)).not.toHaveProperty("trades");
+    const withPath = { ...values, dated_path: [] };
+    expect(scopeSummary(withPath).dated_path).toEqual([]);
+    expect(tradePage(withPath, new URLSearchParams())).not.toHaveProperty("dated_path");
   });
 });

@@ -1,0 +1,20 @@
+[Unit]
+Description=InsightAxis research worker %i
+Wants=network-online.target
+After=network-online.target time-sync.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+User=insightaxis
+WorkingDirectory=/opt/insightaxis
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PATH=/opt/insightaxis/apps/api/.venv/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/opt/insightaxis/apps/api/.venv/bin/python deploy/recorder/run.py %i
+TimeoutStartSec=15min
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/insightaxis/data/quant-research/phase25 /opt/insightaxis/data/quant-research/phase28

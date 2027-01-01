@@ -1,0 +1,15 @@
+{
+  "build.py": "818121336593ceeea43968dfa1403ce9ba44374bae17d2297b05a7a9e43e946e",
+  "checks.py": "62fc85e9021a680b339387fbd5e1ae561f40f5540afa2eee81fd9155598ce977",
+  "confirmed.csv": "a1ed058bc1525dc084c72e3f4dacd498a43a3abdc7e70fcefdd5e83af4e0cd26",
+  "coverage.csv": "fb415e5a3678e8dc54a07b1358ba02abfb4cdfe93547290cd602e0865761cc1e",
+  "engine.py": "c376bcbd354cf9ae2a221ebb560419dee21048fab458765d98a50728f77b9af6",
+  "InsightAxis-StageB.ipynb": "f65da809d4ac15dd8b6521284d7e71bfd835a2114ed115019b31ad4c4b643646",
+  "pack.py": "2857cb9cc680fcfe2a4194a42e953274a932f87a8bc5df746a0d06fdcb72790c",
+  "PLAN.md": "368c6897688fca5b9ec60b142f5c8111fa4eefd4be3edb298cd735918686d597",
+  "REPORT.md": "b69c641749727e0f8c5d40ede66ce152cfcda0714f6ad8ff53c4db7221ecaba8",
+  "runtime.json": "51c851b04a3a1632e00224e05cc5f62786e9d26c8fda57805b07845a6f295a7f",
+  "sources.json": "051c3ac93ba1d64e362b2971be4d71bcf2229dba05c8ed7e221c8d0254af535a",
+  "states.csv": "4b2daf5cf35f7b3e461c6b52633d080fd0a4329234a7589c66e2b1eef099dc08",
+  "verify.py": "fd7f9a038ced9c1fdcaa187a8dbae6165b55f6d94fdc994465433a4e8cf0185c"
+}
