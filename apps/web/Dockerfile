@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # InsightAxis web app. Build context: repository root (npm workspaces).
-FROM node:25-slim@sha256:81db02c4b671288a03915da9534dbd54f96d0e7c24d80ccc54f5b36b2e684370 AS deps
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS deps
 WORKDIR /repo
 ENV NEXT_TELEMETRY_DISABLED=1 npm_config_fund=false npm_config_audit=false
 COPY package.json package-lock.json ./
@@ -9,7 +9,7 @@ COPY packages/indicators/package.json packages/indicators/
 COPY packages/patterns/package.json packages/patterns/
 COPY packages/ew-engine/package.json packages/ew-engine/
 COPY packages/agent/package.json packages/agent/
-RUN npm ci --ignore-scripts --no-audit --no-fund
+RUN npm ci --engine-strict --ignore-scripts --no-audit --no-fund
 
 FROM deps AS build
 COPY apps/web apps/web
