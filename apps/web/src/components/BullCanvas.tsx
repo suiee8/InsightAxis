@@ -15,7 +15,6 @@ export default function BullCanvas({ onReady }: { onReady(ready: boolean): void 
 
     const lifetime = new AbortController();
     const { signal } = lifetime;
-    const modelUrl = new URL("/atlas-bull.glb", window.location.href).href;
     const camera = new OrthographicCamera();
     camera.position.set(6.15, 1.34, 5.34);
     const controls = new OrbitControls(camera, node);
@@ -101,7 +100,7 @@ export default function BullCanvas({ onReady }: { onReady(ready: boolean): void 
 
     function startLocal() {
       const surface = attachCanvas();
-      void import("./bull-scene").then(({ loadBullScene }) => loadBullScene(surface, modelUrl, signal, notify))
+      void import("./bull-scene").then(({ loadBullScene }) => loadBullScene(surface, signal, notify))
         .then(result => {
           if (signal.aborted) {
             result.dispose();
@@ -131,7 +130,7 @@ export default function BullCanvas({ onReady }: { onReady(ready: boolean): void 
         renderWorker.onmessage = ({ data }: MessageEvent<BullRenderEvent>) => notify(data);
         renderWorker.onerror = () => notify("failed");
         renderWorker.onmessageerror = () => notify("failed");
-        const startMessage: BullRenderMessage = { type: "start", canvas: offscreen, modelUrl };
+        const startMessage: BullRenderMessage = { type: "start", canvas: offscreen };
         renderWorker.postMessage(startMessage, [offscreen]);
         drawSurface = (pose) => {
           const message: BullRenderMessage = { type: "draw", frame: pose };

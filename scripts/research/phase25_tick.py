@@ -9,14 +9,16 @@ from pathlib import Path
 
 ROOT = Path("data/quant-research/phase25")
 FAMILY = "0a80979ca2f2842bc233080a3fc7aab656cd7480a06c3102396d453c73a406e3"
-RUNTIME = "3785a03c2a61d712c85b21118db33d61d832711f7f2444d098812a9bdc96d889"
+RUNTIME = "5c7b5f2874aeaa1346e115c90b05415d9732ae80000e758e013baaf65adb929a"
 AMENDMENT = {
+    "silver_v2.py": "6fe781aa6536c77212b253b71796790d9828e54d7cc571c47971ad763133bdd4",
+    "phase28_data.py": "c077a156b1679193a51d78922035007acb99c030aac68a59e048a74955c2f999",
     "silver_v1.py": "5ad0ee296732b2de35018946c02f14177ef8a092e9791d1b666278b26e793553",
     "silver_crosscheck.py": "d737a777c83782eea8e548daa3741c4435856c05692835aef22e313614fd7d34",
     "oi_v1.py": "fe91a6c34b69c79a084eb771cfb9c149414ecdad50ae72f773434c6f71001055",
     "blocker_audit.py": "1a66623a4a1107dadb27ab7523372529d987a5ca38d265e6d5536ae1e5d54dfd",
-    "forward_health.py": "705231ad63af77bc03e7f4e6e8b6d42e99c1e88b4d5f404138caa4afa486f1cc",
-    "amended_collector.py": "d8aae003685ef5002feca025a58d025bb96e1be4750ef1a1c4f25342fd4944fa",
+    "forward_health.py": "864961b3cca6ef3af1212e3094f13dfbcc34a86277b359a96c8d90bca49ab245",
+    "amended_collector.py": "b8ff51bf09aa6f327dab3b79b8da677fba494da17eb94f2ec8a81ae4fe6a4876",
 }
 
 

@@ -5,7 +5,7 @@
   "license": "MIT",
   "scripts": {
     "dev": "node ../../scripts/dev.mjs",
-    "build": "next build",
+    "build": "node build-market.mjs && next build",
     "start": "next start --port 3000 --hostname 127.0.0.1",
     "lint": "node ../../scripts/check-design-colors.mjs && eslint",
     "typecheck": "next typegen && tsc --noEmit",

@@ -1,0 +1,13 @@
+{
+  "run": "Phase6-sensitivity-20270101-150114-137547",
+  "python": "3.13.18",
+  "numpy": "2.4.6",
+  "pandas": "2.2.3",
+  "scipy": "1.16.3",
+  "source": "f8678797c79a9b2c8c9a5f8a889ffa77df08e222b52235719598a6dd81074756",
+  "bundle": "120248541cf6a96af547d0e4d61f06a6e43c45f18f64fe596d99b29c42a97860",
+  "draws": 3000,
+  "shuffles": 99999,
+  "seed": 531906,
+  "original_prefix_verified": true
+}

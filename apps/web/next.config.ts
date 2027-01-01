@@ -24,7 +24,7 @@ const nextConfig: NextConfig = {
   experimental: { turbopackScopeHoisting: false, turbopackChunking: { maxChunkSize: 175000 } },
   poweredByHeader: false,
   output: process.env.VERCEL ? undefined : "standalone",
-  outputFileTracingIncludes: process.env.APP_MODE === "demo" ? { "/*": ["./public-demo.json"] } : {},
+  outputFileTracingIncludes: process.env.APP_MODE === "demo" && process.env.NEXT_PUBLIC_LIVE_MARKETS !== "true" ? { "/*": ["./public-demo.json"] } : {},
   outputFileTracingRoot: monorepoRoot,
   outputFileTracingExcludes: { "/*": ["../../data/**/*", "../../.env*"] },
   transpilePackages: ["@insightaxis/indicators", "@insightaxis/patterns", "@insightaxis/ew-engine", "@insightaxis/agent"],
@@ -46,6 +46,17 @@ const nextConfig: NextConfig = {
         source,
         headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'none'; base-uri 'none'" }],
       })),
+      // Workers load same-origin chunks and market data. Meshopt decodes the bull model with WebAssembly.
+      ...["/_next/static/chunks", "/_next/static/immutable/chunks"].map(directory => ({
+        source: directory + "/turbopack-worker-:hash.js",
+        headers: [
+        { key: "Content-Security-Policy", value: [
+          "default-src 'none'", "script-src 'self' 'wasm-unsafe-eval'", "base-uri 'none'", "frame-ancestors 'none'",
+          process.env.APP_MODE === "demo" && process.env.NEXT_PUBLIC_LIVE_MARKETS !== "true" ? "connect-src 'self'" :
+            "connect-src 'self' wss://stream.binance.com:9443 wss://fstream.binance.com wss://stream.bybit.com wss://data-stream.binance.vision",
+        ].join("; ") },
+        ],
+      })),
       { source: "/alerts/sw.js", headers: [
         { key: "Service-Worker-Allowed", value: "/alerts/" },
         { key: "Cache-Control", value: "no-store" },
@@ -55,6 +66,7 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      { source: "/trading/grid", destination: "/trading", permanent: true },
       { source: "/atlas/specimens/:path*", destination: "/atlas", permanent: true },
       { source: "/design", destination: "/about", permanent: true },
     ];

@@ -16,18 +16,26 @@ def load_api_token(env_value: str | None, path: Path, mode: int = 0o600) -> str:
         if len(env_value) < MIN_TOKEN_CHARS:
             raise ValueError(f"IA_API_TOKEN must be at least {MIN_TOKEN_CHARS} characters")
         return env_value
+    if mode not in (0o600, 0o640):
+        raise ValueError("Token file mode must be 600 or 640")
     if path.is_symlink() or path.resolve() != path.absolute() or (path.exists() and not path.is_file()):
         raise ValueError("Unsafe token path")
     if path.exists():
-        value = path.read_text().strip()
-        if len(value) >= MIN_TOKEN_CHARS:
-            return value
+        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+        with os.fdopen(fd, "r") as existing:
+            if os.name == "posix":
+                os.fchmod(fd, 0o640 if mode == 0o640 else 0o600)
+            value = existing.read().strip()
+            if len(value) >= MIN_TOKEN_CHARS:
+                return value
     path.parent.mkdir(parents=True, exist_ok=True)
     value = secrets.token_hex(32)
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), mode)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
     with os.fdopen(fd, "w") as f:
         f.write(value)
-    os.chmod(path, mode)
+        if os.name == "posix" and mode == 0o640:
+            f.flush()
+            os.fchmod(fd, 0o640)
     return value
 
 
