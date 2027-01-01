@@ -28,7 +28,7 @@ ENV NEXT_PUBLIC_APP_MODE=$NEXT_PUBLIC_APP_MODE \
     NEXT_PUBLIC_BYBIT_WS_URL=$NEXT_PUBLIC_BYBIT_WS_URL
 RUN npm run build --workspace @insightaxis/web
 
-FROM cgr.dev/chainguard/wolfi-base@sha256:cfff18f50a493b2187d38f35387a4ba2c906ecbc9fc80c3434fdb526837ed063 AS run
+FROM cgr.dev/chainguard/wolfi-base@sha256:74d536b01031e1db25591bbad60e580f3cd971931b0137514156327da6b1ab3b AS run
 RUN apk add --no-cache libstdc++
 COPY --from=deps /usr/local/bin/node /usr/local/bin/node
 RUN node --version
