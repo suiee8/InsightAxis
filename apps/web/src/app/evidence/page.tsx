@@ -1,3 +1,4 @@
+import { appMode } from "@/server/mode";
 import { Phase6Evidence } from "@/components/Phase6Evidence";
 import GradientText from "@/components/react-bits/GradientText";
 import { PageTitle } from "@/components/PageTitle";
@@ -22,16 +23,17 @@ const glossary = {
 };
 
 export default function EvidencePage() {
+  const demo = appMode() === "demo";
   return (
     <div className="wrap">
       <header className="page-intro">
         <PageTitle primary="Trading" accent="evidence" />
         <nav className="evidence-jump" aria-label="Evidence sections">
           <a className="button mini-btn" href="#validation">Validation status</a>
-          <a className="button mini-btn" href="#meaning">What this means</a>
+          <a className="button mini-btn" href={demo ? "#phase6" : "#meaning"}>What this means</a>
           <a className="button mini-btn" href="#market-evidence">Market evidence</a>
           <a className="button mini-btn" href="#benchmarks">Published benchmarks</a>
-          <a className="button mini-btn" href="#archive">Archive coverage</a>
+          {!demo && <a className="button mini-btn" href="#archive">Archive coverage</a>}
           <a className="button mini-btn" href="#read-evidence">Glossary</a>
         </nav>
       </header>
