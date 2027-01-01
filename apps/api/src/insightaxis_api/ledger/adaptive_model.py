@@ -92,22 +92,25 @@ def folds(rows):
     return training, calibration, validation
 
 
-def boost(x, y):
+def split_masks(x):
     # Least-squares gradient boosting with depth-one regression trees.
+    for j in range(x.shape[1]):
+        for threshold in np.unique(np.quantile(x[:, j], [0.2, 0.4, 0.6, 0.8])):
+            mask = x[:, j] <= threshold
+            count = int(mask.sum())
+            if min(count, len(x) - count) >= 30:
+                yield j, float(threshold), mask, count
+
+
+def boost(splits, y):
     pred = np.zeros_like(y, dtype=float)
     trees = []
-    splits = [
-        (j, float(t), x[:, j] <= t)
-        for j in range(x.shape[1])
-        for t in np.unique(np.quantile(x[:, j], [0.2, 0.4, 0.6, 0.8]))
-    ]
-    splits = [v for v in splits if min(v[2].sum(), (~v[2]).sum()) >= 30]
     for _ in range(24):
         residual = y - pred
         best = None
-        for j, t, mask in splits:
+        for j, t, mask, count in splits:
             left, right = residual[mask].mean(), residual[~mask].mean()
-            gain = mask.sum() * left**2 + (~mask).sum() * right**2
+            gain = count * left**2 + (len(y) - count) * right**2
             if best is None or gain > best[0]:
                 best = (gain, j, t, float(0.15 * left), float(0.15 * right), mask)
         if best is None:
@@ -146,7 +149,8 @@ def train(training, calibration, tree=False, *, loss_context=False):
         m["loss_context"] = True
     z = normalize(m, x)
     if tree:
-        m["trees"] = [boost(z, col) for col in y.T]
+        splits = list(split_masks(z))
+        m["trees"] = [boost(splits, col) for col in y.T]
     else:
         design = np.column_stack((np.ones(len(z)), z))
         ridge = np.linalg.solve(design.T @ design + np.eye(design.shape[1]), design.T @ y[:, 2])

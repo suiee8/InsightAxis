@@ -272,9 +272,11 @@ export function Phase12Evidence() {
       <h2 id="public-validation-title">Validation status</h2>
       <p>The app does not use the final test archive. See <a href="/methodology">how the evidence is evaluated</a>.</p>
     </section>
-    <p className="evidence-panel" id="market-evidence" role="status">{error ?? (data
-      ? "The statistics worker has not published replay and paper evidence yet." : "Loading precomputed evidence…")} {error ? <button className="button mini-btn" onClick={retry}>Retry</button> : data ? <a href="/status">Check statistics status</a> : null}</p>
-    {data && <div id="archive"><ArchiveInventory /></div>}
+    {data?.source === "published" ? <p className="evidence-panel" id="market-evidence">
+      <a href="/collection">View historical results by market and timeframe</a>. Private paper records are unavailable on this site.
+    </p> : <p className="evidence-panel" id="market-evidence" role="status">{error ?? (data
+      ? "The statistics worker has not published replay and paper evidence yet." : "Loading precomputed evidence…")} {error ? <button className="button mini-btn" onClick={retry}>Retry</button> : data ? <a href="/status">Check statistics status</a> : null}</p>}
+    {data && data.source !== "published" && <div id="archive"><ArchiveInventory /></div>}
   </>;
   return (
     <>

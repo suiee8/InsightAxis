@@ -9,7 +9,7 @@ export function StarfieldMotion({ children }: { children: ReactNode }) {
   const field = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const root = field.current;
-    if (!root || matchMedia("(max-width: 760px)").matches) return;
+    if (!root) return;
     const layers = root.querySelectorAll<HTMLElement>(".starfield-layer");
     const listeners = new AbortController();
     const passive = { signal: listeners.signal, passive: true };
@@ -19,7 +19,7 @@ export function StarfieldMotion({ children }: { children: ReactNode }) {
     function moveLayers() {
       frame = 0;
       const x = animated ? -pointerX * 12 : 0;
-      const y = animated ? -pointerY * 8 - Math.min(18, Math.max(0, window.scrollY) * .025) : 0;
+      const y = animated ? -pointerY * 8 - Math.min(14, Math.max(0, window.scrollY) * .02) : 0;
       layers.forEach((layer, index) => {
         const depth = depths[index]!;
         layer.style.transform = `translate3d(${x * depth}px, ${y * depth}px, 0)`;
@@ -41,7 +41,10 @@ export function StarfieldMotion({ children }: { children: ReactNode }) {
       queueMove();
     }, passive);
     window.addEventListener("scroll", queueMove, passive);
-    const syncVisibility = () => { root.dataset.paused = String(document.hidden); };
+    const syncVisibility = () => {
+      root.dataset.paused = String(document.hidden);
+      if (!document.hidden) queueMove();
+    };
     document.addEventListener("visibilitychange", syncVisibility, passive);
     const syncMotion = () => {
       animated = !motionDisabled();

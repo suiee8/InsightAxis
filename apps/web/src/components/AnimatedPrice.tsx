@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { motionDisabled } from "@/lib/motion";
 
-const formatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 });
+const formatter = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 
 export function AnimatedPrice({ value, animate = true }: { value: number; animate?: boolean }) {
   const element = useRef<HTMLSpanElement>(null);
@@ -18,14 +18,10 @@ export function AnimatedPrice({ value, animate = true }: { value: number; animat
     node.dataset.move = up ? "up" : "down";
     if (motionDisabled()) return () => { delete node.dataset.move; };
 
-    const animation = node.animate([
-      { transform: `translateY(${up ? 5 : -5}px)`, opacity: .75 },
-      { transform: "translateY(0)", opacity: 1, offset: .55 },
-      { transform: "translateY(0)", opacity: 1 },
-    ], { duration: 440, easing: "cubic-bezier(.2,.75,.35,1)" });
-    animation.onfinish = () => { delete node.dataset.move; };
+    // Use the existing change color without shifting the digits on each trade.
+    const timer = setTimeout(() => { delete node.dataset.move; }, 440);
     return () => {
-      animation.cancel();
+      clearTimeout(timer);
       delete node.dataset.move;
     };
   }, [animate, value]);

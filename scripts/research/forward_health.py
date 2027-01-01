@@ -9,7 +9,7 @@ from phase25_data import DAY, END, INTERVALS, ROOT, SYMBOLS
 from phase25_forward import checked, due, fingerprint, journal, spans
 from phase25_replay import LEGACY, family_for, specs_for
 from phase25_tick import FAMILY
-from silver_v1 import session
+from silver_v2 import session
 
 
 def stamp(ms):

@@ -1,4 +1,4 @@
-.preferences, .view-loading, .missing-page { padding-block: clamp(var(--space-8), 6vw, var(--space-16)); }
+.preferences, .missing-page { padding-block: clamp(var(--space-8), 6vw, var(--space-16)); }
 .preferences { max-width: 68rem; }
 .preferences header { margin-block-end: var(--space-8); }
 .preferences :is(h2, p), .guide-dialog :is(h2, p, dl, dd) { margin: 0; }
@@ -8,7 +8,7 @@
   max-width: 56ch;
 }
 .preferences header > p { margin-block-start: var(--space-3); }
-.preferences section, .view-loading {
+.preferences section {
   display: grid;
   grid-template-columns: repeat(2, minmax(0,1fr));
   gap: var(--space-4);
@@ -77,16 +77,9 @@
 .guide-actions { margin-top: var(--space-8); }
 .guide-dialog dl div { border-top: 1px solid var(--line); padding-block: var(--space-3); }
 .guide-dialog kbd, .market-search-launch kbd { font: var(--text-sm) var(--mono); color: var(--workspace-accent); }
-.view-loading > div { height: 13rem; }
-.view-loading > div:first-child { grid-column: 1/-1; width: 60%; height: 3rem; }
 .market-card .quote-placeholder { display: inline-block; width: 8rem; height: 1.5rem; color: transparent; }
 @media (prefers-reduced-motion: reduce) {
   .skeleton::after { animation: none; }
-}
-@media (max-width: 760px) {
-  .starfield-entrance, .starfield-layer:not(:first-child) { display: none; }
-  .starfield-surface { animation: none; will-change: auto; }
-  .starfield-layer { transition: none; }
 }
 @media (max-width: 1220px) {
   .site-mast-inner { grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-2); }
@@ -95,7 +88,7 @@
   .site-utility { grid-column: 2; grid-row: 1; }
 }
 @media (max-width: 680px) {
-  .preferences section, .view-loading { grid-template-columns: minmax(0,1fr); }
+  .preferences section { grid-template-columns: minmax(0,1fr); }
   .market-search-launch { padding: var(--space-2); font-size: var(--text-xs); }
   .market-search-launch kbd { display: none; }
 }
