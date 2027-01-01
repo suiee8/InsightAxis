@@ -262,6 +262,7 @@ def summary(doc, receipt, status, today):
             "prior": last[-2] if len(last) > 1 else None,
             "coverage": doc["coverage"],
             "metrics": doc["metrics"],
+            "publishedScores": doc.get("publishedScores", {}),
             "forward": read(ROOT / "forward.json", {}),
             "problems": status.get("problems", []),
         }
@@ -322,6 +323,19 @@ def batch():
     ):
         backup(today)
         status["backupDay"] = str(today)
+    # Keep diagnostics outside the evidence and model publication paths.
+    if not status["backlog"] and (
+        status.get("researchDay") != str(today)
+        or not (ROOT / "research-checks.json").is_file()
+    ):
+        try:
+            from research_checks import daily
+
+            daily(ROOT, today)
+            status["researchDay"] = str(today)
+        except Exception as exc:
+            # An unavailable backup or failed fit must not block live observation.
+            status["problems"].append("Research checks " + type(exc).__name__)
     # A hard failure in optional enrichment must not suppress a verified learning update.
     put(ROOT / "batch.json", status)
     if (
@@ -388,7 +402,15 @@ def main(job):
         try:
             data = pulse() if job == "pulse" else batch()
             put(ROOT / (job + ".json"), data)
-            put(path, heartbeat(job, previous))
+            if job == "pulse" and data["problems"]:
+                # Preserve partial context and surface degraded coverage. Retry
+                # on the next normal tick, without delaying healthy markets.
+                reason = f"{len(data['problems'])} market updates unavailable"
+                health = heartbeat(job, previous, reason)
+                health["retry"] = None
+                put(path, health)
+            else:
+                put(path, heartbeat(job, previous))
         except Exception as exc:
             reason = type(exc).__name__ + (
                 " " + str(exc)[:100] if isinstance(exc, ValueError) else ""

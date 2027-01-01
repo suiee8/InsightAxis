@@ -11,6 +11,8 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    // Compiled by build-market.mjs. Lint the TypeScript worker in src instead.
+    "public/market-feed.js",
     "next-env.d.ts",
   ]),
 ]);

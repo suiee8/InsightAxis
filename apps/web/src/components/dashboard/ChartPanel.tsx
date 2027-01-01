@@ -10,7 +10,6 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent 
 import { createLightweightEngine, type LightweightEngine } from "@/lib/chart-engine/lightweight";
 import { engineLayers, ewDegrees } from "@/lib/chart-engine/patterns-layers";
 import { CHART_STYLES, SCALE_MODES } from "@/lib/chart-engine/types";
-import { overlayKey, useVerdictOverlay } from "@/lib/verdict-overlay-store";
 import { useDashboard, watchKey } from "@/lib/dashboard-store";
 import type { Drawing, DrawingKind } from "@/lib/drawings/model";
 import type { DrawingStore } from "@/lib/drawings/store";
@@ -18,7 +17,6 @@ import { useLiveQuote } from "@/lib/live-quote";
 import { getMarketClient, useMarketStore, type VolumeProfileMsg } from "@/lib/market/client";
 import { LatencyStats } from "@/lib/market/latency";
 import { TIMEFRAMES, epochNow, streamKey, type Instrument, type StreamRef } from "@/lib/market/types";
-import { Icon } from "../icons";
 import { DrawingInfo } from "./DrawingInfo";
 import { DrawingControls } from "./DrawingControls";
 import { venueLabel } from "./FeedBadge";
@@ -26,7 +24,10 @@ import { IndicatorPicker } from "./IndicatorPicker";
 import { PatternPicker } from "./PatternPicker";
 import { PatternList, type PatternView } from "./PatternList";
 
-const DEFAULT_HISTORY = 2000;
+import { PUBLIC_LIVE } from "@/lib/config";
+
+// Keep the first public chart to a single exchange request. Pan left for older bars.
+const DEFAULT_HISTORY = PUBLIC_LIVE ? 500 : 2000;
 const OLDER_PAGE = 5000;
 const UTC_DAY = 86_400_000;
 
@@ -56,7 +57,7 @@ function ProfileView({ mode, profile }: { mode: "visible" | "session" | "off"; p
       <h3>{mode === "session" ? "UTC session volume profile" : "Visible range volume profile"}</h3>
       <p>Observed trades only, up to the latest 20,000 captured while the profile is on. Earlier trades and gaps in the feed are unavailable.</p>
       {!profile?.supported || !bins.length ? (
-        <p role="status">{!profile ? "Waiting for trade observationsâ€¦" : !profile.supported ? "Trade-level data is unavailable for this feed." : "No recorded trades in this range."}</p>
+        <p role="status">{!profile ? "Waiting for trade observations…" : !profile.supported ? "Trade-level data is unavailable for this feed." : "No recorded trades in this range."}</p>
       ) : (
         <ol>
           {[...bins].reverse().filter((bin) => bin.quantity > 0).map((bin) => {
@@ -126,7 +127,6 @@ export function ChartPanel() {
   const style = useDashboard((s) => s.style);
   const colorMode = useDashboard((s) => s.colorMode);
   const scaleMode = useDashboard((s) => s.scaleMode);
-  const ov = useVerdictOverlay();
   const indicators = useDashboard((s) => s.indicators);
   const patternLayers = useDashboard((s) => s.patternLayers);
   const setPrefs = useDashboard((s) => s.set);
@@ -140,6 +140,7 @@ export function ChartPanel() {
   const [load, setLoad] = useState<LoadState | null>(null);
   const [olderBusy, setOlderBusy] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [legendOpen, setLegendOpen] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const optionsId = useId();
   const [comparisonKey, setComparisonKey] = useState("");
@@ -233,14 +234,6 @@ export function ChartPanel() {
   useEffect(() => engineRef.current?.setStyle(style), [style]);
   useEffect(() => engineRef.current?.setColorMode(colorMode), [colorMode]);
   useEffect(() => engineRef.current?.setScaleMode(scaleMode), [scaleMode]);
-  // The verdict overlay is drawn only on the market and timeframe it was made for.
-  const ovKey = overlayKey(venue, symbol, tf);
-  useEffect(() => {
-    const e = engineRef.current;
-    if (!e) return;
-    if (!ov.on || ov.key !== ovKey) e.setOverlay(null);
-    else e.setOverlay({ items: ov.items.filter((i) => !ov.hidden.includes(i.id)), from: ov.from });
-  }, [ov.on, ov.key, ov.items, ov.hidden, ov.from, ovKey]);
   useEffect(() => {
     engineRef.current?.setPatternLayers(engineLayers(patternLayers));
     engineRef.current?.setEwDegrees(ewDegrees(patternLayers));
@@ -300,14 +293,16 @@ export function ChartPanel() {
         loadedKey.current = k;
         setLoad({ key: k, phase: "ready", instrument: m.instrument });
         const last = m.bars.c.at(-1);
-        if (last !== undefined) useLiveQuote.getState().set(k, last);
+        if (last !== undefined && !m.keepView && !m.prepended) useLiveQuote.getState().set(k, last, null);
       },
       onUpdates: (m) => {
         const eng = engineRef.current;
         if (!eng) return;
         const drawnNow = eng.applyUpdates(m.updates);
-        const last = m.updates.at(-1);
-        if (last) useLiveQuote.getState().set(k, last.bar.c);
+        // A late final candle can amend the previous minute. Never display its
+        // close as the new price while a more recent candle is forming.
+        const last = eng.lastBar();
+        if (last && last.t === m.updates.at(-1)?.bar.t) useLiveQuote.getState().set(k, last.c, m.exchTs);
         // Messages buffered during a history fetch are drawn but not counted as live latency.
         if (m.replay || !drawnNow) return;
         // Tick-to-pixel: Lightweight Charts draws in the rAF it scheduled inside update();
@@ -336,6 +331,7 @@ export function ChartPanel() {
     });
     return () => {
       close();
+      useLiveQuote.getState().clear(k);
       cancelAnimationFrame(raf);
     };
   }, [venue, symbol, tf, retry]);
@@ -432,9 +428,19 @@ export function ChartPanel() {
   const supported = inst?.timeframes;
 
   return (
-    <section className="panel chart-panel" aria-label={`${symbol} chart`}>
+    <section className="panel chart-panel" data-legend={legendOpen} aria-label={`${symbol} chart`}>
       <div className="chart-toolbar">
         <div className="tool-groups chart-quick-controls">
+          <select className="compact-timeframe" aria-label="Timeframe" value={tf} onChange={event => {
+            const next = TIMEFRAMES.find(value => value === event.target.value);
+            if (next) setPrefs({ tf: next });
+          }}>
+            {TIMEFRAMES.map(value => <option key={value} value={value} disabled={supported ? !supported.includes(value) : false}>
+              {value === "1d" ? "1D" : value}
+            </option>)}
+          </select>
+          <button type="button" className="compact-legend" aria-pressed={legendOpen}
+            onClick={() => setLegendOpen(!legendOpen)}>Legend</button>
           <div className="filter-list" role="group" aria-label="Timeframe">
             {TIMEFRAMES.map((t) => {
               const off = supported ? !supported.includes(t) : false;
@@ -486,7 +492,7 @@ export function ChartPanel() {
               }}>
                 <option value="">Compare symbol</option>
                 {watchlist.filter((item) => watchKey(item) !== watchKey(selected)).map((item) => (
-                  <option value={watchKey(item)} key={watchKey(item)}>{item.symbol} Â· {venueLabel(item.venue)}</option>
+                  <option value={watchKey(item)} key={watchKey(item)}>{item.symbol} · {venueLabel(item.venue)}</option>
                 ))}
               </select>
               <select className="chart-compare" aria-label="Volume profile" value={profileMode} onChange={(event) => {
@@ -520,7 +526,7 @@ export function ChartPanel() {
             count={draw.count} onUndo={() => store?.undo()} onRedo={() => store?.redo()} onClear={() => store?.clear()} />
         </div>
       </div>
-      {comparisonStream ? <p className="comparison-status" role="status">{comparisonStatus?.key === comparisonStream ? comparisonStatus.message : "Loading comparisonâ€¦"}</p> : null}
+      {comparisonStream ? <p className="comparison-status" role="status">{comparisonStatus?.key === comparisonStream ? comparisonStatus.message : "Loading comparison…"}</p> : null}
       {profileEnabled ? <ProfileView mode={profileMode} profile={profile?.key === key ? profile : null} /> : null}
 
       {selectedDrawing ? (
@@ -538,7 +544,7 @@ export function ChartPanel() {
         <div className="chart-stage">
           {stride > 1 ? (
             <span className="chart-note chart-overview" title="Zoom in for individual candles and signals.">
-              Overview Â· up to {stride} candles per point
+              Overview · up to {stride} candles per point
             </span>
           ) : null}
           <div
@@ -553,7 +559,6 @@ export function ChartPanel() {
             {current?.phase === "error" ? (
               <div className="chart-overlay">
                 <div className="empty" role="alert">
-                  <Icon name="pulse" />
                   <h3>History unavailable</h3>
                   <p>The candle service could not load this market. {current.retryInMs > 0
                     ? `Retrying in ${Math.round(current.retryInMs / 1000)} s.`
@@ -562,11 +567,11 @@ export function ChartPanel() {
                 </div>
               </div>
             ) : current?.phase !== "ready" ? (
-              <span className="chart-note" role="status">Connecting to {symbol}â€¦</span>
+              <span className="chart-note" role="status">Connecting to {symbol}…</span>
             ) : null}
             {olderBusy ? (
               <span className="chart-note" aria-live="polite">
-                Loading older barsâ€¦
+                Loading older bars…
               </span>
             ) : null}
           </div>

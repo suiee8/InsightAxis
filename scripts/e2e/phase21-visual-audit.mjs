@@ -4,7 +4,7 @@ import path from "node:path";
 import { chromium } from "playwright-core";
 import axe from "axe-core";
 
-const target = process.env.IA_AUDIT_URL ?? "http://127.0.0.1:3000";
+const target = process.env.IA_AUDIT_URL ?? process.env.IA_WEB_URL ?? "http://127.0.0.1:3000";
 const output = path.resolve("artifacts/workspace-audit");
 const routes = [
   ["home", "/"],

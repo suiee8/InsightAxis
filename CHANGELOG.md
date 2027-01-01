@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Moved the introduction to About and put market quotes and observation times first on the dashboard.
+- Added a phone watchlist, responsive trading and planner layouts, and side-by-side replay decisions.
+- Separated quote selection and provider routing from the UI and service orchestration. Added freshness tests and a combined UI verification command.
+
 - Added workspace settings, a four-step tour, keyboard help and quick links in market search.
 - Added a web app manifest, original installation icons, loading placeholders and error recovery.
 - Improved mobile navigation, service messages, market states and the About page.

@@ -103,6 +103,14 @@ function checkedBars(response: CandlesResponse, req: AnalyzeRequest): Bar[] {
   }
 }
 
+export async function checkedMarketBars(req: AnalyzeRequest) {
+  const data = await getJson<CandlesResponse>(fetch, candlesPath(req, req.timeframe, 500));
+  if (data.stale || data.delayed || data.instrument?.delayed || data.verdict_block || /demo|fixture/i.test(data.source ?? "")) {
+    throw new AnalysisError("Current closed candles are unavailable.", 503);
+  }
+  return checkedBars(data, req);
+}
+
 export async function researchPeerReturn(req: AnalyzeRequest, close: number, f: Fetch): Promise<number | null> {
   try {
     const response = await getJson<CandlesResponse>(f, candlesPath(req, req.timeframe, 300) +

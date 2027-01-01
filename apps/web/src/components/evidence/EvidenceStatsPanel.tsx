@@ -259,7 +259,7 @@ export function EvidenceStatsPanel({ title = "Market evidence", browseArchive = 
               <button className="button mini-btn" type="button" disabled={command?.pending || job?.status === "unavailable" || job?.status === "running" || job?.status === "busy"} onClick={() => void submit("replay")}>Queue full-history replay</button>
             ) : null}
             {job?.status === "running" || job?.status === "busy" ? <p className="ai-sub" role="status">{job.total ? `Replay decisions checkpointed: ${job.completed ?? 0} of ${job.total}.` : "One archive replay runs at a time."}</p> : null}
-            {job?.detail ? <p className="ai-sub" role="status">{job.detail} <Link href="/data-health">View archive coverage</Link></p> : null}
+            {job?.detail ? <p className="ai-sub" role="status">{job.detail} <Link href="/evidence#archive">View archive coverage</Link></p> : null}
           </div>
           <div>
             <h3>Forward paper</h3>

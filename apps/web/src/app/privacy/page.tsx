@@ -5,7 +5,7 @@ export const metadata = pageMetadata("Privacy", "How InsightAxis stores data and
 export default function InformationPage() {
   return <div className="wrap information-page">
     <header className="page-intro"><PageTitle primary="Privacy" accent="policy" /></header>
-    <p>InsightAxis uses essential sign-in and verification cookies on private hosts. It has no built-in advertising or analytics trackers. The public demo serves a reviewed snapshot without a private account.</p>
+    <p>InsightAxis uses essential sign-in and verification cookies on private hosts. It has no built-in advertising or analytics trackers. The public site displays market data without a private account.</p>
     <p><Link className="button secondary" href="/privacy/manage">Manage my data</Link></p>
     <h2>Local and private-host data</h2><p>The API stores saved verdicts, alerts, paper activity and AI configuration in server-side SQLite files. Market history is stored in DuckDB. In local mode the server runs on your machine. In private-host mode the operator controls the host and any backups.</p>
     <h2>Credentials and sign-in</h2><p>AI keys saved through Settings are encrypted before storage in the API’s SQLite database. The encryption key comes from the host environment or, in local mode, from a generated file in the server data directory. Removing a provider deletes its active saved key. Copies in backups follow the operator’s backup policy. Google sign-in uses short-lived, secure cookies. Google receives the information required to authenticate the account.</p>

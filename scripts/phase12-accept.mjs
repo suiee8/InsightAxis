@@ -163,8 +163,10 @@ try {
   await page.reload({ waitUntil: "domcontentloaded" });
   await journal.getByText("Test journal entry").waitFor();
   assert.equal((await (await fetch(`${base}/api/phase12`)).json()).index.paper.n, data.index.paper.n);
-  report.replay_scopes = data.index.replays.length;
-  report.benchmark_rows = data.index.benchmarks.length;
+  assert.ok(Array.isArray(data.index.replays) && Array.isArray(data.index.benchmarks));
+  report.replay_scopes = Number(data.index.replays.length);
+  report.benchmark_rows = Number(data.index.benchmarks.length);
+  assert.ok(Object.values(report).every(n => Number.isSafeInteger(n) && n >= 0));
   await writeFile(path.join(output, "acceptance.json"), JSON.stringify(report, null, 2) + "\n", "utf-8");
   console.log(JSON.stringify(report));
   assert.deepEqual(faults, []);

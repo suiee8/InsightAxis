@@ -1,0 +1,12 @@
+{
+  "baselines.csv": "43e61dfb362102a02c8ed176baaa86127fd75db50fef17a9f09ea74633669102",
+  "checks.csv": "c3e430cd27e5edb4d71e381434d81d24537af7150de2e7b983c275df5b8d29d5",
+  "inputs.zip": "771c49ae9ac6b700e0ee2b28642907f44f1834827411a418662d2d4982707b6e",
+  "paired.csv": "8c07dedd3adf910dea4771a91f303db6b25dc6daa7a6024af5ba7783d1a46c1d",
+  "periods.csv": "fd60c3c1aa6b2deb5f370914e47cc3c6ec19b24d36128e02e4353362240cf3c8",
+  "placebos.parquet": "3e52cb59fb23cd4a8691f33d4b6a4c634c73c90616fe4702b41d8870d8bced20",
+  "predictions.parquet": "e8eea3e7a69f8d270aac85427124454c82027c6e3304962252d8bc7d62b79aeb",
+  "registry.csv": "b7ed282eff4056570105b583ea94d8644e2e16dc2c1163e37465be86dba66145",
+  "runtime.json": "c30daf7fcd52094f9c061e040f03bea5247e12a2724cc27daa0256dac6a08fa0",
+  "scores.csv": "2ffb2b54a097ed921d6e85bdabea2a80e4b37276a2f5fdb6bc2cb8ec64f6ff12"
+}
