@@ -1,5 +1,6 @@
 "use client";
 
+import { PUBLIC_LIVE } from "@/lib/config";
 import { useEffect, useRef, useState } from "react";
 import type { Verdict } from "@insightaxis/agent";
 import { PositionRisk } from "@/components/dashboard/PositionRisk";
@@ -7,10 +8,8 @@ import { PositionRisk } from "@/components/dashboard/PositionRisk";
 import { ACTIVE_MARKETS, activeMarket, marketTypeLabel } from "@/lib/markets";
 
 const intervals = ["1h", "4h", "1d"];
-const paperKey = "ia.planner.paper.v1";
+import { currentJournal, paperKey, type Entry } from "@/lib/paper-journal";
 const costRate = 0.0012;
-type Entry = { id: string; symbol: string; timeframe: string; entry: number; stop: number; note: string };
-
 export function Planner() {
   const [result, setResult] = useState<Verdict | null>(null);
   const [message, setMessage] = useState("");
@@ -25,6 +24,12 @@ export function Planner() {
   const share = spot && plan && stopDistance > 0 ? (plan.entry + plan.stop) * costRate / stopDistance : null;
 
   const fields = useRef<HTMLFieldSetElement>(null);
+  function clearRead() {
+    setResult(null);
+    setNote("");
+    setMessage("");
+  }
+
   async function analyze() {
     if (request.current || !fields.current) return;
     // This action sends only the explicit JSON request. No native form submission.
@@ -35,15 +40,20 @@ export function Planner() {
     const controller = new AbortController();
     request.current = controller;
     setBusy(true);
-    setResult(null);
-    setNote("");
+    clearRead();
     setMessage("Reading the selected market…");
     try {
-      const response = await fetch("/api/analyze", { method: "POST", headers: { "content-type": "application/json" },
+      const response = PUBLIC_LIVE
+        ? await fetch("/api/v1/market-read?" + new URLSearchParams({venue:"binance",symbol:market.value,timeframe:timeframe.value}), {signal:controller.signal})
+        : await fetch("/api/analyze", { method: "POST", headers: { "content-type": "application/json" },
         signal: controller.signal, body: JSON.stringify({ venue: "binance", symbol: market.value, timeframe: timeframe.value }) });
       const body = await response.json();
       if (!response.ok) {
         setMessage(typeof body.detail === "string" ? body.detail : "Analysis is temporarily unavailable.");
+        return;
+      }
+      if (body?.symbol !== market.value || body.timeframe !== timeframe.value) {
+        setMessage("The analysis does not match this market and timeframe. Try again.");
         return;
       }
       setResult(body);
@@ -54,11 +64,6 @@ export function Planner() {
       request.current = null;
       if (!controller.signal.aborted) setBusy(false);
     }
-  }
-
-  function currentJournal(): Entry[] {
-    const saved: unknown = JSON.parse(localStorage.getItem(paperKey) ?? "[]");
-    return Array.isArray(saved) ? (saved as Entry[]).filter((entry) => activeMarket("binance", entry?.symbol)) : [];
   }
 
   function save() {
@@ -76,7 +81,8 @@ export function Planner() {
   }
 
   return <>
-    <fieldset ref={fields} className="evidence-panel planner-fields" aria-label="Analyze a market">
+    <fieldset ref={fields} className="evidence-panel planner-fields" aria-label="Analyze a market" onChange={clearRead}>
+      <legend>Analyze a market</legend>
       <div className="planner-field">
         <label htmlFor="planner-market">Market</label>
         <select id="planner-market" disabled={busy}>
@@ -93,7 +99,7 @@ export function Planner() {
     </fieldset>
     <p role="status">{message}</p>
     {result && <section className="evidence-panel" aria-label="Descriptive engine read">
-      <h2>{result.symbol} · {result.timeframe}</h2><p>{result.biasLabel} · {result.confidence} confidence</p>
+      <h2>{result.symbol} · {result.timeframe}</h2><p>Paper scenario · Not validated</p>
       {plan ? <>
         <p>Entry {plan.entry} · Stop {plan.stop}</p><p>Estimated stop-side round-trip cost {share === null ? "—" : `${share.toFixed(3)} R`}.</p>
         <p>{spot ? "Fee 10 bp and adverse slippage 2 bp per side." : "USDT perpetual. Funding and execution costs are unavailable in this planner."}</p>

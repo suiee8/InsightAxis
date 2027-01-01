@@ -1,0 +1,17 @@
+kind,market,url,files,first,last,bytes
+bookDepth,BTCUSDT,https://s3-ap-northeast-1.amazonaws.com/data.binance.vision?prefix=data/futures/um/daily/bookDepth/BTCUSDT/,1456,2023-01-01,2026-12-30,691241012
+bookDepth,ETHUSDT,https://s3-ap-northeast-1.amazonaws.com/data.binance.vision?prefix=data/futures/um/daily/bookDepth/ETHUSDT/,1457,2023-01-01,2026-12-30,723298103
+bookDepth,XAUUSDT,https://s3-ap-northeast-1.amazonaws.com/data.binance.vision?prefix=data/futures/um/daily/bookDepth/XAUUSDT/,383,2025-12-11,2026-12-30,201157312
+bookDepth,XAGUSDT,https://s3-ap-northeast-1.amazonaws.com/data.binance.vision?prefix=data/futures/um/daily/bookDepth/XAGUSDT/,356,2026-01-07,2026-12-30,202487442
+liquidationSnapshot,BTCUSDT,https://s3-ap-northeast-1.amazonaws.com/data.binance.vision?prefix=data/futures/um/daily/liquidationSnapshot/BTCUSDT/,0,,,0
+liquidationSnapshot,ETHUSDT,https://s3-ap-northeast-1.amazonaws.com/data.binance.vision?prefix=data/futures/um/daily/liquidationSnapshot/ETHUSDT/,0,,,0
+liquidationSnapshot,XAUUSDT,https://s3-ap-northeast-1.amazonaws.com/data.binance.vision?prefix=data/futures/um/daily/liquidationSnapshot/XAUUSDT/,0,,,0
+liquidationSnapshot,XAGUSDT,https://s3-ap-northeast-1.amazonaws.com/data.binance.vision?prefix=data/futures/um/daily/liquidationSnapshot/XAGUSDT/,0,,,0
+bookTicker,BTCUSDT,https://s3-ap-northeast-1.amazonaws.com/data.binance.vision?prefix=data/futures/um/daily/bookTicker/BTCUSDT/,320,2023-05-16,2024-03-30,52578851529
+bookTicker,ETHUSDT,https://s3-ap-northeast-1.amazonaws.com/data.binance.vision?prefix=data/futures/um/daily/bookTicker/ETHUSDT/,320,2023-05-16,2024-03-30,43271625770
+bookTicker,XAUUSDT,https://s3-ap-northeast-1.amazonaws.com/data.binance.vision?prefix=data/futures/um/daily/bookTicker/XAUUSDT/,0,,,0
+bookTicker,XAGUSDT,https://s3-ap-northeast-1.amazonaws.com/data.binance.vision?prefix=data/futures/um/daily/bookTicker/XAGUSDT/,0,,,0
+liquidationOrders,BTCUSDT,https://s3-ap-northeast-1.amazonaws.com/data.binance.vision?prefix=data/futures/um/daily/liquidationOrders/BTCUSDT/,0,,,0
+liquidationOrders,ETHUSDT,https://s3-ap-northeast-1.amazonaws.com/data.binance.vision?prefix=data/futures/um/daily/liquidationOrders/ETHUSDT/,0,,,0
+liquidationOrders,XAUUSDT,https://s3-ap-northeast-1.amazonaws.com/data.binance.vision?prefix=data/futures/um/daily/liquidationOrders/XAUUSDT/,0,,,0
+liquidationOrders,XAGUSDT,https://s3-ap-northeast-1.amazonaws.com/data.binance.vision?prefix=data/futures/um/daily/liquidationOrders/XAGUSDT/,0,,,0

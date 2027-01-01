@@ -1,0 +1,23 @@
+{
+  "phase5g\\score.py": "9b92435db6dfcf92e79c62689ac7b82b4826ccec2d960d66fea57b3f9077539c",
+  "phase5g\\inputs.py": "6509aaa97aeae1e0de5438ca98e70b3ad433a15fd4e1207e76c68cd908ccc5d6",
+  "phase5g\\registry.csv": "d571a3973c5fa27b8a310e9179a4b31f39e60c1a07b56e5b0bd6c4e3999ddd70",
+  "phase5g\\scores.csv": "2302190ea566de0f38c84de700b4d2923321b090371dd00d0437b751981b2bda",
+  "phase5\\replay_source.py": "ea9bfb0184b85b1dc9f71123b9b2e7bfc19296ce39a588b10bdf25f76b0c8217",
+  "phase5g\\local\\BTCUSDT.parquet": "46402d32d7d983fce5f86b7184fdd3a707eb2b935134a0cc35075b5907500f56",
+  "phase5g\\local\\ETHUSDT.parquet": "5c4c07b89fb465fea9e63fec1bc66b6ece32c33e91ab0202e5afb8c5344cc4db",
+  "phase5g\\local\\XAUUSDT.parquet": "c1b41c984aac510e1e974a68d108b550d1ba545caf14ee14636db99edf0c97b3",
+  "phase5g\\local\\XAGUSDT.parquet": "f2365b6cc48248930f9a59ea7b214eaa9509db9fad9add2b997608ca1af564fe",
+  "phase5f\\local\\BTCUSDT-60.parquet": "2fdd2dacd2e4e0649de615022bffc564654c210094cc571761b14f747d00eb23",
+  "phase5f\\local\\BTCUSDT-240.parquet": "8c4c2441b0abfc8dd61125a8a119a9d03defdd6bd2cc495378e3ed62574dee6c",
+  "phase5f\\local\\BTCUSDT-1440.parquet": "c46c1339d3ddc031f56e6a1b3e4c2ab44d9e0d1310c41d56754f8c02a0c14b37",
+  "phase5f\\local\\ETHUSDT-60.parquet": "df562f1047c5247fd640847865e3e327f8579ce584535fdcc0c333da09fc79f7",
+  "phase5f\\local\\ETHUSDT-240.parquet": "68677f726c869b8f5129dcbb225d10b39a9a676a8abc69bdd86f6e88da5e6e4c",
+  "phase5f\\local\\ETHUSDT-1440.parquet": "e07e6850605917b23884562c36aa972616400a9e5620e48a835bb0f0724ebada",
+  "phase5f\\local\\XAUUSDT-60.parquet": "85027fa6c097fce7724fe0876316b77d261a5e207479fba2014644aecb977d0d",
+  "phase5f\\local\\XAUUSDT-240.parquet": "62e71dd9d7568f5c11e662816dc4f2eb663c2303e8c2309d4c0584838502d462",
+  "phase5f\\local\\XAUUSDT-1440.parquet": "da7bb68484596e4e7ef833da1fd781022df97e5eb2b75e971ab1375efb50d5d5",
+  "phase5f\\local\\XAGUSDT-60.parquet": "30f84ab725a82b7fe203ce981ee118f8829588e3348a2c1c632ba530b54b8f50",
+  "phase5f\\local\\XAGUSDT-240.parquet": "d46f46b767e27e96d2f90352a92be78a2003056da0d03ce616e46451c11ad5ef",
+  "phase5f\\local\\XAGUSDT-1440.parquet": "a6061b38b21ee839888f60e389d87d46a57d46a1efb008e4c6f398912bdd78aa"
+}

@@ -1,0 +1,4 @@
+h,min_positive,series,years,eligible_for_recalibration
+60,5,4,7,True
+240,2,4,7,False
+1440,1,4,7,False

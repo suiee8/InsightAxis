@@ -117,7 +117,12 @@ def zap_pre_shutdown(zap):
     # All findings stay visible to ZAP. This hook supplies additional review evidence only.
     counts = Counter()
     for alert in zap.core.alerts():
-        if str(alert["pluginId"]) not in {"10031", "10038", "10049"}:
+        rule = str(alert["pluginId"])
+        if rule not in {"10031", "10038", "10049"}:
+            # Preserve only numeric rule IDs for warnings outside the reviewed set.
+            # The CI log deliberately omits response contents and full scanner output.
+            if alert.get("risk") != "Informational" and rule.isascii() and rule.isdecimal():
+                counts[(rule, "review")] += 1
             continue
         msg = zap.core.message(alert["messageId"])
         ref = str(alert.get("alertRef", "unknown"))

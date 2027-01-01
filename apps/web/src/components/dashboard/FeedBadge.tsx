@@ -22,11 +22,13 @@ function label(s: StreamStatus | undefined): { text: string; state: string } {
       return { text: "Loading", state: "planned" };
     case "waiting":
       if (s.cachedAt != null) return { text: `Cached · ${timeLabel(s.cachedAt)}`, state: "stale" };
-      return { text: s.delayed ? "Awaiting delayed feed" : "Awaiting exchange update", state: "planned" };
+      return { text: s.delayed ? "Delayed" : "Connecting", state: "planned" };
+    case "polling":
+      return s.delayed ? { text: "Delayed", state: "delayed" } : { text: "5s refresh", state: "polling" };
     case "live":
       if (s.delayed) return { text: "Delayed feed", state: "delayed" };
-      if (s.transport === "poll") return { text: "Polling", state: "planned" };
-      return { text: s.transport === "relay" ? "Live · relay" : "Live", state: "live" };
+      if (s.transport === "poll") return { text: "Polling", state: "polling" };
+      return { text: "Streaming", state: "live" };
     case "closed":
       return { text: "Market closed", state: "delayed" };
     case "stale":
@@ -41,7 +43,7 @@ function label(s: StreamStatus | undefined): { text: string; state: string } {
 const TRANSPORT_TEXT = {
   direct: "browser-direct exchange WebSocket",
   relay: "exchange stream via the InsightAxis relay",
-  poll: "free delayed source, polled by the InsightAxis relay",
+  poll: "periodic candle refresh",
 } as const;
 
 /** Data-freshness badge for one charted stream. */
@@ -64,8 +66,7 @@ export function StreamBadge({ streamKey, venue }: { streamKey: string; venue: st
     .filter(Boolean)
     .join(" · ");
   return (
-    <span className="badge" data-state={state} title={title} role="status" aria-label={`${venueLabel(venue)} feed: ${text}`}>
-      <span className="dot" aria-hidden="true" />
+    <span className="chart-feed" data-state={state} title={title} role="status" aria-label={`${venueLabel(venue)} feed: ${text}`}>
       {text}
     </span>
   );

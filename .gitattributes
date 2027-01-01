@@ -1,1 +1,20 @@
 deploy/ingress.sh text eol=lf
+
+# The paper recorder validates the original bytes on Windows and Linux.
+scripts/research/*.py text eol=lf
+scripts/research/*.ts text eol=lf
+apps/api/src/insightaxis_api/**/*.py text eol=lf
+apps/api/uv.lock text eol=lf
+package-lock.json text eol=lf
+docs/phase25.json text eol=lf
+docs/interval-recovery.json text eol=lf
+docs/MODEL-DESIGN.md text eol=lf
+deploy/recorder/* text eol=lf
+
+# Preserve the original bytes used in historical research receipts and replay checks.
+research/** -text
+apps/web/public/replay/** -text
+
+# Phase 6 receipts include hash-pinned Windows line endings and a binary PDF.
+research/phase6/** whitespace=cr-at-eol,blank-at-eol,space-before-tab,blank-at-eof
+research/phase6/*.pdf binary

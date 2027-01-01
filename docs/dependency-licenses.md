@@ -23,11 +23,13 @@ This inventory covers the npm and Python lockfiles, including development, optio
 | `@babel/template` | 7.29.7 | MIT |
 | `@babel/traverse` | 7.29.15 | MIT |
 | `@babel/types` | 7.29.15 | MIT |
+| `@dimforge/rapier3d-compat` | 0.12.0 | Apache-2.0 |
 | `@emnapi/core` | 2.0.0-beta.2 | MIT |
 | `@emnapi/runtime` | 1.11.3 | MIT |
+| `@emnapi/runtime` | 2.0.0-beta.2 | MIT |
 | `@emnapi/wasi-threads` | 2.2.0 | MIT |
 | `@eslint-community/eslint-utils` | 4.10.1 | MIT |
-| `eslint-visitor-keys` | 3.4.3 | Apache-2.0 |
+| `@eslint-community/eslint-utils` | 4.9.1 | MIT |
 | `@eslint-community/regexpp` | 4.12.3 | MIT |
 | `@eslint/config-array` | 0.21.2 | Apache-2.0 |
 | `@eslint/config-helpers` | 0.4.2 | Apache-2.0 |
@@ -42,32 +44,32 @@ This inventory covers the npm and Python lockfiles, including development, optio
 | `@humanwhocodes/module-importer` | 1.0.1 | Apache-2.0 |
 | `@humanwhocodes/retry` | 0.4.3 | Apache-2.0 |
 | `@img/colour` | 1.1.0 | MIT |
-| `@img/sharp-darwin-arm64` | 0.35.5 | Apache-2.0 |
-| `@img/sharp-darwin-x64` | 0.35.5 | Apache-2.0 |
-| `@img/sharp-freebsd-wasm32` | 0.35.5 | Apache-2.0 |
-| `@img/sharp-libvips-darwin-arm64` | 1.3.4 | LGPL-3.0-or-later |
-| `@img/sharp-libvips-darwin-x64` | 1.3.4 | LGPL-3.0-or-later |
-| `@img/sharp-libvips-linux-arm` | 1.3.4 | LGPL-3.0-or-later |
-| `@img/sharp-libvips-linux-arm64` | 1.3.4 | LGPL-3.0-or-later |
-| `@img/sharp-libvips-linux-ppc64` | 1.3.4 | LGPL-3.0-or-later |
-| `@img/sharp-libvips-linux-riscv64` | 1.3.4 | LGPL-3.0-or-later |
-| `@img/sharp-libvips-linux-s390x` | 1.3.4 | LGPL-3.0-or-later |
-| `@img/sharp-libvips-linux-x64` | 1.3.4 | LGPL-3.0-or-later |
-| `@img/sharp-libvips-linuxmusl-arm64` | 1.3.4 | LGPL-3.0-or-later |
-| `@img/sharp-libvips-linuxmusl-x64` | 1.3.4 | LGPL-3.0-or-later |
-| `@img/sharp-linux-arm` | 0.35.5 | Apache-2.0 |
-| `@img/sharp-linux-arm64` | 0.35.5 | Apache-2.0 |
-| `@img/sharp-linux-ppc64` | 0.35.5 | Apache-2.0 |
-| `@img/sharp-linux-riscv64` | 0.35.5 | Apache-2.0 |
-| `@img/sharp-linux-s390x` | 0.35.5 | Apache-2.0 |
-| `@img/sharp-linux-x64` | 0.35.5 | Apache-2.0 |
-| `@img/sharp-linuxmusl-arm64` | 0.35.5 | Apache-2.0 |
-| `@img/sharp-linuxmusl-x64` | 0.35.5 | Apache-2.0 |
-| `@img/sharp-wasm32` | 0.35.5 | Apache-2.0 AND LGPL-3.0-or-later AND MIT |
-| `@img/sharp-webcontainers-wasm32` | 0.35.5 | Apache-2.0 |
-| `@img/sharp-win32-arm64` | 0.35.5 | Apache-2.0 AND LGPL-3.0-or-later |
-| `@img/sharp-win32-ia32` | 0.35.5 | Apache-2.0 AND LGPL-3.0-or-later |
-| `@img/sharp-win32-x64` | 0.35.5 | Apache-2.0 AND LGPL-3.0-or-later |
+| `@img/sharp-darwin-arm64` | 0.35.6 | Apache-2.0 |
+| `@img/sharp-darwin-x64` | 0.35.6 | Apache-2.0 |
+| `@img/sharp-freebsd-wasm32` | 0.35.6 | Apache-2.0 |
+| `@img/sharp-libvips-darwin-arm64` | 1.3.5 | LGPL-3.0-or-later |
+| `@img/sharp-libvips-darwin-x64` | 1.3.5 | LGPL-3.0-or-later |
+| `@img/sharp-libvips-linux-arm` | 1.3.5 | LGPL-3.0-or-later |
+| `@img/sharp-libvips-linux-arm64` | 1.3.5 | LGPL-3.0-or-later |
+| `@img/sharp-libvips-linux-ppc64` | 1.3.5 | LGPL-3.0-or-later |
+| `@img/sharp-libvips-linux-riscv64` | 1.3.5 | LGPL-3.0-or-later |
+| `@img/sharp-libvips-linux-s390x` | 1.3.5 | LGPL-3.0-or-later |
+| `@img/sharp-libvips-linux-x64` | 1.3.5 | LGPL-3.0-or-later |
+| `@img/sharp-libvips-linuxmusl-arm64` | 1.3.5 | LGPL-3.0-or-later |
+| `@img/sharp-libvips-linuxmusl-x64` | 1.3.5 | LGPL-3.0-or-later |
+| `@img/sharp-linux-arm` | 0.35.6 | Apache-2.0 |
+| `@img/sharp-linux-arm64` | 0.35.6 | Apache-2.0 |
+| `@img/sharp-linux-ppc64` | 0.35.6 | Apache-2.0 |
+| `@img/sharp-linux-riscv64` | 0.35.6 | Apache-2.0 |
+| `@img/sharp-linux-s390x` | 0.35.6 | Apache-2.0 |
+| `@img/sharp-linux-x64` | 0.35.6 | Apache-2.0 |
+| `@img/sharp-linuxmusl-arm64` | 0.35.6 | Apache-2.0 |
+| `@img/sharp-linuxmusl-x64` | 0.35.6 | Apache-2.0 |
+| `@img/sharp-wasm32` | 0.35.6 | Apache-2.0 AND LGPL-3.0-or-later AND MIT |
+| `@img/sharp-webcontainers-wasm32` | 0.35.6 | Apache-2.0 |
+| `@img/sharp-win32-arm64` | 0.35.6 | Apache-2.0 AND LGPL-3.0-or-later |
+| `@img/sharp-win32-ia32` | 0.35.6 | Apache-2.0 AND LGPL-3.0-or-later |
+| `@img/sharp-win32-x64` | 0.35.6 | Apache-2.0 AND LGPL-3.0-or-later |
 | `@isaacs/nonrecursive-glob-match` | 1.1.0 | BlueOak-1.0.0 |
 | `@jridgewell/gen-mapping` | 0.3.13 | MIT |
 | `@jridgewell/remapping` | 2.3.5 | MIT |
@@ -75,18 +77,28 @@ This inventory covers the npm and Python lockfiles, including development, optio
 | `@jridgewell/sourcemap-codec` | 1.6.0 | MIT |
 | `@jridgewell/trace-mapping` | 0.3.31 | MIT |
 | `@napi-rs/wasm-runtime` | 1.2.6 | MIT |
-| `@next/env` | 16.4.6 | MIT |
-| `@next/eslint-plugin-next` | 16.4.6 | MIT |
-| `@eslint-community/eslint-utils` | 4.9.1 | MIT |
-| `eslint-visitor-keys` | 3.4.3 | Apache-2.0 |
-| `@next/swc-darwin-arm64` | 16.4.6 | MIT |
-| `@next/swc-darwin-x64` | 16.4.6 | MIT |
-| `@next/swc-linux-arm64-gnu` | 16.4.6 | MIT |
-| `@next/swc-linux-arm64-musl` | 16.4.6 | MIT |
-| `@next/swc-linux-x64-gnu` | 16.4.6 | MIT |
-| `@next/swc-linux-x64-musl` | 16.4.6 | MIT |
-| `@next/swc-win32-arm64-msvc` | 16.4.6 | MIT |
-| `@next/swc-win32-x64-msvc` | 16.4.6 | MIT |
+| `@next/env` | 16.5.2 | MIT |
+| `@next/eslint-plugin-next` | 16.5.2 | MIT |
+| `@next/safe-image-optimization` | 0.0.5 | MIT |
+| `@next/safe-image-optimization-darwin-arm64` | 0.0.5 | MIT |
+| `@next/safe-image-optimization-darwin-x64` | 0.0.5 | MIT |
+| `@next/safe-image-optimization-freebsd-wasm` | 0.0.5 | MIT |
+| `@next/safe-image-optimization-linux-arm64-gnu` | 0.0.5 | MIT |
+| `@next/safe-image-optimization-linux-arm64-musl` | 0.0.5 | MIT |
+| `@next/safe-image-optimization-linux-riscv64-gnu` | 0.0.5 | MIT |
+| `@next/safe-image-optimization-linux-x64-gnu` | 0.0.5 | MIT |
+| `@next/safe-image-optimization-linux-x64-musl` | 0.0.5 | MIT |
+| `@next/safe-image-optimization-webcontainers-wasm` | 0.0.5 | MIT |
+| `@next/safe-image-optimization-win32-arm64-msvc` | 0.0.5 | MIT |
+| `@next/safe-image-optimization-win32-x64-msvc` | 0.0.5 | MIT |
+| `@next/swc-darwin-arm64` | 16.5.2 | MIT |
+| `@next/swc-darwin-x64` | 16.5.2 | MIT |
+| `@next/swc-linux-arm64-gnu` | 16.5.2 | MIT |
+| `@next/swc-linux-arm64-musl` | 16.5.2 | MIT |
+| `@next/swc-linux-x64-gnu` | 16.5.2 | MIT |
+| `@next/swc-linux-x64-musl` | 16.5.2 | MIT |
+| `@next/swc-win32-arm64-msvc` | 16.5.2 | MIT |
+| `@next/swc-win32-x64-msvc` | 16.5.2 | MIT |
 | `@nodelib/fs.scandir` | 2.1.5 | MIT |
 | `@nodelib/fs.stat` | 2.0.5 | MIT |
 | `@nodelib/fs.walk` | 1.2.8 | MIT |
@@ -106,12 +118,11 @@ This inventory covers the npm and Python lockfiles, including development, optio
 | `@rolldown/binding-linux-x64-musl` | 1.2.19 | MIT |
 | `@rolldown/binding-openharmony-arm64` | 1.2.19 | MIT |
 | `@rolldown/binding-wasm32-wasi` | 1.2.19 | MIT |
-| `@emnapi/runtime` | 2.0.0-beta.2 | MIT |
 | `@rolldown/binding-win32-arm64-msvc` | 1.2.19 | MIT |
 | `@rolldown/binding-win32-x64-msvc` | 1.2.19 | MIT |
 | `@rolldown/pluginutils` | 1.1.1 | MIT |
 | `@rtsao/scc` | 1.1.0 | MIT |
-| `@swc/helpers` | 0.5.23 | Apache-2.0 |
+| `@swc/helpers` | 0.5.24 | Apache-2.0 |
 | `@tailwindcss/node` | 4.3.3 | MIT |
 | `@tailwindcss/oxide` | 4.3.3 | MIT |
 | `@tailwindcss/oxide-android-arm64` | 4.3.3 | MIT |
@@ -127,6 +138,7 @@ This inventory covers the npm and Python lockfiles, including development, optio
 | `@tailwindcss/oxide-win32-arm64-msvc` | 4.3.3 | MIT |
 | `@tailwindcss/oxide-win32-x64-msvc` | 4.3.3 | MIT |
 | `@tailwindcss/turbopack` | 4.3.3 | MIT |
+| `@tweenjs/tween.js` | 23.1.3 | MIT |
 | `@tybys/wasm-util` | 0.10.5 | MIT |
 | `@types/chai` | 5.2.3 | MIT |
 | `@types/deep-eql` | 4.0.2 | MIT |
@@ -134,10 +146,13 @@ This inventory covers the npm and Python lockfiles, including development, optio
 | `@types/json-schema` | 7.0.15 | MIT |
 | `@types/json5` | 0.0.29 | MIT |
 | `@types/node` | 22.20.5 | MIT |
+| `@types/node` | 6.14.13 | MIT |
 | `@types/react` | 19.2.18 | MIT |
 | `@types/react-dom` | 19.2.7 | MIT |
+| `@types/stats.js` | 0.17.4 | MIT |
+| `@types/three` | 0.187.0 | MIT |
+| `@types/webxr` | 0.5.24 | MIT |
 | `@typescript-eslint/eslint-plugin` | 8.73.0 | MIT |
-| `ignore` | 7.0.16 | MIT |
 | `@typescript-eslint/parser` | 8.73.0 | MIT |
 | `@typescript-eslint/project-service` | 8.73.0 | MIT |
 | `@typescript-eslint/scope-manager` | 8.73.0 | MIT |
@@ -145,13 +160,8 @@ This inventory covers the npm and Python lockfiles, including development, optio
 | `@typescript-eslint/type-utils` | 8.73.0 | MIT |
 | `@typescript-eslint/types` | 8.73.0 | MIT |
 | `@typescript-eslint/typescript-estree` | 8.73.0 | MIT |
-| `balanced-match` | 4.0.4 | MIT |
-| `brace-expansion` | 5.0.13 | MIT |
-| `minimatch` | 11.0.9 | BlueOak-1.0.0 |
-| `semver` | 7.8.6 | ISC |
 | `@typescript-eslint/utils` | 8.73.0 | MIT |
 | `@typescript-eslint/visitor-keys` | 8.73.0 | MIT |
-| `eslint-visitor-keys` | 5.0.1 | Apache-2.0 |
 | `@unrs/resolver-binding-android-arm-eabi` | 1.13.0 | MIT |
 | `@unrs/resolver-binding-android-arm64` | 1.13.0 | MIT |
 | `@unrs/resolver-binding-darwin-arm64` | 1.13.0 | MIT |
@@ -174,7 +184,6 @@ This inventory covers the npm and Python lockfiles, including development, optio
 | `@unrs/resolver-binding-win32-ia32-msvc` | 1.13.0 | MIT |
 | `@unrs/resolver-binding-win32-x64-msvc` | 1.13.0 | MIT |
 | `@vitest/mocker` | 5.1.1 | MIT |
-| `magic-string` | 1.4.5 | MIT |
 | `@vitest/spy` | 5.1.1 | MIT |
 | `acorn` | 8.19.0 | MIT |
 | `acorn-jsx` | 5.3.2 | MIT |
@@ -198,8 +207,10 @@ This inventory covers the npm and Python lockfiles, including development, optio
 | `axobject-query` | 4.1.0 | Apache-2.0 |
 | `babel-plugin-react-compiler` | 1.0.0 | MIT |
 | `balanced-match` | 1.0.2 | MIT |
+| `balanced-match` | 4.0.4 | MIT |
 | `baseline-browser-mapping` | 2.11.39 | Apache-2.0 |
 | `brace-expansion` | 1.1.22 | MIT |
+| `brace-expansion` | 5.0.13 | MIT |
 | `braces` | 3.0.3 | MIT |
 | `browserslist` | 4.29.6 | MIT |
 | `call-bind` | 1.0.9 | MIT |
@@ -214,12 +225,13 @@ This inventory covers the npm and Python lockfiles, including development, optio
 | `color-name` | 1.1.4 | MIT |
 | `concat-map` | 0.0.1 | MIT |
 | `convert-source-map` | 2.0.0 | MIT |
-| `cross-spawn` | 7.0.6 | MIT |
+| `cross-spawn` | 7.1.2 | MIT |
 | `csstype` | 3.2.4 | MIT |
 | `damerau-levenshtein` | 1.0.8 | BSD-2-Clause |
 | `data-view-buffer` | 1.0.2 | MIT |
 | `data-view-byte-length` | 1.0.2 | MIT |
 | `data-view-byte-offset` | 1.0.1 | MIT |
+| `debug` | 3.2.7 | MIT |
 | `debug` | 4.4.3 | MIT |
 | `deep-is` | 0.1.4 | MIT |
 | `define-data-property` | 1.1.4 | MIT |
@@ -243,20 +255,18 @@ This inventory covers the npm and Python lockfiles, including development, optio
 | `escalade` | 3.2.0 | MIT |
 | `escape-string-regexp` | 4.0.0 | MIT |
 | `eslint` | 9.39.5 | MIT |
-| `eslint-config-next` | 16.4.6 | MIT |
-| `globals` | 16.4.0 | MIT |
+| `eslint-config-next` | 16.5.2 | MIT |
 | `eslint-import-resolver-node` | 0.3.10 | MIT |
-| `debug` | 3.2.7 | MIT |
 | `eslint-import-resolver-typescript` | 3.10.1 | ISC |
 | `eslint-module-utils` | 2.14.0 | MIT |
-| `debug` | 3.2.7 | MIT |
 | `eslint-plugin-import` | 2.32.0 | MIT |
-| `debug` | 3.2.7 | MIT |
 | `eslint-plugin-jsx-a11y` | 6.10.2 | MIT |
 | `eslint-plugin-react` | 7.37.5 | MIT |
 | `eslint-plugin-react-hooks` | 7.1.1 | MIT |
 | `eslint-scope` | 8.4.0 | BSD-2-Clause |
+| `eslint-visitor-keys` | 3.4.3 | Apache-2.0 |
 | `eslint-visitor-keys` | 4.2.1 | Apache-2.0 |
+| `eslint-visitor-keys` | 5.0.1 | Apache-2.0 |
 | `espree` | 10.4.0 | BSD-2-Clause |
 | `esquery` | 1.7.0 | BSD-3-Clause |
 | `esrecurse` | 4.3.0 | BSD-2-Clause |
@@ -267,10 +277,11 @@ This inventory covers the npm and Python lockfiles, including development, optio
 | `fancy-canvas` | 2.1.0 | MIT |
 | `fast-deep-equal` | 3.1.3 | MIT |
 | `fast-glob` | 3.3.1 | MIT |
-| `glob-parent` | 5.1.2 | ISC |
 | `fast-json-stable-stringify` | 2.1.0 | MIT |
 | `fast-levenshtein` | 2.0.6 | MIT |
-| `fastq` | 1.20.3 | ISC |
+| `fastq` | 1.20.5 | ISC |
+| `fdir` | 6.5.0 | MIT |
+| `fflate` | 0.8.4 | MIT |
 | `file-entry-cache` | 8.0.0 | MIT |
 | `fill-range` | 7.1.1 | MIT |
 | `find-up` | 5.0.0 | MIT |
@@ -287,8 +298,10 @@ This inventory covers the npm and Python lockfiles, including development, optio
 | `get-proto` | 1.0.1 | MIT |
 | `get-symbol-description` | 1.1.0 | MIT |
 | `get-tsconfig` | 4.14.3 | MIT |
+| `glob-parent` | 5.1.2 | ISC |
 | `glob-parent` | 6.0.2 | ISC |
 | `globals` | 14.0.0 | MIT |
+| `globals` | 16.4.0 | MIT |
 | `globalthis` | 1.0.4 | MIT |
 | `gopd` | 1.2.0 | MIT |
 | `graceful-fs` | 4.2.12 | BlueOak-1.0.0 |
@@ -302,6 +315,7 @@ This inventory covers the npm and Python lockfiles, including development, optio
 | `hermes-estree` | 0.25.1 | MIT |
 | `hermes-parser` | 0.25.1 | MIT |
 | `ignore` | 5.3.2 | MIT |
+| `ignore` | 7.0.16 | MIT |
 | `import-fresh` | 3.3.1 | MIT |
 | `imurmurhash` | 0.1.4 | MIT |
 | `internal-slot` | 1.1.0 | MIT |
@@ -310,7 +324,6 @@ This inventory covers the npm and Python lockfiles, including development, optio
 | `is-bigint` | 1.1.0 | MIT |
 | `is-boolean-object` | 1.2.2 | MIT |
 | `is-bun-module` | 2.0.0 | MIT |
-| `semver` | 7.8.6 | ISC |
 | `is-callable` | 1.2.7 | MIT |
 | `is-core-module` | 2.18.0 | MIT |
 | `is-data-view` | 1.0.2 | MIT |
@@ -343,6 +356,7 @@ This inventory covers the npm and Python lockfiles, including development, optio
 | `json-buffer` | 3.0.1 | MIT |
 | `json-schema-traverse` | 0.4.1 | MIT |
 | `json-stable-stringify-without-jsonify` | 1.0.1 | MIT |
+| `json5` | 1.0.2 | MIT |
 | `json5` | 2.2.3 | MIT |
 | `jsx-ast-utils` | 3.3.5 | MIT |
 | `keyv` | 4.5.4 | MIT |
@@ -350,33 +364,48 @@ This inventory covers the npm and Python lockfiles, including development, optio
 | `language-tags` | 1.0.9 | MIT |
 | `levn` | 0.4.1 | MIT |
 | `lightningcss` | 1.32.0 | MPL-2.0 |
+| `lightningcss` | 1.33.0 | MPL-2.0 |
 | `lightningcss-android-arm64` | 1.32.0 | MPL-2.0 |
+| `lightningcss-android-arm64` | 1.33.0 | MPL-2.0 |
 | `lightningcss-darwin-arm64` | 1.32.0 | MPL-2.0 |
+| `lightningcss-darwin-arm64` | 1.33.0 | MPL-2.0 |
 | `lightningcss-darwin-x64` | 1.32.0 | MPL-2.0 |
+| `lightningcss-darwin-x64` | 1.33.0 | MPL-2.0 |
 | `lightningcss-freebsd-x64` | 1.32.0 | MPL-2.0 |
+| `lightningcss-freebsd-x64` | 1.33.0 | MPL-2.0 |
 | `lightningcss-linux-arm-gnueabihf` | 1.32.0 | MPL-2.0 |
+| `lightningcss-linux-arm-gnueabihf` | 1.33.0 | MPL-2.0 |
 | `lightningcss-linux-arm64-gnu` | 1.32.0 | MPL-2.0 |
+| `lightningcss-linux-arm64-gnu` | 1.33.0 | MPL-2.0 |
 | `lightningcss-linux-arm64-musl` | 1.32.0 | MPL-2.0 |
+| `lightningcss-linux-arm64-musl` | 1.33.0 | MPL-2.0 |
 | `lightningcss-linux-x64-gnu` | 1.32.0 | MPL-2.0 |
+| `lightningcss-linux-x64-gnu` | 1.33.0 | MPL-2.0 |
 | `lightningcss-linux-x64-musl` | 1.32.0 | MPL-2.0 |
+| `lightningcss-linux-x64-musl` | 1.33.0 | MPL-2.0 |
 | `lightningcss-win32-arm64-msvc` | 1.32.0 | MPL-2.0 |
+| `lightningcss-win32-arm64-msvc` | 1.33.0 | MPL-2.0 |
 | `lightningcss-win32-x64-msvc` | 1.32.0 | MPL-2.0 |
+| `lightningcss-win32-x64-msvc` | 1.33.0 | MPL-2.0 |
 | `lightweight-charts` | 5.2.1 | Apache-2.0 |
 | `locate-path` | 6.0.0 | MIT |
 | `lodash.merge` | 4.6.2 | MIT |
 | `loose-envify` | 1.4.0 | MIT |
 | `lru-cache` | 5.1.1 | ISC |
 | `magic-string` | 0.30.21 | MIT |
+| `magic-string` | 1.4.5 | MIT |
 | `math-intrinsics` | 1.1.0 | MIT |
 | `merge2` | 1.4.1 | MIT |
+| `meshoptimizer` | 1.1.1 | MIT |
 | `micromatch` | 4.0.8 | MIT |
+| `minimatch` | 11.0.10 | BlueOak-1.0.0 |
 | `minimatch` | 3.1.5 | ISC |
 | `minimist` | 1.2.8 | MIT |
 | `ms` | 2.1.3 | MIT |
 | `nanoid` | 3.3.20 | MIT |
 | `napi-postinstall` | 0.3.8 | MIT |
 | `natural-compare` | 1.4.0 | MIT |
-| `next` | 16.4.6 | MIT |
+| `next` | 16.5.2 | MIT |
 | `node-exports-info` | 1.6.2 | MIT |
 | `node-releases` | 2.0.65 | MIT |
 | `object-assign` | 4.1.1 | MIT |
@@ -398,16 +427,17 @@ This inventory covers the npm and Python lockfiles, including development, optio
 | `path-parse` | 1.0.7 | MIT |
 | `picocolors` | 1.1.1 | ISC |
 | `picomatch` | 2.3.2 | MIT |
+| `picomatch` | 4.0.7 | MIT |
 | `playwright-core` | 1.65.1 | Apache-2.0 |
 | `possible-typed-array-names` | 1.1.0 | MIT |
 | `postcss` | 8.5.23 | MIT |
+| `postcss` | 8.5.33 | MIT |
 | `prelude-ls` | 1.2.1 | MIT |
 | `prop-types` | 15.8.1 | MIT |
 | `punycode` | 2.3.1 | MIT |
 | `queue-microtask` | 1.2.3 | MIT |
 | `react` | 19.2.9 | MIT |
 | `react-dom` | 19.2.9 | MIT |
-| `scheduler` | 0.27.0 | MIT |
 | `react-is` | 16.13.1 | MIT |
 | `reflect.getprototypeof` | 1.0.10 | MIT |
 | `regexp.prototype.flags` | 1.5.4 | MIT |
@@ -420,12 +450,13 @@ This inventory covers the npm and Python lockfiles, including development, optio
 | `safe-array-concat` | 1.1.4 | MIT |
 | `safe-push-apply` | 1.0.0 | MIT |
 | `safe-regex-test` | 1.1.0 | MIT |
+| `scheduler` | 0.27.0 | MIT |
 | `semver` | 6.3.2 | ISC |
+| `semver` | 7.8.6 | ISC |
 | `set-function-length` | 1.2.2 | MIT |
 | `set-function-name` | 2.0.2 | MIT |
 | `set-proto` | 1.0.0 | MIT |
-| `sharp` | 0.35.5 | Apache-2.0 |
-| `semver` | 7.8.6 | ISC |
+| `sharp` | 0.35.6 | Apache-2.0 |
 | `shebang-command` | 2.0.0 | MIT |
 | `shebang-regex` | 3.0.0 | MIT |
 | `side-channel` | 1.1.1 | MIT |
@@ -450,16 +481,13 @@ This inventory covers the npm and Python lockfiles, including development, optio
 | `tailwindcss` | 4.3.3 | MIT |
 | `tapable` | 2.3.4 | MIT |
 | `technicalindicators` | 3.1.0 | MIT |
-| `@types/node` | 6.14.13 | MIT |
+| `three` | 0.187.0 | MIT |
 | `tinybench` | 6.2.4 | MIT |
 | `tinyexec` | 1.3.1 | MIT |
 | `tinyglobby` | 0.2.17 | MIT |
-| `fdir` | 6.5.0 | MIT |
-| `picomatch` | 4.0.7 | MIT |
 | `to-regex-range` | 5.0.1 | MIT |
 | `ts-api-utils` | 2.5.0 | MIT |
 | `tsconfig-paths` | 3.15.0 | MIT |
-| `json5` | 1.0.2 | MIT |
 | `tslib` | 2.9.1 | 0BSD |
 | `type-check` | 0.4.0 | MIT |
 | `typed-array-buffer` | 1.0.3 | MIT |
@@ -474,23 +502,7 @@ This inventory covers the npm and Python lockfiles, including development, optio
 | `update-browserslist-db` | 1.4.0 | MIT |
 | `uri-js` | 4.4.1 | BSD-2-Clause |
 | `vite` | 8.3.8 | MIT |
-| `lightningcss` | 1.33.0 | MPL-2.0 |
-| `lightningcss-android-arm64` | 1.33.0 | MPL-2.0 |
-| `lightningcss-darwin-arm64` | 1.33.0 | MPL-2.0 |
-| `lightningcss-darwin-x64` | 1.33.0 | MPL-2.0 |
-| `lightningcss-freebsd-x64` | 1.33.0 | MPL-2.0 |
-| `lightningcss-linux-arm-gnueabihf` | 1.33.0 | MPL-2.0 |
-| `lightningcss-linux-arm64-gnu` | 1.33.0 | MPL-2.0 |
-| `lightningcss-linux-arm64-musl` | 1.33.0 | MPL-2.0 |
-| `lightningcss-linux-x64-gnu` | 1.33.0 | MPL-2.0 |
-| `lightningcss-linux-x64-musl` | 1.33.0 | MPL-2.0 |
-| `lightningcss-win32-arm64-msvc` | 1.33.0 | MPL-2.0 |
-| `lightningcss-win32-x64-msvc` | 1.33.0 | MPL-2.0 |
-| `picomatch` | 4.0.7 | MIT |
-| `postcss` | 8.5.33 | MIT |
 | `vitest` | 5.1.1 | MIT |
-| `magic-string` | 1.4.5 | MIT |
-| `picomatch` | 4.0.7 | MIT |
 | `which` | 2.0.2 | ISC |
 | `which-boxed-primitive` | 1.1.1 | MIT |
 | `which-builtin-type` | 1.2.1 | MIT |
@@ -515,6 +527,7 @@ This inventory covers the npm and Python lockfiles, including development, optio
 | `annotated-doc` | 0.0.7 | MIT |
 | `annotated-types` | 0.8.0 | MIT |
 | `anyio` | 4.16.0 | MIT |
+| `arch` | 8.0.0 | NCSA |
 | `attrs` | 26.1.0 | MIT |
 | `beautifulsoup4` | 4.15.0 | MIT License |
 | `ccxt` | 4.5.64 | MIT |
@@ -522,14 +535,17 @@ This inventory covers the npm and Python lockfiles, including development, optio
 | `cffi` | 2.1.1 | MIT-0 |
 | `charset-normalizer` | 3.4.7 | MIT |
 | `click` | 8.5.1 | BSD-3-Clause |
+| `cloudpickle` | 3.1.3 | BSD-3-Clause |
 | `coincurve` | 21.0.0 | MIT OR Apache-2.0 |
 | `colorama` | 0.4.6 | BSD License |
 | `cryptography` | 50.0.2 | Apache-2.0 OR BSD-3-Clause |
 | `curl-cffi` | 0.17.0 | MIT |
 | `duckdb` | 2.0.1 | MIT License |
 | `fastapi` | 0.165.0 | MIT |
+| `formulaic` | 1.2.2 | MIT |
 | `frozenlist` | 1.8.0 | Apache-2.0 |
 | `h11` | 0.16.0 | MIT License |
+| `hmmlearn` | 0.3.3 | BSD |
 | `http-ece` | 1.2.1 | MIT License |
 | `httpcore2` | 2.16.2 | BSD-3-Clause |
 | `httptools` | 0.9.0 | MIT |
@@ -538,15 +554,18 @@ This inventory covers the npm and Python lockfiles, including development, optio
 | `idna` | 3.18 | BSD-3-Clause |
 | `iniconfig` | 2.3.1 | MIT |
 | `insightaxis-api` | 0.1.0 | MIT |
+| `interface-meta` | 2.0.1 | MIT |
+| `joblib` | 1.6.0 | BSD-3-Clause |
 | `llvmlite` | 0.50.0 | BSD-2-Clause AND Apache-2.0 WITH LLVM-exception |
 | `lxml` | 6.1.3 | BSD-3-Clause |
 | `multidict` | 6.9.1 | Apache License 2.0 |
+| `narwhals` | 2.31.0 | MIT |
 | `numba` | 0.68.1 | BSD License |
 | `numpy` | 2.5.5 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 |
 | `opentelemetry-api` | 1.45.2 | Apache-2.0 |
-| `orjson` | 3.13.0 | MPL-2.0 AND (Apache-2.0 OR MIT) |
 | `packaging` | 26.3 | Apache-2.0 OR BSD-2-Clause |
 | `pandas` | 3.1.1 | BSD-3-Clause |
+| `patsy` | 1.0.3 | BSD-2-Clause |
 | `peewee` | 4.5.3 | MIT (wheel LICENSE) |
 | `platformdirs` | 4.14.8 | MIT |
 | `pluggy` | 1.7.0 | MIT License |
@@ -569,10 +588,14 @@ This inventory covers the npm and Python lockfiles, including development, optio
 | `pyyaml` | 6.0.4 | MIT License |
 | `requests` | 2.34.2 | Apache Software License |
 | `ruff` | 0.17.6 | MIT |
+| `scikit-learn` | 1.10.0 | BSD-3-Clause |
+| `scipy` | 1.18.1 | BSD |
 | `setuptools` | 84.2.1 | MIT |
 | `soupsieve` | 4.1.3 | MIT |
 | `starlette` | 1.10.0 | BSD-3-Clause |
+| `statsmodels` | 0.15.0 | BSD-3-Clause |
 | `ta-lib` | 0.8.3.post1 | BSD-2-Clause (Python wrapper), BSD-3-Clause (bundled TA-Lib C) |
+| `threadpoolctl` | 3.8.0 | BSD-3-Clause |
 | `truststore` | 0.10.5 | MIT |
 | `typing-extensions` | 4.16.0 | PSF-2.0 |
 | `typing-inspection` | 0.4.5 | MIT |
@@ -582,6 +605,7 @@ This inventory covers the npm and Python lockfiles, including development, optio
 | `uvloop` | 0.22.1 | Apache Software License, MIT License |
 | `watchfiles` | 1.3.0 | MIT License |
 | `websockets` | 17.4 | BSD-3-Clause |
+| `wrapt` | 2.5.2 | BSD-2-Clause |
 | `yarl` | 1.25.1 | Apache-2.0 |
 | `yfinance` | 1.8.0 | Apache Software License |
 
