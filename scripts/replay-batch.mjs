@@ -22,15 +22,13 @@ for (const r of RUNS) {
   const { label, ...req } = r;
   const t0 = Date.now();
   const res = await fetch(`${BASE}/api/replay`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...req, ...COMMON }) });
-  const response = await res.json();
-  const wall = Date.now() - t0;
   if (!res.ok) {
-    const error = `HTTP ${res.status}`;
-    console.log(`\n### ${label}\nFAILED ${error}`);
-    results.push({ label, error });
+    console.log(`\n### ${label}\nFAILED HTTP ${res.status}`);
+    results.push({ label, error: res.status >= 500 ? "Server error" : "Request rejected" });
     continue;
   }
-  const j = replay.parse(response);
+  const j = replay.parse(await res.json());
+  const wall = Date.now() - t0;
   const s = j.summary;
   results.push({ label, req, wall_ms: wall, decide_ms: j.decide_ms, higher: j.higher, summary: s, id: j.id });
   console.log(`\n### ${label}`);
