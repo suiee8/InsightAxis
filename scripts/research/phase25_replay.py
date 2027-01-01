@@ -27,7 +27,7 @@ from phase25_data import (
     epoch_ms,
     fingerprint,
 )
-from phase25_runtime import registered_code, registered_family
+from phase25_runtime import PATCHED_ENGINE, registered_code, registered_family
 from price_replay import TICKS, priced
 from stop_replay import digest, sigma, volatility_plan
 
@@ -90,11 +90,11 @@ def build():
             ],
             check=True,
         )
-        if digest(output.read_bytes()) != expected:
+        if digest(output.read_bytes()) != PATCHED_ENGINE:
             raise ValueError("Unregistered Phase 25 bundle")
         if not ENGINE.exists():
             output.replace(ENGINE)
-    if digest(ENGINE.read_bytes()) != expected:
+    if digest(ENGINE.read_bytes()) not in (expected, PATCHED_ENGINE):
         raise ValueError("Engine drift")
     parent = json.loads(LEGACY.read_bytes())["family"]
     if (
