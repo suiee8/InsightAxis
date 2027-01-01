@@ -30,8 +30,8 @@ export function MarketDashboard() {
           <GlareHover className="axis-glare" width="100%" height="100%" glareOpacity={0.12} transitionDuration={800}><article className="project-summary panel">
             <h3>Performance review</h3>
             <EdgeStatusLabel />
-            <p>Review archived replay results, execution costs, and the criteria used to judge performance.</p>
-            <IntentLink href="/evidence">Review evidence</IntentLink>
+            <p>None of the 16 final tests passed. Review sample sizes, costs and uncertainty.</p>
+            <IntentLink href="/evidence#phase6">Review evidence</IntentLink>
           </article></GlareHover>
           <GlareHover className="axis-glare" width="100%" height="100%" glareOpacity={0.12} transitionDuration={800}>
             <article className="project-summary panel">

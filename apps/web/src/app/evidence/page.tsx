@@ -1,3 +1,4 @@
+import { Phase6Evidence } from "@/components/Phase6Evidence";
 import GradientText from "@/components/react-bits/GradientText";
 import { PageTitle } from "@/components/PageTitle";
 import { pageMetadata } from "@/lib/site-metadata";
@@ -34,8 +35,9 @@ export default function EvidencePage() {
           <a className="button mini-btn" href="#read-evidence">Glossary</a>
         </nav>
       </header>
+      <Phase6Evidence />
       <section className="evidence-panel" aria-labelledby="setup-evidence">
-        <h2 id="setup-evidence"><GradientText followPointer>Wave and price action</GradientText> · Not validated</h2>
+        <h2 id="setup-evidence"><GradientText followPointer>Earlier Stage C replay</GradientText> · Not validated</h2>
         <p>None of the 12 historical tests passed all five conditions. No forward test started for these setups.
           Gold and silver had less than two years of data and were excluded from decisions.</p>
         <p>Four-hour Wave 3 averaged +9.77 bp across 318 BTC and ETH events. Its 95% interval ranged from −13.67 to +33.61 bp.

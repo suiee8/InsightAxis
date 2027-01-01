@@ -124,7 +124,7 @@ export function ScenarioReplay({symbol}:{symbol:string}) {
     <div className={styles.line}><h2><GradientText followPointer>Wave &amp; setup history</GradientText></h2>
       <div className={styles.actions}>{[240,1440].map(w=><button key={w} aria-pressed={w===width} onClick={()=>setWidth(w)}>{w===240?"4h · 1 day max":"Daily · 5 days max"}</button>)}</div>
     </div>
-    <p>Binance {market} perpetual · Historical replay only · {base.startsWith("X")?"Under two years of history. Descriptive only.":"BTC and ETH pooled for testing. No setup passed all five checks."}</p>
+    <p>Binance {market} perpetual · Historical replay only · Wave counts and pivots are descriptive, not a tested signal. {base.startsWith("X")?"Under two years of history. Descriptive only.":"BTC and ETH pooled for testing. No setup passed all five checks."}</p>
     <Archive key={market+width} market={market} width={width}/>
   </section>;
 }

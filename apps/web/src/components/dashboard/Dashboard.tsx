@@ -79,7 +79,7 @@ function MarketOverview({ current, live, venues, onSelect }: {
         <div>
           <button className="switch-market button" aria-haspopup="dialog" onClick={() => { setChoosing(true); sheet.current?.showModal(); }}>Watchlist</button>
           <PageTitle primary={current.name} accent={current.symbol.split(":")[0]} />
-          <p>{marketTypeLabel(current)} · <a href="#setup-history">Setup history</a></p>
+          <p>{marketTypeLabel(current)} · <a href="#setup-history">Setup history</a> · <Link href="/evidence#phase6">{!quote?.current || !live || last == null ? "Quote missing or stale · No verdict" : "No call · View evidence"}</Link></p>
         </div>
         {last == null && <small role="status">{provenance}</small>}
         {last != null && <div className="trading-quote">
