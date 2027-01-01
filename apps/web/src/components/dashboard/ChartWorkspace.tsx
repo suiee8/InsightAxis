@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { TimeZoneSelect } from "@/components/TimeZoneSelect";
-import { IntentLink } from "@/components/IntentLink";
 import { PUBLIC_LIVE, PUBLIC_MODE } from "@/lib/config";
 import { useDashboard } from "@/lib/dashboard-store";
 import { streamKey } from "@/lib/market/types";
@@ -23,7 +22,6 @@ export function ChartWorkspace() {
           {PUBLIC_MODE === "demo" && !PUBLIC_LIVE ? "Snapshot chart" : "Chart"}
         </button>
         <button type="button" aria-pressed={replay} onClick={() => setReplay(true)}>Bar replay</button>
-        <IntentLink className="button mini-btn" href="/trading/grid">Four charts</IntentLink>
         <TimeZoneSelect />
         {!replay && <StreamBadge streamKey={streamKey(stream)} venue={selected.venue} />}
       </div>

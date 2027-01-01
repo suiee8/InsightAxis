@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import GradientText from "../react-bits/GradientText";
 import styles from "./ScenarioReplay.module.css";
 
 type Bar = [time:number, open:number, high:number, low:number, close:number, segment:number, legTime:number|null, legPrice:number|null, atr:number|null, oi:boolean];
@@ -120,7 +121,7 @@ export function ScenarioReplay({symbol}:{symbol:string}) {
   if(!["BTC","ETH","XAU","XAG"].includes(base))return <p>No setup history for this market. Replay is available for BTC, ETH, gold and silver.</p>;
   const market=base+"USDT";
   return <section className={"panel "+styles.replay}>
-    <div className={styles.line}><h2>Wave &amp; setup history</h2>
+    <div className={styles.line}><h2><GradientText followPointer>Wave &amp; setup history</GradientText></h2>
       <div className={styles.actions}>{[240,1440].map(w=><button key={w} aria-pressed={w===width} onClick={()=>setWidth(w)}>{w===240?"4h · 1 day max":"Daily · 5 days max"}</button>)}</div>
     </div>
     <p>Binance {market} perpetual · Historical replay only · {base.startsWith("X")?"Under two years of history. Descriptive only.":"BTC and ETH pooled for testing. No setup passed all five checks."}</p>

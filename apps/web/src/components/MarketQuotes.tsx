@@ -1,5 +1,6 @@
 "use client";
 
+import SpotlightCard from "./react-bits/SpotlightCard";
 import { useMemo } from "react";
 import { AnimatedPrice } from "@/components/AnimatedPrice";
 import { IntentLink } from "@/components/IntentLink";
@@ -30,7 +31,9 @@ export function MarketQuotes({ marketId, headingLevel = 2 }: { marketId?: string
           const quote = quoteFor(market);
           const change = quote?.change;
           return (
-            <article className="panel market-card" key={key}>
+            <SpotlightCard role="article" className="panel market-card" key={key}
+              spotlightColor="var(--workspace-accent)" intensity={0.12} borderGlow={0.45}
+              spotlightSize={310} proximity={24} smoothing={0.24} flare={false}>
               <div className="market-card-header">
                 <div>
                   <Heading>{marketId ? "Latest quote" : <IntentLink href={`/atlas/${market.id}`}>{market.name}</IntentLink>}</Heading>
@@ -50,7 +53,7 @@ export function MarketQuotes({ marketId, headingLevel = 2 }: { marketId?: string
                 {quote && <span>{quoteLabel(quote)}</span>}
               </div>
               <IntentLink className="market-chart-link" href={tradingPath(market)}>Open chart<span className="sr-only"> for {market.name}</span></IntentLink>
-            </article>
+            </SpotlightCard>
           );
         })}
       </div>
