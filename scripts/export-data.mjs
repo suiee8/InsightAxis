@@ -1,7 +1,7 @@
 // Validate exchange and replay responses before creating local JSON artifacts.
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
-import { rename, unlink, writeFile } from "node:fs/promises";
+import { open, rename, unlink } from "node:fs/promises";
 
 const text = z.string().max(256);
 const count = z.int().nonnegative();
@@ -53,8 +53,16 @@ export async function saveJson(file, data, pretty = false) {
   const bytes = JSON.stringify(data, null, pretty ? 2 : 0);
   if (Buffer.byteLength(bytes) > 8_000_000) throw Error("Export exceeds 8 MB");
   const tmp = file + "." + randomUUID() + ".tmp";
-  await writeFile(tmp, bytes, { flag: "wx", mode: 0o600 });
+  // Only write to the exclusively created descriptor. Atomically publish after
+  // flushing, without opening or following a pre-existing destination.
+  const handle = await open(tmp, "wx", 0o600);
   try {
+    try {
+      await handle.writeFile(bytes, "utf8");
+      await handle.sync();
+    } finally {
+      await handle.close();
+    }
     await rename(tmp, file);
   } catch (error) {
     await unlink(tmp);

@@ -10,7 +10,9 @@ async function capture(name, params) {
   const key = "/api/v1/" + name + "?" + q;
   const response = await fetch("http://127.0.0.1:8001" + key, {signal: AbortSignal.timeout(35000)});
   if (!response.ok) throw Error(key + " " + response.status);
-  const data = schemas[name].parse(await response.json());
+  const checked = schemas[name].safeParse(await response.json());
+  if (!checked.success) throw Error("Unexpected response for " + key);
+  const data = checked.data;
   if (name !== "quotes" && (data.venue !== params.venue || data.symbol !== params.symbol)) {
     throw Error("Mismatched snapshot market");
   }

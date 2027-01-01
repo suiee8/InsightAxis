@@ -27,7 +27,9 @@ for (const r of RUNS) {
     results.push({ label, error: res.status >= 500 ? "Server error" : "Request rejected" });
     continue;
   }
-  const j = replay.parse(await res.json());
+  const checked = replay.safeParse(await res.json());
+  if (!checked.success) throw Error("Unexpected replay response for " + label);
+  const j = checked.data;
   const wall = Date.now() - t0;
   const s = j.summary;
   results.push({ label, req, wall_ms: wall, decide_ms: j.decide_ms, higher: j.higher, summary: s, id: j.id });
