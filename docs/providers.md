@@ -6,16 +6,16 @@ The [market registry](../apps/api/src/insightaxis_api/market_registry.json) defi
 | --- | --- | --- | --- |
 | Bitcoin | `BTC/USDT` spot | Spot mini ticker | Direct trades and candles |
 | Ethereum | `ETH/USDT` spot | Spot mini ticker | Direct trades and candles |
-| Gold | `XAU/USDT:USDT` perpetual | USD-M mini ticker | API exchange relay |
-| Silver | `XAG/USDT:USDT` perpetual | USD-M mini ticker | API exchange relay |
+| Gold | `XAU/USDT:USDT` perpetual | USD-M mini ticker | Direct trades and candles |
+| Silver | `XAG/USDT:USDT` perpetual | USD-M mini ticker | Direct trades and candles |
 
 Gold and silver prices refer to USDT perpetual contracts and can diverge from spot metal prices. Funding has its own costs. The verified pre-holdout archive predates the metals contracts, and the default forward-paper scopes cover BTC and ETH spot. [Evidence scope](EVIDENCE.md)
 
 ## Quote and chart behavior
 
-The browser's market worker subscribes to public mini tickers for the Dashboard, Markets, instrument details, and Trading watchlist. The page can use refreshed REST quotes while the stream connects or reconnects. When quotes are unavailable, a timestamped stored close is shown if the API has one. The selected Trading market can also use its chart price when the chart feed is newer than a stored close.
+The browser's market worker subscribes to public mini tickers for the Dashboard, Markets, instrument details and Trading watchlist. Each page can use refreshed REST quotes while the stream connects or reconnects. When quotes are unavailable, a timestamped stored close is shown if the API has one. During streaming the headline and selected watchlist price follow the chart's most recent trade. The 24-hour change uses the current quote's opening reference.
 
-Chart history comes from the API. Spot charts use Binance trades and candle streams. Local metals charts use the backend relay, which assembles trades and reconciles closed bars against REST. In private-host mode, relay-only charts use paged REST refreshes through the web gateway. Demo mode serves its approved snapshot. [Deployment modes](DEPLOYMENT.md)
+Chart history comes from the API. The worker uses separate connections for Binance spot and USD-M perpetuals. It reconciles aggregate trades against candle updates using the last included trade ID. The public site, local workspace and private host use this path. A socket opening or a successful history request alone cannot mark a chart as streaming. On a silent or interrupted stream the worker checks for missed bars and refreshes candles every five seconds. An unsuccessful refresh leaves the chart visible with a stale status. Offline demo mode uses only the approved snapshot. [Deployment modes](DEPLOYMENT.md)
 
 The default public WebSocket endpoints can be overridden with `NEXT_PUBLIC_BINANCE_WS_URL` and `NEXT_PUBLIC_BINANCE_PERP_WS_URL`. The USD-M endpoint uses the routed market path. Feed availability depends on the operator's region and network. [Binance WebSocket documentation](https://developers.binance.com/en/docs/products/derivatives-trading-usds-futures/websocket-market-streams/Connect)
 

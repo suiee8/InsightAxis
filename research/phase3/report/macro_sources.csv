@@ -1,0 +1,186 @@
+series,date,url,status,sha256,known
+usd,2025-12-01,https://www.federalreserve.gov/releases/h10/20251201/,eligible,6b41386455f5060f9989f8e3edf3f4bf43fe89919a9ef9ca9ee4042a301a2521,29412300
+usd,2025-12-02,https://www.federalreserve.gov/releases/h10/20251202/,404,,0
+usd,2025-12-08,https://www.federalreserve.gov/releases/h10/20251208/,eligible,97ae60043d084792ae6e6d7b1ac1465733b72e2fa9c7e55e6a003ae5402b2d49,29422380
+usd,2025-12-09,https://www.federalreserve.gov/releases/h10/20251209/,404,,0
+usd,2025-12-15,https://www.federalreserve.gov/releases/h10/20251215/,eligible,85b05c01463f951d19f52a24e078465396567f3eaf5622ae44c8c9ea998e46d6,29432460
+usd,2025-12-16,https://www.federalreserve.gov/releases/h10/20251216/,404,,0
+usd,2025-12-22,https://www.federalreserve.gov/releases/h10/20251222/,eligible,940d4c8721eef86bde8641bb6a6ca9bb213a95ff3f2ac7f5959bedab3a349aae,29442540
+usd,2025-12-23,https://www.federalreserve.gov/releases/h10/20251223/,404,,0
+usd,2025-12-29,https://www.federalreserve.gov/releases/h10/20251229/,eligible,58640f5d26968676cafdcbb68192f7de6b56ba94c2c034d34f95c567ec867560,29452620
+usd,2025-12-30,https://www.federalreserve.gov/releases/h10/20251230/,404,,0
+usd,2026-01-05,https://www.federalreserve.gov/releases/h10/20260105/,eligible,d732594215a86107313d0bed7c34dc83069de76bab76cb57291e8436bbfdff6e,29462700
+usd,2026-01-06,https://www.federalreserve.gov/releases/h10/20260106/,404,,0
+usd,2026-01-12,https://www.federalreserve.gov/releases/h10/20260112/,eligible,6d334af69a8f1be8181d813996dc296dcbec7700b44d37965cddf0f52b25ef3f,29472780
+usd,2026-01-13,https://www.federalreserve.gov/releases/h10/20260113/,404,,0
+usd,2026-01-19,https://www.federalreserve.gov/releases/h10/20260119/,404,,0
+usd,2026-01-20,https://www.federalreserve.gov/releases/h10/20260120/,eligible,a0623d699fac34c067df508fc1f7e3f8b4045e82aeb299a88801635715665594,29484300
+usd,2026-01-26,https://www.federalreserve.gov/releases/h10/20260126/,eligible,e96afb5febfe371a75fb48fbfe41ddf03c983c74ebba4f8a645e85e2f7297558,29492940
+usd,2026-01-27,https://www.federalreserve.gov/releases/h10/20260127/,404,,0
+usd,2026-02-02,https://www.federalreserve.gov/releases/h10/20260202/,eligible,7eac75ab6e7b93e7a662f3a39e73b533d90d82384d0d3f5bf7fe127fa4a529fc,29503020
+usd,2026-02-03,https://www.federalreserve.gov/releases/h10/20260203/,404,,0
+usd,2026-02-09,https://www.federalreserve.gov/releases/h10/20260209/,eligible,9178617c3a6874e9c54820c2358562a308d119026559910dad2be969fa5d9c3d,29513100
+usd,2026-02-10,https://www.federalreserve.gov/releases/h10/20260210/,404,,0
+usd,2026-02-16,https://www.federalreserve.gov/releases/h10/20260216/,404,,0
+usd,2026-02-17,https://www.federalreserve.gov/releases/h10/20260217/,eligible,852c4734347e0542596d358552d0ade362f8471f423fca28f47d32d276063e05,29524620
+usd,2026-02-23,https://www.federalreserve.gov/releases/h10/20260223/,eligible,1871afd9b52a20c9c753608ccf6a2e0cb22dc8a6687633d515f69def962328ea,29533260
+usd,2026-02-24,https://www.federalreserve.gov/releases/h10/20260224/,404,,0
+usd,2026-03-02,https://www.federalreserve.gov/releases/h10/20260302/,eligible,e0046d68d9037fcc3c05bf31f25358ab02164de7759575fc958a8b35f004cd9a,29543340
+usd,2026-03-03,https://www.federalreserve.gov/releases/h10/20260303/,404,,0
+usd,2026-03-09,https://www.federalreserve.gov/releases/h10/20260309/,eligible,98125745655949be062bbac6f85e0598d85af420cc180ede1b6d0448fd07100d,29553360
+usd,2026-03-10,https://www.federalreserve.gov/releases/h10/20260310/,404,,0
+usd,2026-03-16,https://www.federalreserve.gov/releases/h10/20260316/,eligible,6bfbd5615cd4c46878bc7573b712e8646ebb87fd6e13ce93cf95d81f38277b3b,29563440
+usd,2026-03-17,https://www.federalreserve.gov/releases/h10/20260317/,404,,0
+usd,2026-03-23,https://www.federalreserve.gov/releases/h10/20260323/,eligible,395b154754aaf5edb250910bd1f9d9b434b83116b1b4843a1e23b6ed6ff94c7b,29573520
+usd,2026-03-24,https://www.federalreserve.gov/releases/h10/20260324/,404,,0
+usd,2026-03-30,https://www.federalreserve.gov/releases/h10/20260330/,eligible,fbd818d543c657f2e50c14ba446cb033b18821e4e15f5dfd90b5fcf7011ff03a,29583600
+usd,2026-03-31,https://www.federalreserve.gov/releases/h10/20260331/,404,,0
+usd,2026-04-06,https://www.federalreserve.gov/releases/h10/20260406/,eligible,8366a5f45818212de263aed9841fc6e865be32b409187573b46d31a352d42800,29593680
+usd,2026-04-07,https://www.federalreserve.gov/releases/h10/20260407/,404,,0
+usd,2026-04-13,https://www.federalreserve.gov/releases/h10/20260413/,eligible,8c853c63a8a4edc71a90bc4c4081ecd6055c29996abbc9364fcd408401cf2d19,29603760
+usd,2026-04-14,https://www.federalreserve.gov/releases/h10/20260414/,404,,0
+usd,2026-04-20,https://www.federalreserve.gov/releases/h10/20260420/,eligible,db82132cf1c05426b727bf76a62e7a05c1e3d6766b5698cdb669981db099c4c5,29613840
+usd,2026-04-21,https://www.federalreserve.gov/releases/h10/20260421/,404,,0
+usd,2026-04-27,https://www.federalreserve.gov/releases/h10/20260427/,eligible,404c156d21f7adf8d2447e3494765e4ba28f8671040aec788cdf2c63aafa0a99,29623920
+usd,2026-04-28,https://www.federalreserve.gov/releases/h10/20260428/,404,,0
+usd,2026-05-04,https://www.federalreserve.gov/releases/h10/20260504/,eligible,cb6267a25915c3d32d7795dad60b30eb89804531a08f8fc3ac3cf23da9d164ea,29634000
+usd,2026-05-05,https://www.federalreserve.gov/releases/h10/20260505/,404,,0
+usd,2026-05-11,https://www.federalreserve.gov/releases/h10/20260511/,eligible,f83a8b8c3747252acb39f324370ffd3e95db757703d941df4ede93ae259cc2b1,29644080
+usd,2026-05-12,https://www.federalreserve.gov/releases/h10/20260512/,404,,0
+usd,2026-05-18,https://www.federalreserve.gov/releases/h10/20260518/,eligible,4647d23ac466e0a28e9789e6c6ac3595bd57797d378d2513fa711c5c207669d3,29654160
+usd,2026-05-19,https://www.federalreserve.gov/releases/h10/20260519/,404,,0
+usd,2026-05-25,https://www.federalreserve.gov/releases/h10/20260525/,404,,0
+usd,2026-05-26,https://www.federalreserve.gov/releases/h10/20260526/,eligible,42a5564e95543971a098ab1b1761d275f79a126c26a46f31dd1166cdec8c2f96,29665680
+usd,2026-06-01,https://www.federalreserve.gov/releases/h10/20260601/,eligible,eff9c269132cfc1e71ce79e963b136364e4fbdebde255808be63ce0081eff241,29674320
+usd,2026-06-02,https://www.federalreserve.gov/releases/h10/20260602/,404,,0
+usd,2026-06-08,https://www.federalreserve.gov/releases/h10/20260608/,eligible,c435c7bece8d457660a6aec4d1f0bb99e790a34356efeab9ccf59121fe04927d,29684400
+usd,2026-06-09,https://www.federalreserve.gov/releases/h10/20260609/,404,,0
+usd,2026-06-15,https://www.federalreserve.gov/releases/h10/20260615/,eligible,e96dc124b56e587ac3b7919d51a376752991b2feef639f11d26d89fb1ef80987,29694480
+usd,2026-06-16,https://www.federalreserve.gov/releases/h10/20260616/,404,,0
+usd,2026-06-22,https://www.federalreserve.gov/releases/h10/20260622/,eligible,20a8ba1b19d791926c61d8b837a43a71a98d534ba1cfbab5536370ca85654127,29704560
+usd,2026-06-23,https://www.federalreserve.gov/releases/h10/20260623/,404,,0
+usd,2026-06-29,https://www.federalreserve.gov/releases/h10/20260629/,eligible,69ef1a9b81171a9f6982cc848ada0d3178f52c3d08bec17b9117b1cfdf111316,29714640
+usd,2026-06-30,https://www.federalreserve.gov/releases/h10/20260630/,404,,0
+usd,2026-07-06,https://www.federalreserve.gov/releases/h10/20260706/,eligible,879b635f5f689ba68626f814164c63515cac2fa4c59c11d8aacb6a40f02fad26,29724720
+usd,2026-07-07,https://www.federalreserve.gov/releases/h10/20260707/,404,,0
+usd,2026-07-13,https://www.federalreserve.gov/releases/h10/20260713/,eligible,50793d630ca705b23fa26a6070d8c2368fba85939ce26c5316cb0048ca8ccee4,29734800
+usd,2026-07-14,https://www.federalreserve.gov/releases/h10/20260714/,404,,0
+usd,2026-07-20,https://www.federalreserve.gov/releases/h10/20260720/,eligible,e6eb1f80f9b363c53c3db2f41a0848c986a804404e4cc758bba70a166a0062a5,29744880
+usd,2026-07-21,https://www.federalreserve.gov/releases/h10/20260721/,404,,0
+usd,2026-07-27,https://www.federalreserve.gov/releases/h10/20260727/,eligible,3dab947775e025dd8dcc5636d6020e8f8d5971545082adfd398a90d8fbb34051,29754960
+usd,2026-07-28,https://www.federalreserve.gov/releases/h10/20260728/,404,,0
+usd,2026-08-03,https://www.federalreserve.gov/releases/h10/20260803/,eligible,ab4f45ab68b36db0ccd1d0dd745e9122fad011073b50bc95600d62d52407e38b,29765040
+usd,2026-08-04,https://www.federalreserve.gov/releases/h10/20260804/,404,,0
+usd,2026-08-10,https://www.federalreserve.gov/releases/h10/20260810/,eligible,f0906a5f22b3328892be618e3f820478f42e957b74bb26d9f5ab1447d77c7f07,29775120
+usd,2026-08-11,https://www.federalreserve.gov/releases/h10/20260811/,404,,0
+usd,2026-08-17,https://www.federalreserve.gov/releases/h10/20260817/,eligible,c4d4edcca3f855d18635fd3c02509b8f6f831032513a827d5af3829af50cc059,29785200
+usd,2026-08-18,https://www.federalreserve.gov/releases/h10/20260818/,404,,0
+usd,2026-08-24,https://www.federalreserve.gov/releases/h10/20260824/,eligible,dc6ca8283cabfda20475b5e00905b4bf089281c344bcbefc07a49e606c606193,29795280
+usd,2026-08-25,https://www.federalreserve.gov/releases/h10/20260825/,404,,0
+usd,2026-08-31,https://www.federalreserve.gov/releases/h10/20260831/,eligible,979638bf38c51701a91bcb43e6c6af6039a7333f259ba5808949a59bdf1bd45d,29805360
+usd,2026-09-01,https://www.federalreserve.gov/releases/h10/20260901/,404,,0
+usd,2026-09-07,https://www.federalreserve.gov/releases/h10/20260907/,404,,0
+usd,2026-09-08,https://www.federalreserve.gov/releases/h10/20260908/,eligible,dc43801b8df04fd9cfd881d7d12c5f3a43fb84e32858526721d2a978edefaac5,29816880
+usd,2026-09-14,https://www.federalreserve.gov/releases/h10/20260914/,eligible,8a2cb5a467d0a4fe248486fb16d8379131b7885e8439329ba074f7840483a246,29825520
+usd,2026-09-15,https://www.federalreserve.gov/releases/h10/20260915/,404,,0
+usd,2026-09-21,https://www.federalreserve.gov/releases/h10/20260921/,eligible,632ceae92bb46ff0103df6ed750571416ab3ec9c870a71ac13fe64f7979478ef,29835600
+usd,2026-09-22,https://www.federalreserve.gov/releases/h10/20260922/,404,,0
+usd,2026-09-28,https://www.federalreserve.gov/releases/h10/20260928/,eligible,518dac745122da3e0b967140da65fd9fe08ebb7dc9431c4c823e0f27116011d0,29845680
+usd,2026-09-29,https://www.federalreserve.gov/releases/h10/20260929/,404,,0
+usd,2026-10-05,https://www.federalreserve.gov/releases/h10/20261005/,eligible,c74717e96bfad86f78a52471ae77ddc8e5fc03b160d9208ef0633aff68bb4c32,29855760
+usd,2026-10-06,https://www.federalreserve.gov/releases/h10/20261006/,404,,0
+usd,2026-10-12,https://www.federalreserve.gov/releases/h10/20261012/,404,,0
+usd,2026-10-13,https://www.federalreserve.gov/releases/h10/20261013/,eligible,d1aa2bb34c2c5a8730c1854c23f7f4c552d03bb0e5f3ec3fc7853c7b36248c39,29867280
+usd,2026-10-19,https://www.federalreserve.gov/releases/h10/20261019/,eligible,f25bd78524e8433fb509d04bf52791e6ebd27a24fad7d42d17e5cb4fb414dd99,29875920
+usd,2026-10-20,https://www.federalreserve.gov/releases/h10/20261020/,404,,0
+usd,2026-10-26,https://www.federalreserve.gov/releases/h10/20261026/,eligible,c42d0b1b70f4c6d2d7fef690b3536efb568e0608bc80873b770d889f55fb9af1,29886000
+usd,2026-10-27,https://www.federalreserve.gov/releases/h10/20261027/,404,,0
+usd,2026-11-02,https://www.federalreserve.gov/releases/h10/20261102/,eligible,63e31cce3c7c5d9b43efd6e5d48584a76e2bc67396a003e0410cc8543d5e3950,29896140
+usd,2026-11-03,https://www.federalreserve.gov/releases/h10/20261103/,404,,0
+usd,2026-11-09,https://www.federalreserve.gov/releases/h10/20261109/,eligible,61d0953592d5951cfb1c885023c534264e209453574ee39a97731d2e9edc4561,29906220
+usd,2026-11-10,https://www.federalreserve.gov/releases/h10/20261110/,404,,0
+usd,2026-11-16,https://www.federalreserve.gov/releases/h10/20261116/,eligible,66642a197ba5f1fbee10a19171c379b3e86af035681307620e4cb5163cbd28e7,29916300
+usd,2026-11-17,https://www.federalreserve.gov/releases/h10/20261117/,404,,0
+usd,2026-11-23,https://www.federalreserve.gov/releases/h10/20261123/,eligible,1c62cff000aed05cb266359d4f0dccdd6243ab31af65f9e568b5ebc84023c0df,29926380
+usd,2026-11-24,https://www.federalreserve.gov/releases/h10/20261124/,404,,0
+usd,2026-11-30,https://www.federalreserve.gov/releases/h10/20261130/,eligible,59bf716492a4d4c27c50e63b8bcade56d99263cddf4ada1a916281fd2ad1217b,29936460
+usd,2026-12-01,https://www.federalreserve.gov/releases/h10/20261201/,404,,0
+usd,2026-12-07,https://www.federalreserve.gov/releases/h10/20261207/,eligible,8df8df32e35b1e03f57011460c637abbced001becdb4e6e9d2d982abecb10b8d,29946540
+usd,2026-12-08,https://www.federalreserve.gov/releases/h10/20261208/,404,,0
+usd,2026-12-14,https://www.federalreserve.gov/releases/h10/20261214/,eligible,f5cecee1d5819a5386d6e6dd32086c3a8dea8024c4d8644fa4a095cbfed63677,29956620
+usd,2026-12-15,https://www.federalreserve.gov/releases/h10/20261215/,404,,0
+usd,2026-12-21,https://www.federalreserve.gov/releases/h10/20261221/,eligible,122e7ca2cd261911da9a546e8453788dd6447a92f35a5a2486ea9edd866b5a90,29966700
+usd,2026-12-22,https://www.federalreserve.gov/releases/h10/20261222/,404,,0
+usd,2026-12-28,https://www.federalreserve.gov/releases/h10/20261228/,eligible,d3711b902927b405c06e1e172057e990eaffc5a69eeac68d8445f89c81c3a728,29976780
+yield10,2026-01-12,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260112_1.pdf,AssertionError stale revision,edef96a4226df1c06181daf281677ce39f7f0bc6a31fc8cee255fcf100c24589,0
+yield10,2026-01-12,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260112_2.pdf,AssertionError stale revision,3789ec92a5ea9a844e36fb09ffb7386efd6b86ec39e24303085f3159326cd9fe,0
+yield10,2026-01-12,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260112_3.pdf,AssertionError stale revision,bbd1f1376c695dcb6210c7abc5a3125b8b4422ecb1c79fb9cfd40323aac45b0d,0
+yield10,2026-01-12,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260112_4.pdf,AssertionError stale revision,fa3af90f83663d1c4603cb71e123a780d1f5d6d95466f1a4b17fbf6c4eb78b6f,0
+yield10,2026-01-12,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260112_5.pdf,404,,0
+yield10,2026-01-12,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260112_6.pdf,404,,0
+yield10,2026-02-11,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260211_1.pdf,AssertionError stale revision,9a10ec9b7b2783c5ca84897e65f918a000afc74a31b4f580639315a79893a21e,0
+yield10,2026-02-11,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260211_2.pdf,AssertionError stale revision,e4315a0a6ca0014d97d2273e895301a269e26af138ea5ce47334b10940368194,0
+yield10,2026-02-11,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260211_3.pdf,404,,0
+yield10,2026-02-11,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260211_4.pdf,404,,0
+yield10,2026-02-11,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260211_5.pdf,404,,0
+yield10,2026-02-11,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260211_6.pdf,404,,0
+yield10,2026-03-11,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260311_1.pdf,AssertionError stale revision,b7260c863255c70d5d366e64dfe3ba76fa55350781d7c51a2300f788dabe56e2,0
+yield10,2026-03-11,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260311_2.pdf,AssertionError stale revision,8f435a8a2db79be62ef79a738c69bab60a0e51a421fc83750c3dcaf5791eaa81,0
+yield10,2026-03-11,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260311_3.pdf,404,,0
+yield10,2026-03-11,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260311_4.pdf,404,,0
+yield10,2026-03-11,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260311_5.pdf,404,,0
+yield10,2026-03-11,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260311_6.pdf,404,,0
+yield10,2026-04-08,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260408_1.pdf,AssertionError stale revision,98ce8c70fd3ac167d67d7541e4718f281b1759fcbc6863011285254ab5812ed3,0
+yield10,2026-04-08,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260408_2.pdf,AssertionError stale revision,924a58d151d82c663f231aab4f92fcc917ef91f6bd7b0941d722c97302069c3a,0
+yield10,2026-04-08,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260408_3.pdf,404,,0
+yield10,2026-04-08,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260408_4.pdf,404,,0
+yield10,2026-04-08,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260408_5.pdf,404,,0
+yield10,2026-04-08,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260408_6.pdf,404,,0
+yield10,2026-05-12,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260512_1.pdf,AssertionError stale revision,a35f0420218842d85ac2bdcaad09d13fa531197c4e55bf412f19b01d5b6430b4,0
+yield10,2026-05-12,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260512_2.pdf,AssertionError stale revision,57dae1bba0cefb6e9e2400a9de30848bdbf0c7a4e844064a65a82c764b0159b1,0
+yield10,2026-05-12,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260512_3.pdf,AssertionError stale revision,642b688d4ebc84f02406185141cf545a68e1984d6483890ccee7bb2b343ba0e6,0
+yield10,2026-05-12,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260512_4.pdf,404,,0
+yield10,2026-05-12,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260512_5.pdf,404,,0
+yield10,2026-05-12,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260512_6.pdf,404,,0
+yield10,2026-06-10,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260610_1.pdf,AssertionError stale revision,48c8a35f79a379967c46a10784a8789070ef4b9c8f071e63f08c06447f465eb6,0
+yield10,2026-06-10,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260610_2.pdf,AssertionError stale revision,492bb46db2b646831837e5b815e66b4e8fec1985187743f77b4fe1b9fe4d2cad,0
+yield10,2026-06-10,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260610_3.pdf,404,,0
+yield10,2026-06-10,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260610_4.pdf,404,,0
+yield10,2026-06-10,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260610_5.pdf,404,,0
+yield10,2026-06-10,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260610_6.pdf,404,,0
+yield10,2026-07-08,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260708_1.pdf,AssertionError different instrument,a4395220f382c28b0444bdc18706febcbdb416390dea256428baa95a1650bc3e,0
+yield10,2026-07-08,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260708_2.pdf,eligible,00d5ca2e77a0fa2012f6c7e031e719cbd45362c67f650af872128234fefceecf,29727600
+yield10,2026-07-08,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260708_3.pdf,404,,0
+yield10,2026-07-08,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260708_4.pdf,404,,0
+yield10,2026-07-08,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260708_5.pdf,404,,0
+yield10,2026-07-08,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260708_6.pdf,404,,0
+yield10,2026-08-12,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260812_1.pdf,AssertionError different instrument,85a54b53e21f9de70f358a4e37de80fc08ca80efd79235a7736b14f707350b7e,0
+yield10,2026-08-12,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260812_2.pdf,eligible,a4b141227e6d3aa522ed708842c3d3f9668ad627eca6524a4af97af64ba30f9c,29778000
+yield10,2026-08-12,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260812_3.pdf,404,,0
+yield10,2026-08-12,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260812_4.pdf,404,,0
+yield10,2026-08-12,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260812_5.pdf,404,,0
+yield10,2026-08-12,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260812_6.pdf,404,,0
+yield10,2026-09-09,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260909_1.pdf,AssertionError different instrument,3a6c4158e028b7fbdd3b3ea96d1989ac15a121e0e73bca4deed9e6428fdaf9f5,0
+yield10,2026-09-09,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260909_2.pdf,eligible,3e62f7172a996cdc16e83df8d4590ceda1ee93676ded83fb75cdf97e83b595b8,29818320
+yield10,2026-09-09,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260909_3.pdf,404,,0
+yield10,2026-09-09,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260909_4.pdf,404,,0
+yield10,2026-09-09,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260909_5.pdf,404,,0
+yield10,2026-09-09,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20260909_6.pdf,404,,0
+yield10,2026-10-07,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261007_1.pdf,AssertionError different instrument,60cc3ee2dd7acf43dca63ef428199a199e7b2606bbe43480e2f842fb4e6cd1a5,0
+yield10,2026-10-07,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261007_2.pdf,eligible,e147c20937c0fe706df8843be227c42046ae9ad155de709ae6ad42ce0a403006,29858640
+yield10,2026-10-07,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261007_3.pdf,404,,0
+yield10,2026-10-07,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261007_4.pdf,404,,0
+yield10,2026-10-07,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261007_5.pdf,404,,0
+yield10,2026-10-07,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261007_6.pdf,404,,0
+yield10,2026-11-10,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261110_1.pdf,AssertionError release date,b1c8110e41cf326f0770004764d935fc46d9c8e8a8cd9176180aca66f56596be,0
+yield10,2026-11-10,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261110_2.pdf,404,,0
+yield10,2026-11-10,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261110_3.pdf,404,,0
+yield10,2026-11-10,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261110_4.pdf,404,,0
+yield10,2026-11-10,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261110_5.pdf,404,,0
+yield10,2026-11-10,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261110_6.pdf,404,,0
+yield10,2026-12-09,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261209_1.pdf,AssertionError different instrument,1d34e565cc19c7bc408bf2380926937f04e70bef9e74c527bc685b1db51b1ba2,0
+yield10,2026-12-09,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261209_2.pdf,404,,0
+yield10,2026-12-09,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261209_3.pdf,404,,0
+yield10,2026-12-09,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261209_4.pdf,404,,0
+yield10,2026-12-09,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261209_5.pdf,404,,0
+yield10,2026-12-09,https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261209_6.pdf,404,,0

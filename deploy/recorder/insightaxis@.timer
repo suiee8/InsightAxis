@@ -1,0 +1,10 @@
+[Unit]
+Description=Schedule InsightAxis %i
+
+[Timer]
+OnCalendar=*-*-* *:*:04 UTC
+AccuracySec=1s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

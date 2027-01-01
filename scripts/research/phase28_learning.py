@@ -253,10 +253,40 @@ def diagnostics(rows, rejected):
     }
 
 
+def score_published(rows, baseline, versions):
+    """Brier loss on resolved barriers, using only estimates published before entry."""
+    errors = []
+    changed = 0
+    index = 0
+    for row in rows:
+        t, hit = row[:2]
+        while index < len(versions) and versions[index][0] < t:
+            index += 1
+        if index:
+            p = versions[index - 1][1]
+            changed += int(p != baseline)
+            errors.append(((p - hit) ** 2, (baseline - hit) ** 2))
+    return {
+        "n": len(errors),
+        "changed": changed,
+        "brier": mean([x for x, _ in errors]),
+        "baseline": mean([y for _, y in errors]),
+    }
+
+
 def build(end):
     baseline = plan_cells._read(plan_cells.PATH, plan_cells.PATH.stat().st_mtime_ns)
     if baseline["cutoff"] != epoch(START) or not epoch(START) < epoch(end) <= now():
         raise ValueError("Invalid baseline or cutoff")
+    history = sorted(
+        (
+            v
+            for v in read(ROOT / "history.json", [])
+            if "rates" in v and v["cutoff"] <= v["at"]
+        ),
+        key=lambda v: v["at"],
+    )
+    performance = {}
     cells = {}
     coverage = {}
     metrics = {}
@@ -271,6 +301,20 @@ def build(end):
             doc = load_day(symbol, day)
             if not doc:
                 raise ValueError("Missing day")
+            if symbol == "XAGUSDT" and day == START and doc["gaps"]:
+                from silver_v2 import historical
+
+                _, proof = historical(day, doc)
+                doc = {**doc, "proof": proof, "gaps": []}
+            if symbol == "XAGUSDT" and day > START + DAY and doc["gaps"]:
+                from phase25_forward import checked
+                from silver_v2 import OLD, session
+
+                meta, proof = session(
+                    symbol, day, checked(OLD / f"{symbol}-{day}.json"), doc
+                )
+                if proof and "error" not in proof and not any(meta["gaps"].values()):
+                    doc = {**doc, "proof": proof, "gaps": []}
             receipts.append(sha(encode(doc)))
             if symbol == "XAGUSDT" and day == START and not doc["oi"]:
                 import json
@@ -322,6 +366,14 @@ def build(end):
                 "oi": oi_n,
                 "hash": h,
             }
+            performance[key] = {
+                side: score_published(
+                    w.results[side],
+                    old["sides"][side]["p"],
+                    [(v["at"], v["rates"][key][i]) for v in history],
+                )
+                for i, side in enumerate(("long", "short"))
+            }
             metrics[key] = {
                 k: diagnostics(v, w.excluded[k]) for k, v in w.results.items()
             }
@@ -335,6 +387,7 @@ def build(end):
         "cells": cells,
         "coverage": coverage,
         "metrics": metrics,
+        "publishedScores": performance,
     }
 
 
@@ -364,6 +417,7 @@ def publish(folder, doc):
     if (
         old
         and old[2] == "current"
+        and old[0].get("publishedScores") == doc.get("publishedScores")
         and old[0].get("metrics") == doc.get("metrics")
         and old[0].get("coverage") == doc.get("coverage")
         and old[0]["cutoff"] == doc["cutoff"]

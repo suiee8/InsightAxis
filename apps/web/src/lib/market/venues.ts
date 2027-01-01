@@ -31,7 +31,7 @@ export interface Protocol extends SocketProtocol {
 /** One order-book level: price and size (base units). */
 export type Level = [price: number, size: number];
 
-const num = (s: string | undefined): number => (s === undefined ? Number.NaN : Number.parseFloat(s));
+const num = (s: string | undefined): number => (s == null || s === "" ? Number.NaN : Number(s));
 const opt = (s: string | undefined): number | null => {
   const x = num(s);
   return Number.isFinite(x) ? x : null;
@@ -71,19 +71,25 @@ export const binance: Protocol = {
     if (d.e === "aggTrade") {
       // `m`: the buyer is the maker, so the taker (aggressor) sold.
       const a = d as unknown as { E: number; s: string; p: string; q: string; l: number; T: number; m?: boolean };
-      return { kind: "trades", sym: a.s.toLowerCase(), eventTime: a.E, trades: [{ p: num(a.p), q: num(a.q), seq: a.l, T: a.T, ...(typeof a.m === "boolean" ? { buy: !a.m } : {}) }] };
+      const p = num(a.p), q = num(a.q);
+      if (!Number.isFinite(p) || p <= 0 || !Number.isFinite(q) || q <= 0 ||
+          !Number.isSafeInteger(a.l) || !Number.isSafeInteger(a.T)) return { kind: "other" };
+      return { kind: "trades", sym: a.s.toLowerCase(), eventTime: a.E, trades: [{ p, q, seq: a.l, T: a.T, ...(typeof a.m === "boolean" ? { buy: !a.m } : {}) }] };
     }
     if (d.e === "kline") {
       const r = d as unknown as { E: number; s: string; k: { t: number; i: string; o: string; h: string; l: string; c: string; v: string; V: string; x: boolean; L: number } };
       const k = r.k;
       const tf = BINANCE_TF[k.i];
       if (!tf) return { kind: "other" };
+      const o = num(k.o), h = num(k.h), l = num(k.l), c = num(k.c), v = num(k.v);
+      if (![o, h, l, c, v].every(Number.isFinite) || l <= 0 || l > Math.min(o, c) || h < Math.max(o, c) || v < 0 ||
+          !Number.isSafeInteger(k.t) || !Number.isSafeInteger(k.L) || typeof k.x !== "boolean") return { kind: "other" };
       return {
         kind: "kline",
         sym: r.s.toLowerCase(),
         eventTime: r.E,
         tf,
-        kline: { t: k.t, o: num(k.o), h: num(k.h), l: num(k.l), c: num(k.c), v: num(k.v), x: k.x, cut: k.L, ...(Number.isFinite(num(k.V)) ? { bv: num(k.V) } : {}) },
+        kline: { t: k.t, o, h, l, c, v, x: k.x, cut: k.L, ...(Number.isFinite(num(k.V)) ? { bv: num(k.V) } : {}) },
       };
     }
     if (d.e === "24hrMiniTicker") {
@@ -99,10 +105,16 @@ export const binance: Protocol = {
   },
 };
 
-/** "BTC/USDT" -> "btcusdt" (Binance stream naming). */
-export const binanceSymbol = (symbol: string): string => symbol.replace("/", "").toLowerCase();
+/** The settlement suffix in e.g. XAU/USDT:USDT is not part of the stream symbol. */
+export const binanceSymbol = (symbol: string): string => (symbol.split(":")[0] ?? symbol).replace("/", "").toLowerCase();
 
-const binancePerpTicker: Protocol = { ...binance, id: "binance-perp", chartStreams: () => [] };
+// USD-M trade, candle and mini ticker streams share /market. Depth uses a different
+// endpoint and payload, so never request the spot order book on this connection.
+const binancePerp: Protocol = {
+  ...binance,
+  id: "binance-perp",
+  chartStreams: (sym, tf) => [`${sym}@aggTrade`, `${sym}@kline_${tf}`],
+};
 
 // ---- Bybit v5 (spot and linear perpetuals) -------------------------------------------------
 
@@ -182,16 +194,14 @@ export interface DirectRoute {
 /** Browser-direct route for an instrument, or null when it needs the backend relay. */
 export function directRoute(venue: string, symbol: string, marketType: string): DirectRoute | null {
   if (venue === "binance" && marketType === "spot") return { protocol: binance, sym: binanceSymbol(symbol), fillGaps: true };
+  if (venue === "binance" && marketType === "perp") return { protocol: binancePerp, sym: binanceSymbol(symbol), fillGaps: false };
   if (venue === "bybit" && marketType === "spot") return { protocol: bybitSpot, sym: bybitSymbol(symbol), fillGaps: true };
   if (venue === "bybit" && marketType === "perp") return { protocol: bybitLinear, sym: bybitSymbol(symbol), fillGaps: true };
   return null;
 }
 
 export function tickerRoute(venue: string, symbol: string, marketType: string) {
-  if (venue === "binance" && marketType === "perp") {
-    return { protocol: binancePerpTicker, sym: binanceSymbol(symbol.split(":")[0] ?? symbol) };
-  }
-  return marketType === "spot" ? directRoute(venue, symbol, marketType) : null;
+  return marketType === "spot" || venue === "binance" ? directRoute(venue, symbol, marketType) : null;
 }
 
-export const PROTOCOLS: Protocol[] = [binance, binancePerpTicker, bybitSpot, bybitLinear];
+export const PROTOCOLS: Protocol[] = [binance, binancePerp, bybitSpot, bybitLinear];

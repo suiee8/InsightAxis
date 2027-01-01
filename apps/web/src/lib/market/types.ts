@@ -77,7 +77,7 @@ export interface StreamStatus {
   key: string;
   transport: Transport;
   /** live: updating. stale: no update for a while. closed: market closed. error: failing. */
-  state: "loading" | "waiting" | "live" | "stale" | "closed" | "reconnecting" | "error";
+  state: "loading" | "waiting" | "live" | "polling" | "stale" | "closed" | "reconnecting" | "error";
   delayed: boolean;
   /** Last time a bar update for this stream reached the browser. */
   cachedAt?: number | null;
@@ -132,7 +132,7 @@ export interface WatchRef {
 }
 
 export type ToWorker =
-  | { type: "configure"; apiUrl: string; wsUrls: Record<string, string> }
+  | { type: "configure"; wsUrls: Record<string, string> }
   | { type: "open"; ref: StreamRef; specs: IndicatorSpec[]; historyBars: number }
   | { type: "refresh-snapshot"; key: string }
   | { type: "volume-profile"; key: string; range: { from: number; to: number } | null }

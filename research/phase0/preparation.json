@@ -1,0 +1,110 @@
+[
+  {
+    "month": 1,
+    "archives": 16,
+    "candles": 677694,
+    "hourly": 2245,
+    "rolling": 26908,
+    "missing": 0,
+    "products_checked": true
+  },
+  {
+    "month": 2,
+    "archives": 16,
+    "candles": 645120,
+    "hourly": 2688,
+    "rolling": 32256,
+    "missing": 0,
+    "products_checked": true
+  },
+  {
+    "month": 3,
+    "archives": 16,
+    "candles": 714240,
+    "hourly": 2898,
+    "rolling": 34765,
+    "missing": 0,
+    "products_checked": true
+  },
+  {
+    "month": 4,
+    "archives": 16,
+    "candles": 691200,
+    "hourly": 2720,
+    "rolling": 32652,
+    "missing": 0,
+    "products_checked": true
+  },
+  {
+    "month": 5,
+    "archives": 16,
+    "candles": 714240,
+    "hourly": 2878,
+    "rolling": 34541,
+    "missing": 0,
+    "products_checked": true
+  },
+  {
+    "month": 6,
+    "archives": 28,
+    "candles": 691200,
+    "hourly": 2768,
+    "rolling": 33197,
+    "missing": 0,
+    "products_checked": true
+  },
+  {
+    "month": 7,
+    "archives": 16,
+    "candles": 714240,
+    "hourly": 2777,
+    "rolling": 33307,
+    "missing": 0,
+    "products_checked": true
+  },
+  {
+    "month": 8,
+    "archives": 16,
+    "candles": 714240,
+    "hourly": 2892,
+    "rolling": 34702,
+    "missing": 0,
+    "products_checked": true
+  },
+  {
+    "month": 9,
+    "archives": 16,
+    "candles": 691200,
+    "hourly": 2676,
+    "rolling": 32104,
+    "missing": 0,
+    "products_checked": true
+  },
+  {
+    "month": 10,
+    "archives": 16,
+    "candles": 714240,
+    "hourly": 2817,
+    "rolling": 33811,
+    "missing": 0,
+    "products_checked": true
+  },
+  {
+    "month": 11,
+    "archives": 16,
+    "candles": 691200,
+    "hourly": 2781,
+    "rolling": 33380,
+    "missing": 0,
+    "products_checked": true
+  },
+  {
+    "month": 12,
+    "archives": 464,
+    "candles": 668160,
+    "hourly": 2569,
+    "rolling": 30826,
+    "missing": 0,
+    "products_checked": false
+  }
+]
