@@ -20,7 +20,7 @@ REVIEWED = {
     "stop_replay.py": "94bda16fbb4af010e04095a1afd36fef06b76a39be8b7a929036222b33335dba",
     "phase25_forward.py": "a92ffab4064272f285bab54e7a9adfdcb9abdedf89751577c99adb5fd0d8d86e",
     "phase25_replay.py": "6aafb40de9ed13e81a65a863d737610ebcefb75e42fb081e43cdcbaea4e8cab3",
-    "uv.lock": "1256c01587720bcca57882c5f673dae75a8ce32dcded5bff603ccc8862900434",
+    "uv.lock": "274f88bacfc094a6fd9443b1a71be8e2cdf007b7e99814daab65f7652d6dbc8e",
     "package-lock.json": "f1ae115e422437eec75390ab2007d5bb00b92ada1f87320853e34157ab52fddc",
 }
 EXTRA = {
