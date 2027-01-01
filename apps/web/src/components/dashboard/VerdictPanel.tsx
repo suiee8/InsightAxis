@@ -1,5 +1,6 @@
 "use client";
 
+import { PUBLIC_LIVE } from "@/lib/config";
 import { negativeExpectancy, NEGATIVE_EXPECTANCY } from "@/lib/replay-warning";
 import { EdgeStatusLabel, type EdgeStatus } from "@/components/EdgeStatus";
 import { defaults, labels, type Policy } from "@/lib/plan-quality";
@@ -42,7 +43,7 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
   const key = overlayKey(sel.venue, sel.symbol, tf);
   const lastKey = useRef(key);
   const [settings,setSettings]=useState<Policy>(defaults);
-  const paperPlan = sel.symbol.endsWith(":USDT");
+  const paperPlan = !PUBLIC_LIVE && sel.symbol.endsWith(":USDT");
   useEffect(() => {
     if (!live || !paperPlan) return;
     const refresh = () => {
@@ -60,7 +61,7 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
 
   useEffect(() => {
     let stop = false;
-    if (!live) return;
+    if (!live || PUBLIC_LIVE) return;
     fetch("/api/ai/status", { cache: "no-store", signal: AbortSignal.timeout(8000) })
       .then((r) => (r.ok ? r.json() : null))
       .then((j: { configured?: number } | null) => {
@@ -93,7 +94,9 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
     setRun({ state: "running" });
     setPaper(null);
     try {
-      const res = await fetch("/api/analyze", {
+      const res = PUBLIC_LIVE
+        ? await fetch("/api/v1/market-read?" + new URLSearchParams({venue:sel.venue,symbol:sel.symbol,timeframe:tf}), {signal:c.signal})
+        : await fetch("/api/analyze", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ venue: sel.venue, symbol: sel.symbol, timeframe: tf, paperPlan,policy:settings }),
@@ -116,6 +119,7 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
         const v = body as DisplayVerdict;
         setRun({ state: "done", verdict: v });
         showOverlay(key, v.overlay ?? [], v.asOf);
+        if (PUBLIC_LIVE) return;
         if (!["15m", "1h", "4h", "1d"].includes(tf)) {
           setPaper({ status: "timeframe_unavailable" });
           return;
@@ -173,18 +177,18 @@ export function VerdictPanel({ children, live = true, disabledKnown = false }: {
         </details>}
         {live && paperPlan && <EvidenceTable key={sel.symbol} symbol={sel.symbol} timeframe={tf} />}
         {!live ? (disabledKnown ? <LiveOff label="Analyst verdict" /> : <p className="ai-sub">Checking market feed settings.</p>)
-          : run.state === "idle" ? paperPlan ? <p className="vd-note">Analyze closed candles and compare paper setups. Unvalidated: paper trading only.</p> : <Idle providers={providers} /> : null}
+          : run.state === "idle" ? paperPlan ? <p className="vd-note">Analyze closed candles and compare paper setups.</p> : PUBLIC_LIVE ? <p>Analysis uses completed Binance candles.</p> : <Idle providers={providers} /> : null}
         {run.state==="unavailable" && <><div className="tier-labels"><strong>Unvalidated</strong><strong>No trade</strong></div>
           <p>{run.message}</p><p>Why no evidence of an edge · Waiting for a verified market frame. No paper entry was created.</p></>}
         {run.state === "plan" && <><PerpPlanPanel plan={run.plan} chart={key}/><OverlayControls/></>}
-        {running ? <p className="vd-note">{paperPlan ? "Checking cached candles and research…" : "Running the tools on the server, then asking the model to write it up. This can take up to a minute."}</p> : null}
+        {running ? <p className="vd-note">{PUBLIC_LIVE ? "Analyzing completed candles…" : paperPlan ? "Checking cached candles and research…" : "Running the tools on the server, then asking the model to write it up. This can take up to a minute."}</p> : null}
         {run.state === "error" ? (
           <p className="vd-error" role="alert">
             {run.message === "Failed to fetch" ? "The analysis service is unreachable. It is safe to try again." : run.message}{" "}
             <button type="button" className="button mini-btn" onClick={() => void analyze()}>Retry analysis</button>
           </p>
         ) : null}
-        {run.state === "done" ? <><PaperResult paper={paper} verdict={run.verdict} /><Result v={run.verdict} /></> : null}
+        {run.state === "done" ? <>{!PUBLIC_LIVE && <PaperResult paper={paper} verdict={run.verdict} />}<Result v={run.verdict} /></> : null}
       </div>
       {children}
     </aside>
@@ -457,7 +461,7 @@ function Result({ v }: { v: DisplayVerdict }) {
       ) : null}
 
       <ReplayBlock v={v} />
-      <AskPanel verdictId={v.id} />
+      {!PUBLIC_LIVE && <AskPanel verdictId={v.id} />}
 
       <OverlayControls />
 

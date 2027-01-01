@@ -1,0 +1,22 @@
+.replay { display:block; padding:clamp(12px,2vw,24px); font-size:14px; min-width:0 }
+.replay h2 { font-size:1.15rem; margin:0 }
+.replay p,.replay small { color:var(--muted); line-height:1.6 }
+.replay p { margin:12px 0 18px }
+.replay small { display:block }
+.replay svg { display:block; width:100%; margin-top:12px }
+.replay svg svg { width:815px; margin:0 }
+.replay input { width:100%; accent-color:var(--workspace-accent); margin:12px 0 }
+.line,.actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
+.line { justify-content:space-between }
+.line span,.scroll { font-family:var(--mono); font-variant-numeric:tabular-nums }
+.replay button { background:var(--surface); color:inherit; border:1px solid var(--line); border-radius:6px; padding:7px 10px; cursor:pointer; font-size:13px }
+.replay button:disabled { opacity:.5; cursor:default }
+.replay button[aria-pressed=true],.replay button:enabled:hover { border-color:var(--workspace-accent); color:var(--workspace-accent) }
+.scroll { overflow-x:auto; margin-bottom:12px; font-size:13px }
+.scroll table { width:100%; border-collapse:collapse; white-space:nowrap }
+.scroll td,.scroll th { padding:11px 8px; border-top:1px solid var(--line); text-align:right }
+.scroll td:nth-child(-n+2),.scroll th:nth-child(-n+2) { text-align:left }
+.scroll td:first-child,.scroll th,.scroll small { font-family:var(--sans) }
+.scroll th { color:var(--muted); font-weight:500 }
+.scroll tr[data-active=true] { background:color-mix(in srgb,var(--workspace-accent) 9%,transparent) }
+.scroll button { padding:2px 0; border:0; background:transparent; text-decoration:underline; text-underline-offset:3px }

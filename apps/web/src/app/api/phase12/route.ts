@@ -1,3 +1,4 @@
+import { isPublicArchiveOnly, publicCollection } from "@/server/public-collection";
 import { protect } from "@/server/session";
 import { demoSnapshot } from "@/server/demo";
 import { appMode } from "@/server/mode";
@@ -18,6 +19,14 @@ function defaultReplay(index: Phase12Index | null, symbol = "BTC/USDT") {
 }
 
 async function handleGET(req: Request) {
+  if (isPublicArchiveOnly()) {
+    const query = new URL(req.url).searchParams;
+    const view = query.get("view");
+    if (query.size === 1 && (view === "collection" || view === "evidence")) {
+      const data = view === "collection" ? publicCollection() : { source: "published", benchmarks: publishedBenchmarks() };
+      return NextResponse.json({ index: null, batch: null, freshness: null, ...data }, options);
+    }
+  }
   if (appMode() === "demo") return demoSnapshot(req);
   const params = new URL(req.url).searchParams;
   const id = params.get("scope");

@@ -1,0 +1,178 @@
+[
+  {
+    "market": "BTC",
+    "days": 1,
+    "rule": "Momentum",
+    "priced": 2108,
+    "coverage": 0.917319408181027,
+    "net": -9.757067582379428,
+    "lo": -15.34813147525548,
+    "hi": -4.461608033730616,
+    "gates": 0
+  },
+  {
+    "market": "BTC",
+    "days": 1,
+    "rule": "Break",
+    "priced": 58,
+    "coverage": 0.025239338555265448,
+    "net": 4.718832037381708,
+    "lo": -31.39452711048716,
+    "hi": 39.00141788585988,
+    "gates": 0
+  },
+  {
+    "market": "BTC",
+    "days": 1,
+    "rule": "Wave3",
+    "priced": 28,
+    "coverage": 0.012184508268059183,
+    "net": 19.882621605925447,
+    "lo": -32.755320797809205,
+    "hi": 67.88612853101121,
+    "gates": 0
+  },
+  {
+    "market": "BTC",
+    "days": 1,
+    "rule": "Unwind",
+    "priced": 1,
+    "coverage": 0.0004351610095735422,
+    "net": -17.467944775547064,
+    "lo": null,
+    "hi": null,
+    "gates": 0
+  },
+  {
+    "market": "BTC",
+    "days": 3,
+    "rule": "Momentum",
+    "priced": 580,
+    "coverage": 0.9162717219589257,
+    "net": -4.911345244933998,
+    "lo": -26.56544003447475,
+    "hi": 16.32789655348633,
+    "gates": 0
+  },
+  {
+    "market": "BTC",
+    "days": 3,
+    "rule": "Break",
+    "priced": 21,
+    "coverage": 0.03317535545023697,
+    "net": -31.324946355464697,
+    "lo": -147.59602669305133,
+    "hi": 79.82498632765451,
+    "gates": 0
+  },
+  {
+    "market": "BTC",
+    "days": 3,
+    "rule": "Wave3",
+    "priced": 11,
+    "coverage": 0.017377567140600316,
+    "net": -23.5636922677127,
+    "lo": -187.9655032068878,
+    "hi": 132.68832357745725,
+    "gates": 0
+  },
+  {
+    "market": "BTC",
+    "days": 3,
+    "rule": "Unwind",
+    "priced": 1,
+    "coverage": 0.001579778830963665,
+    "net": 130.50469210597674,
+    "lo": null,
+    "hi": null,
+    "gates": 0
+  },
+  {
+    "market": "ETH",
+    "days": 1,
+    "rule": "Momentum",
+    "priced": 2108,
+    "coverage": 0.917319408181027,
+    "net": -6.36357879672835,
+    "lo": -14.207820998375597,
+    "hi": 1.1958513360402037,
+    "gates": 0
+  },
+  {
+    "market": "ETH",
+    "days": 1,
+    "rule": "Break",
+    "priced": 50,
+    "coverage": 0.02175805047867711,
+    "net": -4.116675140724897,
+    "lo": -60.99672280963928,
+    "hi": 47.870658449493384,
+    "gates": 0
+  },
+  {
+    "market": "ETH",
+    "days": 1,
+    "rule": "Wave3",
+    "priced": 20,
+    "coverage": 0.008703220191470844,
+    "net": 0.8530788385659399,
+    "lo": -90.81059560261255,
+    "hi": 89.90093208752278,
+    "gates": 0
+  },
+  {
+    "market": "ETH",
+    "days": 1,
+    "rule": "Unwind",
+    "priced": 0,
+    "coverage": 0.0,
+    "net": null,
+    "lo": null,
+    "hi": null,
+    "gates": 0
+  },
+  {
+    "market": "ETH",
+    "days": 3,
+    "rule": "Momentum",
+    "priced": 581,
+    "coverage": 0.9178515007898894,
+    "net": -4.069281945036096,
+    "lo": -31.556570472302994,
+    "hi": 23.182849888493237,
+    "gates": 0
+  },
+  {
+    "market": "ETH",
+    "days": 3,
+    "rule": "Break",
+    "priced": 12,
+    "coverage": 0.018957345971563982,
+    "net": -99.33845828010328,
+    "lo": null,
+    "hi": null,
+    "gates": 0
+  },
+  {
+    "market": "ETH",
+    "days": 3,
+    "rule": "Wave3",
+    "priced": 6,
+    "coverage": 0.009478672985781991,
+    "net": -244.89900670245007,
+    "lo": null,
+    "hi": null,
+    "gates": 0
+  },
+  {
+    "market": "ETH",
+    "days": 3,
+    "rule": "Unwind",
+    "priced": 0,
+    "coverage": 0.0,
+    "net": null,
+    "lo": null,
+    "hi": null,
+    "gates": 0
+  }
+]

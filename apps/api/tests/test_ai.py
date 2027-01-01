@@ -13,6 +13,7 @@ import sqlite3
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import pytest
 from pydantic import SecretStr
@@ -571,9 +572,9 @@ class TestChain:
         ids = [make(c, p, label=p, model=f"{p}-model")["id"] for p in ("openai", "groq", "mistral")]
 
         def by_host(r: dict[str, Any]) -> tuple[int, Any]:
-            if "openai.com" in r["url"]:
+            if urlsplit(r["url"]).hostname == "api.openai.com":
                 return 500, {"error": {"message": "overloaded"}}
-            if "groq.com" in r["url"]:
+            if urlsplit(r["url"]).hostname == "api.groq.com":
                 return 200, {"choices": [{"message": {"role": "assistant", "content": "from groq"}}]}
             return 200, {"choices": [{"message": {"role": "assistant", "content": "from mistral"}}]}
 
@@ -699,7 +700,8 @@ class TestToolGate:
         mock.calls.clear()
         out = ai_client.post("/api/v1/ai/complete", json={**MSG, "tools": [TOOL]}).json()
         assert out["ok"] and out["provider"]["id"] == b["id"]
-        assert all("groq.com" in c["url"] for c in mock.calls)  # a (first in chain) was skipped for tools
+        # The first provider was skipped for tools.
+        assert all(urlsplit(c["url"]).hostname == "api.groq.com" for c in mock.calls)
         # Passed but not enabled: still refused.
         ai_client.post(f"/api/v1/ai/providers/{a['id']}/test")
         ai_client.patch(f"/api/v1/ai/providers/{b['id']}", json={"tool_calling_enabled": False})

@@ -88,6 +88,13 @@ def archive(s, day, kind):
                 h.update(block)
         if h.hexdigest() != checksum:
             raise ValueError("Archive digest")
+        if kind == "aggTrades" and s == "XAGUSDT":
+            from phase28_data import OLD, atomic
+
+            target = OLD / "silver-v2" / f"{day}.zip"
+            if not target.exists():
+                tmp.seek(0)
+                atomic(target, tmp.read())
         with zipfile.ZipFile(tmp) as z:
             [member] = z.infolist()
             if member.filename != name[:-4] + ".csv" or member.file_size > 1024**3:

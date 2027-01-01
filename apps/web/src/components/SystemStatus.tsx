@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { PUBLIC_MODE } from "@/lib/config";
+import { PUBLIC_LIVE, PUBLIC_MODE } from "@/lib/config";
+import { ACTIVE_MARKETS, tradingPath } from "@/lib/markets";
+import { useMarketQuotes } from "@/lib/market/use-market-quotes";
+import { quoteLabel } from "@/lib/market/quote-display";
 import { timeLabel } from "@/lib/phase12";
 
 type Snapshot = {
@@ -29,16 +32,37 @@ function useStatus(refresh: number, auto = false) {
   return state;
 }
 export function DemoBanner() {
-  return PUBLIC_MODE === "demo" ? <p className="mode-banner" role="status"><span className="badge" data-state="demo"><span aria-hidden="true">●</span>Demo</span> data, not exchange quotes</p> : null;
+  return PUBLIC_MODE === "demo" && !PUBLIC_LIVE ? <p className="mode-banner" role="status">Demo snapshot. Prices are historical.</p> : null;
 }
 export function StatusChip() {
   const state = useStatus(0, true);
   const data = state?.data;
-  const label = PUBLIC_MODE === "demo" ? "Demo data" : state?.error || (data && !data.api) ? "Service offline"
+  const label = PUBLIC_LIVE ? "Binance markets" : PUBLIC_MODE === "demo" ? "Demo data" : state?.error || (data && !data.api) ? "Service offline"
     : data ? (data.api?.freshness.some(m => m.last_close != null && data.checked - m.last_close <= 8*3_600_000) ? "Data ready" : "Data status") : "Checking";
   return <Link href="/status" className="mast-control status-chip" aria-label={`Service status, ${label}`}>{label}</Link>;
 }
+function PublicMarketStatus() {
+  const { quoteFor, error, data, retry } = useMarketQuotes(ACTIVE_MARKETS);
+  return <>
+    <p>This read-only workspace uses Binance spot prices for Bitcoin and Ethereum and USDT perpetual contracts for gold and silver.</p>
+    <section className="status-grid" aria-label="Latest exchange quotes">
+      {ACTIVE_MARKETS.map(market => {
+        const quote = quoteFor(market);
+        return <div key={market.id} className="panel status-card">
+          <h2>{market.name}</h2>
+          <p>{quote ? quoteLabel(quote) : error || data ? "Quote unavailable" : "Connecting…"}</p>
+          <Link href={tradingPath(market)}>Open {market.name} chart</Link>
+        </div>;
+      })}
+    </section>
+    <p>Charts stream trades and candles. If the stream stops, the chart requests fresh candles every five seconds.</p>
+    {error && ACTIVE_MARKETS.some(m => !quoteFor(m)?.current) && <button type="button" className="button mini-btn" onClick={retry}>Retry quotes</button>}
+  </>;
+}
 export function StatusDetails() {
+  return PUBLIC_LIVE ? <PublicMarketStatus /> : <ServiceDetails />;
+}
+function ServiceDetails() {
   const [refresh,setRefresh] = useState(0);
   const state = useStatus(refresh);
   if (!state) return <p role="status">Checking service status…</p>;

@@ -21,11 +21,12 @@
     "start": "node scripts/stage-standalone.mjs && node scripts/start-web.mjs",
     "start:api": "uv run --project apps/api uvicorn insightaxis_api.main:app --no-access-log --no-proxy-headers --ws-max-size 4096 --ws-max-queue 16 --host 127.0.0.1 --port 8000",
     "test": "npm run test --workspaces --if-present && npm run test:api",
-    "test:api": "uv run --project apps/api pytest apps/api/tests -q",
+    "test:api": "uv run --project apps/api pytest -c apps/api/pyproject.toml apps/api/tests scripts/evidence/test_binance_import.py scripts/research/test_recorder_recovery.py scripts/research/test_phase25_runtime.py scripts/research/test_phase28.py -q",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present && uv run --project apps/api ruff check apps/api",
     "e2e": "node scripts/e2e/market-navigation.mjs",
-    "e2e:design": "node scripts/e2e/phase21-visual-audit.mjs"
+    "e2e:design": "node scripts/e2e/phase21-visual-audit.mjs",
+    "verify:ui": "npm run typecheck --workspace @insightaxis/web && npm run lint --workspace @insightaxis/web && npm run test --workspace @insightaxis/web && npm run e2e && npm run e2e:design"
   },
   "devDependencies": {
     "axe-core": "^4.14.1",

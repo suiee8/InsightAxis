@@ -26,6 +26,8 @@ def test_verified_runtime_preserves_registration(monkeypatch):
         for name, expected in family["code"].items()
     }
     assert runtime.registered_code(parent, actual) == family["code"]
+    patched = actual | {"engine.mjs": runtime.PATCHED_ENGINE}
+    assert runtime.registered_code(parent, patched) == family["code"]
     assert replay.fingerprint(family) == tick.FAMILY
     assert len(replay.specs_for(family)) == 32
     for name in actual:
