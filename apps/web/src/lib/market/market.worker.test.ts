@@ -53,7 +53,7 @@ async function open(index: number, live = true) {
   await import("./market.worker");
   const market = ACTIVE_MARKETS[index]!;
   const ref = { venue: market.venue, symbol: market.symbol, tf: "1m" } as const;
-  send({ type: "configure", apiUrl: "", wsUrls: {
+  send({ type: "configure", wsUrls: {
     binance: "wss://data-stream.binance.vision", "binance-perp": "wss://fstream.binance.com/market",
   } });
   send({ type: "open", ref, specs: [], historyBars: 50 });
@@ -80,6 +80,18 @@ afterEach(() => {
 });
 
 describe("public chart worker", () => {
+  it("ignores messages carrying a foreign origin", async () => {
+    await open(0);
+    const before = requests;
+    const market = ACTIVE_MARKETS[1]!;
+    const data: ToWorker = {
+      type: "open", ref: { venue: market.venue, symbol: market.symbol, tf: "1m" }, specs: [], historyBars: 50,
+    };
+    scope.onmessage(new MessageEvent("message", { data, origin: "https://other.example" }));
+    await vi.advanceTimersByTimeAsync(1);
+    expect(requests).toBe(before);
+  });
+
   it.each(ACTIVE_MARKETS.map((market, i) => [market.id, i] as const))("streams %s trades and candles after history", async (_, i) => {
     const key = await open(i);
     const market = ACTIVE_MARKETS[i]!;

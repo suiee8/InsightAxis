@@ -10,7 +10,6 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent 
 import { createLightweightEngine, type LightweightEngine } from "@/lib/chart-engine/lightweight";
 import { engineLayers, ewDegrees } from "@/lib/chart-engine/patterns-layers";
 import { CHART_STYLES, SCALE_MODES } from "@/lib/chart-engine/types";
-import { overlayKey, useVerdictOverlay } from "@/lib/verdict-overlay-store";
 import { useDashboard, watchKey } from "@/lib/dashboard-store";
 import type { Drawing, DrawingKind } from "@/lib/drawings/model";
 import type { DrawingStore } from "@/lib/drawings/store";
@@ -128,7 +127,6 @@ export function ChartPanel() {
   const style = useDashboard((s) => s.style);
   const colorMode = useDashboard((s) => s.colorMode);
   const scaleMode = useDashboard((s) => s.scaleMode);
-  const ov = useVerdictOverlay();
   const indicators = useDashboard((s) => s.indicators);
   const patternLayers = useDashboard((s) => s.patternLayers);
   const setPrefs = useDashboard((s) => s.set);
@@ -236,14 +234,6 @@ export function ChartPanel() {
   useEffect(() => engineRef.current?.setStyle(style), [style]);
   useEffect(() => engineRef.current?.setColorMode(colorMode), [colorMode]);
   useEffect(() => engineRef.current?.setScaleMode(scaleMode), [scaleMode]);
-  // The verdict overlay is drawn only on the market and timeframe it was made for.
-  const ovKey = overlayKey(venue, symbol, tf);
-  useEffect(() => {
-    const e = engineRef.current;
-    if (!e) return;
-    if (!ov.on || ov.key !== ovKey) e.setOverlay(null);
-    else e.setOverlay({ items: ov.items.filter((i) => !ov.hidden.includes(i.id)), from: ov.from });
-  }, [ov.on, ov.key, ov.items, ov.hidden, ov.from, ovKey]);
   useEffect(() => {
     engineRef.current?.setPatternLayers(engineLayers(patternLayers));
     engineRef.current?.setEwDegrees(ewDegrees(patternLayers));

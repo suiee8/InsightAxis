@@ -131,9 +131,22 @@ class TestTokenSource:
 
     def test_the_file_mode_can_be_widened_for_a_shared_volume(self, tmp_path: Path) -> None:
         p = tmp_path / "api.token"
-        load_api_token(None, p, 0o644)
+        load_api_token(None, p, 0o640)
         if os.name != "nt":
-            assert stat.S_IMODE(p.stat().st_mode) == 0o644
+            assert stat.S_IMODE(p.stat().st_mode) == 0o640
+
+    def test_world_readable_tokens_are_rejected(self, tmp_path: Path) -> None:
+        p = tmp_path / "api.token"
+        with pytest.raises(ValueError, match="mode"):
+            load_api_token(None, p, 0o644)
+        assert not p.exists()
+
+    @pytest.mark.skipif(os.name != "posix", reason="POSIX file permissions")
+    def test_existing_token_permissions_tighten_without_rotation(self, tmp_path: Path) -> None:
+        p = tmp_path / "api.token"
+        token = load_api_token(None, p, 0o640)
+        assert load_api_token(None, p) == token
+        assert stat.S_IMODE(p.stat().st_mode) == 0o600
 
     def test_the_environment_wins_and_must_be_long_enough(self, tmp_path: Path) -> None:
         assert load_api_token("x" * MIN_TOKEN_CHARS, tmp_path / "a") == "x" * MIN_TOKEN_CHARS
