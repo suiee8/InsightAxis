@@ -21,7 +21,7 @@ REVIEWED = {
     "phase25_forward.py": "a92ffab4064272f285bab54e7a9adfdcb9abdedf89751577c99adb5fd0d8d86e",
     "phase25_replay.py": "6aafb40de9ed13e81a65a863d737610ebcefb75e42fb081e43cdcbaea4e8cab3",
     "uv.lock": "a1b44feda2764c567ac685a6f59694f6fd0f230bb8ac467dd0776e31f6d0335f",
-    "package-lock.json": "b06f1a87a83d6926cef06f831b5852dd4ffe7575f8ac1678587ff2c147499c65",
+    "package-lock.json": "fb83768f63feea888219e974aaa2b74e8004773fe785efeb495d5788a2fa8ac1",
 }
 EXTRA = {
     API
