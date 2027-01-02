@@ -182,6 +182,23 @@ class TestWalkForward:
         "tf_ms": 3_600_000,
     }
 
+    def test_empty_grid_dimension_is_rejected(self) -> None:
+        with pytest.raises(ValueError, match="empty parameter grid"):
+            grid_combos("ema_cross", {"fast": [], "slow": [21]})
+
+    def test_unselected_fold_stays_flat(self) -> None:
+        bars = market(350)
+        for key in ("o", "h", "l", "c"):
+            bars[key][:250] = 100
+            bars[key][250:] = np.arange(100) + 101
+        result = walk_forward(bars, "ema_cross", self.GRID, **self.KW)
+        assert not result["folds"][0]["selected"]
+        assert result["folds"][0]["params"] == {}
+        assert result["oos"]["trades"] == 0
+        assert result["oos"]["exposure"] == 0
+        with pytest.raises(ValueError, match="no valid parameter"):
+            walk_forward(bars, "ema_cross", {"fast": [30], "slow": [10]}, **self.KW)
+
     def test_folds_are_ordered_and_never_overlap_in_test(self) -> None:
         r = walk_forward(market(900), "ema_cross", self.GRID, **self.KW)
         folds = r["folds"]
@@ -213,8 +230,12 @@ class TestWalkForward:
 
     def test_the_selected_params_are_the_best_on_train(self) -> None:
         m = market(900)
+        # Guarantee several completed EMA cycles so the trade-count gate is exercised.
+        for key in ("o", "h", "l", "c"):
+            m[key] *= 1 + 0.10 * np.sin(np.arange(900) * 2 * np.pi / 28)
         r = walk_forward(m, "ema_cross", self.GRID, **self.KW)
         f = r["folds"][1]
+        assert f["selected"]
         a, b = f["train"]
         win = {k: v[a : b + 1] for k, v in m.items()}
         scores = {}

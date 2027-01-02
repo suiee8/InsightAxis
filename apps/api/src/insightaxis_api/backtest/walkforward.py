@@ -30,14 +30,15 @@ def grid_combos(strategy_id: str, grid: dict[str, list[float]]) -> list[dict[str
     if unknown:
         raise ValueError(f"unknown parameters {sorted(unknown)} for {strategy_id}")
     keys = list(grid)
-    combos = (
+    if any(not values for values in grid.values()):
+        raise ValueError("empty parameter grid")
+    if math.prod(len(values) for values in grid.values()) > MAX_COMBOS:
+        raise ValueError(f"at most {MAX_COMBOS} parameter combinations")
+    return (
         [dict(zip(keys, vals, strict=True)) for vals in itertools.product(*(grid[k] for k in keys))]
         if keys
         else [{}]
     )
-    if len(combos) > MAX_COMBOS:
-        raise ValueError(f"at most {MAX_COMBOS} parameter combinations")
-    return combos
 
 
 def _score(m: dict[str, Any], by: str) -> float:
@@ -104,11 +105,13 @@ def walk_forward(
         # Choose on train only. Signals are computed on bars up to the train end.
         win_train = _slice(bars, s, tr_end)
         best, best_score, best_m = combos[0], -math.inf, None
+        valid_grid = False
         for p in combos:
             try:
                 tgt = signal(strategy_id, win_train, p, allow_short)
             except ValueError:
                 continue
+            valid_grid = True
             m = metrics(
                 simulate(win_train["o"], win_train["c"], tgt, fee_bps=fee_bps, slippage_bps=slippage_bps),
                 bars_per_year=bpy,
@@ -117,8 +120,15 @@ def walk_forward(
             if sc > best_score:
                 best, best_score, best_m = p, sc, m
         # Trade the test bars. The warm-up is the train window; the account starts flat on the first test bar.
+        if not valid_grid:
+            raise ValueError("no valid parameter combinations")
         win = _slice(bars, s, te_end)
-        tgt = signal(strategy_id, win, best, allow_short)[train:]
+        # A valid grid can still fail the training trade minimum. Do not trade an arbitrary first row.
+        tgt = (
+            signal(strategy_id, win, best, allow_short)[train:]
+            if best_m is not None
+            else np.zeros(test, dtype=np.int8)
+        )
         sim = simulate(win["o"][train:], win["c"][train:], tgt, fee_bps=fee_bps, slippage_bps=slippage_bps)
         m_test = metrics(sim, bars_per_year=bpy, buy_hold=float(win["c"][-1] / win["c"][train] - 1.0))
         eq_chain.extend((eq_chain[-1] * sim.equity[1:]).tolist())
@@ -132,7 +142,7 @@ def walk_forward(
             {
                 "train": [s, tr_end - 1],
                 "test": [tr_end, te_end - 1],
-                "params": best,
+                "params": best if best_m is not None else {},
                 "train_score": None if best_score == -math.inf else best_score,
                 "train_metrics": best_m,
                 "test_metrics": m_test,

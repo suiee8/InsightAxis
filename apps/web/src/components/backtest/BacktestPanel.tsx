@@ -329,7 +329,7 @@ export function BacktestPanel() {
                       <tr key={i}>
                         <td>{res.fold_times ? `${day(res.fold_times[i]?.train[0] ?? 0)} to ${day(res.fold_times[i]?.train[1] ?? 0)}` : `${f.train[0]} to ${f.train[1]}`}</td>
                         <td>{res.fold_times ? `${day(res.fold_times[i]?.test[0] ?? 0)} to ${day(res.fold_times[i]?.test[1] ?? 0)}` : `${f.test[0]} to ${f.test[1]}`}</td>
-                        <td>{f.selected ? Object.entries(f.params).map(([k, v]) => `${k} ${v}`).join(", ") : "none qualified (under 5 trades), first combination used"}</td>
+                        <td>{f.selected ? Object.entries(f.params).map(([k, v]) => `${k} ${v}`).join(", ") : "No parameters qualified. Stayed flat."}</td>
                         <td>{pct(f.test_metrics.total_return)}</td>
                         <td>{f.test_metrics.trades}</td>
                       </tr>

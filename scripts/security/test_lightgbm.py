@@ -5,6 +5,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+TRAINING = "research/quant/training.py"
 REPLAY = "research/phase5/replay_source.py"
 METALS = "scripts/research/metals_boosting.py"
 
@@ -32,12 +33,16 @@ def test_only_reviewed_offline_scripts_import_lightgbm():
                 continue
             if any(module.split(".")[0] == "lightgbm" for module in modules):
                 found.add(name)
-    assert found == {REPLAY, METALS}
+    assert found == {REPLAY, METALS, TRAINING}
 
 
 def test_offline_models_are_fit_in_memory_without_contributions():
     # Review any changed training or prediction signature before widening this list.
     expected = {
+        TRAINING: {
+            "self._model.fit(rows, labels, sample_weight=sample_weight)",
+            "self._model.predict(rows, raw_score=raw_score)",
+        },
         REPLAY: {
             "lgb.Booster(params=PARAM, train_set=dataset)",
             "tree.predict(test, num_threads=1)",

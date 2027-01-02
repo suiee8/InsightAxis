@@ -6,7 +6,15 @@ InsightAxis is a charting and research tool. **None of the 16 frozen BTC and ETH
 
 [Phase 6 report](research/phase6/InsightAxis-Phase6.pdf) · [All results and reproduction](research/phase6/HANDOVER.md) · [Cost and power screen](research/phase6/screen/REPORT.md) · [Paper protocol](research/phase6/forward/PLAN.md)
 
-No further rule search will use this history. The frozen 12-month paper observation has no early promotion. Missing or stale data withholds the live verdict. Earlier examples below illustrate the simulator only.
+The Phase 6 rule search is closed. The frozen 12-month paper observation has no early promotion. Missing or stale data withholds the live verdict. Earlier examples below illustrate the simulator only.
+
+The separate [multi-timeframe forecasting experiment](research/quant/README.md) reuses 2020–2024 development data. Its walk-forward comparison found no consistent advantage over the original EMA simulator. It does not change the Phase 6 result or feed the live verdict.
+
+The [follow-up ablations and twelve-asset refit](research/quant/STUDY.md) isolate the effects of turnover, signal quality and sizing, and extend the replay through February 2025. The pooled model remained below the matched EMA on both instruments over the full comparison.
+
+The [funding-aware EMA comparison](research/quant/FUNDED.md) uses ML only to skip or downsize EMA trades. The combined rule reduced drawdowns on BTC and ETH, improved ETH returns and gave up some BTC return. It remains an offline experiment.
+
+The [frozen BTC and ETH replay](research/quant/frozen/REPORT.md) holds the February 2025 model fixed through December 2026. BTC sizing and ETH filtering with sizing both reduced losses versus standalone EMA. Each still lost over half of starting equity. The replay supplies historical development evidence only.
 
 ## Charting and replay
 
