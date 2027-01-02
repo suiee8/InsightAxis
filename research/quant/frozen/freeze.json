@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "created": "2027-01-01T19:40:06.226890+00:00",
+  "arms": {
+    "BTCUSDT": "size",
+    "ETHUSDT": "both"
+  },
+  "timeframe": "4h",
+  "ema": [
+    9,
+    21
+  ],
+  "start": 1740787200000,
+  "limit": 1798761600000,
+  "checkpoint": "9f1eac7061e3a87eac2fd201ef19c615f4deb1cf287b78d888054fafe72c818f",
+  "offset": -0.17069739603080336,
+  "reference": 0.6496200437300178,
+  "cutoff": 0.7408753034416121,
+  "power": 1.0,
+  "last_label": 1738267200000,
+  "inputs": [
+    "side",
+    "sigma",
+    "vol_rank",
+    "adx",
+    "er",
+    "hurst",
+    "alignment",
+    "innovation",
+    "rsi",
+    "wave_alignment",
+    "confidence",
+    "pattern_alignment"
+  ],
+  "initial": 10000.0,
+  "costs": {
+    "commission_bps": 5.0,
+    "spread_bps": 2.0,
+    "impact": 0.03
+  },
+  "warmup_hashes": {
+    "BTCUSDT": "3f022d1d8fb1ac452eea4064503da84cf99ed869bde264a0429ce2426331b52d",
+    "ETHUSDT": "74841513b6fcbfdf32bb0b8cf5fdda7016e32ee85b727c6be413ffcfb45dbc24"
+  },
+  "sources": {
+    "research/quant/ema_funded.py": "e49335ed26d9ccb9e653e6d99bc918c4a413489c0cc04efd4d535e851df91e88",
+    "research/quant/execution.py": "ba9a2157f75beff3ae84df87d2f20b08a915ef36191c3094a5f0f4e0973c23bd",
+    "research/quant/experiment.py": "05364f90e2454f183c5349a6f03fcab71d5b8824ab5eadf2481e9a90fa4218da",
+    "research/quant/overlay.py": "cd49af1383c36ae2322892ba2558c59aa51cd573a531112cdddd36aa0a1ac6ea",
+    "research/quant/panel.py": "166522de3f1db0779d575502ffc8a9811830e97607b620b06595a796027dd14a",
+    "research/quant/data.py": "730547babd1227e3c7606aab4914fbceb3f2746bbcc3f0fdf22e6f3adfaa386b",
+    "research/quant/features.py": "92d5891d71301e86999ff3cc469655228c3cfe47a712c5b2a5b308fe41c262ae",
+    "research/quant/structure.py": "4e54e29efbf4d063158844a6d61a46ebeb34add8619d538f496730774f55f8db",
+    "research/quant/model.py": "77eea1be8b3be43b0bdc8d112e2388f14204646c9182ddcca990e0ac620b6a40",
+    "research/quant/metrics.py": "e112ee4e4e879a8091df524be4701b945c56cc8b681f28770829378be1b22b2d",
+    "research/quant/funding.py": "7fdfa5fa0895b5eb88da9b21de81b83fca279b261a736928d2355e4e1e485846",
+    "research/quant/study.py": "aa4813bdeddcee92686cef40d49afaef52b7acd007dce2a1b312e8f9a0d59d8d",
+    "research/quant/frozen/PROTOCOL.md": "9a7601488a85c3591da9a640688be23be565bae8d4989e2b5fff1016cb56d4d9",
+    "apps/api/src/insightaxis_api/backtest/strategies.py": "4b8f273a5b67ce69c3557540afa1130dd021f7b6959cbd1a5de927301d83a545"
+  }
+}
